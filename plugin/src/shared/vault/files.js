@@ -132,12 +132,3 @@ export const readJson = async (path, fallback = null) =>
 
 // A linked note must exist in the vault.
 export const isNoteLink = link => !link || (/\.md$/i.test(link) && !!app.vault.getFileByPath(link));
-
-export const validNoteLink = link => {
-  if (!isNoteLink(link)) {
-    new Notice("Choose an existing Markdown note");
-    return false;
-  }
-
-  return true;
-};

@@ -4,7 +4,7 @@
      the text, the linked note, ✏️ and × -->
 <script setup>
 import { noteStore } from "../../model/store.js";
-import { removeNote } from "../../model/note.js";
+import { removeNote } from "../../operation/journal.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed, inject, ref } from "vue";
 import { confirm, openWindow, WINDOW } from "#/shared/ui/Window/index.ts";

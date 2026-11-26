@@ -1,6 +1,6 @@
 // Delete a confirmed project, its own journal entries and its unused cover.
 import { removeProjectRecord, trashProjectCover } from "#/entities/project/index.js";
-import { removeOwned } from "../model/note.js";
+import { removeOwned } from "../operation/journal.js";
 
 // Check the snapshot from the confirmation and keep covers referenced by another project.
 export async function deleteProject(key, before, trash) {

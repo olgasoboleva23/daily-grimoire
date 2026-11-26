@@ -1,11 +1,13 @@
 // Project journal entries in display order, with their current target labels.
+import { JournalEntry } from "./journalEntry.js";
+
 export function journalOf(key, { projects, notes, tasks }) {
   const project = projects.get(key);
   const stages = project?.stages ?? [];
   const entries = [];
 
   for (const [id, note] of notes) {
-    if (note.owner?.kind !== "project" || note.owner.id !== key) continue;
+    if (!new JournalEntry(note, id).belongsTo(key)) continue;
     const { target } = note;
     let name, label;
 

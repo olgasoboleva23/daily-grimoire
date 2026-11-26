@@ -5,6 +5,7 @@
      note): a notice, the window stays. Resolves true once addNote / editNote wrote -->
 <script setup>
 import { say } from "#/shared/ui/notice.js";
+import * as contract from "../../contract/journal.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
@@ -13,7 +14,7 @@ import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
 import { pickNotePath } from "../pickNotePath.js";
-import { addNote, editNote } from "../../model/note.js";
+import { addNote, editNote } from "../../operation/journal.js";
 import { taskStore } from "#/entities/task/index.js";
 
 const props = defineProps({
@@ -49,8 +50,7 @@ const ready = computed(() => !entry || filled(v.at));
 const { busy, run } = useWrite(emit);
 
 const save = () => run(async () => {
-  if (!v.title?.trim() && !v.text?.trim() && !v.link)
-    return void say("write a title, a text or a note");
+  if (!contract.hasContent(v)) return void say(contract.emptyEntryMessage);
   const note = { title: v.title.trim(), text: v.text ?? "", link: v.link ?? "" };
 
   if (entry) return editNote(entry.id, { ...note, at: v.at }, before);

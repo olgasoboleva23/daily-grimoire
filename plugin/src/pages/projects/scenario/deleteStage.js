@@ -2,7 +2,7 @@
 import { Notice } from "obsidian";
 import { removeStageRecord } from "#/entities/project/index.js";
 import { removeUndatedLines } from "#/entities/task/index.js";
-import { retarget } from "../model/note.js";
+import { retarget } from "../operation/journal.js";
 
 export async function deleteStage(key, index, before, { deleteTasks }) {
   const exclusive = await removeStageRecord(key, index, before, deleteTasks);
