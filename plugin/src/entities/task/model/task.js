@@ -1,7 +1,6 @@
 // One task: its line in the Tasks plugin's Dataview format (status, rule, dates) and the
 // plugin's own part, its record in tasks.json (name, difficulty, area, daytime, goal, sticker,
-// after), found by the line's id. What it is (getters) and how to change its line (methods that
-// return the new line; widgets write it). The only place that knows the format:
+// after), found by the line's id. The model reads these native fields:
 //   - [ ] / [x] done / [-] skipped · t12 (its id: the record's key)
 //   fields [key:: value]: repeat (the rule, up to its ]) · due · scheduled (wins over due) · start
 //   · completion · cancelled · created
@@ -14,12 +13,9 @@ import config from "#/shared/config/index.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
 import { nextId } from "#/shared/lib/ids.js";
-import { addDays, diffDays } from "#/shared/lib/dates.js";
+import { addDays } from "#/shared/lib/dates.js";
 import { projectRepeats } from "./repeat.js";
-import { ANY, FIELD, LineItem, lineOf, withField } from "#/shared/lib/lineItem.js";
-
-// the fields that put a task on a day
-const DATES = ["due", "scheduled", "start"];
+import { LineItem, lineOf } from "#/shared/lib/lineItem.js";
 
 export class Task extends LineItem {
   static ID = /^t\d+(?=\s|$)/;   // the line's first word
@@ -65,31 +61,11 @@ export class Task extends LineItem {
   }
   // a name compared with another: its words (not an id, even if it looks like one), lowercased
   static nameKey = name => new Task(`- [ ] ${name}`).words.toLowerCase();
-  // a new open line: its text (an id, or a name for the Tasks dialog) and the day it was made
-  static created = (text, today) => new Task(`- [ ] ${text} [created:: ${today}]`);
   // the same copy: its words, status and day (not its done copy, nor another day's)
   sameAs(other) {
     return this.key === other.key && this.status === other.status && this.date === other.date;
   }
 
-  // ── edits: each returns the new line ──
-  // set or clear the date of an open task: one date, due (an old scheduled goes)
-  setDue(date) {
-    if (!this.isOpen) return this.line;
-    const base = withField(this.line, "scheduled", null);
-
-    return withField(base, "due", date || null);
-  }
-  // put it on `date` as done (completion) or open and due that day (due, none for null). A 🔁
-  // rule is left as is: no next copy is made here. To tick an open 🔁 task, go through the Tasks
-  // plugin's toggle, then backdateDone.
-  place(date, done) {
-    if (!ANY.test(this.line)) return this.line;
-    const base = withField(this.line, "completion", null)
-      .replace(/^(\s*- \[)./, `$1${done ? "x" : " "}`);
-
-    return done ? withField(base, "completion", date) : new Task(base).setDue(date);
-  }
   // what the task window shows and sets: difficulty, area, daytime and the sticker
   get picks() {
     return {
@@ -99,22 +75,6 @@ export class Task extends LineItem {
         currVariant: this.currVariant } : {},
     };
   }
-  // the line with its id swapped for `name`: what the Tasks plugin's dialog shows and edits
-  named(name) {
-    const box = this.line.match(ANY)?.[0];
-
-    if (!box) return this.line;   // no checkbox: nothing to name
-    return [`${box} ${name}`, ...this.line.match(FIELD) ?? []]
-      .join(" ");
-  }
-  // the dialog's result back: its words are the new name, the line gets `id` again (a 🔁 task
-  // set to done there comes back as two lines, the next copy and the done one: each gets it)
-  static unnamed(result, id) {
-    const lines = result.split("\n").filter(l => ANY.test(l)).map(l => new Task(l));
-
-    return { name: lines[0].words, line: lines.map(t => t.named(id)).join("\n") };
-  }
-
   // the first day from `today` its rule allows: a weekday rule ("every week on Monday, …") its
   // next such day (today included), an interval rule ("every 3 days [when done]") today, any
   // other (the 1st, a year) none: the rule's own next is right
@@ -125,48 +85,6 @@ export class Task extends LineItem {
       return projectRepeats(rule, addDays(today, -1), addDays(today, 30))[0] ?? today;
     return /^every (\d+ )?(day|week|month)s?( when done)?$/i.test(rule) ? today : null;
   }
-  // pause: drop its scheduled, due and start dates (it leaves the calendar). Resume: due on the
-  // first day from today its rule allows (firstDay; none: today. ponytail: "every month on the
-  // 1st" resumes today too)
-  pause() { return DATES.reduce((l, k) => withField(l, k, null), this.line); }
-  togglePause(today) { return this.isPaused ? this.resume(today) : this.pause(); }
-  resume(today) { return withField(this.pause(), "due", this.firstDay(today) ?? today); }
-
-  // ── the Tasks plugin's output of ticking a task today (the done line, plus the next copy of a 🔁
-  // task) ── as if ticked on `date`: completion moves there, and a "when done" next copy moves back
-  // with it
-  static backdateDone(toggled, date, today) {
-    const shift = diffDays(date, today);
-
-    return toggled.split("\n").map(l => {
-      const task = new Task(l);
-
-      if (task.isDone) return task.place(date, true);
-      if (!task.isOpen || !task.whenDone) return l;
-      // A weekly weekday rule must stay on those weekdays when completion is backdated.
-      // Shift start/scheduled/due together so their relative distances are retained.
-      const weekday = /^every week on /i.test(task.rule) && task.date;
-      const delta = weekday ? diffDays(task.firstDay(addDays(date, 1)), task.date) : shift;
-
-      return l.replace(FIELD, (m, k, d) =>
-        DATES.includes(k) ? `[${k}:: ${addDays(d, delta)}]` : m);
-    }).join("\n");
-  }
-  // as a skip of this time: the done line turns cancelled ("- [-] … [cancelled:: date]"),
-  // so the rule
-  // moves on but nothing counts as done. `from` (today, for a missed copy): the next copy is due
-  // on the first day from it the rule allows, not the one after the missed date (could be in the
-  // past)
-  static skipLines(toggled, from = null) {
-    return toggled.split("\n").map(l => {
-      if (/^\s*- \[x\]/.test(l))
-        return l.replace(/^(\s*- \[)x/, "$1-").replace("[completion:: ", "[cancelled:: ");
-      const day = from && new Task(l).isOpen && new Task(l).firstDay(from);
-
-      return day ? new Task(l).setDue(day) : l;
-    }).join("\n");
-  }
-
   get dayGroup() {
     if (!this.isRecurring) return "one";
     return ["morning", "evening"].includes(this.daytime) ? this.daytime : "other";

@@ -1,7 +1,7 @@
 // Save a task editor's picks only while its original record and native task line still match.
 import { Notice } from "obsidian";
 import {
-  Task, changeTaskLine, taskContract, saveTaskRecord, writeTask,
+  Task, taskLine, changeTaskLine, taskContract, saveTaskRecord, writeTask,
 } from "#/entities/task/index.js";
 
 export async function saveTaskEdit(t, { record, line }, pick, edited) {
@@ -19,7 +19,7 @@ export async function saveTaskEdit(t, { record, line }, pick, edited) {
     return;
   }
 
-  const back = Task.unnamed(edited, id);
+  const back = taskLine.fromEditor(edited, id);
 
   patch.name = back.name || new Task(line, t.src, record ?? t.rec).name;
   await writeTask(() => changeTaskLine(t, () => back.line, patch, { line, record }));

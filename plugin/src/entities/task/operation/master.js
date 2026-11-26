@@ -5,6 +5,7 @@ import { parseNote } from "#/shared/lib/noteLines.js";
 import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { editMaster, prependLine, removePrependedLine } from "../model/repository/master.js";
+import * as taskLine from "./taskLine.js";
 import { editTaskLine } from "./changeTaskLine.js";
 import { saveTaskRecord } from "./task.js";
 
@@ -31,18 +32,18 @@ export const removeUndatedLines = exclusive => editMaster(text => {
 });
 
 export const taskFromPool = (t, day, done, today) =>
-  addTask(Task.created(t.id, today).place(day, done));
+  addTask(taskLine.place(taskLine.create(t.id, today), day, done));
 
 export async function placeTask(t, day, done, today, api) {
   if (t.isPool) return taskFromPool(t, day, done, today);
   const repeat = line => done && api && new Task(line).isOpen && new Task(line).isRecurring;
 
   return editTaskLine(t, line => repeat(line)
-    ? Task.backdateDone(toggleTaskLine(line, t.src.path, api), day, today)
-    : new Task(line).place(day, done));
+    ? taskLine.backdateDone(toggleTaskLine(line, t.src.path, api), day, today)
+    : taskLine.place(line, day, done));
 }
 
-export const setDue = (t, date) => editTaskLine(t, line => new Task(line).setDue(date));
+export const setDue = (t, date) => editTaskLine(t, line => taskLine.setDue(line, date));
 
 export function toggleTaskLine(line, path, api = tasksApi()) {
   return api.executeToggleTaskDoneCommand(line, path);

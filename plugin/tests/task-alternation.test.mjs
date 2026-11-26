@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 // Recurring-task writes keep the next variant in JSON and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
-import { Task } from "#/entities/task/index.js";
+import { Task, taskLine } from "#/entities/task/index.js";
 import { vault } from "./stubs/vault.mjs";
 import { MASTER, TASK_RECORDS } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
@@ -55,7 +55,7 @@ test("Skip, reopening and date edits preserve the queue", async () => {
   const v = setup();
   await makeActions({ today: "2026-11-11", TASKS: v.api }).skip(v.task);
   assert.equal(rec(v).currVariant, "Core");
-  assert.equal(v.files[MASTER], Task.skipLines(completed));
+  assert.equal(v.files[MASTER], taskLine.skipLines(completed));
   assert.equal(new Task(done, null, record).nextVariantAfter(before), null);
   assert.equal(new Task(before, null, record).nextVariantAfter(next), null);
 });
@@ -150,7 +150,7 @@ test("Open tasks use the current name; training history always uses the common n
   assert.equal(new Task(before, null, { ...record, currVariant: "Arms" }).text, "Training · Arms");
   assert.equal(new Task(done, null, record).text, "Training");
   assert.equal(new Task(done, null, { ...record, currVariant: "Arms" }).text, "Training");
-  assert.equal(new Task(Task.skipLines(done), null, record).text, "Training");
+  assert.equal(new Task(taskLine.skipLines(done), null, record).text, "Training");
 });
 
 test("Task editing reads disk values and saves the selected variant in JSON", async () => {
@@ -162,7 +162,7 @@ test("Task editing reads disk values and saves the selected variant in JSON", as
   assert.equal(read.preset.area, "body");
   assert.equal(read.preset.currVariant, "Core");
   assert.equal(read.variants, true);
-  const edited = new Task(read.line).named(read.record.name);
+  const edited = taskLine.withName(read.line, read.record.name);
 
   await saveTaskEdit(v.task, read, { ...read.preset, currVariant: "Arms" }, edited);
   assert.equal(v.files[MASTER], `${before}\n${done}`);

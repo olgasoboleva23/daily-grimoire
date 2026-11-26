@@ -1,6 +1,8 @@
 // The task record, its rules and the operations available to the calendar and other slices.
 export * as taskContract from "./contract/task.js";
 
+export * as taskLine from "./operation/taskLine.js";
+
 export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";

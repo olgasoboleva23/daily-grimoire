@@ -4,7 +4,7 @@ import { Notice } from "obsidian";
 import { MASTER } from "#/shared/config/index.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import {
-  Task, VariantProblem, appendTaskRecord, masterText, recordsFromDisk, saveTaskRecord,
+  Task, taskLine, VariantProblem, appendTaskRecord, masterText, recordsFromDisk, saveTaskRecord,
   taskContract, writeTask,
 } from "#/entities/task/index.js";
 
@@ -24,11 +24,11 @@ async function saveNew(name, pick, result, oldId = null) {
   if (!parsed) return;
   const records = new Map(Object.entries(parsed));
   const tasks = parseNote(MASTER, await masterText()).filter(i => i.status !== null);
-  const final = Task.unnamed(result, "t0").name || name;
+  const final = taskLine.fromEditor(result, "t0").name || name;
   const same = id => Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
   const old = same(oldId) ? oldId : [...records.keys()].find(same) ?? null;
   const id = old ?? Task.newId(records, tasks);
-  const back = Task.unnamed(result, id);
+  const back = taskLine.fromEditor(result, id);
 
   const resultFields = taskContract.task(pick);
 
@@ -45,7 +45,7 @@ async function saveNew(name, pick, result, oldId = null) {
   let variant;
 
   try {
-    variant = new Task(Task.created(id, "").line, null, record)
+    variant = new Task(taskLine.create(id, ""), null, record)
       .nextVariantAfter(back.line, tasks.map(t => Task.of(t).line));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;

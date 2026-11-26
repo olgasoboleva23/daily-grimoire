@@ -1,6 +1,6 @@
 // Pick or enter a task, ask for any missing fields, then open the native Tasks dialog.
 import { say } from "#/shared/ui/notice.js";
-import { Task, openTaskWindow, pickTask } from "#/entities/task/index.js";
+import { taskLine, openTaskWindow, pickTask } from "#/entities/task/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { saveNewTask } from "../scenario/saveNewTask.js";
@@ -20,7 +20,7 @@ export async function newTask() {
     return null;
   }
 
-  const edited = await api.editTaskLineModal(Task.created(found.name, todayYmd()).line);
+  const edited = await api.editTaskLineModal(taskLine.create(found.name, todayYmd()));
 
   if (!edited) return null;
   return await saveNewTask(found.name, pick, edited, found.id) || null;
