@@ -4,6 +4,22 @@
 
 - `plugin/src/app` mounts Vue pages in one Obsidian tab. Dashboard assembles its cards in `pages/dashboard/model/cards.js`.
 - `plugin/src` groups code by what it owns. A **layer** sets import direction, a **slice** groups one subject such as `entities/task`, and a **segment** groups one role within it, such as `ui`.
+- `plugin/src/app/tasksSync.js` reads six JSON collections at startup and on vault file changes so the dashboard, Shop and Supplies show the current records.
+
+## Data in the vault
+
+Paths below are relative to `00 System/Data/`. Each JSON file holds records keyed by ID. Its entity owns reads and writes.
+
+| File | Entity | Contents |
+|---|---|---|
+| `cycle.json` | cycle | Dated starts and ends. The period length is stored separately in `config.json` under `cycle.period`. |
+| `weight.json` | weight | One measurement per date, in kilograms. |
+| `rewards.json` | shop | Rewards and their current prices in gold. |
+| `purchases.json` | shop | Purchases with the date, name and price at the time of purchase. |
+| `goals.json` | goal | Goals keyed by the same ID used in task records, with weekdays or a weekly target and a reminder time. |
+| `Market/list.json` | product | Open and completed shopping entries. Each refers to a product in `Market/items.json` and may carry ingredient quantities for recipes. |
+
+`Tasks/Master.md` keeps the Tasks plugin's lines. The bank statement importer writes Markdown in `Finance/Ledger/`. Journals and collection documents are also Markdown.
 
 ## Finding the owner
 
