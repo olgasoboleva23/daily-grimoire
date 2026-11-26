@@ -1,7 +1,7 @@
 // Match food, training, journal and course entries to the visible days of a week.
 import { addDays, diffDays } from "#/shared/lib/dates.js";
 import { inRanges, rangesOf } from "#/shared/lib/ranges.js";
-import { dayNote, eaten } from "#/entities/food-log/index.js";
+import { FoodDay } from "#/entities/food-log/index.js";
 import { menu } from "./menu.js";
 
 // journals: [{ path, name, lag, entries: Map date → { level, reasons } }]; courses: [{ id, name,
@@ -12,14 +12,15 @@ export function foodWeek({ items, dishes, marks, log, journals, courses, days, t
   const byId = menu({ items, dishes, marks }, true);
 
   return days.map(date => {
-    const foods = eaten(log, date).map(id => byId.get(id) ?? {
+    const day = new FoodDay(log[date], date);
+    const foods = day.eaten.map(id => byId.get(id) ?? {
       id, kind: id.startsWith("d") ? "dish" : "item", name: id, marks: [], icons: "",
     });
     const all = foods.flatMap(f => f.marks);
     const items = foods.map(({ id, kind, name, icons }) => ({ id, kind, name, icons }));
 
     return {
-      date, items, note: dayNote(log, date), ...(task && { trained: task.days.has(date) }),
+      date, items, note: day.note, ...(task && { trained: task.days.has(date) }),
       counts: Object.fromEntries(marks.map(m => [m.tag, all.filter(t => t === m.tag).length])),
       journals: journals.map(j => {
         const on = addDays(date, j.lag), e = j.entries.get(on);

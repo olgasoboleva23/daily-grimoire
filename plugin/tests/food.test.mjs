@@ -4,9 +4,12 @@ import { foodChoices } from "#/pages/food/model/menu.js";
 import { foodWeek } from "#/pages/food/model/week.js";
 import { Dish } from "#/entities/dish/index.js";
 import {
-  DEFAULT_MARKS, dayNote, eaten, marksOf, withEaten, withMarks, withNote, withoutEaten, withTask,
+  DEFAULT_MARKS, FoodDay, FoodSettings, logEaten, removeEaten, saveMarks, setFoodNote, setTrainingTask,
 } from "#/entities/food-log/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
+
+import { FOOD_DATA, FOOD_LOG } from "#/shared/config/index.js";
+import { vault } from "./stubs/vault.mjs";
 
 const MARKS = [{ tag: "m1", icon: "🍫", name: "какао" }];
 const FOOD = {
@@ -21,36 +24,58 @@ const LOG = {
 const items = [{ id: "m1", type: "food", name: "каша с 4 ч", marks: ["m1"] },
   { id: "m2", type: "food", name: "кофе с бзм", marks: ["m3"] }];
 
-test("food settings keep the training task and use the default marks until edited", () => {
-  assert.deepEqual(marksOf(FOOD), MARKS);
+test("food settings keep the training task and use the default marks until edited", async () => {
+  const { files } = vault({ [FOOD_DATA]: JSON.stringify(FOOD) });
+  assert.deepEqual(new FoodSettings(FOOD).marks, MARKS);
   assert.deepEqual(DEFAULT_MARKS.map(m => m.icon), ["🍫", "🥛", "🥛↓"]);
-  assert.equal(marksOf({}), DEFAULT_MARKS);
-  assert.deepEqual(withMarks(FOOD, []), { ...FOOD, marks: [] });
-  assert.deepEqual(withTask(FOOD, "t9"), { ...FOOD, task: "t9" });
+  assert.equal(new FoodSettings({}).marks, DEFAULT_MARKS);
+  await saveMarks([]);
+  assert.deepEqual(JSON.parse(files[FOOD_DATA]), { ...FOOD, marks: [] });
+  await setTrainingTask("t9");
+  assert.deepEqual(JSON.parse(files[FOOD_DATA]), { marks: [], task: "t9" });
 });
 
-test("log.json: what was eaten by day, the day's note; one eaten added or taken off, a note "
-  + "set or cleared, an empty day dropped", () => {
-  assert.deepEqual(eaten(LOG, "2026-11-02"), ["m1", "m2"]);
-  assert.deepEqual(eaten(LOG, "2026-11-04"), []);
-  assert.equal(dayNote(LOG, "2026-11-02"), "сыпь на подбородке");
-  assert.equal(dayNote(LOG, "2026-11-03"), "");
+test("journal edits preserve other dates and drop a day after its last meal and note", async () => {
+  const first = "2026-11-02", second = "2026-11-03", third = "2026-11-04";
+  const { files } = vault({ [FOOD_LOG]: JSON.stringify(LOG) });
+  const read = () => JSON.parse(files[FOOD_LOG]);
+  assert.deepEqual(new FoodDay(LOG[first], first).eaten, ["m1", "m2"]);
+  assert.equal(new FoodDay(LOG[first], first).note, LOG[first].note);
+  assert.deepEqual(new FoodDay(undefined, third).eaten, []);
+  assert.equal(new FoodDay(LOG[second], second).note, "");
+  await logEaten(second, "m2");
+  assert.deepEqual(read()[second], { eaten: ["m1", "m2"], note: "" });
+  await logEaten(third, "m2");
+  assert.deepEqual(read()[third], { eaten: ["m2"], note: "" });
+  await removeEaten(first, 1);
+  assert.deepEqual(read()[first], { eaten: ["m1"], note: LOG[first].note });
+  const before = files[FOOD_LOG];
+  await removeEaten(first, 5);
+  assert.equal(files[FOOD_LOG], before);
+  await setFoodNote(first, " прошло ");
+  assert.equal(read()[first].note, "прошло");
+  await setFoodNote(second, "ок");
+  assert.deepEqual(read()[second], { eaten: ["m1","m2"], note: "ок" });
+  await setFoodNote(first, "");
+  assert.deepEqual(read()[first], { eaten: ["m1"], note: "" });
+  await removeEaten(third, 0);
+  assert.deepEqual(Object.keys(read()), [first, second]);
+  await setFoodNote(third, "ок");
+  await setFoodNote(third, "");
+  assert.deepEqual(Object.keys(read()), [first, second]);
+});
 
-  assert.deepEqual(withEaten(LOG, "2026-11-03", "m2")["2026-11-03"],
-    { eaten: ["m1", "m2"], note: "" });
-  assert.deepEqual(withEaten({}, "2026-11-04", "m2"),
-    { "2026-11-04": { eaten: ["m2"], note: "" } });
-  assert.deepEqual(withoutEaten(LOG, "2026-11-02", 1)["2026-11-02"],
-    { eaten: ["m1"], note: "сыпь на подбородке" });
-  assert.equal(withoutEaten(LOG, "2026-11-02", 5), LOG);
-  assert.deepEqual(Object.keys(withoutEaten(LOG, "2026-11-03", 0)), ["2026-11-02"]);
-  assert.deepEqual(eaten(LOG, "2026-11-02"), ["m1", "m2"]);   // the old object untouched
-
-  assert.equal(withNote(LOG, "2026-11-02", " прошло ")["2026-11-02"].note, "прошло");
-  assert.deepEqual(withNote(LOG, "2026-11-03", "ок")["2026-11-03"], { eaten: ["m1"], note: "ок" });
-  assert.deepEqual(withNote(LOG, "2026-11-02", "")["2026-11-02"],
-    { eaten: ["m1", "m2"], note: "" });
-  assert.deepEqual(withNote({ "2026-11-03": { eaten: [], note: "ок" } }, "2026-11-03", ""), {});
+for (const [name, call] of [
+  ["meal date", () => logEaten("not a date", "m1")],
+  ["removal index", () => removeEaten("2026-11-02", -1)],
+  ["note text", () => setFoodNote("2026-11-02", 0)],
+  ["mark name", () => saveMarks([{ icon: "A", name: " " }])],
+  ["training task", () => setTrainingTask("")],
+]) test("invalid " + name + " leaves the journal and its settings intact", async () => {
+  const initial = { [FOOD_LOG]: JSON.stringify(LOG), [FOOD_DATA]: JSON.stringify(FOOD) };
+  const { files } = vault({ ...initial });
+  assert.equal(await call(), false);
+  assert.deepEqual(files, initial);
 });
 
 test("foodWeek: a row per day: what was eaten with its marks, the marks counted, each "

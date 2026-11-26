@@ -1,12 +1,12 @@
-// Food journal days, mark definitions and the training task.
-export {
-  DEFAULT_MARKS, marksOf, readMarks, saveMarks, setTrainingTask, withMarks, withTask,
-} from "./model/mark.js";
+// Journal days, mark definitions and operations used by Food and its pickers.
+export { FoodDay } from "./model/foodDay.js";
 
-export {
-  dayNote, eaten, logEaten, removeEaten, setFoodNote, withEaten, withNote, withoutEaten,
-} from "./model/day.js";
+export { DEFAULT_MARKS, FoodSettings } from "./model/foodSettings.js";
+
+export { readFoodSettings, readMarks } from "./model/store.js";
 
 export { readLog } from "./model/repository/log.js";
 
-export { readFood } from "./model/repository/food.js";
+export {
+  logEaten, removeEaten, setFoodNote, saveMarks, setTrainingTask,
+} from "./operation/food.js";

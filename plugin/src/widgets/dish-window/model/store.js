@@ -1,17 +1,17 @@
 // Catalog data shared by Recipes, the dish viewer and the food journal.
 import config from "#/shared/config/index.js";
 import { foodProducts } from "#/entities/product/index.js";
-import { marksOf, readFood } from "#/entities/food-log/index.js";
+import { readFoodSettings } from "#/entities/food-log/index.js";
 import { Dish, readDishes } from "#/entities/dish/index.js";
 
 export async function readFoodCatalog(options) {
   const [items, dishes, food] = await Promise.all([
-    foodProducts(options), readDishes(options), readFood(),
+    foodProducts(options), readDishes(options), readFoodSettings(),
   ]);
 
   return {
     items: items.map(p => ({ ...p, type: "food" })),
-    dishes, marks: marksOf(food), task: food.task,
+    dishes, marks: food.marks, task: food.task,
   };
 }
 
