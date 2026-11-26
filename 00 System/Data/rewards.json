@@ -1,0 +1,14 @@
+{
+  "r1": {
+    "name": "Cozy Coffee",
+    "cost": 20
+  },
+  "r2": {
+    "name": "Gaming Night",
+    "cost": 50
+  },
+  "r3": {
+    "name": "Sushi",
+    "cost": 70
+  }
+}

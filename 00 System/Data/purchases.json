@@ -1,0 +1,12 @@
+{
+  "p1": {
+    "date": "2026-10-21",
+    "name": "Cozy Coffee",
+    "price": 20
+  },
+  "p2": {
+    "date": "2026-10-30",
+    "name": "Gaming Night",
+    "price": 50
+  }
+}

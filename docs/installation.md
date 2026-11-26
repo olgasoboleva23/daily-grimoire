@@ -25,7 +25,7 @@ Copy the plugin and what it reads:
 |---|---|
 | `plugin/dist/*` (after `npm run build`) | `.obsidian/plugins/daily-grimoire/` — then turn **Daily Grimoire** on in Community plugins |
 | the plugins from the table below | Community plugins (or copy `.obsidian/plugins/<name>/` from here) |
-| `00 System/Data/` (`Tasks/Master.md`, `Tasks/tasks.json`, `Goals.md`, the widgets' notes), `00 System/Assets/` | the same paths: the pages read them there |
+| `00 System/Data/` (`Tasks/Master.md`, `Tasks/tasks.json`, `goals.json`, the other JSON collections and notes), `00 System/Assets/` | the same paths: the pages read them there |
 
 The plugin data paths are in `plugin/src/shared/config/paths.js`. The default areas, difficulties and levels are in `plugin/src/shared/config/config.js`.
 

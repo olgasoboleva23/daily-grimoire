@@ -66,28 +66,31 @@ A task whose area isn't in the list (an old one) shows no icon or colour and cou
 
 ## 🛍 Shop
 
-Gold from tasks buys real-world rewards listed in `00 System/Data/Shop.md` (`- name:: Cozy Coffee cost:: 20`). The Shop page shows the balance; a click on an affordable item logs it to `Purchases.md` (or use **Daily Grimoire: Buy reward**).
+Gold from tasks buys rewards. Open Shop to see the balance, add a reward with ＋, or edit its name and cost with the pencil. Click an affordable reward to buy it. The available rewards live in `00 System/Data/rewards.json`. Each purchase keeps the name and price paid in `purchases.json`, including purchases made with **Daily Grimoire: Buy reward**.
 
 ## 🌌 Celestial Market
 
-A shopping list card. `00 System/Data/Market/items.json` holds each item's name and category by ID (the first item added starts it), and `00 System/Data/Celestial Market.md` is its log, in the Tasks plugin's Dataview format (`- [ ] m12`, then `- [x] m12 [completion:: 2026-11-11]`; lines bought earlier keep their `✅ 2026-11-11`). Ticking an item clears it from the card. Renaming its catalog record keeps its purchase history and Supplies estimates attached to the same ID. The add/search window also finds catalog items never bought yet; adding an already-open ID leaves one open copy.
+The Market card shows open entries from `00 System/Data/Market/list.json`. Each entry refers to its product in `Market/items.json`, which supplies its current name and category. Ticking an item dates the purchase and clears it from the open list. Its history and Supplies estimates follow the product ID through a rename. The add/search window also finds catalog items never bought. Adding an already-open product keeps one open entry.
 
 Categories: 🌿 Harvest `#food`, 🌸 Bloom `#care`, 🐾 Familiar `#pet`, 🏰 Sanctuary `#home`, ✨ Vitality `#health`; untagged items land in ✦ Other.
 
 ## 🎯 Goals
 
-A goal is a recurring task whose record in `tasks.json` has `"goal": "<key>"`, ticked like any task. `00 System/Data/Goals.md` describes each one:
+Add or edit a goal on the Goals card. The goal's key connects it to tasks. For example, a task with `"goal": "stretch"` counts toward the `stretch` record in `00 System/Data/goals.json`:
 
-```
-- name:: Stretching
-  key:: stretch
-  days:: tue, thu, sat
-  min:: 5 minutes on the mat
-  plan:: when I shut the laptop in the evening, I roll out the mat
+```json
+{
+  "stretch": {
+    "name": "Stretching",
+    "days": [2, 4, 6],
+    "min": "5 minutes on the mat",
+    "plan": "when I shut the laptop in the evening, I roll out the mat",
+    "remind": "18:00"
+  }
+}
 ```
 
-- `key` is the goal's key: a task counts for it when its record says `"goal": "stretch"`. **Daily Grimoire: Migrate tasks** turns an old `tag:: #goal/stretch` into `key:: stretch`.
-- `days` sets the weekly plan; otherwise `perWeek:: N` (`days` wins if both are given). A day counts when a done task of the goal has its `✅` on that day. Weeks start on Monday.
+- Days are numbered Monday (1) through Sunday (7). A goal without fixed days can have a weekly count, for example `"days": null, "perWeek": 4`. A completed task counts on its completion date.
 - A missed goal task stays on its day: the calendar's **Missed?** lists it, to tick it for that day or move it to today.
 
 ## 📝 Daily Note

@@ -1,0 +1,21 @@
+{
+  "stretch": {
+    "name": "Stretching",
+    "days": [
+      2,
+      4,
+      6
+    ],
+    "min": "5 minutes on the mat",
+    "plan": "when I shut the laptop in the evening, I roll out the mat",
+    "remind": "18:00"
+  },
+  "reading": {
+    "name": "Reading",
+    "days": null,
+    "min": "one page",
+    "plan": "when I get into bed, I open the book",
+    "remind": "18:00",
+    "perWeek": 4
+  }
+}
