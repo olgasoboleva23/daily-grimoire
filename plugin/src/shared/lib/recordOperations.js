@@ -20,4 +20,24 @@ export class RecordOperations {
 
     return saved || say(problem);
   };
+
+  remove = async (id, check) => {
+    let problem = this.missingRecordMessage;
+    const saved = await this.repository.edit(all => {
+      if (!Object.hasOwn(all, id) || !all[id]) return null;
+      const result = check(all[id]);
+
+      if (!result.valid) {
+        problem = result.problem;
+        return null;
+      }
+
+      const next = { ...all };
+
+      delete next[id];
+      return next;
+    });
+
+    return saved || say(problem);
+  };
 }

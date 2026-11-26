@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { PURCHASES } from "#/shared/config/index.js";
+import { PURCHASES_JSON } from "#/shared/config/index.js";
 
 // The Cmd+P windows of new notes, journals, the shop and the pomodoro's lengths
 // opened through the test frame as their openers do, and the commands that open them.
@@ -132,7 +132,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await w.submit();
   assert.equal(await poor, false);
   assert.equal(Notice.last, "✦ Not enough gold for Kite");
-  assert.equal(`${PURCHASES}.md` in files, false);
+  assert.equal(PURCHASES_JSON in files, false);
 
   const rich = openWindow(win.buy);
   const again = await windows.next();
@@ -141,7 +141,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await inputs(again)[1].setValue("1");
   await again.submit();
   assert.equal(await rich, true);
-  assert.match(files[`${PURCHASES}.md`], /- 2026-11-20 \| Tea \| 1\n$/);
+  assert.deepEqual(JSON.parse(files[PURCHASES_JSON]).p1, { date: "2026-11-20", name: "Tea", price: 1 });
   taskStore.put(MASTER, "");
   taskStore.putRecords({});
 });

@@ -5,7 +5,7 @@ import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
 import { markDay } from "#/entities/cycle/index.js";
 import { createDoc, KINDS } from "#/entities/doc/index.js";
-import { appendPurchase } from "#/entities/shop/index.js";
+import { buy } from "#/entities/shop/index.js";
 import { logBody, logWeight, trashJournal } from "#/entities/weight/index.js";
 import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
 
@@ -19,7 +19,7 @@ for (const [name, change] of [
   ["journal level", () => logBody(journal, 4, [])],
   ["journal reasons", () => logBody(journal, 1, [null])],
   ["journal path", () => trashJournal("Example.md")],
-  ["reward price", () => appendPurchase("Tea", NaN, "2026-11-08")],
+  ["reward price", () => buy("Tea", NaN, "2026-11-08")],
   ["document title", () => createDoc(KINDS.recipe, { title: "" })],
 ]) {
   test(`an invalid ${name} is reported and leaves vault files untouched`, async () => {

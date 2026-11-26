@@ -9,7 +9,7 @@ import { saveTaskEdit } from "#/features/edit-task/index.js";
 import { makeActions } from "#/pages/calendar/ui/actions.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
 
-const MASTER = "00 System/Data/Tasks/Master.md", RECORDS = "00 System/Data/Tasks/tasks.json", BUY = "00 System/Data/Purchases.md";
+const MASTER = "00 System/Data/Tasks/Master.md", RECORDS = "00 System/Data/Tasks/tasks.json", BUY = "00 System/Data/purchases.json";
 const later = () => new Promise(r => setTimeout(r, 5));
 // a vault in memory: its task notes in the store (done tasks earn gold) and Purchases' lines through a
 // Dataview
@@ -41,11 +41,11 @@ const vault = (files = {}, records = {}) => {
 const RECS = { t1: { difficulty: "medium" }, t2: { difficulty: "easy" }, t3: { difficulty: "epic" } };
 
 test("a purchase is logged only when the gold covers it", async () => {
-  const files = vault({ [MASTER]: "- [x] t1\n- [x] t2\n", [BUY]: "# Purchases\n\n- 2026-10-01 | Tea | 3\n" }, RECS);
+  const files = vault({ [MASTER]: "- [x] t1\n- [x] t2\n", [BUY]: JSON.stringify({ p1: { date: "2026-10-01", name: "Tea", price: 3 } }) }, RECS);
   assert.equal(await logPurchase("Coffee", 5), false);   // 5 + 2 earned − 3 spent = 4
   assert.doesNotMatch(files[BUY], /Coffee/);
   assert.equal(await logPurchase("Candy", 4), true);
-  assert.match(files[BUY], /- 2026-11-02 \| Candy \| 4\n$/);
+  assert.deepEqual(JSON.parse(files[BUY]).p2, { date: "2026-11-02", name: "Candy", price: 4 });
 });
 
 test("a new task goes to the top of Master.md; none is made when Master.md is missing", async () => {
@@ -196,8 +196,8 @@ test("a pool item dropped on a day: its id in a new open line", async () => {
   assert.equal(files[MASTER], "- [ ] t1 [created:: 2026-11-02] [due:: 2026-11-04]\n- [ ] t9\n");
 });
 
-test("a purchase's cost is the line's last number, not one in its name", async () => {
-  const files = vault({ [MASTER]: "- [x] t1\n", [BUY]: "# Purchases\n\n- 2026-10-01 | 1984 | 2\n" }, RECS);
+test("a purchase's price is independent of digits in the reward name", async () => {
+  const files = vault({ [MASTER]: "- [x] t1\n", [BUY]: JSON.stringify({ p1: { date: "2026-10-01", name: "1984", price: 2 } }) }, RECS);
   assert.equal(await logPurchase("Candy", 3), true);   // 5 earned − 2 spent = 3
   assert.match(files[BUY], /Candy/);
 });
@@ -210,14 +210,14 @@ test("two purchases at once: the second sees the first (10 gold, two for 10: one
 });
 
 test("a purchase for 2.5 counts 2.5", async () => {
-  const files = vault({ [MASTER]: "- [x] t1\n", [BUY]: "# Purchases\n\n- 2026-10-01 | Tea | 2.5\n" }, RECS);
+  const files = vault({ [MASTER]: "- [x] t1\n", [BUY]: JSON.stringify({ p1: { date: "2026-10-01", name: "Tea", price: 2.5 } }) }, RECS);
   assert.equal(await logPurchase("Cake", 3), false);   // 5 − 2.5 = 2.5
   assert.equal(await logPurchase("Gum", 2.5), true);
-  assert.match(files[BUY], /Gum \| 2\.5/);
+  assert.equal(JSON.parse(files[BUY]).p2.price, 2.5);
 });
 
-test("a purchase for 1 000 (a space in it) counts 1000", async () => {
-  vault({ [MASTER]: "- [x] t3\n", [BUY]: "# Purchases\n\n- 2026-10-01 | Tea | 1 000\n" }, RECS);
+test("a purchase costing 1000 is charged in full", async () => {
+  vault({ [MASTER]: "- [x] t3\n", [BUY]: JSON.stringify({ p1: { date: "2026-10-01", name: "Tea", price: 1000 } }) }, RECS);
   assert.equal(await logPurchase("Gum", 1), false);   // 25 − 1000
 });
 

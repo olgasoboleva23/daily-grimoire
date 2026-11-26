@@ -1,5 +1,5 @@
 // Page names, labels and note links used to open the app tab.
-import { FINANCE_PAGE, SHOP, SUPPLIES } from "./paths.js";
+import { FINANCE_PAGE, SUPPLIES } from "./paths.js";
 
 export const UI_VIEW = "ui-app";
 
@@ -8,7 +8,7 @@ export const pages = {
   calendar: { title: "Calendar", icon: "🗓", main: true },
   projects: { title: "Projects", icon: "📁" },
   finance: { title: "Finance", icon: "💰", widget: "finance", card: true, note: FINANCE_PAGE },
-  shop: { title: "Shop", icon: "🛍", widget: "shop", note: `${SHOP}.md` },
+  shop: { title: "Shop", icon: "🛍", widget: "shop" },
   supplies: {
     title: "Supplies", icon: "📦", widget: "supplies", card: true, note: `${SUPPLIES}.md`,
   },

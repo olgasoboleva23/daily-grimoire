@@ -3,7 +3,7 @@ import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import { ASSETS } from "#/shared/config/index.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
-import { logPurchase } from "../operation/logPurchase.js";
+import { logPurchase } from "../scenario/logPurchase.js";
 
 const star = new AudioEngine(`${ASSETS}/star.wav`);
 
