@@ -1,10 +1,8 @@
-// Dish records and the queue shared by dish writes.
+// Dish records and reads for the catalog and recipe editor.
 import { DISHES } from "#/shared/config/index.js";
-import { collection, readJson, serial } from "#/shared/vault/index.js";
+import { collection, readJson } from "#/shared/vault/index.js";
 
 export const dishes = collection(DISHES);
-
-export const write = serial();
 
 export async function readDishes({ includeDeleted = false } = {}) {
   return Object.entries(await readJson(DISHES, {}))

@@ -1,6 +1,6 @@
 // The food page menu, recent choices and weekly journal rows.
 import { addDays } from "#/shared/lib/dates.js";
-import { Dish, ingredientText } from "#/entities/dish/index.js";
+import { Dish } from "#/entities/dish/index.js";
 import { byName } from "#/shared/lib/find.js";
 
 export function menu(data, includeDeleted = false) {
@@ -12,7 +12,7 @@ export function menu(data, includeDeleted = false) {
   return new Map(entries.map(f => [f.id, {
     id: f.id, kind: f.ingredients ? "dish" : "item",
     name: f.deleted ? `${f.name} (deleted)` : f.name,
-    ingredients: f.ingredients?.map(ingredientText) ?? [],
+    ingredients: f.ingredients?.map(Dish.ingredientText) ?? [],
     marks: f.marks,
     icons: f.marks.map(tag => icons.get(tag) ?? "").join(""),
   }]));

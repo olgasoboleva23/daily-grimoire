@@ -245,3 +245,11 @@ test("a catalog dish serializes its stored fields and keeps the vault key as its
   assert.deepEqual(JSON.parse(JSON.stringify(model)), stored);
   assert.equal((await loadRecipes()).dishes[0].id, "d1");
 });
+
+test("an invalid ingredient amount leaves the stored dish intact", async () => {
+  const { files } = fixture();
+  const original = files[DISHES];
+  assert.equal(await editDish("d1", { ...dish, ingredients: [{ item: "m1", amount: 2 }] }), false);
+  assert.equal(files[DISHES], original);
+  assert.match(Notice.last, /ingredients\.0\.amount/);
+});

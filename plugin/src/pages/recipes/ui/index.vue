@@ -15,7 +15,7 @@ import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import config from "#/shared/config/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
-import { ingredientText } from "#/entities/dish/index.js";
+import { Dish } from "#/entities/dish/index.js";
 import { openDish } from "#/widgets/dish-window/index.js";
 
 const props = defineProps({ state: { type: Object, required: true } });
@@ -32,7 +32,7 @@ const course = computed(() =>
 
 const icons = computed(() => new Map(d.value.marks.map(m => [m.tag, m.icon])));
 const rows = computed(() => d.value.dishes.map(x => ({
-  ...x, ingredients: x.ingredients.map(ingredientText).join(", "),
+  ...x, ingredients: x.ingredients.map(Dish.ingredientText).join(", "),
   icons: x.marks.map(t => icons.value.get(t) ?? "").join(""),
 })));
 const found = computed(() => {
