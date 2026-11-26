@@ -1,6 +1,6 @@
 // Finance page view, data loader and changes that refresh it.
 import { LEDGER, RULES } from "#/shared/config/index.js";
-import { loadFinance } from "./model/store.js";
+import { loadFinance } from "./lib/finance.js";
 import View from "./ui/index.vue";
 
 export default {

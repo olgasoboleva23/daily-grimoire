@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Ledger, parseLedger } from "#/entities/ledger/index.js";
-import { monthReport } from "#/pages/finance/lib/finance.js";
-import { amount } from "#/shared/lib/format.js";
+import { MonthReport } from "#/pages/finance/model/monthReport.js";
+import { amount, money } from "#/shared/lib/format.js";
 
 const note = `---
 type: finance-ledger
@@ -30,13 +30,17 @@ test("a month's report: categories biggest first, up to 6 months of spending, th
   const ledger = {}, months = ["2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
   months.forEach((m, i) => { ledger[m] = [{ date: `${m}-02`, time: "10:00", amount: -(i + 1) * 100, category: "Fun", description: "x" }]; });
   ledger["2026-10"] = parseLedger(note);
-  const r = monthReport(ledger, months, "2026-10");
-  assert.deepEqual(r.categories, [["Groceries", 850.5], ["Cafes", 300]]);
-  assert.deepEqual(r.trend.map(t => t.month), ["2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"]);
-  assert.equal(r.trend.at(-1).spent, 1150.5);
-  assert.equal(r.peak, 1150.5);
-  assert.deepEqual(r.latest.map(x => x.description), ["cash", "GREEN BASKET", "EMPLOYER"]);
-  assert.equal(r.net, 72000 - 1150.5);
+  const report = new MonthReport({ ledger, months, budgets: { Cafes: 200 } }, "2026-10");
+  assert.deepEqual(report.categories.map(c => [c.name, c.amount, c.over]), [
+    ["Groceries", money(850.5), false], ["Cafes", `${money(300)} / ${money(200)} · 150%`, true],
+  ]);
+  assert.deepEqual(report.trend.map(t => t.month), months.slice(1));
+  assert.equal(report.trend.at(-1).sum, money(1150.5));
+  assert.equal(report.trend.at(-1).height, 100);
+  assert.deepEqual(report.latest.map(row => row.text), ["Cafes · cash", "Groceries · GREEN BASKET", "Salary · EMPLOYER"]);
+  assert.equal(report.totals[2].value, money(72000 - 1150.5));
+  assert.equal(report.transfers, money(5000));
+  assert.deepEqual([report.title, report.prev, report.next], ["October 2026", "2026-09", null]);
 });
 
 test("a row written by hand with a space and a comma counts", () => {

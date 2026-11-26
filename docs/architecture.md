@@ -32,7 +32,7 @@ Paths below are relative to `plugin/src/`. The table lists layers from top to bo
 | `contract/` | Valibot checks input and converts it to stored values. The caller gets the checked value or a problem to show. |
 | `operation/` | The data owner saves changes, checks fresh records, reports errors and implements undo. An entity owns its records. Pages and widgets own writes used only for their own data, such as the Projects journal. |
 | `scenario/` | A feature coordinates steps shared across screens. A page coordinates its own flow, such as deleting a project, its journal entries and an unused cover. Scenarios call the owners’ operations. |
-| `lib/` | Plain functions used by the slice, such as Finance’s monthly report. |
+| `lib/` | Plain functions used by the slice, such as the Finance page’s report loader. |
 | `ui/` | Vue pages, cards, windows and their controls. Dashboard places 12 card components. Each card declares its loader and subscriptions on `UiWidget` and supplies its body and optional title action through slots. |
 
 `app/tab/` mounts the pages. `shared/` holds the UI kit, styles, configuration and generic Obsidian and vault access. A slice keeps data and operations at their only place of use. Move them to a shared owner when a second consumer needs them.

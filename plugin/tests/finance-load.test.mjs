@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { loadFinance } from "#/pages/finance/model/store.js";
+import { loadFinance } from "#/pages/finance/lib/finance.js";
 import { loadFinanceLine } from "#/widgets/finance/model/store/finance.js";
 import { LEDGER } from "#/shared/config/index.js";
 

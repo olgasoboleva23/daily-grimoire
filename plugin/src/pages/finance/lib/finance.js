@@ -1,17 +1,13 @@
-// The selected month and its visible trend on the Finance page.
-import { Ledger } from "#/entities/ledger/index.js";
+// Load the Finance page once so switching months only selects another report.
+import { LEDGER } from "#/shared/config/index.js";
+import { loadLedger } from "#/entities/ledger/index.js";
+import { MonthReport } from "../model/monthReport.js";
 
-export function monthReport(ledger, months, current) {
-  const month = new Ledger(ledger[current] ?? []), totals = month.totals;
-  const index = months.indexOf(current);
-  const trend = months.slice(Math.max(0, index - 5), index + 1)
-    .map(month => ({ month, spent: new Ledger(ledger[month]).totals.spent }));
+export async function loadFinance({ app }) {
+  const data = await loadLedger(app);
 
-  return {
-    totals, index, net: totals.income - totals.spent,
-    categories: Object.entries(totals.categories).sort((a, b) => b[1] - a[1]),
-    trend, peak: Math.max(...trend.map(t => t.spent), 1),
-    latest: month.transactions
-      .sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)).slice(0, 8),
-  };
+  if (!data.months.length) return { empty: true, path: LEDGER };
+  const reports = data.months.map(month => [month, new MonthReport(data, month)]);
+
+  return { start: data.start, byMonth: Object.fromEntries(reports) };
 }
