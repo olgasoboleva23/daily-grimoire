@@ -8,9 +8,8 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
-import { CYCLE } from "#/shared/config/index.js";
-import { markDay, readCycle } from "#/entities/cycle/index.js";
-import { dataview } from "#/shared/host/index.js";
+import { CYCLE_JSON } from "#/shared/config/index.js";
+import { markDay, endYesterday } from "#/entities/cycle/index.js";
 import CycleHead from "./CycleHead.vue";
 import CycleRows from "./CycleRows.vue";
 import CycleStats from "./CycleStats.vue";
@@ -29,17 +28,12 @@ const fold = () => {
 
 const folded = computed(() => !open.value && d.value.info);
 
-// An end uses the latest recorded start, including changes since the card was drawn.
-function markCycle(kind, day) {
-  const log = kind === "end" && readCycle(dataview());
-
-  return markDay(kind, log ? log.endFor(day) : day);
-}
+const markCycle = (kind, day) => kind === "end" ? endYesterday(day) : markDay(kind, day);
 </script>
 
 <template>
   <div :class="['ui-cycle', { 'ui-cycle--folded': folded }]">
-    <UiMissing v-if="!d.page" :path="CYCLE" />
+    <UiMissing v-if="!d.page" :path="CYCLE_JSON" />
     <UiEmpty v-else-if="!d.info" text="No data yet" />
     <CycleHead
       v-else

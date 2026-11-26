@@ -1,18 +1,23 @@
-// Keep task, project and journal data and settings current on ordered vault file events.
+// Refresh Winx collections and settings from ordered vault events.
 import { app } from "#/shared/host/index.js";
 import {
-  APP_NAME, applyConfig, CONFIG, MASTER, NOTES, PROJECTS, TASK_RECORDS,
+  APP_NAME, applyConfig, CONFIG, CYCLE_JSON, WEIGHT_JSON, MASTER, NOTES, PROJECTS,
+  TASK_RECORDS,
 } from "#/shared/config/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { noteStore } from "#/pages/projects/index.js";
+import { cycleStore } from "#/entities/cycle/index.js";
+import { weightStore } from "#/entities/weight/index.js";
 
 const jsonFiles = new Map([
-  [TASK_RECORDS, text => taskStore.putRecords(JSON.parse(text ?? "{}"))],
-  [PROJECTS, text => projectStore.putProjects(JSON.parse(text ?? "{}"))],
-  [NOTES, text => noteStore.putNotes(JSON.parse(text ?? "{}"))],
-  [CONFIG, text => {
-    applyConfig(text === null ? undefined : JSON.parse(text));
+  [CYCLE_JSON, json => cycleStore.putRecords(json)],
+  [WEIGHT_JSON, json => weightStore.putRecords(json)],
+  [TASK_RECORDS, json => taskStore.putRecords(json ?? {})],
+  [PROJECTS, json => projectStore.putProjects(json ?? {})],
+  [NOTES, json => noteStore.putNotes(json ?? {})],
+  [CONFIG, json => {
+    applyConfig(json ?? undefined);
     taskStore.refresh();
   }],
 ]);
@@ -25,7 +30,11 @@ let lastRead = 0;          // one count for every read, never reused (a note mad
 const take = (path, text) => {
   if (path === MASTER) return taskStore.put(path, text ?? "");
   try {
-    jsonFiles.get(path)(text);
+    const json = text === null ? null : JSON.parse(text);
+
+    if (text !== null && (!json || typeof json !== "object" || Array.isArray(json)))
+      throw new TypeError("expected a JSON object of records");
+    jsonFiles.get(path)(json);
   } catch (e) {
     console.error(`${APP_NAME}: ${path} isn't JSON, it's left as it was`, e);
   }

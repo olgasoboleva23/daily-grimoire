@@ -1,20 +1,32 @@
 // The cycle: its day on a date, the next start forecast, whether it's a period day (tested by
 // tests/entities.test.mjs).
-import { Record } from "#/shared/lib/record.js";
 import { addDays, diffDays } from "#/shared/lib/dates.js";
 import { Mana } from "./mana.js";
 
-// The log of Cycle.md: the start dates, the recorded last days of a period (ends) and the usual
+// The cycle log: the start dates, the recorded last days of a period (ends) and the usual
 // period length. on(date): the day of the cycle, its usual length, the next start and how far, a
 // period day or not, ended or not (null before the first start). The end of a cycle is the first
 // end between its start and the next start (its last day of the period). Nothing is guessed:
 // without an end the latest cycle's period goes on until one is marked, and a past cycle's days
 // aren't counted as the period. `period` (the usual length: the average of the last 6 recorded, or
 // `period` days if none) is for showing only.
-export class CycleLog extends Record {
-  get starts() { return this.record.starts; }
-  get ends() { return this.record.ends ?? []; }
-  get period() { return this.record.period ?? 8; }
+export class CycleLog {
+  constructor({ starts, ends = [], period = 8 }) {
+    this.starts = starts;
+    this.ends = ends;
+    this.period = period;
+  }
+
+  static fromRecords(records, period = 8) {
+    const starts = [], ends = [];
+
+    for (const { kind, date } of records) {
+      (kind === "start" ? starts : ends).push(date);
+    }
+
+    return new CycleLog({ starts, ends, period });
+  }
+
   on(date) {
     const { starts, ends, period } = this;
   const all  = [...starts].sort();
@@ -110,7 +122,7 @@ export class CycleLog extends Record {
   }
 
   // MP on a day: `cycle` is CycleLog.on(day) ({ day, length, period, isPeriod }), null without
-  // Cycle.md. The logged period wins; beyond the usual cycle length it stays before
+  // a cycle log. The logged period wins; beyond the usual cycle length it stays before
   // the period. up: the next rise this cycle ({ value, in: days }), null at the top
   static mana(cycle) {
     if (!cycle) return null;

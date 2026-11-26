@@ -1,9 +1,12 @@
-// Stored weight lines and the positive measurement accepted by the weight card.
+// Stored measurements and the positive measurement accepted by the weight card.
 import * as v from "valibot";
 import { check } from "#/shared/lib/check.js";
-import { AMOUNT, amount } from "#/shared/lib/format.js";
+import { amount } from "#/shared/lib/format.js";
+import { isDate } from "#/shared/lib/dates.js";
 
-export const WEIGHT_LINE = new RegExp(`^- (\\d{4}-\\d{2}-\\d{2}) (${AMOUNT.source})$`);
+export const records = v.record(v.string(), v.object({
+  date: v.pipe(v.string(), v.check(isDate)), kg: v.pipe(v.number(), v.finite()),
+}));
 
 const weightSchema = v.pipe(
   v.union([v.number(), v.string()]),

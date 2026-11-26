@@ -8,12 +8,12 @@ import { pageDay, todayYmd, ymd } from "#/shared/lib/dates.js";
 import { T, taskStore } from "#/entities/task/index.js";
 import { levelInfo, taskXp, xpLegend } from "./xp.js";
 import { vitals } from "./hp.js";
-import { CycleLog, readCycle } from "#/entities/cycle/index.js";
+import { CycleLog, cycleStore } from "#/entities/cycle/index.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
 
-export async function loadLevelToday({ dv }) {
+export async function loadLevelToday({ day = todayYmd() }) {
   const { xpMap } = config;
-  const day = ymd(pageDay(dv)), today = todayYmd();
+  const today = todayYmd();
   const all = taskStore.tasks.map(T);
   const total = all.filter(t => t.isDone && t.doneOn && t.doneOn <= day)
     .reduce((sum, t) => sum + taskXp(t, xpMap), 0);
@@ -21,7 +21,7 @@ export async function loadLevelToday({ dv }) {
     missed: all.filter(t => t.isOverdue(today)),
     doneToday: all.filter(t => t.doneOn === today),
   });
-  const { base, step } = config.levelCost, mp = CycleLog.mana(readCycle(dv)?.on(today));
+  const { base, step } = config.levelCost, mp = CycleLog.mana(cycleStore.log.value?.on(today));
   const { level, progress, cost } = levelInfo(total, base, step);
   const vital = (name, value, max, title) =>
     ({ name, mod: name.toLowerCase(), value, max, width: value / max * 100, title });

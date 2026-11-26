@@ -1,6 +1,6 @@
 // Cycle day, forecast and recent periods shown in the dashboard card.
-import { CycleLog, readCycle } from "#/entities/cycle/index.js";
-import { dm, pageDay, ymd } from "#/shared/lib/dates.js";
+import { CycleLog, cycleStore } from "#/entities/cycle/index.js";
+import { dm, todayYmd } from "#/shared/lib/dates.js";
 
 // a day of a cycle: period, ovulation, fertile (the 5 days before the ovulation) or none
 const pill = (c, n) => n <= (c.period ?? 0) ? "period"
@@ -20,8 +20,8 @@ function chart(values) {
   };
 }
 
-export async function loadCycle({ dv }) {
-  const day = ymd(pageDay(dv)), log = readCycle(dv);
+export async function loadCycle({ day = todayYmd() }) {
+  const log = cycleStore.log.value;
   const mark = { kind: "start", text: "started today" };
 
   if (!log) return { day, page: false, info: false, mark, history: [], rows: [] };

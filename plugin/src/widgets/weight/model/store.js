@@ -3,8 +3,8 @@
 // name the file's, its `reasons` and `lag` its properties): a level 0–3 and today's reasons, bars
 // for 30 days (the reasons in the tooltip) over the cycle's period days.
 import { addDays, dm, todayYmd } from "#/shared/lib/dates.js";
-import { WeightLog, readWeight, readJournals } from "#/entities/weight/index.js";
-import { readCycle } from "#/entities/cycle/index.js";
+import { weightStore, readJournals } from "#/entities/weight/index.js";
+import { cycleStore } from "#/entities/cycle/index.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
 
 const DAYS = 30;
@@ -67,14 +67,14 @@ function logChart(days, entries, period) {
 // { weight: { missing } | { last, change, chart },
 //   logs: [{ path, name, reasons, lag, now, chart }] };
 // every mode at once, the card switches between them without loading
-export async function loadWeight({ dv, app }) {
+export async function loadWeight() {
   const today = todayYmd();
   const days = Array.from({ length: DAYS }, (_, i) => addDays(today, i - DAYS + 1));
-  const weightText = await readWeight(app);
+  const log = weightStore.log.value;
   let weight = { missing: true };
 
-  if (weightText !== null) {
-    const ws = new WeightLog(weightText).entries, last = ws.at(-1) ?? null;
+  if (log) {
+    const ws = log.entries, last = ws.at(-1) ?? null;
     const ref = last && [...ws].reverse().find(w => w.date <= addDays(last.date, -7));
     const delta = ref ? +(last.kg - ref.kg).toFixed(1) : null;
     const byDay = new Map(ws.map(w => [w.date, w.kg]));
@@ -85,7 +85,7 @@ export async function loadWeight({ dv, app }) {
     };
   }
 
-  const cycle = readCycle(dv), period = days.map(d => !!cycle?.on(d)?.isPeriod);
+  const cycle = cycleStore.log.value, period = days.map(d => !!cycle?.on(d)?.isPeriod);
   const logs = (await readJournals()).map(({ entries, ...j }) => ({
     ...j, day: today, now: entries.get(today) ?? null,   // today's entry
     chart: logChart(days, days.map(d => entries.get(d) ?? null), period),

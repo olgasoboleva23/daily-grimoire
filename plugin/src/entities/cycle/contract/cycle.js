@@ -9,4 +9,6 @@ const boundarySchema = v.object({
   date: v.pipe(v.string(), v.check(isDate, problem)),
 });
 
-export const boundary = (kind, date) => check(boundarySchema, { kind, date });
+export const records = v.record(v.string(), boundarySchema);
+
+export const day = (kind, date) => check(boundarySchema, { kind, date });

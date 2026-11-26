@@ -36,7 +36,7 @@ export const MARKET_RECORDS = `${DATA}/Market/items.json`;
 export const SAVINGS = `${DATA}/Savings`;
 
 // the free journals: a note each (a level 0–3 a day and its reasons; Высыпания the first)
-export const WEIGHT = `${DATA}/Weight.md`, JOURNALS = `${DATA}/Journals`;
+export const WEIGHT_JSON = `${DATA}/weight.json`, JOURNALS = `${DATA}/Journals`;
 
 // The food catalog and journal, and medication courses, kept in JSON.
 export const DISHES = `${DATA}/Food/dishes.json`;
@@ -45,7 +45,7 @@ export const FOOD_DATA = `${DATA}/Food/food.json`, FOOD_LOG = `${DATA}/Food/log.
 
 export const COURSES = `${DATA}/Medication/courses.json`;
 
-export const CYCLE = `${DATA}/Cycle.md`;
+export const CYCLE_JSON = `${DATA}/cycle.json`;
 
 export const POMODORO = `${DATA}/pomodoro.json`;
 

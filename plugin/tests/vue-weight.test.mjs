@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { JOURNALS, WEIGHT } from "#/shared/config/index.js";
+import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
 
 let mount, nextTick, WeightCard;
 before(async () => {
@@ -22,15 +22,15 @@ const data = {
   ],
 };
 
-test("Weight: the last value and the change; typing a weight and Save logs it in Weight.md, the field clears", async () => {
-  const { files } = vault({ [WEIGHT]: "- 2026-11-04 59.7\n" });
+test("Weight: the last value and the change; typing a weight and Save logs it in weight.json, the field clears", async () => {
+  const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-04", kg: 59.7 } }) });
   const w = mount(WeightCard, { props: { state: { data } } });
   assert.equal(w.find(".ui-weight__now").text(), "59.7 kg");
   assert.equal(w.find(".ui-weight__delta").text(), "-0.5 vs week ago");
   await w.find("input").setValue("60.2");
   await w.find("form").trigger("submit");
   await nextTick(); await nextTick();
-  assert.equal(files[WEIGHT], "- 2026-11-04 59.7\n- 2026-11-05 60.2\n");
+  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w1: { date: "2026-11-04", kg: 59.7 }, w2: { date: "2026-11-05", kg: 60.2 } });
   assert.equal(w.find("input").element.value, "");
 });
 
@@ -130,14 +130,14 @@ test("loadWeight: every journal of the folder, by name, its reasons, lag and tod
   const { loadWeight } = await import("#/widgets/weight/model/store.js");
 
   vault({ [SKIN]: "- 2026-11-05 2 🍰 sweets\n", [GUT]: "" }, { props: { [SKIN]: { reasons: ["🍰 sweets"], lag: 1 }, [GUT]: {} } });
-  const { logs } = await loadWeight({ dv: { page: () => null }, app: (await import("#/shared/host/index.js")).app });
+  const { logs } = await loadWeight();
 
   assert.deepEqual(logs.map(l => [l.name, l.path, l.lag, l.reasons]), [["Gut", GUT, 0, []], ["Skin", SKIN, 1, ["🍰 sweets"]]]);
   assert.deepEqual(logs[1].now, { date: "2026-11-05", level: 2, reasons: ["🍰 sweets"] });
 });
 
 test("Weight: what's typed while the save writes stays in the field; the saved one clears", async () => {
-  const { files, app } = vault({ [WEIGHT]: "- 2026-11-04 59.7\n" });
+  const { files, app } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-04", kg: 59.7 } }) });
   const w = mount(WeightCard, { props: { state: { data } } });
   const process = app.vault.process;
   let release;

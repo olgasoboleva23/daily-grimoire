@@ -9,7 +9,7 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
 import { confirm, openWindow } from "#/shared/ui/Window/index.ts";
 import { NewJournalWindow } from "#/entities/doc/index.js";
-import { WEIGHT } from "#/shared/config/index.js";
+import { WEIGHT_JSON } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
 import { logWeight, logBody, trashJournal } from "#/entities/weight/index.js";
 import WeightMode from "./WeightMode.vue";
@@ -102,7 +102,7 @@ const saveLog = () =>
       @save="saveLog"
       @delete="deleteJournal(log)"
     />
-    <UiMissing v-else-if="w.missing" :path="WEIGHT" />
+    <UiMissing v-else-if="w.missing" :path="WEIGHT_JSON" />
     <WeightMode
       v-else
       v-model="kg"

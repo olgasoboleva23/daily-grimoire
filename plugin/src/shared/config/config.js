@@ -62,7 +62,7 @@ const config = {
   promptStart: prompts.start, promptFinal: prompts.final,
   theme: "winx", difficulties: [], areas: [], levels: [], levelCost: { base: 0, step: 0 },
   xpMap: {}, areaMap: {}, areaIcons: {}, areaColors: {},
-  dishTypes: shallowReactive([]),
+  dishTypes: shallowReactive([]), cycle: shallowReactive({ period: 8 }),
   marketCategories: [
     { label: "🌿 Harvest", type: "food" },
     { label: "🌸 Bloom", type: "care" },
@@ -85,6 +85,7 @@ export function applyConfig(json = {}) {
 
   config.dishTypes.splice(0, config.dishTypes.length, ...tabs.map(dishType));
 
+  config.cycle.period = num(json.cycle?.period, 8);
   config.promptStart = json.promptStart?.trim?.() || prompts.start;
   config.promptFinal = json.promptFinal?.trim?.() || prompts.final;
   config.theme = THEMES.some(t => t.value === json.theme) ? json.theme : "winx";

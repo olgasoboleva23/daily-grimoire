@@ -7,7 +7,7 @@ import { markDay } from "#/entities/cycle/index.js";
 import { createDoc, KINDS } from "#/entities/doc/index.js";
 import { appendPurchase } from "#/entities/shop/index.js";
 import { logBody, logWeight, trashJournal } from "#/entities/weight/index.js";
-import { JOURNALS, WEIGHT } from "#/shared/config/index.js";
+import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
 
 globalThis.window ??= {};
 window.moment = () => ({ format: () => "2026-11-08" });
@@ -33,9 +33,21 @@ for (const [name, change] of [
 }
 
 test("zero weight leaves the existing measurement untouched", async () => {
-  const { files } = vault({ [WEIGHT]: "- 2026-11-08 70\n" });
+  const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-08", kg: 70 } }) });
   Notice.last = "";
   assert.equal(await logWeight(0), false);
   assert.match(Notice.last, /weight greater than zero/);
-  assert.equal(files[WEIGHT], "- 2026-11-08 70\n");
+  assert.equal(files[WEIGHT_JSON], JSON.stringify({ w1: { date: "2026-11-08", kg: 70 } }));
+});
+
+test("two first measurements on the same date create one file and keep the last value", async () => {
+  const { files, app } = vault({});
+  const create = app.vault.create;
+  app.vault.create = async (path, text) => {
+    await new Promise(resolve => setTimeout(resolve, 1));
+    if (path in files) throw Error("file already exists");
+    return create(path, text);
+  };
+  assert.deepEqual(await Promise.all([logWeight(65), logWeight(66)]), [true, true]);
+  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w1: { date: "2026-11-08", kg: 66 } });
 });

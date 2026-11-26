@@ -6,7 +6,7 @@ import { Goal } from "#/entities/goal/index.js";
 import { reminders, dayCounts } from "#/app/lib/reminders.js";
 import { CycleLog } from "#/entities/cycle/index.js";
 import { vault } from "./stubs/vault.mjs";
-import { JOURNALS, WEIGHT } from "#/shared/config/index.js";
+import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
 import { logWeight, logBody, WeightLog, BodyLog } from "#/entities/weight/index.js";
 import { MarketItem, catLabel, historyOf, openKeys } from "#/entities/product/index.js";
 import { paydays, SavingsJar } from "#/widgets/savings/index.js";
@@ -85,21 +85,21 @@ test("CycleLog with end dates", () => {
 });
 
 test("WeightLog: entries by date, the last one, a day set", async () => {
-  const log = new WeightLog("%% note %%\n- 2026-10-21 70.1\n- 2026-10-08 70,8\nnot a line\n- 2026-10-23 70.5\n");
+  const log = new WeightLog([{ date: "2026-10-21", kg: 70.1 }, { date: "2026-10-08", kg: 70.8 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.entries, [{ date: "2026-10-08", kg: 70.8 }, { date: "2026-10-21", kg: 70.1 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.last, { date: "2026-10-23", kg: 70.5 });
-  assert.equal(new WeightLog("").last, null);
-  // new day appends, same day replaces, other text untouched
+  assert.equal(new WeightLog([]).last, null);
+  // A new date gets an ID; recording the same date preserves its ID and other entries.
   globalThis.window = { moment: () => ({ format: () => "2026-10-23" }) };
-  const { files } = vault({ [WEIGHT]: "- 2026-10-21 70.1" });
-  await logWeight(70.5);
-  assert.equal(files[WEIGHT], "- 2026-10-21 70.1\n- 2026-10-23 70.5\n");
-  files[WEIGHT] = "%% x %%\n- 2026-10-23 70.5\n";
+  const old = { date: "2026-10-21", kg: 70.1 };
+  const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w8: old }) });
+  await logWeight("70,5");
+  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w8: old, w9: { date: "2026-10-23", kg: 70.5 } });
   await logWeight(71);
-  assert.equal(files[WEIGHT], "%% x %%\n- 2026-10-23 71\n");
-  files[WEIGHT] = "";
+  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w8: old, w9: { date: "2026-10-23", kg: 71 } });
+  delete files[WEIGHT_JSON];
   await logWeight(70.5);
-  assert.equal(files[WEIGHT], "- 2026-10-23 70.5\n");
+  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w1: { date: "2026-10-23", kg: 70.5 } });
 });
 
 test("MarketItem: its name and category from its record; without one, its id", () => {

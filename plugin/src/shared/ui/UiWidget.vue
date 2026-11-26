@@ -32,6 +32,7 @@ async function refresh() {
 
   try {
     const data = await def.load({
+      get day() { return el().closest("[data-date]")?.dataset.date; },
       get dv() { return blockDv(sourcePath, el()); }, app, sourcePath,
     });
 

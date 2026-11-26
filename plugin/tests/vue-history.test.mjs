@@ -8,7 +8,7 @@ import { testWindows } from "./stubs/windows.mjs";
 import { cycleWidget } from "#/widgets/cycle/index.js";
 import { weight } from "#/widgets/weight/index.js";
 import { celestialMarket } from "#/widgets/market/index.js";
-import { MARKET_NOTE, MARKET_RECORDS, WEIGHT } from "#/shared/config/index.js";
+import { MARKET_NOTE, MARKET_RECORDS } from "#/shared/config/index.js";
 
 async function checkWindow(card, context, button, title, expected) {
   const windows = testWindows();
@@ -33,24 +33,23 @@ async function checkWindow(card, context, button, title, expected) {
 
 window.moment = () => ({ format: () => "2026-10-10" });
 window.renderChart = async () => ({ destroy() {} });
-const dataviewRows = rows => ({
-  map: fn => dataviewRows(rows.map(fn)), where: fn => dataviewRows(rows.filter(fn)), array: () => rows,
-});
+
 
 test("Cycle dates shows every recorded boundary, including older cycles, newest first", async () => {
   vault();
-  const dv = { current: () => ({ date: { toFormat: () => "2026-10-10" } }),
-    page: () => ({ file: { lists: dataviewRows([
-      { text: "end:: 2025-01-10" }, { text: "start:: 2026-10-01" }, { text: "start:: 2025-01-06" },
-    ]) } }) };
-  await checkWindow(cycleWidget, { dv }, "dates", "Cycle history", [
+  const { cycleStore } = await import("#/entities/cycle/index.js");
+  cycleStore.putRecords({ c1: { kind: "end", date: "2025-01-10" },
+    c2: { kind: "start", date: "2026-10-01" }, c3: { kind: "start", date: "2025-01-06" } });
+  await checkWindow(cycleWidget, { day: "2026-10-10" }, "dates", "Cycle history", [
     ["2026-10-01", "Start"], ["2025-01-10", "End"], ["2025-01-06", "Start"],
   ]);
 });
 
 test("Weight list includes measurements older than its chart", async () => {
-  const { app } = vault({ [WEIGHT]: "- 2026-10-10 61.5\n- 2025-02-01 60" });
-  await checkWindow(weight, { app, dv: { page: () => null } }, "✦ list", "Weight history", [
+  vault();
+  const { weightStore } = await import("#/entities/weight/index.js");
+  weightStore.putRecords({ w1: { date: "2026-10-10", kg: 61.5 }, w2: { date: "2025-02-01", kg: 60 } });
+  await checkWindow(weight, {}, "✦ list", "Weight history", [
     ["2026-10-10", "61.5 kg"], ["2025-02-01", "60 kg"],
   ]);
 });
