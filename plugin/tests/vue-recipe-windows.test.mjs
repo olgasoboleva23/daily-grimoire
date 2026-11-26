@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import config, { DISHES, FOOD_DATA, MARKET, MARKET_RECORDS } from "#/shared/config/index.js";
+import config, { DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
 // The recipe book's windows: the dish form (its ingredients, an
 // ingredient's alternatives in their own window, a product picked or edited in the market's
@@ -18,7 +18,7 @@ const DISH = { name: "Porridge", type: "main", link: "",
     { item: "m2", amount: "" }] };
 const files = (dishes = { d1: DISH }) => vault({
   [MARKET_RECORDS]: JSON.stringify(ITEMS), [DISHES]: JSON.stringify(dishes),
-  [FOOD_DATA]: JSON.stringify({ marks: [] }), [`${MARKET}.md`]: "",
+  [FOOD_DATA]: JSON.stringify({ marks: [] }), [MARKET_LIST]: JSON.stringify({}),
 });
 const TYPES = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" }];
 let Search, testWindows, windows, openDishForm, openCart, loadRecipes;
@@ -188,8 +188,8 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
   await w.submit();
 
   assert.deepEqual(await running, { added: 2, joined: 0 });
-  assert.deepEqual(written[`${MARKET}.md`].trim().split("\n"),
-    ["- [ ] m1 [need:: Porridge · 2 cups]", "- [ ] m3 [need:: Porridge · 2 tsp]"]);
+  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "2 cups"}]},
+    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 tsp"}]} });
   assert.match(Notice.last, /2 → Celestial Market/);
   assert.equal(d.ingredients[0].amount, "1 cup");   // the dish given is not changed
 });
@@ -203,7 +203,7 @@ test("To the shopping list?: nothing ticked, the notice, nothing added", async (
   for (const l of lines(w)) await l.find("input[type=checkbox]").setValue(false);
   await w.submit();
   assert.match(Notice.last, /nothing ticked/);
-  assert.equal(written[`${MARKET}.md`], "");
+  assert.deepEqual(JSON.parse(written[MARKET_LIST]), {});
   await w.close();
   assert.equal(await running, null);
 });

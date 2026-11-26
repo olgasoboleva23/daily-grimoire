@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { FOOD_DATA, MARKET_NOTE, MARKET_RECORDS } from "#/shared/config/index.js";
+import { FOOD_DATA, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
 // The product and food mark windows: a product's window, new or
 // edit, the marks, and the flows that open them (＋ on the market, the product search), through
@@ -152,14 +152,15 @@ test("＋ on the market: a new item asks its Category, then joins the list", asy
   await w.submit();
   await running;
   assert.deepEqual(records(files), { m1: { name: "Kite string", type: "home" } });
-  assert.equal(files[MARKET_NOTE], "- [ ] m1\n");
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l1: {item: "m1", done: null} });
 });
 
 test("＋ on the market: one bought before joins at once; one on the list: a notice", async t => {
   const { files } = vault({
     [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Rice", type: "food" },
       m2: { name: "Salt", type: "food" } }),
-    [MARKET_NOTE]: "- [x] m1 [completion:: 2026-11-01]\n- [ ] m2\n",
+    [MARKET_LIST]: JSON.stringify({ l1: {item: "m1", done: "2026-11-01"},
+    l2: {item: "m2", done: null} }),
   });
   const picks = ["Rice", "Salt"];
 
@@ -169,7 +170,9 @@ test("＋ on the market: one bought before joins at once; one on the list: a not
     return find("").find(c => c.name === name);
   });
   await addMarketItem();
-  assert.equal(files[MARKET_NOTE], "- [x] m1 [completion:: 2026-11-01]\n- [ ] m2\n- [ ] m1\n");
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l1: {item: "m1", done: "2026-11-01"},
+    l2: {item: "m2", done: null},
+    l3: {item: "m1", done: null} });
   await addMarketItem();
   assert.equal(Notice.last, "✦ Salt is on the list already");
   assert.equal(windows.all.length, 0);

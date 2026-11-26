@@ -5,17 +5,18 @@ import { loadRecipes } from "#/widgets/dish-window/index.js";
 import { editProduct, foodProducts, readMarketItem } from "#/entities/product/index.js";
 import { addDish, editDish, readDish, removeDish } from "#/entities/dish/index.js";
 import { loadCelestialMarket } from "#/widgets/market/model/store.js";
-import { productsToList } from "#/features/add-to-list/operation/productsToList.js";
-import { addToMarket } from "#/features/add-to-list/operation/addItem.js";
+import { productsToList } from "#/features/add-to-list/scenario/productsToList.js";
+import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
 import { loadFood } from "#/pages/food/model/store.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { pickRecipeNote } from "#/features/edit-dish/ui/pickRecipeNote.js";
 import { Notice } from "obsidian";
 import { foodChoices } from "#/pages/food/model/menu.js";
 import { foodWeek } from "#/pages/food/model/week.js";
-import { DISHES, FOOD_DATA, FOOD_LOG, MARKET_NOTE, MARKET_RECORDS } from "#/shared/config/index.js";
+import { DISHES, FOOD_DATA, FOOD_LOG, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { KINDS } from "#/entities/doc/index.js";
 import { vault } from "./stubs/vault.mjs";
+import { loadMarketFiles } from "./stubs/market.mjs";
 
 globalThis.window = { moment: () => ({ format: () => "2026-11-20" }) };
 
@@ -26,7 +27,7 @@ const fixture = () => vault({
     m2: { name: "Beans", type: "food", marks: ["a", "b"] }, m3: { name: "Glue", type: "home" } }),
   [FOOD_DATA]: JSON.stringify({ marks: [{ tag: "a", icon: "A" }, { tag: "b", icon: "B" }] }),
   [DISHES]: JSON.stringify({ d1: dish }),
-  [MARKET_NOTE]: "- [ ] m1\n",
+  [MARKET_LIST]: JSON.stringify({ l1: {item: "m1", done: null} }),
 });
 
 test("a dish joins products in ingredient order and counts each mark once", async () => {
@@ -77,7 +78,8 @@ test("dish writes allocate distinct IDs, reject bad links and reserve archived I
 
 test("market amounts are merged by product and kept by dish across concurrent clicks", async () => {
   const { files } = fixture();
-  files[MARKET_NOTE] = "## Shopping\r\n- [ ] m1\r\n- [x] m2 [completion:: 2026-11-20]\r\n";
+  files[MARKET_LIST] = JSON.stringify({ l1: {item: "m1", done: null},
+    l2: {item: "m2", done: "2026-11-20"} });
   const stew = { item: "m1", amount: "900 g", dish: "Stew [large]" };
   const side = { item: "m2", amount: "", dish: "Side" };
   const results = await Promise.all([
@@ -88,10 +90,12 @@ test("market amounts are merged by product and kept by dish across concurrent cl
   assert.deepEqual(results, [{ added: 1, joined: 1 }, { added: 0, joined: 2 }]);
   assert.deepEqual(await productsToList([stew, side]), { added: 0, joined: 0 });
   assert.deepEqual(await productsToList([]), { added: 0, joined: 0 });
-  assert.equal(files[MARKET_NOTE], [
-    "## Shopping", "- [ ] m1 [need:: Stew (large) · 900 g] [need:: Soup · 400 g]",
-    "- [x] m2 [completion:: 2026-11-20]", "- [ ] m2 [need:: Side] [need:: Salad · (to taste)]", "",
-  ].join("\r\n"));
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), {
+    l1: { item: "m1", done: null, needs: [{ dish: "Stew (large)", amount: "900 g" }, { dish: "Soup", amount: "400 g" }] },
+    l2: { item: "m2", done: "2026-11-20" },
+    l3: { item: "m2", done: null, needs: [{ dish: "Side", amount: "" }, { dish: "Salad", amount: "(to taste)" }] },
+  });
+  loadMarketFiles(files);
   const rows = (await loadCelestialMarket()).groups.flatMap(g => g.rows);
   assert.deepEqual(rows.find(r => r.id === "m2").needs,
     [{ dish: "Side", amount: "" }, { dish: "Salad", amount: "(to taste)" }]);
@@ -99,26 +103,26 @@ test("market amounts are merged by product and kept by dish across concurrent cl
 
 test("manual and recipe additions share an open row and keep purchases", async () => {
   const { files } = fixture();
-  const history = "- [x] m1 [completion:: 2026-11-20]\n";
+  const history = JSON.stringify({ l1: {item: "m1", done: "2026-11-20"} });
 
-  files[MARKET_NOTE] = history;
+  files[MARKET_LIST] = history;
   const results = await Promise.all([
     addToMarket("Peas", "food", "m1"),
     productsToList([{ item: "m1", dish: "Soup", amount: "200 g" }]),
   ]);
 
   assert.deepEqual(results, [true, { added: 0, joined: 1 }]);
-  assert.equal(files[MARKET_NOTE], history + "- [ ] m1 [need:: Soup · 200 g]\n");
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { ...JSON.parse(history), l2: { item: "m1", done: null, needs: [{ dish: "Soup", amount: "200 g" }] } });
 });
 
 test("a new shopping list keeps both amounts on its first product line", async () => {
   const { files } = fixture();
-  delete files[MARKET_NOTE];
+  delete files[MARKET_LIST];
   const lines = [
     { item: "m1", dish: "Stew", amount: "4" }, { item: "m1", dish: "Soup", amount: "2" },
   ];
   assert.deepEqual(await productsToList(lines), { added: 1, joined: 0 });
-  assert.equal(files[MARKET_NOTE], "- [ ] m1 [need:: Stew · 4] [need:: Soup · 2]\n");
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Stew", amount: "4"}, {dish: "Soup", amount: "2"}]} });
 });
 
 test("a new dish stores product IDs and the selected note path", async () => {

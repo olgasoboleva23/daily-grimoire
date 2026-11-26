@@ -1,9 +1,9 @@
 // Load the supplies page from the current shopping list and purchase history.
 import { todayYmd } from "#/shared/lib/dates.js";
-import { catOf, groupByCategory, readMarket, supplyStats } from "#/entities/product/index.js";
+import { catOf, groupByCategory, marketStore, supplyStats } from "#/entities/product/index.js";
 
 export async function loadSupplies() {
-  const { history, open } = await readMarket();
+  const { history, open } = marketStore.market.value;
   const stats = supplyStats(history, todayYmd());
 
   // a row: how long since the last time against the usual gap, or that it's on the list already

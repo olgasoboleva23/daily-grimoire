@@ -1,16 +1,15 @@
 // Load the market card with open items and supplies due for purchase.
-import { MARKET_NOTE } from "#/shared/config/index.js";
+import { MARKET_LIST } from "#/shared/config/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { groupByCategory, readMarket, supplyStats } from "#/entities/product/index.js";
+import { groupByCategory, marketStore, supplyStats } from "#/entities/product/index.js";
 
 export async function loadCelestialMarket() {
-  const mkt = await readMarket();
+  const mkt = marketStore.market.value;
 
-  if (mkt.missing) return { missing: true, path: MARKET_NOTE };
+  if (mkt.missing) return { missing: true, path: MARKET_LIST };
   const items = mkt.items.filter(i => i.isOpen);
-  // a row: its line (to find it again) and its name (shown, and to check it's the same item)
   const row = i => ({
-    line: i.src.line, id: i.id, name: i.name, type: i.type, needs: i.needs,
+    listId: i.id, id: i.item, name: i.name, type: i.type, needs: i.needs,
   });
   const n = items.length;
 

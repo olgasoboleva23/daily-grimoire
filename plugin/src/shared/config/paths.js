@@ -26,9 +26,9 @@ export const LEDGER = `${DATA}/Finance/Ledger`, RULES = `${DATA}/Finance/rules.j
 
 export const REWARDS = `${DATA}/rewards.json`, PURCHASES_JSON = `${DATA}/purchases.json`;
 
-export const MARKET = `${DATA}/Celestial Market`, SUPPLIES = `${DATA}/Supplies`;
+export const SUPPLIES = `${DATA}/Supplies`;
 
-export const MARKET_NOTE = `${MARKET}.md`;
+export const MARKET_LIST = `${DATA}/Market/list.json`;
 
 // Market catalog.
 export const MARKET_RECORDS = `${DATA}/Market/items.json`;

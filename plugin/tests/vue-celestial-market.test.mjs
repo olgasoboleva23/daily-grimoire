@@ -2,12 +2,13 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { MARKET, MARKET_RECORDS } from "#/shared/config/index.js";
+import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
 
 let mount, View, AddButton, Search, testWindows;
 // the note: green tea on line 3, rice on line 5
-const NOTE = "# Market\n\n## 🌿 Harvest\n- [ ] m1\n\n- [ ] m2\n";
+const NOTE = JSON.stringify({ l1: {item: "m1", done: null},
+    l2: {item: "m2", done: null} });
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-05" });
   ({ mount } = await import("@vue/test-utils"));
@@ -18,7 +19,7 @@ before(async () => {
 });
 const data = {
   empty: false, left: "2 items left", soon: "salt",
-  groups: [{ label: "🌿 Harvest", rows: [{ line: 3, id: "m1", name: "green tea" }, { line: 5, id: "m2", name: "rice" }] }],
+  groups: [{ label: "🌿 Harvest", rows: [{ listId: "l1", id: "m1", name: "green tea" }, { listId: "l2", id: "m2", name: "rice" }] }],
 };
 
 test("Celestial Market: items by group, what runs low, how many are left", () => {
@@ -27,15 +28,15 @@ test("Celestial Market: items by group, what runs low, how many are left", () =>
 });
 
 test("✓ sparkles the row at once and writes it as bought after the sparkle, once", async () => {
-  const { files } = vault({ [`${MARKET}.md`]: NOTE });
+  const { files } = vault({ [MARKET_LIST]: NOTE });
   const w = mount(View, { props: { state: { data } } });
   const tea = w.findAll(".ui-market__item")[0];
   await tea.find('[aria-label="bought"]').trigger("click");
   await tea.find('[aria-label="bought"]').trigger("click");
   assert.ok(tea.classes().includes("ui-market__item--bought"));
-  assert.equal(files[`${MARKET}.md`], NOTE);
+  assert.equal(files[MARKET_LIST], NOTE);
   await new Promise(r => setTimeout(r, 700));
-  assert.equal(files[`${MARKET}.md`], NOTE.replace("- [ ] m1", "- [x] m1 [completion:: 2026-11-05]"));
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l1: { item: "m1", done: "2026-11-05" }, l2: { item: "m2", done: null } });
 });
 
 test("Celestial Market's note missing: Create …", () => {
@@ -46,19 +47,19 @@ test("Celestial Market's note missing: Create …", () => {
 test("a bought item back on the list can be bought again; a line that changed meanwhile lets go of the row", async () => {
   const { reactive, nextTick } = await import("vue");
   const state = reactive({ data });
-  const { files } = vault({ [`${MARKET}.md`]: NOTE });
+  const { files } = vault({ [MARKET_LIST]: NOTE });
   const w = mount(View, { props: { state } });
   await w.findAll(".ui-market__item")[0].find('[aria-label="bought"]').trigger("click");
   await new Promise(r => setTimeout(r, 700));
   // written: the list comes back without it, then with it again (unticked in the note)
-  state.data = { ...data, groups: [{ label: "🌿 Harvest", rows: [{ line: 5, id: "m2", name: "rice" }] }] }; await nextTick();
+  state.data = { ...data, groups: [{ label: "🌿 Harvest", rows: [{ listId: "l2", id: "m2", name: "rice" }] }] }; await nextTick();
   state.data = data; await nextTick();
   const tea = () => w.findAll(".ui-market__item")[0];
   assert.ok(!tea().classes().includes("ui-market__item--bought"));
-  files[`${MARKET}.md`] = NOTE.replace("m1", "m3");   // the line changed meanwhile: nothing written
+  files[MARKET_LIST] = NOTE.replace("m1", "m3");   // the line changed meanwhile: nothing written
   await tea().find('[aria-label="bought"]').trigger("click");
   await new Promise(r => setTimeout(r, 700)); await nextTick();
-  assert.match(files[`${MARKET}.md`], /- \[ \] m3/);
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]).l1, { item: "m3", done: null });
   assert.match(String(Notice.last), /changed meanwhile/);
   assert.ok(!tea().classes().includes("ui-market__item--bought"));   // free again
 });
@@ -66,7 +67,7 @@ test("a bought item back on the list can be bought again; a line that changed me
 test("🗑: a tapped name shows it; armed by the first click, the second takes the line off unbought",
   async () => {
     const { nextTick } = await import("vue");
-    const { files } = vault({ [`${MARKET}.md`]: NOTE });
+    const { files } = vault({ [MARKET_LIST]: NOTE });
     const w = mount(View, { props: { state: { data } } });
     const tea = () => w.findAll(".ui-market__item")[0];
 
@@ -75,19 +76,19 @@ test("🗑: a tapped name shows it; armed by the first click, the second takes t
     await tea().find(".ui-market__del").trigger("click");
     assert.ok(tea().find(".ui-market__del").classes().includes("ui-del--armed"));
     assert.equal(tea().find(".ui-market__del").text(), "✓?");
-    assert.equal(files[`${MARKET}.md`], NOTE);
+    assert.equal(files[MARKET_LIST], NOTE);
     await tea().find(".ui-market__del").trigger("click");
     await new Promise(r => setTimeout(r)); await nextTick();
-    assert.equal(files[`${MARKET}.md`], "# Market\n\n## 🌿 Harvest\n\n- [ ] m2\n");
+    assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l2: { item: "m2", done: null } });
   });
 
 test("a row's amounts: one shows after the name, several a ⚖ count; a tap on the name lists them",
   async () => {
     const rows = [
-      { line: 3, id: "m1", name: "chicken thigh", needs: [
+      { listId: "l1", id: "m1", name: "chicken thigh", needs: [
         { dish: "Pilaf", amount: "900 g" }, { dish: "Soup", amount: "400 g" }] },
-      { line: 5, id: "m2", name: "rice", needs: [{ dish: "Pilaf", amount: "2 cups" }] },
-      { line: 6, id: "m3", name: "salt", needs: [{ dish: "Soup", amount: "" }] },
+      { listId: "l2", id: "m2", name: "rice", needs: [{ dish: "Pilaf", amount: "2 cups" }] },
+      { listId: "l3", id: "m3", name: "salt", needs: [{ dish: "Soup", amount: "" }] },
       { line: 7, id: "m4", name: "tea", needs: [] },
     ];
     const w = mount(View, { props: { state: { data: { ...data, groups: [{ label: "x", rows }] } } } });
@@ -111,7 +112,7 @@ test("✎ opens the item's Edit item window; ＋ the search of items, a new one 
   async t => {
     const windows = testWindows();
     const { files } = vault({ [MARKET_RECORDS]: JSON.stringify({ m1: { name: "green tea",
-      type: "food" } }), [`${MARKET}.md`]: NOTE });
+      type: "food" } }), [MARKET_LIST]: NOTE });
 
     try {
       const w = mount(View, { props: { state: { data } } });

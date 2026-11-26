@@ -1,5 +1,5 @@
 // The market catalog and the queue for allocating IDs and adding items to its shopping list.
-import { MARKET_RECORDS } from "#/shared/config/index.js";
+import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { nextId } from "#/shared/lib/ids.js";
 import { collection, readJson, serial } from "#/shared/vault/index.js";
 
@@ -22,8 +22,9 @@ export async function readMarketItem(id) {
   return record && !record.deleted ? record : null;
 }
 
-// Old shopping notes can carry an ID without a catalog record. Reserve those IDs too.
-export async function addCatalogItem(record, listed, reuseName = false) {
+// Reserve product IDs still referenced by the shopping list and purchase history.
+export async function addCatalogItem(record, reuseName = false) {
+  const listed = Object.values(await readJson(MARKET_LIST, {}));
   let id;
   await catalog.edit(records => {
     if (reuseName) {
@@ -33,7 +34,7 @@ export async function addCatalogItem(record, listed, reuseName = false) {
       if (id) return null;
     }
 
-    id = nextId("m", [...Object.keys(records), ...listed.map(i => i.id)]);
+    id = nextId("m", [...Object.keys(records), ...listed.map(i => i.item)]);
     records[id] = record;
     return records;
   });

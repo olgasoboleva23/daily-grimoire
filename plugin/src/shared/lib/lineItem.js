@@ -1,7 +1,4 @@
-// A line of a plugin log in the Tasks plugin's Dataview format and its record: the line holds the
-// checkbox, the id (its first word) and Tasks' fields, the record (a JSON entry by that id) the
-// rest. What the task and product entities share; each names its
-// id's letter (static ID). No Obsidian globals.
+// A Tasks line supplies the checkbox, ID and native fields; its Winx record supplies the rest.
 import { Record } from "./record.js";
 
 export const FIELD = /\[(\w+):: ([^\]]*)\]/g;

@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { MARKET, MARKET_RECORDS, PURCHASES_JSON, TASKS } from "#/shared/config/index.js";
+import { MARKET_LIST, MARKET_RECORDS, PURCHASES_JSON, TASKS } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
 
 let mount, h, defineComponent, ShopWidget, SuppliesWidget, taskStore, testWindows;
@@ -42,7 +42,7 @@ test("Shop: the balance, an affordable reward bought with a click (a purchase li
 
 test("Supplies: the rows by category, running low puts one back on the list; a listed one has no button", async () => {
   const { files } = vault({
-    [`${MARKET}.md`]: "- [ ] m1\n", [MARKET_RECORDS]: JSON.stringify({ m1: { name: "rice", type: "food" } }),
+    [MARKET_LIST]: JSON.stringify({ l1: {item: "m1", done: null} }), [MARKET_RECORDS]: JSON.stringify({ m1: { name: "rice", type: "food" } }),
   });
   const w = inBody(SuppliesWidget, { empty: false, groups: [{ label: "🌿 Harvest", rows: [
     { name: "tea", type: "food", due: true, listed: false, info: "9 of ~7 days ⏳" },
@@ -53,7 +53,8 @@ test("Supplies: the rows by category, running low puts one back on the list; a l
   assert.ok(tea.classes().includes("ui-supplies__row--due"));
   assert.equal(milk.find("button").exists(), false);
   await tea.find("button").trigger("click"); await tick();
-  assert.equal(files[`${MARKET}.md`], "- [ ] m1\n- [ ] m2\n");
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l1: {item: "m1", done: null},
+    l2: {item: "m2", done: null} });
   assert.deepEqual(JSON.parse(files[MARKET_RECORDS]).m2, { name: "tea", type: "food" });
   assert.equal(Notice.last, "✦ tea → Celestial Market");
 });

@@ -4,11 +4,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { mount } from "@vue/test-utils";
 import { vault } from "./stubs/vault.mjs";
+import { loadMarketFiles } from "./stubs/market.mjs";
 import { testWindows } from "./stubs/windows.mjs";
 import { cycleWidget } from "#/widgets/cycle/index.js";
 import { weight } from "#/widgets/weight/index.js";
 import { celestialMarket } from "#/widgets/market/index.js";
-import { MARKET_NOTE, MARKET_RECORDS } from "#/shared/config/index.js";
+import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
 async function checkWindow(card, context, button, title, expected) {
   const windows = testWindows();
@@ -55,14 +56,19 @@ test("Weight list includes measurements older than its chart", async () => {
 });
 
 test("Market history keeps repeated purchases and past purchases of archived items", async () => {
-  vault({ [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Tea" }, m2: { name: "Pear", deleted: true } }),
-    [MARKET_NOTE]: "- [x] m2 ✅ 2025-01-01\n- [x] m1 [completion:: 2026-02-01]\n- [x] m1 ✅ 2026-02-01\n- [ ] m3" });
+  const { files } = vault({ [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Tea" }, m2: { name: "Pear", deleted: true } }),
+    [MARKET_LIST]: JSON.stringify({ l1: {item: "m2", done: "2025-01-01"},
+    l2: {item: "m1", done: "2026-02-01"},
+    l3: {item: "m1", done: "2026-02-01"},
+    l4: {item: "m3", done: null} }) });
+  loadMarketFiles(files);
   await checkWindow(celestialMarket, {}, "✦ history", "Market history", [
     ["2026-02-01", "Tea"], ["2026-02-01", "Tea"], ["2025-01-01", "Pear"],
   ]);
 });
 
 test("Market history can be opened before the first purchase", async () => {
-  vault({ [MARKET_NOTE]: "- [ ] m3" });
+  const { files } = vault({ [MARKET_LIST]: JSON.stringify({ l1: {item: "m3", done: null} }) });
+  loadMarketFiles(files);
   await checkWindow(celestialMarket, {}, "✦ history", "Market history", []);
 });

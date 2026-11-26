@@ -2,11 +2,11 @@
 import { diffDays } from "#/shared/lib/dates.js";
 import { marketCats } from "./category.js";
 
-// what was bought and when (a legacy line has no id), and the keys on the list now
+// Dated purchases and the catalog keys of open shopping entries.
 export const historyOf = items => items.filter(i => i.isDone && i.doneOn)
-  .map(i => ({ id: i.id, name: i.name, type: i.type, date: i.doneOn }));
+  .map(i => ({ id: i.item, name: i.name, type: i.type, date: i.doneOn }));
 
-export const openKeys = items => new Set(items.filter(i => i.isOpen).map(i => i.key));
+export const openKeys = items => new Set(items.filter(i => i.isOpen).map(i => i.item));
 
 // history oldest first, with each buy's item key: its id, else its lowercased name
 const byItem = history => [...history].sort((a, b) => a.date.localeCompare(b.date))

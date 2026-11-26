@@ -1,16 +1,17 @@
 // Market catalog writes, shopping list rows and purchase history.
 import { loadSupplies } from "#/pages/supplies/model/store.js";
 import { loadCelestialMarket } from "#/widgets/market/model/store.js";
-import { addToMarket } from "#/features/add-to-list/operation/addItem.js";
+import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
 import {
   addProduct, buyItem, editProduct, readMarketChoices, readMarketItem, removeItem, supplyStats,
 } from "#/entities/product/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MARKET, MARKET_RECORDS } from "#/shared/config/index.js";
+import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
+import { loadMarketFiles } from "./stubs/market.mjs";
 
-const note = `${MARKET}.md`;
+const note = MARKET_LIST;
 
 test("Market ids retain purchases after renaming and separate same-named records", () => {
   const history = [
@@ -27,50 +28,57 @@ test("Market ids retain purchases after renaming and separate same-named records
 
 test("Market and Supplies use catalog names; simultaneous additions deduplicate", async () => {
   globalThis.window = { moment: () => ({ format: () => "2026-11-11" }) };
-  const log = "- [x] m1 ✅ 2026-10-01\n- [x] m1 ✅ 2026-10-11\n";
+  const log = JSON.stringify({ l1: {item: "m1", done: "2026-10-01"},
+    l2: {item: "m1", done: "2026-10-11"} });
   const records = { m1: { name: "Renamed", type: "food" } };
   const { files } = vault({ [note]: log, [MARKET_RECORDS]: JSON.stringify(records) });
+  loadMarketFiles(files);
   let supplies = await loadSupplies();
   assert.equal(supplies.groups[0].rows[0].name, "Renamed");
   assert.equal(supplies.groups[0].rows[0].listed, false);
   await Promise.all([addToMarket("Old name", "food", "m1"), addToMarket("Old name", "food", "m1")]);
-  assert.equal(files[note].match(/- \[ \] m1/g).length, 1);
+  assert.equal(Object.values(JSON.parse(files[note])).filter(row => row.item === "m1" && row.done === null).length, 1);
   await Promise.all([addToMarket("Soap", "home"), addToMarket("Bread", "food")]);
   const catalog = JSON.parse(files[MARKET_RECORDS]);
   assert.deepEqual(Object.keys(catalog), ["m1", "m2", "m3"]);
+  loadMarketFiles(files);
   const market = await loadCelestialMarket();
   const item = market.groups.flatMap(g => g.rows).find(r => r.id === "m1");
   assert.equal(item.name, "Renamed");
   assert.equal(await buyItem(item), true);
-  assert.equal(files[note].split("\n")[item.line], "- [x] m1 [completion:: 2026-11-11]");
+  assert.deepEqual(JSON.parse(files[note])[item.listId], { item: "m1", done: "2026-11-11" });
+  loadMarketFiles(files);
   supplies = await loadSupplies();
   assert.equal(supplies.groups[0].rows[0].info, "0 of ~21 days");
 });
 
 test("Buying a moved row or adding to a corrupt catalog leaves the files intact", async () => {
-  const { files } = vault({ [note]: "- [ ] m2\n", [MARKET_RECORDS]: "broken" });
-  assert.equal(await buyItem({ line: 0, id: "m1", name: "Tea" }), false);
+  const { files } = vault({ [note]: JSON.stringify({ l1: {item: "m2", done: null} }), [MARKET_RECORDS]: "broken" });
+  assert.equal(await buyItem({ listId: "l1", id: "m1", name: "Tea" }), false);
   await assert.rejects(() => addToMarket("Tea", "food"), SyntaxError);
   assert.equal(files[MARKET_RECORDS], "broken");
-  assert.equal(files[note], "- [ ] m2\n");
+  assert.deepEqual(JSON.parse(files[note]), { l1: {item: "m2", done: null} });
 });
 
 test("A new vault's first market item starts the catalog", async () => {
   const { files } = vault({});
   await addToMarket("Tea", "food");
   assert.deepEqual(JSON.parse(files[MARKET_RECORDS]), { m1: { name: "Tea", type: "food" } });
-  assert.equal(files[note], "- [ ] m1\n");
+  assert.deepEqual(JSON.parse(files[note]), { l1: {item: "m1", done: null} });
 });
 
 test("editing a catalog item changes both lists and preserves the purchase log", async () => {
   globalThis.window = { moment: () => ({ format: () => "2026-11-11" }) };
-  const log = "- [x] m1 ✅ 2026-10-01\n- [x] m1 ✅ 2026-10-11\n- [ ] m1\n";
+  const log = JSON.stringify({ l1: {item: "m1", done: "2026-10-01"},
+    l2: {item: "m1", done: "2026-10-11"},
+    l3: {item: "m1", done: null} });
   const records = { m1: { name: "Tea", type: "other" } };
   const { files } = vault({ [note]: log, [MARKET_RECORDS]: JSON.stringify(records) });
   const before = await readMarketItem("m1");
   assert.equal(await editProduct("m1", { name: " Green tea ", type: "food" }, before), true);
   assert.equal(files[note], log);
   assert.deepEqual(JSON.parse(files[MARKET_RECORDS]).m1, { name: "Green tea", type: "food" });
+  loadMarketFiles(files);
   for (const load of [loadCelestialMarket, loadSupplies]) {
     assert.equal((await load()).groups[0].rows[0].name, "Green tea");
   }
@@ -95,7 +103,7 @@ test("editing a market record rejects stale values and only stores marks for foo
 });
 
 test("addProduct allocates past open shopping IDs and records only the new product", async () => {
-  const log = "- [ ] m8\n";
+  const log = JSON.stringify({ l1: {item: "m8", done: null} });
   const { files } = vault({
     [note]: log, [MARKET_RECORDS]: JSON.stringify({ m2: { name: "Soap", type: "home" } }),
   });
@@ -108,15 +116,17 @@ test("addProduct allocates past open shopping IDs and records only the new produ
 
 test("removing an open row keeps other bytes, its catalog record and purchases", async () => {
   const catalog = '{"m1":{"name":"Tea","type":"food"}}';
-  const before = "Shopping  \r\n\r\n- [x] m1 ✅ 2026-10-01\r\n";
-  const { files } = vault({ [note]: before + "- [ ] m1\r\n- [ ] Milk", [MARKET_RECORDS]: catalog });
-  const row = { line: 3, id: "m1", name: "Tea" };
-  assert.equal(await removeItem({ ...row, line: 2 }), false);
+  const bought = { item: "m1", done: "2026-10-01" };
+  const other = { item: "m2", done: null };
+  const initial = { l1: bought, l2: { item: "m1", done: null }, l3: other };
+  const { files } = vault({ [note]: JSON.stringify(initial), [MARKET_RECORDS]: catalog });
+  const row = { listId: "l2", id: "m1" };
+  assert.equal(await removeItem({ ...row, listId: "l1" }), false);
   assert.equal(await removeItem(row), true);
-  assert.equal(files[note], before + "- [ ] Milk");
+  assert.deepEqual(JSON.parse(files[note]), { l1: bought, l3: other });
   assert.equal(await removeItem(row), false);
-  assert.equal(await removeItem({ line: 3, name: "Milk" }), true);
-  assert.equal(files[note], before);
+  assert.equal(await removeItem({ listId: "l3", id: "m2" }), true);
+  assert.deepEqual(JSON.parse(files[note]), { l1: bought });
   assert.equal(files[MARKET_RECORDS], catalog);
   assert.equal(await addToMarket("Tea", "food", "m1"), true);
 });
@@ -125,10 +135,10 @@ test("archived products stay out of the market, supplies and shopping choices", 
   globalThis.window = { moment: () => ({ format: () => "2026-11-11" }) };
   const records = { m1: { name: "Tea", type: "food", deleted: true },
     m2: { name: "Coffee", type: "food" } };
-  const log = ["m1", "m2"].flatMap(id => [
-    `- [ ] ${id}`, `- [x] ${id} ✅ 2026-10-01`, `- [x] ${id} ✅ 2026-10-10`,
-  ]).join("\n");
+  const log = JSON.stringify(Object.fromEntries(["m1", "m2"].flatMap((item, i) =>
+    [null, "2026-10-01", "2026-10-10"].map((done, j) => ["l" + (i * 3 + j + 1), { item, done }]))));
   const { files } = vault({ [note]: log, [MARKET_RECORDS]: JSON.stringify(records) });
+  loadMarketFiles(files);
   for (const load of [loadCelestialMarket, loadSupplies]) {
     assert.deepEqual((await load()).groups.flatMap(g => g.rows.map(r => r.id)), ["m2"]);
   }
@@ -136,5 +146,15 @@ test("archived products stay out of the market, supplies and shopping choices", 
   assert.equal(await readMarketItem("m1"), null);
   assert.equal(await addToMarket("Tea", "food"), true);
   assert.deepEqual(JSON.parse(files[MARKET_RECORDS]).m3, { name: "Tea", type: "food" });
-  assert.equal(files[note].split("\n").at(-2), "- [ ] m3");
+  assert.equal(Object.values(JSON.parse(files[note])).at(-1).item, "m3");
+});
+
+test("a list entry keeps its identity after other rows move and preserves recipe quantities on purchase", async () => {
+  const { MARKET_LIST } = await import("#/shared/config/index.js");
+  const needs = [{ dish: "Soup", amount: "100 g" }];
+  const { files } = vault({ [MARKET_LIST]: JSON.stringify({ l9: { item: "m1", done: null, needs } }) });
+  globalThis.window = { moment: () => ({ format: () => "2024-09-10" }) };
+  assert.equal(await buyItem({ listId: "l9", id: "m1" }), true);
+  assert.deepEqual(JSON.parse(files[MARKET_LIST]).l9, { item: "m1", done: "2024-09-10", needs });
+  assert.equal(await buyItem({ listId: "l9", id: "m1" }), false);
 });

@@ -104,35 +104,20 @@ test("WeightLog: entries by date, the last one, a day set", async () => {
 
 test("MarketItem: its name and category from its record; without one, its id", () => {
   const rec = { name: "green tea", type: "food" };
-  const i = new MarketItem("- [x] m1 [completion:: 2026-11-09]", null, rec);
-  assert.deepEqual([i.id, i.name, i.type, i.isDone, i.doneOn], ["m1", "green tea", "food", true, "2026-11-09"]);
-  assert.equal(MarketItem.of({ status: " ", text: "m2", rec }).name, "green tea");
-  assert.equal(new MarketItem("- [ ] m3").name, "m3");
-  assert.equal(new MarketItem("- [ ] m3").type, "other");
-  assert.equal(new MarketItem("- [ ] m1", null, { name: "tea", type: "gone" }).category, "other");
-  assert.equal(new MarketItem("- [ ] m1", null, { name: "tea", type: "pet" }).category, "pet");
-  assert.equal(catLabel("other"), "✦ Other");
-  assert.equal(catLabel("gone"), "gone");
+  const i = new MarketItem({ item: "m1", done: "2026-11-09" }, "l3", rec);
+  assert.deepEqual([i.id, i.item, i.name, i.type, i.isDone, i.doneOn], ["l3", "m1", "green tea", "food", true, "2026-11-09"]);
+  const missing = new MarketItem({ item: "m3", done: null }, "l4");
+  assert.equal(missing.name, "m3"); assert.equal(missing.type, "other");
+  assert.equal(new MarketItem(i.record, "l3", { type: "gone" }).category, "other");
+  assert.equal(new MarketItem(i.record, "l3", { type: "pet" }).category, "pet");
+  assert.equal(catLabel("other"), "✦ Other"); assert.equal(catLabel("gone"), "gone");
 });
 
-test("MarketItem: a line bought before the Dataview date: its ✅ date read, not in its name", () => {
-  const i = new MarketItem("- [x] m1 ✅ 2026-10-01");
-  assert.deepEqual([i.id, i.name, i.doneOn], ["m1", "m1", "2026-10-01"]);
-});
-
-test("MarketItem: bought, the way the Tasks plugin marks a line", () => {
-  assert.equal(new MarketItem("- [ ] m1").bought("2026-10-23"), "- [x] m1 [completion:: 2026-10-23]");
-  assert.equal(new MarketItem("  - [ ] m1  ").bought("2026-10-23"), "  - [x] m1 [completion:: 2026-10-23]");
-  assert.equal(new MarketItem("- [x] m1 ✅ 2026-10-01").bought("2026-10-23"), "- [x] m1 ✅ 2026-10-01");   // already bought
-  assert.equal(new MarketItem("просто текст").bought("2026-10-23"), "просто текст");
-});
-
-test("Market: the history and what is on the list, from the lines", () => {
+test("Market: purchase history and open items from list records", () => {
   const items = [
-    new MarketItem("- [x] m1 [completion:: 2026-10-02]", null, { name: "tea", type: "food" }),
-    new MarketItem("- [ ] m2", null, { name: "soap", type: "care" }),
-    new MarketItem("- [x] m3 ✅ 2026-10-01", null, { name: "rice", type: "food" }),
-    new MarketItem("- [x] m4", null, { name: "no date", type: "food" }),
+    new MarketItem({ item: "m1", done: "2026-10-02" }, "l1", { name: "tea", type: "food" }),
+    new MarketItem({ item: "m2", done: null }, "l2", { name: "soap", type: "care" }),
+    new MarketItem({ item: "m3", done: "2026-10-01" }, "l3", { name: "rice", type: "food" }),
   ];
   assert.deepEqual(historyOf(items), [
     { id: "m1", name: "tea", type: "food", date: "2026-10-02" },
@@ -218,15 +203,9 @@ test("the morning summary: today's open tasks and the overdue ones as the calend
   assert.deepEqual(dayCounts(tasks, "2026-11-10"), { due: 1, overdue: 2 });   // a skipped copy isn't overdue
 });
 
-test("MarketItem keeps repeated needs in line order through purchase", () => {
-  const line = "- [ ] m1 [need:: Stew · 900 g] [need:: Soup] [need:: Salad · 400 g]";
-  const item = new MarketItem(line);
-  const needs = [
-    { dish: "Stew", amount: "900 g" }, { dish: "Soup", amount: "" },
-    { dish: "Salad", amount: "400 g" },
-  ];
+test("MarketItem shows recipe needs in the order they were added", () => {
+  const needs = [{ dish: "Stew", amount: "900 g" }, { dish: "Soup", amount: "" }];
+  const item = new MarketItem({ item: "m1", done: "2026-11-24", needs }, "l7");
   assert.deepEqual(item.needs, needs);
-  const bought = new MarketItem(item.bought("2026-11-24"));
-  assert.deepEqual(bought.needs, needs);
-  assert.equal(bought.doneOn, "2026-11-24");
+  assert.equal(item.doneOn, "2026-11-24");
 });

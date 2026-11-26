@@ -23,9 +23,9 @@ const ui = inject("ui", null);
 const supplies = e => ui ? ui.go("supplies", {}, e)
   : openUi("supplies", {}, Keymap.isModEvent(e));
 // rows being bought: sparkling from the click until the list no longer has them (written), or the
-// write didn't happen (the line moved meanwhile)
+// write didn't happen (the entry changed meanwhile)
 const bought = reactive(new Set());
-const key = r => `${r.line}|${r.id ?? r.name}`;
+const key = r => r.listId;
 
 async function buy(r) {
   if (bought.has(key(r))) return;

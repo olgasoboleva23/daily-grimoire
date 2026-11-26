@@ -3,4 +3,4 @@ export { addMarketItem } from "./ui/addMarketItem.js";
 
 export { openCart } from "./ui/CartWindow/open.js";
 
-export { runsLow } from "./operation/runsLow.js";
+export { runsLow } from "./scenario/runsLow.js";
