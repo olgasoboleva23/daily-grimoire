@@ -2,6 +2,7 @@
 import { dm, todayYmd, weekday } from "#/shared/lib/dates.js";
 import { money } from "#/shared/lib/format.js";
 import { SAVINGS } from "#/shared/config/index.js";
+import { SavingsJar } from "./savingsJar.js";
 import { readJars } from "./repository/savings.js";
 
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -9,9 +10,16 @@ const day = d => `${DAYS[weekday(d)]} ${dm(d)}`;
 
 export async function loadSavings({ app }) {
   const today = todayYmd();
-  const jars = (await readJars(app)).map(({ jar, ...entry }) => ({
-    ...entry, ...shown(jar, today),
-  }));
+  const jars = (await readJars(app)).map(({ file, text, props }) => {
+    const jar = new SavingsJar(text, file.path, props);
+    const image = props.image
+      && app.metadataCache.getFirstLinkpathDest(String(props.image), file.path);
+
+    return {
+      path: file.path, name: props.goal ?? file.basename,
+      img: image && app.vault.getResourcePath(image), ...shown(jar, today),
+    };
+  });
 
   return { jars, empty: `A goal: a note in ${SAVINGS}` };
 }

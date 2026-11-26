@@ -10,7 +10,7 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { askValue } from "#/shared/ui/Window/index.ts";
 import { copyFinalPrompt, copyStartPrompt } from "../prompt.js";
-import { journalOf } from "../../model/journal.js";
+import { journalOf } from "../../lib/projects.js";
 import { taskStore } from "#/entities/task/index.js";
 import { openJournal } from "../JournalWindow/open.js";
 

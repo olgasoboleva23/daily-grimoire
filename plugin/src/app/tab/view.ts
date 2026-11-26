@@ -1,7 +1,7 @@
 import { ItemView, Keymap, Notice, Platform, type ViewStateResult } from "obsidian";
 import { reactive, watch } from "vue";
 import { useVueApp } from "#/shared/lib/vueApp.ts";
-import { isStep, readState, saved, withParams } from "../model/router.js";
+import { isStep, readState, saved, withParams } from "../lib/router.js";
 import { APP_NAME, pages, UI_VIEW } from "#/shared/config/index.js";
 import UiApp from "./index.vue";
 import styles from "../styles/shadow.scss";

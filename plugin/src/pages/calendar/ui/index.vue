@@ -8,7 +8,9 @@ import { useObsidian } from "#/shared/lib/vueApp.ts";
 import { Task, taskStore } from "#/entities/task/index.js";
 import config from "#/shared/config/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { CalendarData, calendarTaskInfo } from "../model/calendarData.js";
+import { calendarTaskInfo } from "../lib/calendar.js";
+import { CalendarAreaGrouping } from "../model/calendarAreaGrouping.js";
+import { CalendarData } from "../model/calendarData.js";
 import { baseDate, shownDays } from "../model/store.js";
 import { makeActions } from "./actions.js";
 import { dragState } from "./drag.js";
@@ -52,7 +54,7 @@ function build() {
     shown: { open: true, ghost: true, done: state.showDone },
     model: data(state.area),
     everything: state.area ? data(null) : null,   // the tabs' counts, whatever tab is picked
-    config, TASKS: tasksApi(), infos: new Map(),
+    config, areas: new CalendarAreaGrouping(config), TASKS: tasksApi(), infos: new Map(),
   };
   ctx.actions = makeActions(ctx);
   return ctx;

@@ -38,11 +38,17 @@ watch(() => ui.state.page, async () => {
       >
         <h2>{{ page.title }}</h2>
         <Widget
-          :definition="{
-            ...pageMap[ui.state.page], note: page.note,
-            card: page.card ? { meta: ['hero'] } : undefined,
-          }"
-        />
+          v-slot="state"
+          :load="pageMap[ui.state.page].load"
+          :stores="pageMap[ui.state.page].stores"
+          :watches="pageMap[ui.state.page].watches"
+          :watches-note="pageMap[ui.state.page].watchesNote"
+          :note="page.note"
+          :card="page.card ? { meta: ['hero'] } : undefined"
+          :class="pageMap[ui.state.page].bodyClass"
+        >
+          <component :is="pageMap[ui.state.page].view" :state="state" />
+        </Widget>
       </div>
     </div>
     <div class="ui-view__nav ui-menu"><PageNavigation /></div>

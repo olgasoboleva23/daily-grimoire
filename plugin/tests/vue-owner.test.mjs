@@ -21,10 +21,15 @@ before(async () => {
   // what a page does: UiWidget on an element, owned by an Obsidian component
   VueHost = class extends Component {
     constructor(el, definition) { super(); Object.assign(this, { el, definition }); }
-    get state() { return this.mounted.instance.state; }
-    refresh() { return this.mounted.instance.refresh(); }
+    get state() { return this.widget.state; }
+    refresh() { return this.widget.refresh(); }
     onload() {
-      this.mounted = useVueApp(this, this.el, Widget, { props: { definition: this.definition } });
+      const { view, button, ...props } = this.definition;
+      this.mounted = useVueApp(this, this.el, defineComponent({
+        setup: () => () => h(Widget, { ...props, ref: w => { if (w) this.widget = w; } }, {
+          default: state => h(view, { state }), button: button && (() => h(button)),
+        }),
+      }));
     }
   };
   ({ defineComponent, h, nextTick } = await import("vue"));
@@ -131,7 +136,7 @@ test("a card's button goes next to its title", async () => {
   let added = 0;
   const Plus = defineComponent({ setup: () => () => h("button", { onClick: () => added++ }, "+") });
   const s = slow(), el = document.body.appendChild(document.createElement("div"));
-  const host = new VueHost(el, { view: View(), load: s.load, card: { title: "Market" }, cardButton: Plus });
+  const host = new VueHost(el, { view: View(), load: s.load, card: { title: "Market" }, button: Plus });
   host.load(); await settle();
   el.querySelector(".ui-card__title-inner + button").click();
   assert.equal(added, 1);

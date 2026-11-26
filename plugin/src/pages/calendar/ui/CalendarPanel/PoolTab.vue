@@ -5,15 +5,14 @@ import { computed, inject } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import GroupCard from "./GroupCard.vue";
 import TaskCard from "../TaskCard/index.vue";
-import { byArea } from "../../model/panelGroup.js";
 
 const EMPTY_POOL = "New task with «To pool» adds one here";
 const view = inject("calendar");
 
 const groups = computed(() => {
-  const { model, config } = view.ctx;
+  const { model, areas } = view.ctx;
 
-  return byArea(model.pool, t => ({ task: view.info(t), meta: model.poolMeta(t) }), config);
+  return areas.group(model.pool, t => ({ task: view.info(t), meta: model.poolMeta(t) }));
 });
 
 </script>

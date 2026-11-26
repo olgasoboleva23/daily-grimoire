@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foodChoices } from "#/pages/food/model/menu.js";
-import { foodWeek } from "#/pages/food/model/week.js";
+import { FoodJournal } from "#/pages/food/model/foodJournal.js";
 import { Dish } from "#/entities/dish/index.js";
 import {
   DEFAULT_MARKS, FoodDay, FoodSettings, logEaten, removeEaten, saveMarks, setFoodNote, setTrainingTask,
@@ -90,7 +89,7 @@ test("foodWeek: a row per day: what was eaten with its marks, the marks counted,
   ], marks: { "2026-11-02": { "МА☀️": "✅", "БА": "❌" } } })];
   const days = ["2026-11-02", "2026-11-03"];
   const [mon, tue] =
-    foodWeek({ items, dishes: [], marks, log: LOG, journals, courses, days });
+    new FoodJournal({ items, dishes: [], marks, log: LOG, journals, courses }).week(days);
 
   assert.deepEqual(mon.items.map(i => [i.id, i.name, i.icons]),
     [["m1", "каша с 4 ч", "🍫"], ["m2", "кофе с бзм", "🥛↓"]]);
@@ -113,10 +112,10 @@ test("foodWeek: a task set puts its done days on the rows; no task, no field", (
   const days = ["2026-11-02", "2026-11-03"];
   const args = { items: [], dishes: [], marks: [], log: {}, journals: [], courses: [], days };
   const task = { id: "t5", name: "gym", days: new Set(["2026-11-02"]) };
-  const [mon, tue] = foodWeek({ ...args, task });
+  const [mon, tue] = new FoodJournal({ ...args, task }).week(days);
 
   assert.deepEqual([mon.trained, tue.trained], [true, false]);
-  assert.equal(foodWeek(args)[0].trained, undefined);
+  assert.equal(new FoodJournal(args).week(days)[0].trained, undefined);
 });
 
 test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 here)", () => {
@@ -125,7 +124,7 @@ test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 he
     { name: "аевит", code: "АЕ", times: [], ranges: [{ from: 1, to: 6 }] },
   ] })];
   const days = ["2026-11-02", "2026-11-04", "2026-11-06", "2026-11-08"];
-  const rows = foodWeek({ items: [], dishes: [], marks: [...DEFAULT_MARKS], log: {}, journals: [], courses, days });
+  const rows = new FoodJournal({ items: [], dishes: [], marks: [...DEFAULT_MARKS], log: {}, journals: [], courses }).week(days);
 
   assert.deepEqual(rows.map(r => r.courses.flatMap(c => c.meds.map(m => m.code))),
     [["МА", "АЕ"], ["АЕ"], ["МА", "АЕ"], []]);
@@ -138,9 +137,9 @@ test("food choices show the replacement set; day counts use only the main ingred
       { item: "m2", amount: "50 g" }, { item: "m9", amount: "" },
     ] },
   ] } }], marks: DEFAULT_MARKS, log: { [date]: { eaten: ["d1"] } } };
-  const choice = foodChoices({ ...data, today: date }).find(c => c.id === "d1");
+  const choice = new FoodJournal({ ...data, today: date }).choices.find(c => c.id === "d1");
   assert.deepEqual(choice.ingredients, [`${items[0].name} / ${items[1].name} + m9`]);
-  const [day] = foodWeek({ ...data, days: [date], journals: [], courses: [] });
+  const [day] = new FoodJournal({ ...data, journals: [], courses: [] }).week([date]);
   assert.deepEqual(day.counts, { m1: 1, m2: 0, m3: 0 });
   const [gone] = Dish.list(data);
   assert.equal(gone.missing, true);

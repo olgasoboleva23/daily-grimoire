@@ -7,7 +7,7 @@ import { CYCLE_JSON } from "#/shared/config/index.js";
 let mount, CycleWidget;
 before(async () => {
   ({ mount } = await import("@vue/test-utils"));
-  CycleWidget = (await import("#/widgets/cycle/index.js")).cycleWidget.view;
+  CycleWidget = (await import("#/widgets/cycle/ui/CycleWidget.vue")).default;
 });
 
 const data = {

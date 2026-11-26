@@ -1,3 +1,4 @@
+import { mountCard } from "./stubs/widget.mjs";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -5,15 +6,14 @@ import { vault } from "./stubs/vault.mjs";
 import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
 
-let mount, View, AddButton, Search, testWindows;
+let mount, View, MarketCard, Search, testWindows;
 // the note: green tea on line 3, rice on line 5
 const NOTE = JSON.stringify({ l1: {item: "m1", done: null},
     l2: {item: "m2", done: null} });
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-05" });
   ({ mount } = await import("@vue/test-utils"));
-  View = (await import("#/widgets/market/index.js")).CelestialMarket;
-  AddButton = (await import("#/widgets/market/index.js")).CelestialMarketAdd;
+  ({ CelestialMarket: View, MarketCard } = await import("#/widgets/market/index.js"));
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
 });
@@ -125,7 +125,9 @@ test("✎ opens the item's Edit item window; ＋ the search of items, a new one 
       await edit.close();
 
       t.mock.method(Search, "pickGrouped", async (_app, _title, find) => find("Kite").at(-1));
-      await mount(AddButton).find("button").trigger("click");
+      const card = mountCard(MarketCard, data);
+      t.after(() => card.unmount());
+      await card.get('.ui-card__title-inner + [aria-label="add item"]').trigger("click");
       const category = await windows.next();
 
       assert.equal(category.title, "✦ Kite");

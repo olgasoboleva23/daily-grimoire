@@ -12,7 +12,7 @@ import JournalEntryWindow from "../JournalEntryWindow/index.vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openNote } from "#/shared/host/index.js";
-import { journalOf } from "../../model/journal.js";
+import { journalOf } from "../../lib/projects.js";
 import { taskStore } from "#/entities/task/index.js";
 
 defineOptions({ inheritAttrs: false });

@@ -1,12 +1,4 @@
-// The dashboard shopping list, with its add button and catalog watches.
-import { marketStore } from "#/entities/product/index.js";
-import CelestialMarket from "./ui/index.vue";
-import CelestialMarketAdd from "./ui/CelestialMarketAdd.vue";
-import { loadCelestialMarket } from "./model/store.js";
+// Dashboard market widget.
+export { default as MarketCard } from "./ui/MarketCard.vue";
 
-export { CelestialMarket, CelestialMarketAdd };
-
-export const celestialMarket = {
-  view: CelestialMarket, load: loadCelestialMarket, cardButton: CelestialMarketAdd,
-  stores: [marketStore.version],
-};
+export { default as CelestialMarket } from "./ui/index.vue";

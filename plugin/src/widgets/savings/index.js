@@ -1,12 +1,8 @@
-// Dashboard savings widget: its view and the changes that reload it.
-import { SAVINGS } from "#/shared/config/index.js";
-import SavingsJars from "./ui/index.vue";
-import { loadSavings } from "./model/store.js";
+// Dashboard savings widget.
+export { default as SavingsCard } from "./ui/index.vue";
 
-export const savingsWidget = {
-  view: SavingsJars, load: loadSavings, watches: [`${SAVINGS}/`],
-};
+export { SavingsJar } from "./model/savingsJar.js";
 
-export { SavingsJar, paydays } from "./model/savingsJar.js";
+export { deposit } from "./operation/savings.js";
 
-export { deposit, paydaySum } from "./model/repository/savings.js";
+export { paydaySum } from "./model/repository/savings.js";

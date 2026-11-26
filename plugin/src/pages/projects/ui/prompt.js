@@ -4,8 +4,7 @@ import config from "#/shared/config/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { noteStore } from "../model/store.js";
-import { fillStart } from "../model/prompt.js";
-import { journalOf } from "../model/journal.js";
+import { fillStart, journalOf } from "../lib/projects.js";
 
 async function copy(text) {
   try {

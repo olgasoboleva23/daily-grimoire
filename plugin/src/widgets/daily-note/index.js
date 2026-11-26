@@ -1,9 +1,4 @@
-// Dashboard daily-note widget: its view and the changes that reload it.
-import DailyNoteOpen from "./ui/DailyNoteOpen.vue";
-import { loadDailyNote } from "./model/store.js";
-
-export const dailyNoteWidget = {
-  dataview: [], view: DailyNoteOpen, load: loadDailyNote, watches: [],
-};
+// Dashboard daily-note widget.
+export { default as DailyNoteCard } from "./ui/DailyNoteOpen.vue";
 
 export { openDaily } from "./ui/openDaily.js";

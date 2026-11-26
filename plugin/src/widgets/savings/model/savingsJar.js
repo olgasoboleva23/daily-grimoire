@@ -8,22 +8,6 @@ import { AMOUNT, amount } from "#/shared/lib/format.js";
 const DEPOSIT = new RegExp(`^- (\\d{4}-\\d{2}-\\d{2}) (${AMOUNT.source})$`);
 
 // the paydays from `from` to `to`, both "YYYY-MM-DD"
-export function paydays(from, to) {
-  const out = [];
-
-  for (let month = from.slice(0, 8) + "01"; month <= to; month = addMonths(month, 1)) {
-    const last = addDays(addMonths(month, 1), -1), thirtieth = month.slice(0, 8) + "30";
-
-    for (const d of [month.slice(0, 8) + "16", last < thirtieth ? last : thirtieth]) {
-      const day = addDays(d, -Math.max(0, weekday(d) - 5));
-
-      if (day >= from && day <= to) out.push(day);
-    }
-  }
-
-  return out;
-}
-
 export class SavingsJar extends Record {
   constructor(record, id, props = {}) {
     super(record, id);
@@ -43,16 +27,27 @@ export class SavingsJar extends Record {
   // the last payday up to today while its deposit isn't in (none dated on or after it): { payday,
   // sum }; else null
   due(today) {
-    const payday = paydays(addDays(today, -31), today).at(-1);
+    const payday = SavingsJar.paydays(addDays(today, -31), today).at(-1);
 
     const due = payday && !this.deposits.some(d => d.date >= payday);
 
     return due ? { payday, sum: this.perPayday } : null;
   }
-  next(today, n) { return paydays(addDays(today, 1), addDays(today, 62)).slice(0, n); }
-  // the note's text with a deposit added at the end; as it is without a sum (no per_payday,
-  // none given)
-  deposit(date, sum = this.perPayday) {
-    return sum > 0 ? `${this.text.trimEnd()}\n- ${date} ${sum}\n` : this.text;
+  next(today, n) { return SavingsJar.paydays(addDays(today, 1), addDays(today, 62)).slice(0, n); }
+
+  static paydays(from, to) {
+    const out = [];
+
+    for (let month = from.slice(0, 8) + "01"; month <= to; month = addMonths(month, 1)) {
+      const last = addDays(addMonths(month, 1), -1), thirtieth = month.slice(0, 8) + "30";
+
+      for (const d of [month.slice(0, 8) + "16", last < thirtieth ? last : thirtieth]) {
+        const day = addDays(d, -Math.max(0, weekday(d) - 5));
+
+        if (day >= from && day <= to) out.push(day);
+      }
+    }
+
+    return out;
   }
 }

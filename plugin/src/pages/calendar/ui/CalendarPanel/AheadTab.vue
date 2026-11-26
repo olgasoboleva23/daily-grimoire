@@ -6,13 +6,12 @@ import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import GroupCard from "./GroupCard.vue";
 import TaskCard from "../TaskCard/index.vue";
 import { diffDays } from "#/shared/lib/dates.js";
-import { areaTitle } from "../../model/panelGroup.js";
 
 const M = d => window.moment(d);
 const view = inject("calendar");
 
 const months = computed(() => {
-  const { model, today, config } = view.ctx;
+  const { model, today, areas } = view.ctx;
 
   return model.ahead.map(({ month, items }) => {
     const year = month.startsWith(today.slice(0, 4)) ? "MMMM" : "MMMM YYYY";
@@ -25,7 +24,7 @@ const months = computed(() => {
         date: i && items[i - 1].date === t.date
           ? null
           : `📅 ${M(t.date).format("D MMM · ddd")}`,
-        meta: `${t.isBirthday ? "🎂 Birthday" : areaTitle(config, t.area)}`
+        meta: `${t.isBirthday ? "🎂 Birthday" : areas.title(t.area)}`
           + ` · in ${diffDays(t.date, today)} d`,
       })),
     };

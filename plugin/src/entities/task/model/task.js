@@ -29,6 +29,11 @@ export class Task extends LineItem {
   get isPool() { return !!this.src?.pool; }
   get isSkipped()  { return this.status === "-"; }
   get area()       { return this.rec?.area ?? null; }   // "body"
+  get xp() { return config.xpMap[this.difficulty] ?? 0; }
+  get hpStars() {
+    return this.difficulty === "none" ? 0
+      : config.difficulties.findIndex(d => d.key === this.difficulty) + 1;
+  }
   get difficulty() { return this.rec?.difficulty ?? null; }
   // the id it follows, or several ids (whichever is present on the day)
   get after()      { return this.rec?.after ?? null; }

@@ -3,7 +3,7 @@ import { watch } from "vue";
 import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { goalStore } from "#/entities/goal/index.js";
-import { reminders, dayCounts } from "./lib/reminders.js";
+import { DailyNotificationSchedule } from "./model/dailyNotificationSchedule.js";
 import { taskStore } from "#/entities/task/index.js";
 
 // by name at run time, desktop only: a require("electron") in main.js would stop the phone loading
@@ -33,15 +33,11 @@ export function useNotify(plugin, open) {
     };
   };
 
-  const dueTasks = () => taskStore.tasks.filter(t => t.isOpen && t.date);
-
-  const schedule = () => {
+  const schedule = daily => {
     clear();
-    const d = todayYmd();
-    const tasks = dueTasks().filter(t => t.date === d).map(t => ({ text: t.text, goal: t.goal }));
-    const goals = goalStore.goals.value;
+    const d = daily.today;
 
-    for (const r of reminders(tasks, goals)) {
+    for (const r of daily.reminders) {
       const ms = window.moment(`${d} ${r.at}`, "YYYY-MM-DD HH:mm").diff(window.moment());
 
       if (ms > 0) timers.push(window.setTimeout(() => notify(r.title, r.body), ms));
@@ -49,12 +45,12 @@ export function useNotify(plugin, open) {
   };
 
   // once a day per device
-  const summary = () => {
-    const d = todayYmd();
+  const summary = daily => {
+    const d = daily.today;
 
     if (app.loadLocalStorage("ui-notify-summary") === d) return;
     app.saveLocalStorage("ui-notify-summary", d);
-    const { due, overdue } = dayCounts(taskStore.tasks, d);
+    const { due, overdue } = daily.dayCounts;
 
     notify(
       `✦ ${due} task${due === 1 ? "" : "s"} today`,
@@ -64,7 +60,10 @@ export function useNotify(plugin, open) {
 
   const refresh = () => {
     if (!taskStore.ready) return;
-    summary(); schedule();
+    const daily = new DailyNotificationSchedule(taskStore.tasks, todayYmd(), goalStore.goals.value);
+
+    summary(daily);
+    schedule(daily);
   };
 
   plugin.register(watch([taskStore.version, goalStore.goals], refresh, { immediate: true }));

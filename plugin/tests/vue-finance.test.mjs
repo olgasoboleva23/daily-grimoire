@@ -1,13 +1,12 @@
+import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 let mount, FinanceMonths, FinanceLine;
 before(async () => {
-  GlobalRegistrator.register();
   ({ mount } = await import("@vue/test-utils"));
   FinanceMonths = (await import("#/pages/finance/ui/index.vue")).default;
-  FinanceLine = (await import("#/widgets/finance/index.js")).financeWidget.view;
+  FinanceLine = (await import("#/widgets/finance/ui/index.vue")).default;
 });
 
 const month = (title, prev, next, over) => ({
@@ -33,6 +32,6 @@ test("Finance: starts on its month; ◀ ▶ step through the months there are, w
 test("Finance: an empty ledger says where the notes go; the dashboard's line", () => {
   const e = mount(FinanceMonths, { props: { state: { data: { empty: true, path: "x/Ledger" } } } });
   assert.equal(e.find(".ui-empty").text(), "✦ The ledger is empty: a note per month goes to x/Ledger");
-  const l = mount(FinanceLine, { props: { state: { data: { month: "November", spent: "50 ₽", income: "72 000 ₽" } } } });
+  const l = mountCard(FinanceLine, { month: "November", spent: "50 ₽", income: "72 000 ₽" });
   assert.equal(l.find(".ui-fin__month > div").text(), "November: spent 50 ₽ · income 72 000 ₽");
 });

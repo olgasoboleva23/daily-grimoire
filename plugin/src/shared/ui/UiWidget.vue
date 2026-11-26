@@ -15,10 +15,19 @@ import { app, blockDv } from "#/shared/host/index.js";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 
-const props = defineProps({ definition: { type: Object, required: true } });
+const props = defineProps({
+  load: { type: Function, required: true },
+  note: { type: String, default: "" },
+  stores: { type: Array, default: null },
+  watches: { type: Array, default: null },
+  watchesNote: { type: Function, default: null },
+  dataview: { type: Array, default: null },
+  follows: { type: Boolean, default: true },
+  card: { type: Object, default: null },
+});
 const root = ref(null), owner = useObsidian(), state = reactive({ data: null, error: null });
-const def = props.definition, sourcePath = def.note ?? "";
-const kept = heights.get(def.view)?.get(sourcePath);
+const sourcePath = props.note;
+const kept = heights.get(props.load)?.get(sourcePath);
 const el = () => root.value?.$el ?? root.value;
 const retry = () => void refresh();
 let runs = 0, gone = false;
@@ -31,7 +40,7 @@ async function refresh() {
   const n = ++runs;
 
   try {
-    const data = await def.load({
+    const data = await props.load({
       get day() { return el().closest("[data-date]")?.dataset.date; },
       get dv() { return blockDv(sourcePath, el()); }, app, sourcePath,
     });
@@ -42,8 +51,8 @@ async function refresh() {
     if (gone || n !== runs) return;
     const body = el().querySelector(".ui-card__body") ?? el();
 
-    if (!heights.has(def.view)) heights.set(def.view, new Map());
-    heights.get(def.view).set(sourcePath, body.offsetHeight);
+    if (!heights.has(props.load)) heights.set(props.load, new Map());
+    heights.get(props.load).set(sourcePath, body.offsetHeight);
     el().dispatchEvent(new CustomEvent("ui-drawn", { bubbles: true }));
   } catch (error) {
     if (gone || n !== runs) return;
@@ -56,19 +65,19 @@ let catchUp = () => {};
 
 onActivated(() => catchUp());
 onMounted(() => {
-  if (def.follows === false) return retry();
+  if (props.follows === false) return retry();
   const redraws = useRedraw(owner, () => el().isConnected && el().isShown(), retry);
   const { redraw } = redraws;
 
   catchUp = redraws.catchUp;
   owner.registerEvent(app.workspace.on("ui:theme", redraw));
-  const dataview = def.dataview;
-  const native = def.watches?.filter(path => !dataview?.includes(path));
+  const dataview = props.dataview;
+  const native = props.watches?.filter(path => !dataview?.includes(path));
 
-  if (def.stores?.length) owner.register(watch(def.stores, redraw));
-  if (native?.length || def.watchesNote) useFileChanges(owner, redraw, path =>
+  if (props.stores?.length) owner.register(watch(props.stores, redraw));
+  if (native?.length || props.watchesNote) useFileChanges(owner, redraw, path =>
     native?.some(w => w.endsWith("/") ? path.startsWith(w) : path === w)
-      || def.watchesNote?.(state.data, path), true);
+      || props.watchesNote?.(state.data, path), true);
   if (dataview?.length)
     useDataviewChanges(owner, redraw, { watched: path => dataview.includes(path) });
 
@@ -80,18 +89,17 @@ defineExpose({ state, refresh });
 
 <template>
   <component
-    :is="def.card ? UiCard : 'div'"
+    :is="props.card ? UiCard : 'div'"
     ref="root"
-    v-bind="definition.card"
-    :class="def.bodyClass"
+    v-bind="card"
   >
-    <template v-if="def.cardButton" #button><component :is="def.cardButton" /></template>
+    <template v-if="$slots.button" #button><slot name="button" /></template>
     <UiFailed v-if="state.error" :text="state.error" @retry="retry" />
     <div
       v-else-if="state.data === null"
       class="ui-card__skeleton"
       :style="kept ? { minHeight: `${kept}px` } : null"
     />
-    <component :is="def.view" v-else :state="state" />
+    <slot v-else :data="state.data" />
   </component>
 </template>

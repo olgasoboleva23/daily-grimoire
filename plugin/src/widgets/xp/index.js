@@ -1,22 +1,6 @@
-// XP, level and life-area cards follow completed tasks and the dashboard date.
-import { taskStore } from "#/entities/task/index.js";
-import { cycleStore } from "#/entities/cycle/index.js";
-import { loadLevelToday, loadLifeAreas, loadXpToday } from "./model/store.js";
-import XpToday from "./ui/XpToday/index.vue";
-import LevelToday from "./ui/LevelToday/index.vue";
-import LifeAreas from "./ui/LifeAreas/index.vue";
+// Dashboard xp widget.
+export { default as XpTodayCard } from "./ui/XpToday/index.vue";
 
-export { XpToday, LevelToday, LifeAreas };
+export { default as LifeAreasCard } from "./ui/LifeAreas/index.vue";
 
-export const xpToday = {
-  dataview: [], view: XpToday, load: loadXpToday, stores: [taskStore.version],
-};
-
-export const levelToday = {
-  view: LevelToday, load: loadLevelToday,
-  stores: [taskStore.version, cycleStore.log],
-};
-
-export const lifeAreas = {
-  dataview: [], view: LifeAreas, load: loadLifeAreas, stores: [taskStore.version],
-};
+export { default as LevelTodayCard } from "./ui/LevelToday/index.vue";

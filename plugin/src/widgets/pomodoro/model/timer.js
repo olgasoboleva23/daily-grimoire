@@ -95,22 +95,3 @@ export class Timer {
     };
   }
 }
-
-// today's stats in the saved json: a new day starts them over; a finished focus adds its minutes,
-// a finished meditation its own (stats.meditation)
-/**
- * @param {PomodoroData} data
- * @param {number} min
- * @param {string} today
- * @param {SessionType} kind
- */
-export function addStats(data, min, today, kind = "focus") {
-  if (data.stats?.date !== today) data.stats = { date: today, sessions: 0, minutes: 0 };
-  if (!min) return data;
-  const to = kind === "meditation"
-    ? (data.stats.meditation ??= { sessions: 0, minutes: 0 }) : data.stats;
-
-  to.sessions++;
-  to.minutes += min;
-  return data;
-}

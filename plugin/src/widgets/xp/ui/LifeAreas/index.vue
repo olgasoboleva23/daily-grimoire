@@ -1,11 +1,20 @@
 <!-- Life Areas: the radar of XP per area, the caption under it -->
 <script setup>
+import UiWidget from "#/shared/ui/UiWidget.vue";
+import { loadLifeAreas } from "../../model/store.js";
+import { taskStore } from "#/entities/task/index.js";
 import UiChart from "#/shared/ui/UiChart/index.vue";
-
-defineProps({ state: { type: Object, required: true } });
 </script>
 
 <template>
-  <UiChart :config="state.data.chart" />
-  <div class="ui-areas__caption ui-text-center">last 4 weeks</div>
+  <UiWidget
+    v-slot="{ data }"
+    :card="{ title: 'Life Areas' }"
+    :load="loadLifeAreas"
+    :dataview="[]"
+    :stores="[taskStore.version]"
+  >
+    <UiChart :config="data.chart" />
+    <div class="ui-areas__caption ui-text-center">last 4 weeks</div>
+  </UiWidget>
 </template>

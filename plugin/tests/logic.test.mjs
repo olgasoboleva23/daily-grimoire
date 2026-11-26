@@ -5,9 +5,8 @@ import { MarketHistory } from "#/entities/product/model/marketHistory.js";
 import { marketChoices } from "#/features/add-to-list/lib/market.js";
 import { findChoices } from "#/shared/lib/find.js";
 import { Task, projectRepeats } from "#/entities/task/index.js";
-import { ruleText } from "#/pages/calendar/lib/ruleText.js";
-import { levelInfo, xpLegend } from "#/widgets/xp/model/xp.js";
-import { vitals } from "#/widgets/xp/model/hp.js";
+import { ruleText } from "#/pages/calendar/lib/calendar.js";
+import { levelInfo, vitals, xpLegend } from "#/widgets/xp/lib/xp.js";
 import { CycleLog } from "#/entities/cycle/index.js";
 
 // 2026-10-19 is a Monday

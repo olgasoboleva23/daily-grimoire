@@ -37,16 +37,20 @@ The scripts in `tests/obsidian/` capture computed styles in Obsidian. Use `style
 
 ## A widget
 
-For the Weight card, start at `plugin/src/widgets/weight/index.js`. It exports the description consumed by `pages/dashboard/model/cards.js`. The description pairs `ui/index.vue` with the loader in `model/store.js`. The form saves through `logWeight` in the public entry of `entities/weight`.
+Dashboard places its 12 Vue cards in `plugin/src/pages/dashboard/ui/index.vue`. Each card owns its title, content and refresh sources. For example, the Goals template in `plugin/src/widgets/goals/ui/index.vue` puts the add button beside the title. Its default slot receives the loaded goals.
 
-```js
-// The description exported by widgets/weight/index.js
-export const weight = {
-  view: WeightCard, load: loadWeight, dataview: [CYCLE], watches: [WEIGHT, `${JOURNALS}/`, CYCLE],
-};
+```vue
+<UiWidget :card="{ title: 'Goals' }" :load="loadGoals" :stores="[goalStore.goals, taskStore.version]">
+  <template #button>
+    <UiButton kind="add" class="ui-card__add" title="New goal" @click="openGoal()">+</UiButton>
+  </template>
+  <template #default="{ data }">
+    <div v-for="goal in data.goals" :key="goal.key">{{ goal.name }}</div>
+  </template>
+</UiWidget>
 ```
 
-- `shared/ui/UiWidget.vue` loads on mount and passes the result to the view as `state.data`. A description can subscribe to vault paths (`watches`, with a trailing slash for folders), Dataview index updates (`dataview`), or Vue refs (`stores`, such as the task store's version). The frame discards stale results, shows a loading placeholder, and offers a retry after an error. `follows: false` loads once. `cardButton` adds a button beside the card title. A view can inject `retry` to refresh after a write.
+- `shared/ui/UiWidget.vue` loads on mount and handles subscriptions. A card can subscribe to vault paths through `watches` (a trailing slash selects a folder), Dataview through `dataview`, and Vue refs through `stores`. Stale results are discarded. The frame shows a placeholder, offers retry after an error and refreshes a hidden card when it becomes visible. Set `:follows="false"` for a single load. The optional `button` slot accepts any Vue content. A child can inject `retry` to refresh after a write.
 - The parts in `plugin/src/shared/ui/` are reusable: `UiButton` with a kind (`round`, `nav`, `pill`, `chip`,
   `toggle`, `text`) and its tooltip (`title`; `tip="pink"` on a blue place), `UiCard`, `UiChart` (a Charts
   plugin chart, destroyed with it), `UiTable` (columns with a key, label, align, class and tip; rows; a cell

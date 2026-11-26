@@ -4,7 +4,7 @@ import { Task } from "#/entities/task/index.js";
 import { weekOf } from "#/shared/lib/dates.js";
 import * as contract from "#/entities/goal/contract/goal.js";
 import { Goal } from "#/entities/goal/index.js";
-import { reminders, dayCounts } from "#/app/lib/reminders.js";
+import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
 import { CycleLog } from "#/entities/cycle/index.js";
 import { vault } from "./stubs/vault.mjs";
 import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
@@ -12,7 +12,7 @@ import { logWeight, logBody, WeightLog, BodyLog } from "#/entities/weight/index.
 import { Market } from "#/entities/product/model/market.js";
 import { catLabel } from "#/features/add-to-list/lib/market.js";
 import { MarketItem } from "#/entities/product/index.js";
-import { paydays, SavingsJar } from "#/widgets/savings/index.js";
+import { SavingsJar } from "#/widgets/savings/index.js";
 
 // 2026-10-19 is a Monday
 const w = new Goal({ name: "Stretching", days: [1, 3, 5], min: "10 minutes", plan: "if..." }, "stretch");
@@ -47,7 +47,8 @@ test("reminders", () => {
     { text: "call 0:15 at night", goal: null },
     { text: "buy apples", goal: null },
   ];
-  assert.deepEqual(reminders(tasks, goals), [
+  const dated = tasks.map(t => ({ ...t, isOpen: true, date: "2026-11-10" }));
+  assert.deepEqual(new DailyNotificationSchedule(dated, "2026-11-10", goals).reminders, [
     { at: "00:00", title: "In 30 minutes", body: "call 0:15 at night" },
     { at: "09:30", title: "In 30 minutes", body: "meeting 10:00" },
     { at: "18:00", title: "Stretching", body: "after lunch → yoga mat" },
@@ -131,9 +132,9 @@ test("Market: purchase history and open items from list records", () => {
 });
 
 test("paydays: the 16th and the 30th (a short month's last day), a weekend one on the Friday before", () => {
-  assert.deepEqual(paydays("2026-10-01", "2026-11-30"), ["2026-10-16", "2026-10-30", "2026-11-16", "2026-11-30"]);
-  assert.deepEqual(paydays("2027-01-01", "2027-02-28"), ["2027-01-15", "2027-01-29", "2027-02-16", "2027-02-26"]);
-  assert.deepEqual(paydays("2026-10-17", "2026-10-29"), []);
+  assert.deepEqual(SavingsJar.paydays("2026-10-01", "2026-11-30"), ["2026-10-16", "2026-10-30", "2026-11-16", "2026-11-30"]);
+  assert.deepEqual(SavingsJar.paydays("2027-01-01", "2027-02-28"), ["2027-01-15", "2027-01-29", "2027-02-16", "2027-02-26"]);
+  assert.deepEqual(SavingsJar.paydays("2026-10-17", "2026-10-29"), []);
 });
 
 test("SavingsJar: saved, deposits, the payday's deposit until it's in, the halfway words", () => {
@@ -145,10 +146,6 @@ test("SavingsJar: saved, deposits, the payday's deposit until it's in, the halfw
   assert.equal(jar.due("2026-10-31"), null);                            // the 30th's deposit is in (on the 31st)
   assert.deepEqual(jar.due("2026-11-17"), { payday: "2026-11-16", sum: 12000 });
   assert.deepEqual(jar.next("2026-11-17", 2), ["2026-11-30", "2026-12-16"]);
-  assert.equal(jar.deposit("2026-11-17").trim().split("\n").at(-1), "- 2026-11-17 12000");
-  const free = new SavingsJar("- 2026-10-16 500\n");   // no per_payday: a deposit needs its sum
-  assert.equal(free.deposit("2026-11-17"), "- 2026-10-16 500\n");
-  assert.equal(free.deposit("2026-11-17", 700).trim().split("\n").at(-1), "- 2026-11-17 700");
   assert.equal(new SavingsJar("- 2026-10-16 2.5\n- 2026-10-31 1,5\n").saved, 4);   // a fraction counts
   assert.equal(new SavingsJar("- 2026-10-16 1\u00a0000\n").saved, 1000);             // a non-breaking space, as Intl writes it
 
@@ -204,7 +201,7 @@ test("the morning summary: today's open tasks and the overdue ones as the calend
   const t = (status, due, goal = null) => new Task(`- [${status}] t1 [due:: ${due}]`, null, { goal });
   const tasks = [t(" ", "2026-11-10"), t(" ", "2026-11-08"), t(" ", "2026-11-07", "workout"),
     t("-", "2026-11-06"), t("x", "2026-11-05"), t(" ", "2026-11-12")];
-  assert.deepEqual(dayCounts(tasks, "2026-11-10"), { due: 1, overdue: 2 });   // a skipped copy isn't overdue
+  assert.deepEqual(new DailyNotificationSchedule(tasks, "2026-11-10", []).dayCounts, { due: 1, overdue: 2 });   // a skipped copy isn't overdue
 });
 
 test("MarketItem shows recipe needs in the order they were added", () => {

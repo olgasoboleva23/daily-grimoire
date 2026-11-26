@@ -2,7 +2,7 @@
 <script setup>
 import { computed, inject } from "vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
-import { calendarProjects } from "../../model/panelGroup.js";
+import { calendarProjects } from "../../model/store.js";
 
 const view = inject("calendar");
 const state = view.state;

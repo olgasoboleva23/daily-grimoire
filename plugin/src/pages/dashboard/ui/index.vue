@@ -1,14 +1,21 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { Platform } from "obsidian";
-import config, { themeLabels, DATA, POMODORO } from "#/shared/config/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { DATA, POMODORO } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
 import { useBusy, useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { cards } from "../model/cards.js";
-import Widget from "#/shared/ui/UiWidget.vue";
+import { CycleCard } from "#/widgets/cycle/index.js";
+import { DailyNoteCard } from "#/widgets/daily-note/index.js";
+import { FinanceMonthCard } from "#/widgets/finance/index.js";
+import { GoalsCard } from "#/widgets/goals/index.js";
+import { MarketCard } from "#/widgets/market/index.js";
+import { PomodoroCard } from "#/widgets/pomodoro/index.js";
+import { QuestsCard } from "#/widgets/quests/index.js";
+import { SavingsCard } from "#/widgets/savings/index.js";
+import { WeightCard } from "#/widgets/weight/index.js";
+import { XpTodayCard, LifeAreasCard, LevelTodayCard } from "#/widgets/xp/index.js";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import DashboardDate from "./DashboardDate.vue";
 
@@ -24,15 +31,6 @@ watch(date, () => app.workspace.trigger("ui:date"), { flush: "post" });
 useBusy(owner, path => path !== POMODORO && path.startsWith(`${DATA}/`),
   () => root.value, "ui-dash--busy");
 const drawn = () => root.value.classList.remove("ui-dash--busy");
-const columns = computed(() => {
-  taskStore.version.value;
-  return [
-    [["levelToday", "Level"], ["cycle", "Cycle"], ["pomodoro", "Pomodoro"], ["goals", "Goals"]],
-    [["lifeAreas", "Life Areas"], ["weight", "Weight"]],
-    [["xpToday", "XP Today"], ["quests", "Quests", "scroll"],
-      ["celestialMarket", themeLabels(config.theme).market, "scroll"]],
-  ];
-});
 </script>
 
 <template>
@@ -55,18 +53,26 @@ const columns = computed(() => {
             @go="go"
           />
         </div>
-        <Widget :definition="cards.dailyNote" />
+        <DailyNoteCard />
       </div>
       <div class="ui-dash__columns">
-        <div v-for="(column, i) in columns" :key="i" class="ui-dash__column">
-          <Widget
-            v-for="[key, title, meta] in column"
-            :key="key"
-            :definition="{ ...cards[key], card: { title, meta: meta ? [meta] : [] } }"
-          />
-          <UiCard v-if="i === 2" title="Finance" class="ui-dash__finance">
-            <Widget :definition="cards.financeMonth" />
-            <Widget :definition="cards.savings" />
+        <div class="ui-dash__column">
+          <LevelTodayCard />
+          <CycleCard />
+          <PomodoroCard />
+          <GoalsCard />
+        </div>
+        <div class="ui-dash__column">
+          <LifeAreasCard />
+          <WeightCard />
+        </div>
+        <div class="ui-dash__column">
+          <XpTodayCard />
+          <QuestsCard />
+          <MarketCard />
+          <UiCard title="Finance" class="ui-dash__finance">
+            <FinanceMonthCard />
+            <SavingsCard />
           </UiCard>
         </div>
       </div>

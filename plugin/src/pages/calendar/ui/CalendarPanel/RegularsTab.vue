@@ -6,10 +6,9 @@ import { vHoldAction } from "#/shared/lib/holdAction.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import GroupCard from "./GroupCard.vue";
 import { TaskText } from "#/entities/task/index.js";
-import { ruleText } from "../../lib/ruleText.js";
+import { ruleText } from "../../lib/calendar.js";
 import TaskCard from "../TaskCard/index.vue";
 import { dm } from "#/shared/lib/dates.js";
-import { byArea } from "../../model/panelGroup.js";
 
 const RESUME = "resume: from today, on the first day its rule allows";
 const view = inject("calendar");
@@ -18,9 +17,9 @@ const ctx = computed(() => view.ctx);
 const flipped = inject("flipped");
 
 const groups = computed(() => {
-  const { model, today, config } = ctx.value;
+  const { model, today, areas } = ctx.value;
 
-  return byArea(model.regulars, t => {
+  return areas.group(model.regulars, t => {
     const next = t.date, task = view.info(t), flip = flipped.has(task.key);
     const variants = t.variants, variant = t.currVariant;
 
@@ -33,7 +32,7 @@ const groups = computed(() => {
       late: !!next && next < today,
       button: next ? { icon: "⏸", title: "pause: drop its dates" } : { icon: "▶", title: RESUME },
     };
-  }, config);
+  });
 });
 
 // at once; the new data follows the write

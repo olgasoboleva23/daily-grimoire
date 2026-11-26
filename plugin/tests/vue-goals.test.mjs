@@ -1,18 +1,17 @@
+import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
 let mount, GoalsWidget;
 before(async () => {
-  GlobalRegistrator.register();
   ({ mount } = await import("@vue/test-utils"));
-  GoalsWidget = (await import("#/widgets/goals/index.js")).goalsWidget.view;
+  GoalsWidget = (await import("#/widgets/goals/ui/index.vue")).default;
 });
 
 test("Goals: a goal's count, its dots (the page's day ringed), its plan as the tooltip and its minimum line", () => {
   const dots = [{ day: "2026-11-02", status: "done", sel: false }, { day: "2026-11-03", status: "missed", sel: true }];
   const data = { goals: [{ name: "Stretch", plan: "5 min", count: "1 of 3", dots, min: "min: 1 pose" }] };
-  const el = mount(GoalsWidget, { props: { state: { data } } }).element;
+  const el = mountCard(GoalsWidget, data).element;
   assert.equal(el.querySelector(".ui-goal").getAttribute("aria-label"), "5 min");   // the tooltip
   assert.equal(el.querySelector(".ui-goal__count").textContent, "1 of 3 this week");
   assert.deepEqual([...el.querySelectorAll(".ui-goal__dot")].map(d => d.className),
@@ -23,9 +22,10 @@ test("Goals: a goal's count, its dots (the page's day ringed), its plan as the t
 test("an empty Goals widget opens the new goal window", async () => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
-  const widget = mount(GoalsWidget, { props: { state: { data: { goals: [] } } } });
+  const { GoalsCard } = await import("#/widgets/goals/index.js");
+  const widget = mountCard(GoalsCard, { goals: [] });
   try {
-    await widget.get("button").trigger("click");
+    await widget.get('.ui-card__title-inner + [aria-label="New goal"]').trigger("click");
     assert.equal(windows.all[0].title, "New goal");
     await windows.all[0].close();
   } finally { windows.restore(); widget.unmount(); }
@@ -60,7 +60,7 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
   window.moment = () => ({ format: () => "2026-10-01" });
   taskStore.putRecords(tasks); goalStore.putGoals({ swim: record });
   const data = await loadGoals({ day: "2026-10-01" });
-  const widget = mount(GoalsWidget, { props: { state: { data } } });
+  const widget = mountCard(GoalsWidget, data);
   const windows = testWindows();
   try {
     await widget.get('[aria-label="Edit goal"]').trigger("click");

@@ -1,8 +1,4 @@
-// XP: a task's by its difficulty, levels from total XP (pure, tested by tests/logic.test.mjs).
-
-// XP value of a task, by its difficulty ("easy"…; 0 without one).
-export const taskXp = (task, xpMap) => xpMap[task.difficulty] ?? 0;
-
+// Task XP, level progress, heatmap legends and health on the Dashboard.
 // Level from total XP: level n costs base + (n-1)*step XP (config.levelCost); progress is what's
 // left over.
 export const levelInfo = (total, base, step) => {
@@ -20,3 +16,12 @@ export const levelInfo = (total, base, step) => {
 // before>+"
 export const xpLegend = levels => levels.map(({ name, cls, max }, i) =>
   ({ name, cls, max: max === Infinity ? `${levels[i - 1].max}+` : max }));
+
+const HP_MAX = 50;
+
+export function vitals({ missed, doneToday }) {
+  const damage = missed.reduce((sum, task) => sum + 2 * task.hpStars, 0);
+  const heal = doneToday.reduce((sum, task) => sum + task.hpStars, 0);
+
+  return { hp: Math.max(0, Math.min(HP_MAX, HP_MAX - damage + heal)), hpMax: HP_MAX, damage, heal };
+}

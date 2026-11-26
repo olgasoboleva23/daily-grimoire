@@ -4,7 +4,7 @@ import { computed, inject } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import GroupCard from "./GroupCard.vue";
 import TaskCard from "../TaskCard/index.vue";
-import { calendarProjects } from "../../model/panelGroup.js";
+import { calendarProjects } from "../../model/store.js";
 
 const EMPTY_PROJECTS = "Projects are kept in projects.json";
 const view = inject("calendar");

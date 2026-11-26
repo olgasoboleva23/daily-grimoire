@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { loadFinance } from "#/pages/finance/model/store.js";
-import { financeWidget } from "#/widgets/finance/index.js";
+import { loadFinanceLine } from "#/widgets/finance/model/store.js";
 import { LEDGER } from "#/shared/config/index.js";
 
 const row = (d, sum) => `| ${d} | 10:00 | ${sum} | Food | shop |`;
@@ -27,11 +27,11 @@ test("Finance: a month's note is read again only when it changed, the widgets sh
   });
 
   await loadFinance({ app });
-  await financeWidget.load({ app });
+  await loadFinanceLine({ app });
   assert.deepEqual(reads, [a, b]);
   files[b] = head + row("2026-10-02", "-250");
   mtimes[b] = 2;
-  const line = await financeWidget.load({ app });
+  const line = await loadFinanceLine({ app });
   assert.deepEqual(reads, [a, b, b]);
   assert.match(line.spent, /250/);
 });

@@ -3,7 +3,7 @@
 // day. An eaten one's name: its own window (a product: Edit item; a dish: its form).
 import { prepareFuzzySearch } from "obsidian";
 import { app } from "#/shared/host/index.js";
-import { foodChoices } from "../model/menu.js";
+import { FoodJournal } from "../model/foodJournal.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { loadFood } from "../model/store.js";
 import { logEaten, readMarks } from "#/entities/food-log/index.js";
@@ -12,7 +12,7 @@ import { openEditItem, openNewProduct } from "#/entities/product/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 
 export async function addEaten(date) {
-  const choices = foodChoices(await loadFood());
+  const choices = new FoodJournal(await loadFood()).choices;
   const pick = await Search.pick(app, "What was eaten…", query => {
     const q = query.trim();
 

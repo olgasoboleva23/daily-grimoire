@@ -3,7 +3,7 @@
 <script>
 import { reactive } from "vue";
 import { Notice } from "obsidian";
-import { save as write } from "../model/repository/pomodoro.js";
+import { save as write } from "../operation/pomodoro.js";
 import { Timer } from "../model/timer.js";
 import { app, keepAwake } from "#/shared/host/index.js";
 import { bell, ding } from "./sound.js";

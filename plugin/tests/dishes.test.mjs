@@ -11,8 +11,7 @@ import { loadFood } from "#/pages/food/model/store.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { pickRecipeNote } from "#/features/edit-dish/ui/pickRecipeNote.js";
 import { Notice } from "obsidian";
-import { foodChoices } from "#/pages/food/model/menu.js";
-import { foodWeek } from "#/pages/food/model/week.js";
+import { FoodJournal } from "#/pages/food/model/foodJournal.js";
 import { DISHES, FOOD_DATA, FOOD_LOG, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { KINDS } from "#/entities/doc/index.js";
 import { vault } from "./stubs/vault.mjs";
@@ -36,7 +35,7 @@ test("a dish joins products in ingredient order and counts each mark once", asyn
   assert.deepEqual(data.dishes[0].marks, ["a", "b"]);
   assert.deepEqual(data.dishes[0].ingredients.map(i => i.name), ["Peas", "Beans"]);
   const date = "2026-11-20", log = { [date]: { eaten: ["d1", "m1", "d8"] } };
-  const [day] = foodWeek({ ...await loadFood(), log, days: [date], journals: [], courses: [] });
+  const [day] = new FoodJournal({ ...await loadFood(), log, journals: [], courses: [] }).week([date]);
   assert.deepEqual(day.counts, { a: 2, b: 1 });
   assert.deepEqual(day.items.map(i => [i.kind, i.name]),
     [["dish", "Soup"], ["item", "Peas"], ["dish", "d8"]]);
@@ -52,7 +51,7 @@ test("choices sort mixed food by recent date, distinct log days, then name", asy
   const log = Object.fromEntries([
     ["2026-11-20", ["m1"]], ["2026-11-14", ["m2"]], ["2026-11-12", ["d1","d1"]],
   ].map(([day, eaten]) => [day, { eaten }]));
-  const choices = () => foodChoices({ ...data, today:"2026-11-20", log });
+  const choices = () => new FoodJournal({ ...data, today:"2026-11-20", log }).choices;
   assert.deepEqual(choices().map(c => [c.id,c.recent]), [["m1",true],["m2",true],["d1",false]]);
   assert.deepEqual(choices()[2].ingredients, ["Peas","Beans"]);
   assert.equal(choices()[2].icons,"AB");

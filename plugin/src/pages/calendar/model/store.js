@@ -1,3 +1,7 @@
+import { computed } from "vue";
+import { taskStore } from "#/entities/task/index.js";
+import { projectStore } from "#/entities/project/index.js";
+import { openProjects } from "../lib/calendar.js";
 import { monthGrid, weekOf } from "#/shared/lib/dates.js";
 // The calendar tab's state: what Obsidian saves with the workspace layout and gives back after a
 // restart. `date` null = follow today (the week or month of today, moving on by itself); a date =
@@ -48,3 +52,9 @@ export const dateFor = (date, view, today) => !date || (view === "month"
 
 // show `date`'s week or month (null: follow today), from the shown view
 export const goTo = (state, date, { view, today }) => { state.date = dateFor(date, view, today); };
+
+export const calendarProjects = computed(() => {
+  void projectStore.version.value;
+  void taskStore.version.value;
+  return openProjects(projectStore.projects, taskStore.tasks);
+});

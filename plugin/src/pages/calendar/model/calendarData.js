@@ -169,15 +169,3 @@ export class CalendarData {
     return [h ? doneText(h) : "never done", s && `skipped ${s.count}×`].filter(Boolean).join(" · ");
   }
 }
-
-// A calendar view caches presentation within one draw and adds its own available actions.
-export function calendarTaskInfo(t, ctx, app) {
-  if (!ctx.infos.has(t)) {
-    const canSkip = ctx.actions.canSkip(t);
-
-    ctx.infos.set(t, { ...t.info(ctx.config, app),
-      canSkip, canUnplan: !!t.date && !canSkip });
-  }
-
-  return ctx.infos.get(t);
-}

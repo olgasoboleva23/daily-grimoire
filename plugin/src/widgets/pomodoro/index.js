@@ -1,7 +1,4 @@
-// The dashboard timer restores its state once and shares a running clock across views.
-import PomodoroTimer from "./ui/index.vue";
-import { loadPomodoro } from "./model/store.js";
+// Dashboard pomodoro widget.
+export { default as PomodoroCard } from "./ui/PomodoroCard.vue";
 
-export { PomodoroTimer };
-
-export const pomodoro = { view: PomodoroTimer, load: loadPomodoro, follows: false };
+export { default as PomodoroTimer } from "./ui/index.vue";

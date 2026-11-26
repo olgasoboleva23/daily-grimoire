@@ -17,7 +17,7 @@ import LinkWindow from "../LinkWindow/index.vue";
 import { app } from "#/shared/host/index.js";
 import { confirmDeleteProject } from "../confirmDeleteProject.js";
 import { FILTERS, stageEntries } from "../../model/store.js";
-import { coverUrl } from "../../model/cover.js";
+import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
 import ProjectJournal from "./ProjectJournal.vue";
 import ProjectStage from "./ProjectStage.vue";

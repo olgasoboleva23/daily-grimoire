@@ -4,8 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { copyStartPrompt } from "#/pages/projects/ui/prompt.js";
-import { savePrompts } from "#/pages/projects/ui/PromptsWindow/save.js";
-import { fillStart, PROMPT_VARIABLES } from "#/pages/projects/model/prompt.js";
+import { savePrompts } from "#/pages/projects/scenario/savePrompts.js";
+import { fillStart, PROMPT_VARIABLES } from "#/pages/projects/lib/projects.js";
 import config, { CONFIG } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
 

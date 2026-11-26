@@ -3,16 +3,16 @@
 import { computed, inject } from "vue";
 import GroupCard from "./GroupCard.vue";
 import TaskCard from "../TaskCard/index.vue";
-import { SHOWN, byArea } from "../../model/panelGroup.js";
+import { SHOWN } from "../../lib/calendar.js";
 
 const view = inject("calendar");
 
 const groups = computed(() => {
-  const { model, config } = view.ctx, { backlog } = model;
+  const { model, areas } = view.ctx, { backlog } = model;
   const cut = backlog.length > SHOWN && !view.state.backlogOpen;
   const card = t => ({ task: view.info(t), meta: model.backlogMeta(t) });
 
-  return byArea(cut ? backlog.slice(0, SHOWN) : backlog, card, config);
+  return areas.group(cut ? backlog.slice(0, SHOWN) : backlog, card);
 });
 </script>
 

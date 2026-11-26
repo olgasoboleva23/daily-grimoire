@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Timer, addStats } from "#/widgets/pomodoro/model/timer.js";
+import { Timer } from "#/widgets/pomodoro/model/timer.js";
+import { addStats } from "#/widgets/pomodoro/operation/pomodoro.js";
 
 // a clock the test moves
 const clock = (t = 1_000_000) => Object.assign(() => t, { go: ms => { t += ms; } });

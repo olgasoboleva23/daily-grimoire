@@ -1,13 +1,13 @@
+import { mountCard } from "./stubs/widget.mjs";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 
-let mount, SavingsJars, deposit, paydaySum, testWindows;
+let SavingsJars, deposit, paydaySum, testWindows;
 before(async () => {
   globalThis.window.moment = () => ({ format: () => "2026-10-30" });
-  ({ mount } = await import("@vue/test-utils"));
-  SavingsJars = (await import("#/widgets/savings/index.js")).savingsWidget.view;
+  SavingsJars = (await import("#/widgets/savings/ui/index.vue")).default;
   ({ deposit, paydaySum } = await import("#/widgets/savings/index.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
 });
@@ -20,22 +20,22 @@ const tick = () => new Promise(r => setTimeout(r));
 
 test("Savings: a jar's picture, sums, bar and stamps; ✓ done puts that jar's deposit in its note", async () => {
   const { files } = vault({ "S/Bike.md": "- 2026-10-16 5000\n" }, { props: { "S/Bike.md": { per_payday: 5000 } } });
-  const w = mount(SavingsJars, { props: { state: { data: { jars: [jar], empty: "" } } } });
+  const w = mountCard(SavingsJars, { jars: [jar], empty: "" });
   assert.equal(w.find(".ui-jar__name").text(), "✦ New bike");
   assert.equal(w.findAll(".ui-jar__img").length, 2);
   assert.equal(w.findAll(".ui-jar__stamp--on").length, 2);
   assert.equal(w.find(".ui-jar__due-sum").text(), "put in 5 000 ₽");
   await w.find(".ui-jar__due button").trigger("click"); await tick();
   assert.equal(files["S/Bike.md"], "- 2026-10-16 5000\n- 2026-10-30 5000\n");
-  const none = mount(SavingsJars, { props: { state: { data: { jars: [], empty: "A goal: a note in S" } } } });
+  const none = mountCard(SavingsJars, { jars: [], empty: "A goal: a note in S" });
   assert.equal(none.text(), "✦ A goal: a note in S");
 });
 
 test("✓ done without per_payday asks ✦ Deposit's sum, puts it in; closed: nothing", async () => {
   const windows = testWindows();
   const { files } = vault({ "S/Free.md": "" });
-  const w = mount(SavingsJars, { props: { state: { data: { jars: [{ ...jar, path: "S/Free.md" }],
-    empty: "" } } } });
+  const w = mountCard(SavingsJars, { jars: [{ ...jar, path: "S/Free.md" }],
+    empty: "" });
 
   try {
     await w.find(".ui-jar__due button").trigger("click");

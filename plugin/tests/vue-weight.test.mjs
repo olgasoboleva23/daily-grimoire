@@ -10,7 +10,7 @@ before(async () => {
   window.renderChart = async () => ({ destroy() {} });   // the Charts plugin
   ({ mount } = await import("@vue/test-utils"));
   ({ nextTick } = await import("vue"));
-  WeightCard = (await import("#/widgets/weight/index.js")).WeightCard;
+  WeightCard = (await import("#/widgets/weight/ui/index.vue")).default;
 });
 
 const SKIN = `${JOURNALS}/Skin.md`, GUT = `${JOURNALS}/Gut.md`;

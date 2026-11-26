@@ -1,3 +1,4 @@
+import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +17,8 @@ before(async () => {
   ({ mount } = await import("@vue/test-utils"));
   ({ reactive, shallowReactive, nextTick } = await import("vue"));
   Regulars = (await import("#/pages/calendar/ui/CalendarPanel/RegularsTab.vue")).default;
-  ({ CalendarData, calendarTaskInfo } = await import("#/pages/calendar/model/calendarData.js"));
+  ({ calendarTaskInfo } = await import("#/pages/calendar/lib/calendar.js"));
+  ({ CalendarData } = await import("#/pages/calendar/model/calendarData.js"));
 });
 
 function draw(active = "Core", recs = records, paused = false) {
@@ -24,7 +26,7 @@ function draw(active = "Core", recs = records, paused = false) {
   const config = { areaIcons: { body: "🌺" }, areaMap: { body: "Body" }, areaColors: {} };
   const context = (id, all, pause) => {
     const task = { status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all.t1, currVariant: id }, path: MASTER, line: 0 };
-    return { today: DAY, TASKS: {}, config, infos: new Map(), records: new Map(Object.entries(all)),
+    return { today: DAY, TASKS: {}, config, areas: new CalendarAreaGrouping(config), infos: new Map(), records: new Map(Object.entries(all)),
       model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "t1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
       actions: { canSkip: () => !pause } };
   };

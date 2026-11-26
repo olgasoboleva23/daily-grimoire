@@ -1,8 +1,9 @@
 import "./stubs/dom.mjs";
+import { vault } from "./stubs/vault.mjs";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Keymap } from "obsidian";
-import { setApp } from "#/shared/host/index.js";
+import { app, setApp } from "#/shared/host/index.js";
 
 // Vue page lifetimes, Obsidian history and opening a separate tab.
 let UiView, made, unloaded, vue, openUi;
@@ -301,9 +302,21 @@ test("Finance route loads its ledger into the Vue page; closing removes its subs
   assert.equal(listeners.size, 0);
 });
 
+async function mountFinance(Finance, provide = {}) {
+  const { mount, flushPromises } = await import("@vue/test-utils");
+  const workspace = app.workspace;
+  const host = vault().app;
+  host.workspace = { ...workspace, on: () => ({}) };
+  host.vault.on = host.metadataCache.on = () => ({});
+  host.vault.adapter.list = async () => ({ files: [] });
+  const wrapper = mount(Finance, { global: { provide } });
+  await flushPromises();
+  return wrapper;
+}
+
 test("dashboard links select Vue pages even when their old notes do not exist", async () => {
   const { mount } = await import("@vue/test-utils");
-  const Finance = (await import("#/widgets/finance/index.js")).financeWidget.view;
+  const Finance = (await import("#/widgets/finance/ui/index.vue")).default;
   const Market = (await import("#/widgets/market/index.js")).CelestialMarket;
   const went = [], notes = [];
   setApp({ metadataCache: { getFirstLinkpathDest: () => null }, workspace: {
@@ -313,9 +326,9 @@ test("dashboard links select Vue pages even when their old notes do not exist", 
     [Finance, { empty: true }, "open finance", "finance"],
     [Market, { empty: true, groups: [] }, "supplies", "supplies"],
   ]) {
-    const w = mount(Component, { props: { state: { data } }, global: {
-      provide: { ui: { go: (...args) => went.push(args) } },
-    } });
+    const provide = { ui: { go: (...args) => went.push(args) } };
+    const w = Component === Finance ? await mountFinance(Finance, provide)
+      : mount(Component, { props: { state: { data } }, global: { provide } });
     const button = w.findAll("button").find(b => b.text().includes(label));
     await button.trigger("click");
     await button.trigger("click", { mod: true });
@@ -328,9 +341,9 @@ test("dashboard links select Vue pages even when their old notes do not exist", 
 
 test("a standalone Finance widget opens its Vue page, Cmd-click in another tab", async () => {
   const { mount } = await import("@vue/test-utils");
-  const Finance = (await import("#/widgets/finance/index.js")).financeWidget.view;
+  const Finance = (await import("#/widgets/finance/ui/index.vue")).default;
   const recent = { activeTime: 1 }, w = workspace([recent]);
-  const widget = mount(Finance, { props: { state: { data: { empty: true } } } });
+  const widget = await mountFinance(Finance);
   await widget.find("button").trigger("click");
   await widget.find("button").trigger("click", { mod: true });
   await new Promise(r => setTimeout(r));

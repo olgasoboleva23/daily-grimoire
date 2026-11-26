@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { journalOf } from "#/pages/projects/model/journal.js";
+import { journalOf } from "#/pages/projects/lib/projects.js";
 import { addNote } from "#/pages/projects/operation/journal.js";
 import { vault } from "./stubs/vault.mjs";
 

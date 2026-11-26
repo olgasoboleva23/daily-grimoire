@@ -16,7 +16,7 @@ import PromptsWindow from "../PromptsWindow/index.vue";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { tick } from "#/features/complete-task/index.js";
 import { FILTERS, stageEntries } from "../../model/store.js";
-import { coverUrl } from "../../model/cover.js";
+import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
 
 const projects = inject("projects");

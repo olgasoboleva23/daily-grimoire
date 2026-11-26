@@ -13,7 +13,7 @@ import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
-import { foodWeek } from "../model/week.js";
+import { FoodJournal } from "../model/foodJournal.js";
 import { readMarks, removeEaten, setFoodNote } from "#/entities/food-log/index.js";
 import { pickTrainingTask } from "./pickTrainingTask.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
@@ -32,9 +32,10 @@ const days = computed(() => weekOf(monday.value));
 const short = date => dayLabel(date).split(",")[0];
 const step = n => { monday.value = n ? addDays(monday.value, 7 * n) : weekOf(d.value.today)[0]; };
 
-const rows = computed(() => foodWeek({
-  ...d.value, days: days.value, task: d.value.task,
-}).map(r => ({ ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "" })));
+const journal = computed(() => new FoodJournal(d.value));
+const rows = computed(() => journal.value.week(days.value).map(r => ({
+  ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "",
+})));
 const columns = computed(() => [
   { key: "label", label: "День", class: "ui-food__day" },
   { key: "items", label: "Еда", class: "ui-food__items" },

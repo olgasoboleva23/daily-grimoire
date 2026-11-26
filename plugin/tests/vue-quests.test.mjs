@@ -1,10 +1,11 @@
+import { mountCard } from "./stubs/widget.mjs";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { TASKS } from "#/shared/config/index.js";
 
-let mount, QuestsCard, loadQuests, taskStore;
+let QuestsCard, loadQuests, taskStore;
 const MASTER = `${TASKS}/Master.md`;
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setTimeout(r));
@@ -12,8 +13,8 @@ const tick = () => new Promise(r => setTimeout(r));
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-09" });
   ({ taskStore } = await import("#/entities/task/index.js"));
-  ({ mount } = await import("@vue/test-utils"));
-  ({ view: QuestsCard, load: loadQuests } = (await import("#/widgets/quests/index.js")).questsWidget);
+  QuestsCard = (await import("#/widgets/quests/ui/index.vue")).default;
+  ({ loadQuests } = await import("#/widgets/quests/model/store.js"));
 });
 
 const NOTE = [
@@ -50,11 +51,11 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   } } } };
   seed();
   const data = await loadQuests({ dv: dv("2026-11-09") });
-  const w = mount(QuestsCard, { props: { state: { data } } });
+  const w = mountCard(QuestsCard, data);
   assert.equal(w.findAll(".ui-quests__row").length, 3);
   assert.equal(w.findAll(".ui-quests__row--done").length, 1);
   await w.find(".ui-quests__row .ui-check").trigger("click"); await tick(); await tick();
   assert.equal(files[MASTER].split("\n")[1], "- [x] t2 [due:: 2026-11-09]");
-  const empty = mount(QuestsCard, { props: { state: { data: { day: "x", open: [], done: [] } } } });
+  const empty = mountCard(QuestsCard, { day: "x", open: [], done: [] });
   assert.ok(empty.find(".ui-empty").exists());
 });

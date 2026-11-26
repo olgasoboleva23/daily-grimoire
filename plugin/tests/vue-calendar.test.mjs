@@ -1,4 +1,6 @@
 import "./stubs/dom.mjs";
+import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
+import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import { Task } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, mock } from "node:test";
@@ -52,13 +54,14 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
     model: new data.CalendarData({ ...source, days, today: TODAY }),
     config: { areas: [{ key: "body", label: "🌺 Body", icon: "🌺", color: "#e8609a" }], areaIcons: {}, areaMap: {}, areaColors: {} },
   });
+  ctx.areas = new CalendarAreaGrouping(ctx.config);
   ctx.actions = { ...actions.makeActions(ctx), tick: t => ticked.push(t),
     place: (t, day, done) => placed.push([t.text, day, done]), unplan: t => unplanned.push(t.text),
     reorder: (t, to, after) => moved.push([t.text, to.text, after]) };
   const tab = new Component();   // the tab: owns the ticks waiting their 2 s
 
   tab.load();
-  const view = { state: st, ctx, actions: ctx.actions, waits: useLater(tab), drag: dragState(), info: t => data.calendarTaskInfo(t, ctx, { metadataCache:
+  const view = { state: st, ctx, actions: ctx.actions, waits: useLater(tab), drag: dragState(), info: t => calendarTaskInfo(t, ctx, { metadataCache:
     { getFirstLinkpathDest: () => null }, vault: {} }), task: k => Task.findBySourceKey(k, ctx.model.all) };
   const el = document.body.appendChild(document.createElement("div"));
   createApp(Tab).provide("calendar", view).mount(el);
