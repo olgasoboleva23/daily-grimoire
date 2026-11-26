@@ -2,7 +2,7 @@
      icon in front) -->
 <script setup>
 import { vTip } from "#/shared/ui/tooltip.js";
-import { daytimeMark } from "../model/daytime.js";
+import { Task } from "../model/task.js";
 import { computed } from "vue";
 
 const props = defineProps({
@@ -10,7 +10,7 @@ const props = defineProps({
   withIcon: { type: Boolean, default: false },
 });
 const text = computed(() =>
-  daytimeMark(props.task.daytime) + (props.withIcon ? props.task.label : props.task.text));
+  Task.daytimeMark(props.task.daytime) + (props.withIcon ? props.task.label : props.task.text));
 </script>
 
 <template>

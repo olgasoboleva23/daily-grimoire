@@ -35,6 +35,9 @@ export class Task extends LineItem {
   get after()      { return this.rec?.after ?? null; }
   // "morning" | "evening"
   get daytime()    { return this.rec?.daytime ?? null; }
+  static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
+  static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
+
   // the key of its goal in goals.json ("workout")
   get goal()       { return this.rec?.goal ?? null; }
   get rule()       { return this.fields.repeat ?? null; }

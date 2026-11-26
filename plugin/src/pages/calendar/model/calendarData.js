@@ -1,11 +1,11 @@
 // Calendar history and entries for the days and panels drawn by the calendar.
-import { Task, daytimeRank, projectRepeats } from "#/entities/task/index.js";
+import { Task, projectRepeats } from "#/entities/task/index.js";
 import { addDays, diffDays, dm, weekday } from "#/shared/lib/dates.js";
 
 const ORDER = { open: 0, ghost: 1, done: 2 };
 
 // a one-off's place by time; a 🔁 task keeps its box's groups, so counts as none
-const slot = t => daytimeRank(t.isRecurring ? null : t.daytime);
+const slot = t => Task.daytimeRank(t.isRecurring ? null : t.daytime);
 
 // a task with #after/id/<id> right under the task with #id/<id> when both are in `list` (after its
 // earlier followers), with .follows set to it; the rest in their order

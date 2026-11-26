@@ -7,8 +7,6 @@ export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";
 
-export { daytimeMark, daytimeRank } from "./model/daytime.js";
-
 export { projectRepeats } from "./model/repeat.js";
 
 export { readTaskEdit, taskStore } from "./model/store/task.js";
