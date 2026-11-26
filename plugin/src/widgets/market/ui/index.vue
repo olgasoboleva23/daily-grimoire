@@ -1,5 +1,5 @@
 <!-- Celestial Market: the list by category, a round ✓ per item (the sparkle plays, then it's
-     written as bought), what runs low soon, and links to the market and the supplies. 🗑 takes a
+     written as bought), what runs low soon, its purchase history and a link to supplies. 🗑 takes a
      line off unbought: shown on a row's hover (the phone: a tap on its name), UiDeleteButton (the
      first click arms it, the second one removes). The amounts the recipes put (🛒): one after
      the name, several a ⚖ count, each «dish — amount» in its tooltip and, on the tap, listed
@@ -11,11 +11,10 @@ import { openUi } from "#/shared/host/index.js";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
 import UiGroupHeader from "#/shared/ui/UiGroupHeader.vue";
-import UiNoteLink from "#/shared/ui/UiNoteLink.vue";
+import { openHistory } from "#/shared/ui/Window/index.ts";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
-import { MARKET } from "#/shared/config/index.js";
 import { buyItem, openEditItem, removeItem } from "#/entities/product/index.js";
 import { readMarks } from "#/entities/food-log/index.js";
 
@@ -120,9 +119,11 @@ watch(() => props.state.data.groups, groups => {
     >⏳ running low soon: {{ state.data.soon }}</div>
     <div class="ui-market__footer">
       <span>{{ state.data.left }}</span>
-      <UiNoteLink :path="MARKET" kind="text" class="ui-market__link">
-        ✦ open market
-      </UiNoteLink>
+      <UiButton
+        kind="text"
+        class="ui-market__link"
+        @click="openHistory('Market history', state.data.history)"
+      >✦ history</UiButton>
       <UiButton kind="text" class="ui-market__link" @click="supplies">
         ✦ supplies
       </UiButton>

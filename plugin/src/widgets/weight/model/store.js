@@ -79,7 +79,7 @@ export async function loadWeight({ dv, app }) {
     const delta = ref ? +(last.kg - ref.kg).toFixed(1) : null;
     const byDay = new Map(ws.map(w => [w.date, w.kg]));
     weight = {
-      missing: false, last,
+      missing: false, last, history: ws.map(w => ({ date: w.date, value: `${w.kg} kg` })),
       change: delta === null ? null : `${delta > 0 ? "+" : ""}${delta}`,   // vs a week ago
       chart: weightChart(days, days.map(d => byDay.get(d) ?? null)),
     };

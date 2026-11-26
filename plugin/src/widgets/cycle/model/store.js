@@ -24,7 +24,7 @@ export async function loadCycle({ dv }) {
   const day = ymd(pageDay(dv)), log = readCycle(dv);
   const mark = { kind: "start", text: "started today" };
 
-  if (!log) return { day, page: false, info: false, mark, rows: [] };
+  if (!log) return { day, page: false, info: false, mark, history: [], rows: [] };
   const info = log.on(day);
   // the current cycle with no end yet: its days so far are the period while it lasts
   const cycles = log.recent(4, day)
@@ -35,6 +35,10 @@ export async function loadCycle({ dv }) {
 
   return {
     day, page: true, info: !!info,
+    history: [
+      ...log.starts.map(date => ({ date, value: "Start" })),
+      ...log.ends.map(date => ({ date, value: "End" })),
+    ],
     mark: info?.isPeriod && !info.ended ? { kind: "end", text: "ended yesterday" } : mark,
     head: info && {
       day: info.day, period: info.isPeriod, phase: m.phase,

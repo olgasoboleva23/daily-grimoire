@@ -7,7 +7,7 @@ import { app } from "#/shared/host/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
-import UiNoteLink from "#/shared/ui/UiNoteLink.vue";
+import { openHistory } from "#/shared/ui/Window/index.ts";
 import { CYCLE } from "#/shared/config/index.js";
 import { markDay, readCycle } from "#/entities/cycle/index.js";
 import { dataview } from "#/shared/host/index.js";
@@ -60,7 +60,7 @@ function markCycle(kind, day) {
         kind="pill"
         @click="markCycle(d.mark.kind, d.day)"
       >{{ d.mark.text }}</UiButton>
-      <UiNoteLink :path="CYCLE">dates</UiNoteLink>
+      <UiButton kind="pill" @click="openHistory('Cycle history', d.history)">dates</UiButton>
     </div>
   </div>
 </template>

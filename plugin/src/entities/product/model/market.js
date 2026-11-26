@@ -12,14 +12,15 @@ export async function readMarket() {
   const [text, records] = await Promise.all([
     readMarketNote(), readItems({ includeDeleted: true }),
   ]);
-  const tasks = parseMarket(text ?? "").filter(t => t.status !== null)
-    .map(t => ({ ...t, rec: records[MarketItem.of(t).id] ?? null }))
-    .filter(t => !t.rec?.deleted);
-  const items = tasks.map(MarketItem.of);
+  const all = parseMarket(text ?? "").filter(t => t.status !== null)
+    .map(t => MarketItem.of({ ...t, rec: records[MarketItem.of(t).id] ?? null }));
+  const items = all.filter(item => !item.rec?.deleted);
+  const purchases = historyOf(all);
 
   return {
-    missing: text === null, records: activeItems(records), tasks, items,
-    history: historyOf(items), open: openKeys(items),
+    missing: text === null, records: activeItems(records),
+    tasks: items.map(item => item.src), items, purchases,
+    history: purchases.filter(p => !records[p.id]?.deleted), open: openKeys(items),
   };
 }
 

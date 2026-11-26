@@ -3,8 +3,8 @@
 <script setup>
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
-import UiNoteLink from "#/shared/ui/UiNoteLink.vue";
-import { WEIGHT } from "#/shared/config/index.js";
+import { openHistory } from "#/shared/ui/Window/index.ts";
+import UiButton from "#/shared/ui/UiButton/index.vue";
 
 defineProps({ weight: { type: Object, required: true } });
 defineEmits(["save"]);
@@ -33,5 +33,9 @@ const INPUT = {
     @submit="$emit('save')"
   />
   <UiChart v-if="weight.chart" :config="weight.chart" />
-  <UiNoteLink :path="WEIGHT" class="ui-weight__list">✦ list</UiNoteLink>
+  <UiButton
+    kind="pill"
+    class="ui-weight__list"
+    @click="openHistory('Weight history', weight.history)"
+  >✦ list</UiButton>
 </template>

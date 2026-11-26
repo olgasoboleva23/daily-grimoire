@@ -15,7 +15,7 @@ export async function loadCelestialMarket() {
   const n = items.length;
 
   return {
-    empty: !n,
+    empty: !n, history: mkt.purchases.map(p => ({ date: p.date, value: p.name })),
     left: `${n} item${n === 1 ? "" : "s"} left`,
     groups: groupByCategory(items, i => i.category, row),
     soon: supplyStats(mkt.history, todayYmd()).filter(s => s.due && !mkt.open.has(s.id ?? s.name))

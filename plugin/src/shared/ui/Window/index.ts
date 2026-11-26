@@ -94,6 +94,8 @@ export const openWindow = (component: VueComponent, props: Props = {}) =>
 
 export { confirm } from "../ConfirmWindow/confirm.js";
 
+export { openHistory } from "../HistoryWindow/open.js";
+
 export { askValue } from "../FieldWindow/ask.js";
 
 export { filled, groupsFilled } from "../UiWindow/ready.js";
