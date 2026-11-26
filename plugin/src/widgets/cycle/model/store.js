@@ -1,5 +1,5 @@
 // Cycle day, forecast and recent periods shown in the dashboard card.
-import { mana, mpLine, mpTable, readCycle } from "#/entities/cycle/index.js";
+import { CycleLog, readCycle } from "#/entities/cycle/index.js";
 import { dm, pageDay, ymd } from "#/shared/lib/dates.js";
 
 // a day of a cycle: period, ovulation, fertile (the 5 days before the ovulation) or none
@@ -29,7 +29,7 @@ export async function loadCycle({ dv }) {
   // the current cycle with no end yet: its days so far are the period while it lasts
   const cycles = log.recent(4, day)
     .map(c => c.current && c.period === null && info?.isPeriod ? { ...c, period: c.days } : c);
-  const stats = log.last(10), m = info && mana(info);
+  const stats = log.last(10), m = info && CycleLog.mana(info);
   const lengths = stats.map(c => c.length);
   const periods = stats.filter(c => c.period).map(c => c.period);
 
@@ -38,7 +38,7 @@ export async function loadCycle({ dv }) {
     mark: info?.isPeriod && !info.ended ? { kind: "end", text: "ended yesterday" } : mark,
     head: info && {
       day: info.day, period: info.isPeriod, phase: m.phase,
-      title: `${mpLine(m)}\n\n${mpTable(m)}`,
+      title: `${m.line}\n\n${m.table}`,
       next: dm(info.nextStart),
       when: info.daysUntil >= 0 ? `in ${info.daysUntil} d` : `${-info.daysUntil} d late`,
     },

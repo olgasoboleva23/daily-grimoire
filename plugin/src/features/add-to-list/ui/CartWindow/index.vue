@@ -5,8 +5,8 @@
      amount (productsToList), and says how many went on and how many were there already (those
      got the amount); nothing ticked: the notice, the window stays. Resolves { added, joined } -->
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { reactive } from "vue";
-import { Notice } from "obsidian";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
@@ -35,12 +35,12 @@ const add = () => run(async () => {
   const lines = v.lines.filter(l => l.on)
     .map(l => ({ item: l.item, amount: l.amount?.trim() ?? "", dish: props.dish.name }));
 
-  if (!lines.length) return void new Notice("✦ nothing ticked, nothing added");
+  if (!lines.length) return void say("nothing ticked, nothing added");
   const counts = await productsToList(lines);
   const { added, joined } = counts;
   const said = [added && `${added} → Celestial Market`, joined && `${joined} on the list already`];
 
-  new Notice(`✦ ${said.filter(Boolean).join(", ") || "all of it is on the list already"}`
+  say(`${said.filter(Boolean).join(", ") || "all of it is on the list already"}`
     + (joined ? " (amount added)" : ""));
   return counts;
 });

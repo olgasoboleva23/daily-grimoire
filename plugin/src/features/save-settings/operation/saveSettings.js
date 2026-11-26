@@ -1,5 +1,5 @@
 // Convert and validate settings form values, save them and move tasks for checked area changes.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { moveAreas, restoreAreas } from "#/entities/task/index.js";
 import {
   applyConfig, areaKeyProblem, configProblem, dishType, saveConfig,
@@ -82,7 +82,7 @@ export function saveSettings(values) {
 
     applyConfig(merged);
 
-    new Notice(`✦ Settings saved${moved.size ? ` · ${moved.size} tasks moved` : ""}`);
+    say(`Settings saved${moved.size ? ` · ${moved.size} tasks moved` : ""}`);
     return { moved: moved.size };
   });
 }

@@ -1,4 +1,4 @@
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { app } from "#/shared/host/index.js";
 
 // The synced visible folder obsidian-mobile/ copied into the real mobile config folder
@@ -10,7 +10,7 @@ export async function mirrorMobileConfig() {
   const SRC = "obsidian-mobile", DST = ".obsidian-mobile", ad = app.vault.adapter;
 
   if (!(await ad.exists(SRC)))
-    return void new Notice(`✦ "${SRC}" folder not found — sync the vault first`);
+    return void say(`"${SRC}" folder not found — sync the vault first`);
   let copied = 0;
   const mirror = async (src, dst) => {
     if (!(await ad.exists(dst))) await ad.mkdir(dst);
@@ -25,5 +25,5 @@ export async function mirrorMobileConfig() {
   };
 
   await mirror(SRC, DST);
-  new Notice(`✦ Mobile config updated (${copied} files). Restart Obsidian to apply.`);
+  say(`Mobile config updated (${copied} files). Restart Obsidian to apply.`);
 }

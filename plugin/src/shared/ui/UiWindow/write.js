@@ -2,7 +2,7 @@
 // time (`busy` greys UiWindow's button meanwhile) and emits done(result) when it gives one. A
 // write that gives nothing (it said why in a notice: a stale project, a cover not imported) or
 // throws ("✦ Not saved (…)") leaves the window open with what was typed.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { ref } from "vue";
 
 export function useWrite(emit) {
@@ -16,7 +16,7 @@ export function useWrite(emit) {
 
       if (result) emit("done", result);
     } catch (error) {
-      new Notice(`✦ Not saved (${error.message})`);
+      say(`Not saved (${error.message})`);
     } finally {
       busy.value = false;
     }

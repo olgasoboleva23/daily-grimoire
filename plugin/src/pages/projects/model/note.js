@@ -1,5 +1,5 @@
 // Writes project journal entries.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { notes } from "./repository/notes.js";
 import { serial, validNoteLink } from "#/shared/vault/index.js";
 
@@ -18,7 +18,7 @@ export async function addNote({ owner = null, target, title = "", text = "", lin
 export function editNote(id, { title, text, link, at }, before) {
   return write(() => notes.update(id, current => {
     if (["title", "text", "link", "at"].some(key => (current[key] ?? "") !== before[key])) {
-      new Notice("✦ journal entry changed meanwhile: open its window again");
+      say("journal entry changed meanwhile: open its window again");
       return null;
     }
 

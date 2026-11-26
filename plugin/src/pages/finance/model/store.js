@@ -2,9 +2,11 @@
 import { dm } from "#/shared/lib/dates.js";
 import { money } from "#/shared/lib/format.js";
 import { LEDGER } from "#/shared/config/index.js";
-import {
-  loadLedger, MONTHS, MONTHS_SHORT, monthReport,
-} from "#/entities/ledger/index.js";
+import { loadLedger, MONTHS } from "#/entities/ledger/index.js";
+import * as finance from "../lib/finance.js";
+
+const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "may", "jun",
+  "jul", "aug", "sep", "oct", "nov", "dec"];
 
 // palette cycled across categories, in ui token order
 const PALETTE = ["--ui-pink", "--ui-gold", "--ui-purple", "--ui-lavender", "--ui-blue",
@@ -12,7 +14,7 @@ const PALETTE = ["--ui-pink", "--ui-gold", "--ui-purple", "--ui-lavender", "--ui
 
 // one month as the page shows it
 function shownMonth(ledger, budgets, months, current) {
-  const report = monthReport(ledger, months, current);
+  const report = finance.monthReport(ledger, months, current);
   const { totals, index, net, categories, trend, peak, latest } = report;
   const [year, month] = current.split("-");
 

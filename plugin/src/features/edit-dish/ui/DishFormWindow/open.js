@@ -2,7 +2,7 @@
 // the food page's + new dish and an eaten dish. An existing dish ({ id }) is read again from disk
 // (so one changed meanwhile is not overwritten); a new one may bring its typed name ({ name }).
 // Resolves the dish's id once saved, null closed or gone (the notice).
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import config from "#/shared/config/index.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { foodProducts } from "#/entities/product/index.js";
@@ -14,7 +14,7 @@ export async function openDishForm(dish = null) {
   const current = id ? await readDish(id) : dish;
 
   if (id && !current) {
-    new Notice("✦ that dish is gone");
+    say("that dish is gone");
     return null;
   }
 

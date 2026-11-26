@@ -1,5 +1,5 @@
 // Pick or enter a task, ask for any missing fields, then open the native Tasks dialog.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { Task, openTaskWindow, pickTask } from "#/entities/task/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -16,7 +16,7 @@ export async function newTask() {
   const api = tasksApi();
 
   if (!api) {
-    new Notice("✦ Tasks plugin is off — task not saved");
+    say("Tasks plugin is off — task not saved");
     return null;
   }
 

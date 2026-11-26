@@ -2,7 +2,7 @@
      Logs the purchase (logPurchase) when the gold covers it and resolves true; when it doesn't,
      "Not enough gold" and resolves false (the window closes either way, as it always did) -->
 <script setup>
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -19,7 +19,7 @@ const { busy, run } = useWrite(emit);
 const buy = () => run(async () => {
   const bought = await logPurchase(v.name, v.cost);
 
-  if (!bought) new Notice(`✦ Not enough gold for ${v.name}`);
+  if (!bought) say(`Not enough gold for ${v.name}`);
   emit("done", bought);
 });
 </script>

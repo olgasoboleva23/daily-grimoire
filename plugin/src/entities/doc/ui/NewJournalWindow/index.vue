@@ -9,8 +9,8 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
-import { createDoc } from "../../model/doc.js";
-import { KINDS } from "../../model/kind.js";
+import { createDoc } from "../../operation/doc.js";
+import { KINDS } from "../../contract/kind.js";
 
 const emit = defineEmits(["done"]);
 

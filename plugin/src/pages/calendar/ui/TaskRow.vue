@@ -14,7 +14,7 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "./TaskButtons.vue";
 import { useDragSource, useReorder } from "./drag.js";
-import { useSwipe } from "#/shared/lib/swipe.js";
+import { useSwipe } from "./swipe.js";
 
 const props = defineProps({
   task: { type: Object, required: true },

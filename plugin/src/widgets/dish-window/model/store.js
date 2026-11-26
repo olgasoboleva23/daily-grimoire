@@ -20,7 +20,9 @@ export async function loadRecipes() {
 
   const types = new Set(config.dishTypes.map(t => t.key));
   const dishes = Dish.list(data).map(dish => ({
-    ...dish, type: types.has(dish.type) ? dish.type : "",
+    ...dish.record, id: dish.id,
+    ingredients: dish.ingredients, marks: dish.marks, missing: dish.missing,
+    type: types.has(dish.type) ? dish.type : "",
   }));
 
   return { items: data.items, marks: data.marks, dishes };

@@ -1,7 +1,7 @@
 // Note contents, collection choices and journal creation in an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Doc, docPath, createDoc, KINDS, daily } from "#/entities/doc/index.js";
+import { Doc, createDoc, KINDS, daily } from "#/entities/doc/index.js";
 import { vault } from "./stubs/vault.mjs";
 
 const make = (kind, v, today = "2026-10-29") => new Doc(KINDS[kind].note(v, today)).text;
@@ -68,9 +68,9 @@ test("a recipe and a work task: their properties and sections", () => {
 
 test("note paths sanitize titles and add numbers when a name is taken", () => {
   const taken = new Set(["03 Resources/Collections/Readlist/Moon Tales.md"]);
-  assert.equal(docPath(KINDS.read.folder, "Moon: Tales?", p => taken.has(p)),
+  assert.equal(Doc.path(KINDS.read.folder, "Moon: Tales?", p => taken.has(p)),
     "03 Resources/Collections/Readlist/Moon Tales 1.md");
-  assert.equal(docPath(KINDS.watch.folder, "  ", () => false),
+  assert.equal(Doc.path(KINDS.watch.folder, "  ", () => false),
     "03 Resources/Collections/Watchlist/Untitled.md");
 });
 

@@ -6,7 +6,7 @@
      against `before`: the values as read when the window opened; the notices are the write's) -->
 <script setup>
 import { computed, reactive } from "vue";
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
@@ -39,7 +39,7 @@ const { busy, run } = useWrite(emit);
 const save = () => run(() => {
   const problem = courseProblem(v);
 
-  if (problem) return void new Notice(`✦ ${problem}`);
+  if (problem) return void say(problem);
   return props.id ? saveCourse(props.id, v, props.before) : createCourse(v);
 });
 </script>

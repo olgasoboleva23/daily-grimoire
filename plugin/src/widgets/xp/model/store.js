@@ -8,7 +8,7 @@ import { pageDay, todayYmd, ymd } from "#/shared/lib/dates.js";
 import { T, taskStore } from "#/entities/task/index.js";
 import { levelInfo, taskXp, xpLegend } from "./xp.js";
 import { vitals } from "./hp.js";
-import { mana, mpLine, mpTable, readCycle } from "#/entities/cycle/index.js";
+import { CycleLog, readCycle } from "#/entities/cycle/index.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
 
 export async function loadLevelToday({ dv }) {
@@ -21,7 +21,7 @@ export async function loadLevelToday({ dv }) {
     missed: all.filter(t => t.isOverdue(today)),
     doneToday: all.filter(t => t.doneOn === today),
   });
-  const { base, step } = config.levelCost, mp = mana(readCycle(dv)?.on(today));
+  const { base, step } = config.levelCost, mp = CycleLog.mana(readCycle(dv)?.on(today));
   const { level, progress, cost } = levelInfo(total, base, step);
   const vital = (name, value, max, title) =>
     ({ name, mod: name.toLowerCase(), value, max, width: value / max * 100, title });
@@ -31,7 +31,7 @@ export async function loadLevelToday({ dv }) {
     vitals: [
       vital("HP", v.hp, v.hpMax, `missed tasks −${v.damage}, done today +${v.heal}`),
       mp && vital("MP", mp.value, mp.max,
-        `${mpLine(mp)} (day ${mp.day} of the cycle)\n\n${mpTable(mp)}`),
+        `${mp.line} (day ${mp.day} of the cycle)\n\n${mp.table}`),
     ].filter(Boolean),
   };
 }

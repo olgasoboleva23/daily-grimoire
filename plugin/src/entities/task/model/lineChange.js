@@ -1,5 +1,5 @@
 // Serialize task line changes, their matching record patches and guarded undo.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { editLine, serial, undoLines } from "#/shared/vault/index.js";
 import { app } from "#/shared/host/index.js";
 import { MASTER } from "#/shared/config/index.js";
@@ -26,7 +26,7 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
     : new Task("", null, record).currVariant !== Task.of(t).currVariant;
 
   if (stale) {
-    new Notice("✦ task record changed, try again");
+    say("task record changed, try again");
     return null;
   }
 
@@ -48,7 +48,7 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
       })) return null;
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
-    new Notice(`✦ ${error.message}`);
+    say(error.message);
     return null;
   }
 
@@ -76,7 +76,7 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
 
       if (!all) return false;
       if (JSON.stringify(all[id]) !== JSON.stringify(updated)) {
-        new Notice("✦ task changed since completion — undo not applied");
+        say("task changed since completion — undo not applied");
         return false;
       }
     }
@@ -128,7 +128,7 @@ export async function readTaskEdit(t) {
 export async function addTask(line) {
   const saved = await prependLine(line);
 
-  if (!saved) new Notice(`✦ ${MASTER} not found — task not saved`);
+  if (!saved) say(`${MASTER} not found — task not saved`);
   return saved;
 }
 

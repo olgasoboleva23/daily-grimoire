@@ -11,7 +11,7 @@ import { dm } from "#/shared/lib/dates.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { ASSETS, SOUNDS } from "#/shared/config/index.js";
 import { useDragSource } from "../drag.js";
-import { useSwipe } from "#/shared/lib/swipe.js";
+import { useSwipe } from "../swipe.js";
 
 const view = inject("calendar");
 const ctx = computed(() => view.ctx);

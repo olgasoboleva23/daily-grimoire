@@ -9,7 +9,7 @@ export const write = serial();
 export async function readDishes({ includeDeleted = false } = {}) {
   return Object.entries(await readJson(DISHES, {}))
     .filter(([, r]) => includeDeleted || !r.deleted)
-    .map(([id, r]) => ({ ...r, id }));
+    .map(([id, record]) => ({ id, record }));
 }
 
 export async function readDish(id) {

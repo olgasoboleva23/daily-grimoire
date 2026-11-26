@@ -3,7 +3,7 @@
 // tasks.json, Pool.md's lines records with pool: true: migrate() pure (tested), migrateTasks() the
 // command.
 // The old emoji parsing lives here only.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { app } from "#/shared/host/index.js";
 import { GOALS, MASTER, MASTER_OLD, POOL, POOL_OLD, TASK_RECORDS } from "#/shared/config/index.js";
 
@@ -108,8 +108,8 @@ export async function migrateTasks() {
   const master = vault.getFileByPath(MASTER), pool = vault.getFileByPath(POOL);
   const there = [TASK_RECORDS, MASTER_OLD, POOL_OLD].find(p => vault.getFileByPath(p));
 
-  if (there) return void new Notice(`✦ ${there} exists`);
-  if (!master) return void new Notice(`✦ ${MASTER} not found`);
+  if (there) return void say(`${there} exists`);
+  if (!master) return void say(`${MASTER} not found`);
   try {
     const masterText = await vault.read(master), poolText = pool ? await vault.read(pool) : "";
     const { master: next, records } = migrate(masterText, poolText);
@@ -117,15 +117,15 @@ export async function migrateTasks() {
     const changed = async () => await vault.read(master) !== masterText ? "Master.md"
       : (pool ? await vault.read(pool) : "") !== poolText ? "Pool.md" : "";
     let was = await changed();
-    const stopped = () => `✦ migration stopped: ${was} changed while migrating`;
+    const stopped = () => `migration stopped: ${was} changed while migrating`;
 
-    if (was) return void new Notice(`${stopped()} — run it again`);
+    if (was) return void say(`${stopped()} — run it again`);
     await vault.create(MASTER_OLD, masterText);
     if (pool) await vault.create(POOL_OLD, poolText);
     await vault.create(TASK_RECORDS, JSON.stringify(records, null, 2));
     was = await changed();
     if (was)
-      return void new Notice(`${stopped()} — delete tasks.json and the (old) copies, run it again`);
+      return void say(`${stopped()} — delete tasks.json and the (old) copies, run it again`);
 
     await vault.modify(master, next);
     const goals = vault.getFileByPath(`${GOALS}.md`);
@@ -134,8 +134,8 @@ export async function migrateTasks() {
     if (pool) await fileManager.trashFile(pool);
     const n = Object.keys(records).length;
 
-    new Notice(`✦ ${n} tasks migrated: switch Tasks → Task format → Dataview`);
+    say(`${n} tasks migrated: switch Tasks → Task format → Dataview`);
   } catch (e) {
-    new Notice(`✦ migration stopped: ${e.message} — your old notes are in Master (old).md`);
+    say(`migration stopped: ${e.message} — your old notes are in Master (old).md`);
   }
 }

@@ -6,7 +6,7 @@ import { findChoices } from "#/shared/lib/find.js";
 import { Task, projectRepeats, ruleText } from "#/entities/task/index.js";
 import { levelInfo, xpLegend } from "#/widgets/xp/model/xp.js";
 import { vitals } from "#/widgets/xp/model/hp.js";
-import { mana, mpPhases, mpLine, mpTable } from "#/entities/cycle/index.js";
+import { CycleLog } from "#/entities/cycle/index.js";
 
 // 2026-10-19 is a Monday
 test("weeks", () => {
@@ -113,22 +113,22 @@ test("vitals: HP loses 2 a star for each missed task, gets 1 a star back for eac
 
 test("MP by the day of the cycle: period 1, after it 3, the fertile days and ovulation 4, then 3, the last 5 days 2", () => {
   // a 30-day cycle, 6-day period: ovulation on day 16
-  assert.deepEqual(mpPhases(30, 6), [
+  assert.deepEqual(CycleLog.mpPhases(30, 6), [
     { from: 1, to: 6, value: 1, phase: "period" }, { from: 7, to: 10, value: 3, phase: "follicular" },
     { from: 11, to: 17, value: 4, phase: "ovulation" }, { from: 18, to: 25, value: 3, phase: "luteal" },
     { from: 26, to: 30, value: 2, phase: "pre-period" },
   ]);
-  const on = (day, isPeriod = day <= 6) => mana({ day, length: 30, period: 6, isPeriod });
-  assert.deepEqual(on(2), { value: 1, max: 4, phase: "period", day: 2, up: { value: 3, in: 5 }, phases: mpPhases(30, 6) });
+  const on = (day, isPeriod = day <= 6) => CycleLog.mana({ day, length: 30, period: 6, isPeriod });
+  assert.deepEqual({ ...on(2) }, { value: 1, max: 4, phase: "period", day: 2, up: { value: 3, in: 5 }, phases: CycleLog.mpPhases(30, 6) });
   assert.equal(on(5, false).phase, "follicular");                          // the period ended early
   assert.equal(on(8, true).value, 1);                                      // or goes on longer
   assert.deepEqual(on(7).up, { value: 4, in: 4 });
   assert.equal(on(12).up, null);                                           // the top: nothing higher until the next cycle
   assert.equal(on(33).phase, "pre-period");                                // late: still before the period
-  assert.equal(mana(null), null);                                          // no Cycle.md: no bar
-  assert.equal(mpLine(on(7)), "MP 3/4 · follicular · ↑4 in 4 d");
-  assert.equal(mpLine(on(12)), "MP 4/4 · ovulation");
-  assert.equal(mpTable(on(7)), "day 1–6 · period · MP 1\nday 7–10 · follicular · MP 3\nday 11–17 · ovulation · MP 4\nday 18–25 · luteal · MP 3\nday 26–30 · pre-period · MP 2");
+  assert.equal(CycleLog.mana(null), null);                                          // no Cycle.md: no bar
+  assert.equal(on(7).line, "MP 3/4 · follicular · ↑4 in 4 d");
+  assert.equal(on(12).line, "MP 4/4 · ovulation");
+  assert.equal(on(7).table, "day 1–6 · period · MP 1\nday 7–10 · follicular · MP 3\nday 11–17 · ovulation · MP 4\nday 18–25 · luteal · MP 3\nday 26–30 · pre-period · MP 2");
 });
 
 test("weekday repeats skip Saturday and Sunday", () => {

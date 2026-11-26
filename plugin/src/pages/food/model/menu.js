@@ -6,7 +6,7 @@ import { byName } from "#/shared/lib/find.js";
 export function menu(data, includeDeleted = false) {
   const icons = new Map(data.marks.map(m => [m.tag, m.icon]));
   const items = includeDeleted ? data.items : data.items.filter(i => !i.deleted);
-  const dishes = includeDeleted ? data.dishes : data.dishes.filter(d => !d.deleted);
+  const dishes = includeDeleted ? data.dishes : data.dishes.filter(d => !d.record.deleted);
   const entries = [...items, ...Dish.list({ items, dishes })];
 
   return new Map(entries.map(f => [f.id, {

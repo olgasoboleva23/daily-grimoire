@@ -5,6 +5,13 @@ const DAY_MS = 86400000;
 const toMs   = date => Date.parse(date + "T00:00:00Z");
 const fromMs = ms => new Date(ms).toISOString().slice(0, 10);
 
+export const isDate = value => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const ms = toMs(value);
+
+  return Number.isFinite(ms) && fromMs(ms) === value;
+};
+
 export const addDays  = (date, n) => fromMs(toMs(date) + n * DAY_MS);
 
 export const diffDays = (a, b) => Math.round((toMs(a) - toMs(b)) / DAY_MS);

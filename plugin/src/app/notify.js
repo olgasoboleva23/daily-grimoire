@@ -2,7 +2,8 @@ import { Platform } from "obsidian";
 import { dataview } from "#/shared/host/index.js";
 import { useDataviewChanges, useNewDay, useWhenIndexed } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { readGoals, reminders, dayCounts } from "#/entities/goal/index.js";
+import { readGoals } from "#/entities/goal/index.js";
+import { reminders, dayCounts } from "./lib/reminders.js";
 import { GOALS, TASKS } from "#/shared/config/index.js";
 import { T, taskStore } from "#/entities/task/index.js";
 

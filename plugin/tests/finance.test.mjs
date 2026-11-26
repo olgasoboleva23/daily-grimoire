@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { parseLedger, summarize, monthReport } from "#/entities/ledger/index.js";
+import { Ledger, parseLedger } from "#/entities/ledger/index.js";
+import { monthReport } from "#/pages/finance/lib/finance.js";
 import { amount } from "#/shared/lib/format.js";
 
 const note = `---
@@ -22,7 +23,7 @@ test("a ledger note's rows: the table's lines, header and separator out, a cash 
 });
 
 test("totals: spent and income by sign, transfers apart (not spending)", () => {
-  assert.deepEqual(summarize(parseLedger(note)), { spent: 1150.5, income: 72000, transfers: 5000, categories: { Groceries: 850.5, Cafes: 300 } });
+  assert.deepEqual(new Ledger(parseLedger(note)).totals, { spent: 1150.5, income: 72000, transfers: 5000, categories: { Groceries: 850.5, Cafes: 300 } });
 });
 
 test("a month's report: categories biggest first, up to 6 months of spending, the latest 8 without transfers", () => {
@@ -58,5 +59,5 @@ test("an escaped pipe in a transaction description keeps its amount in the total
   const rows = parseLedger(String.raw`| 2026-11-22 | 10:00 | -700 | Food | Coffee \| cake |`);
 
   assert.equal(rows[0].description, "Coffee | cake");
-  assert.equal(summarize(rows).spent, 700);
+  assert.equal(new Ledger(rows).totals.spent, 700);
 });

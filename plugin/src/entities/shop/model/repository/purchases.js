@@ -1,7 +1,7 @@
 // Indexed purchase lines for display; the current file is read again before a purchase.
+import { appendLine } from "#/shared/vault/index.js";
 import { PURCHASES } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
-import { appendLine } from "#/shared/vault/index.js";
 
 const note = `${PURCHASES}.md`;
 
@@ -14,5 +14,4 @@ export async function readPurchases() {
   return text.split("\n").filter(line => line.startsWith("- "));
 }
 
-export const appendPurchase = (name, price, date) =>
-  appendLine(note, `- ${date} | ${name} | ${price}`, { header: "# Purchases\n\n" });
+export const appendPurchaseLine = line => appendLine(note, line, { header: "# Purchases\n\n" });

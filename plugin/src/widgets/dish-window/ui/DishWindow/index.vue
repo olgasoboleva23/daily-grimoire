@@ -4,8 +4,9 @@
      first; ✏️ the dish form, 📄 the recipe note, 🗑), then the note's steps drawn by Obsidian
      (without its properties). An ordered dish has no note -->
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { computed, inject, nextTick, onMounted, ref, watch } from "vue";
-import { MarkdownRenderer, Notice } from "obsidian";
+import { MarkdownRenderer } from "obsidian";
 import { confirm, WINDOW } from "#/shared/ui/Window/index.ts";
 import { openNote, app } from "#/shared/host/index.js";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
@@ -54,7 +55,7 @@ watch(() => d.value?.link, draw);
 
 // a write: a failure said
 const act = async write => {
-  try { await write(); } catch (e) { console.error(e); new Notice(`✦ Not saved (${e.message})`); }
+  try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
 };
 
 const cart = () => act(() => openCart(d.value));

@@ -1,7 +1,7 @@
 <!-- Edits a copy of the five settings tabs and keeps invalid values open for correction. -->
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { computed, reactive } from "vue";
-import { Notice } from "obsidian";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
@@ -50,7 +50,7 @@ const { busy, run } = useWrite(emit);
 const save = () => run(() => {
   const problem = settingsProblem(v, taskStore.records, config);
 
-  if (problem) return void new Notice(`✦ Settings not saved: ${problem}`);
+  if (problem) return void say(`Settings not saved: ${problem}`);
   return saveSettings(v);
 });
 </script>

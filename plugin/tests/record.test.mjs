@@ -1,0 +1,43 @@
+// A record wrapper keeps its external ID and serializes the original stored value.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { reactive } from "vue";
+import { Record } from "#/shared/lib/record.js";
+import { Dish } from "#/entities/dish/model/dish.js";
+import { Task } from "#/entities/task/model/task.js";
+import { MarketItem } from "#/entities/product/model/marketItem.js";
+
+test("Record exposes the same plain record and its external ID", () => {
+  const stored = { name: "Example", marks: {} };
+  const item = new Record(stored, "c1");
+
+  assert.equal(item.id, "c1");
+  assert.equal(item.record, stored);
+  assert.equal(item.toJSON(), stored);
+  assert.equal(JSON.stringify(item), JSON.stringify(stored));
+});
+
+test("record readers and serialization work inside a Vue reactive view", () => {
+  const stored = { name: "Example" };
+  const item = reactive(new Record(stored, "c1"));
+
+  assert.equal(item.id, "c1");
+  assert.equal(item.record.name, "Example");
+  assert.equal(JSON.stringify(item), JSON.stringify(stored));
+});
+
+for (const [label, wrap] of [
+  ["dish", rec => new Dish(rec, "d1", new Map())],
+  ["task", rec => new Task("- [ ] t1", null, rec)],
+  ["market item", rec => new MarketItem("- [ ] m1", null, rec)],
+]) {
+  test(`${label} serializes the stored record, independently of its display fields`, () => {
+    const stored = { name: "Example", ingredients: [], extra: { kept: true } };
+    const item = wrap(stored);
+
+    assert.ok(item instanceof Record);
+    assert.equal(item.record, stored);
+    assert.equal(JSON.stringify(item), JSON.stringify(stored));
+    assert.ok(item.id);
+  });
+}

@@ -1,5 +1,5 @@
 // The records in tasks.json and their stale-checked, merged writes.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { TASK_RECORDS } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
 import { collection } from "#/shared/vault/index.js";
@@ -12,7 +12,7 @@ export const records = collection(TASK_RECORDS);
 export const saveRecords = (patch, expected = null) => records.edit(all => {
   if (expected && Object.entries(expected).some(([id, rec]) =>
     JSON.stringify(all[id]) !== JSON.stringify(rec))) {
-    new Notice("✦ task record changed, try again");
+    say("task record changed, try again");
     return null;
   }
 
@@ -28,7 +28,7 @@ export async function recordsFromDisk() {
 
     return JSON.parse(text || "{}");
   } catch {
-    new Notice("✦ tasks.json isn't valid JSON — task not saved");
+    say("tasks.json isn't valid JSON — task not saved");
     return null;
   }
 }

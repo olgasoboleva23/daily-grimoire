@@ -1,10 +1,7 @@
 // The free journals (a note each in JOURNALS: "- YYYY-MM-DD level reason, reason" lines; its name
-// the file's, its `reasons` and `lag` properties): read for the weight card and the food page;
-// trashed and updated with today's level and reasons.
+// the file's, its `reasons` and `lag` properties): read for the weight card and the food page.
 import { app } from "#/shared/host/index.js";
 import { BodyLog } from "../bodyLog.js";
-import { edit } from "#/shared/vault/index.js";
-import { todayYmd } from "#/shared/lib/dates.js";
 import { JOURNALS } from "#/shared/config/index.js";
 
 // [{ path, name, reasons, lag, entries: Map date → { date, level, reasons } }], by name
@@ -25,13 +22,3 @@ export async function readJournals() {
     };
   }));
 }
-
-// a journal into the trash (Obsidian's, as set: recoverable)
-export async function trashJournal(path) {
-  const file = app.vault.getFileByPath(path);
-
-  if (file) await app.fileManager.trashFile(file);
-}
-
-export const logBody = (path, level, reasons) =>
-  edit(path, c => new BodyLog(c).set(todayYmd(), level, reasons));

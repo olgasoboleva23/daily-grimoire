@@ -5,8 +5,8 @@
      note; a click opens its window), its ingredients, its marks' icons, 🛒 its products onto the
      shopping list (asked first), ✏️ the dish form. A cooked dish and an ordered one look alike -->
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
-import { Notice } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiInput from "#/shared/ui/UiInput/index.vue";
@@ -54,7 +54,7 @@ const columns = [
 
 // a write: a failure said (the page draws again from the files when one works)
 const act = async write => {
-  try { await write(); } catch (e) { console.error(e); new Notice(`✦ Not saved (${e.message})`); }
+  try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
 };
 
 const dish = id => d.value.dishes.find(x => x.id === id);

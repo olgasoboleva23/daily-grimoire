@@ -2,7 +2,7 @@
 // the Medication page in a new tab; Edit medication course (the command after the course is
 // picked, the ✎ on its card) with its values as they are on disk now, so a course changed
 // meanwhile is not overwritten. Resolve to what the window gives, null closed.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { openUi } from "#/shared/host/index.js";
 import { formValues } from "../../model/course.js";
@@ -19,7 +19,7 @@ export async function openNewCourse() {
 export async function openEditCourse(id) {
   const rec = await readCourse(id);
 
-  if (!rec) return void new Notice("✦ that course is gone");
+  if (!rec) return void say("that course is gone");
   const values = formValues(rec);
 
   return openWindow(CourseWindow, { id, values, before: JSON.stringify(values) });

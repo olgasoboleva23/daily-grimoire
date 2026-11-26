@@ -1,6 +1,6 @@
 // Monthly transaction notes in the vault.
 import { LEDGER } from "#/shared/config/index.js";
-import { parseLedger } from "../ledger.js";
+import { parseLedger } from "../../contract/ledger.js";
 
 // the pipe tables themselves (no Dataview fields): a cash row added by hand counts like an
 // imported one

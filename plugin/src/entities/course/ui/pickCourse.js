@@ -1,5 +1,5 @@
 // Pick a medication course for editing. A single course opens directly.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { app } from "#/shared/host/index.js";
 import { readCourseList } from "../model/course.js";
@@ -8,7 +8,7 @@ export async function pickCourse() {
   const list = await readCourseList();
 
   if (!list.length) {
-    new Notice("✦ no medication course yet");
+    say("no medication course yet");
     return null;
   }
 

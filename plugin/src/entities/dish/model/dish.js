@@ -1,17 +1,19 @@
 // A dish with its product names, alternative ingredients and food marks.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
+import { Record } from "#/shared/lib/record.js";
 import { byName } from "#/shared/lib/find.js";
 import { dishes, write } from "./repository/dishes.js";
 import { record } from "../contract/dish.js";
 
-export class Dish {
+export class Dish extends Record {
   static list({ items, dishes }) {
     const products = new Map(items.map(p => [p.id, p]));
 
-    return dishes.map(d => new Dish(d, products)).sort(byName);
+    return dishes.map(({ id, record }) => new Dish(record, id, products)).sort(byName);
   }
 
-  constructor(d, products) {
+  constructor(d, id, products) {
+    super(d, id);
     const marks = new Set();
     let missing = false;
     const ingredients = d.ingredients.map(({ item, amount, alt }) => {
@@ -28,8 +30,18 @@ export class Dish {
       return { item, amount, name: product?.name ?? item, alt: alternatives };
     });
 
-    Object.assign(this, d, { ingredients, marks: [...marks], missing });
+    this._ingredients = ingredients;
+    this._marks = [...marks];
+    this._missing = missing;
   }
+
+  get name() { return this.record.name; }
+  get type() { return this.record.type; }
+  get link() { return this.record.link; }
+  get deleted() { return this.record.deleted; }
+  get ingredients() { return this._ingredients; }
+  get marks() { return this._marks; }
+  get missing() { return this._missing; }
 }
 
 export const ingredientText = i =>
@@ -53,7 +65,7 @@ export const editDish = (id, values, { before, offeredTypes } = {}) => write(asy
     return next && { ...current, ...next };
   });
 
-  if (!saved && before) new Notice("✦ dish could not be saved. Open it again to edit.");
+  if (!saved && before) say("dish could not be saved. Open it again to edit.");
   return saved;
 });
 

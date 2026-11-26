@@ -2,9 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Task } from "#/entities/task/index.js";
 import { weekOf } from "#/shared/lib/dates.js";
-import { Goal, reminders } from "#/entities/goal/index.js";
+import { Goal } from "#/entities/goal/index.js";
+import { reminders, dayCounts } from "#/app/lib/reminders.js";
 import { CycleLog } from "#/entities/cycle/index.js";
-import { WeightLog, BodyLog } from "#/entities/weight/index.js";
+import { vault } from "./stubs/vault.mjs";
+import { JOURNALS, WEIGHT } from "#/shared/config/index.js";
+import { logWeight, logBody, WeightLog, BodyLog } from "#/entities/weight/index.js";
 import { MarketItem, catLabel, historyOf, openKeys } from "#/entities/product/index.js";
 import { paydays, SavingsJar } from "#/widgets/savings/index.js";
 
@@ -51,16 +54,16 @@ test("reminders", () => {
 });
 
 test("CycleLog: the day of the cycle on a date", () => {
-  assert.equal(new CycleLog(["2026-10-05"]).on("2026-10-01"), null);
+  assert.equal(new CycleLog({ starts: ["2026-10-05"] }).on("2026-10-01"), null);
   // no end marked yet: still the period, however long (nothing is guessed)
-  assert.deepEqual(new CycleLog(["2026-10-05"]).on("2026-10-22"), { day: 18, length: 30, period: 8, nextStart: "2026-11-04", daysUntil: 13, isPeriod: true, ended: false });
-  const c = new CycleLog(["2026-08-01", "2026-08-29", "2026-09-28", "2026-10-27"]).on("2026-10-30");
+  assert.deepEqual(new CycleLog({ starts: ["2026-10-05"] }).on("2026-10-22"), { day: 18, length: 30, period: 8, nextStart: "2026-11-04", daysUntil: 13, isPeriod: true, ended: false });
+  const c = new CycleLog({ starts: ["2026-08-01", "2026-08-29", "2026-09-28", "2026-10-27"] }).on("2026-10-30");
   assert.equal(c.length, 29); assert.equal(c.day, 4); assert.equal(c.isPeriod, true);
 });
 
 test("CycleLog with end dates", () => {
   const s = ["2026-09-12", "2026-10-11"];
-  const one = ends => new CycleLog(["2026-10-11"], ends, 8);
+  const one = ends => new CycleLog({ starts: ["2026-10-11"], ends: ends, period: 8 });
   // no end yet for the current cycle: the period goes on until one is marked
   assert.equal(one([]).on("2026-10-15").isPeriod, true);
   assert.equal(one([]).on("2026-10-30").isPeriod, true);
@@ -73,23 +76,30 @@ test("CycleLog with end dates", () => {
   assert.equal(one(["2026-10-16"]).on("2026-10-13").ended, false);
   assert.equal(one(["2026-10-16"]).on("2026-10-13").isPeriod, true);
   // previous cycle's end does not end the current one
-  const c = new CycleLog(s, ["2026-09-17"], 8).on("2026-10-12");
+  const c = new CycleLog({ starts: s, ends: ["2026-09-17"], period: 8 }).on("2026-10-12");
   assert.deepEqual([c.isPeriod, c.ended], [true, false]);
   // the usual length isn't used to end the current one: day 7 is still the period
-  assert.equal(new CycleLog(s, ["2026-09-17"], 8).on("2026-10-17").isPeriod, true);
+  assert.equal(new CycleLog({ starts: s, ends: ["2026-09-17"], period: 8 }).on("2026-10-17").isPeriod, true);
   // a past cycle with no end marked: its days aren't counted as the period (unknown, not guessed)
-  assert.equal(new CycleLog(s, [], 8).on("2026-09-13").isPeriod, false);
+  assert.equal(new CycleLog({ starts: s, ends: [], period: 8 }).on("2026-09-13").isPeriod, false);
 });
 
-test("WeightLog: entries by date, the last one, a day set", () => {
+test("WeightLog: entries by date, the last one, a day set", async () => {
   const log = new WeightLog("%% note %%\n- 2026-10-21 70.1\n- 2026-10-08 70,8\nnot a line\n- 2026-10-23 70.5\n");
   assert.deepEqual(log.entries, [{ date: "2026-10-08", kg: 70.8 }, { date: "2026-10-21", kg: 70.1 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.last, { date: "2026-10-23", kg: 70.5 });
   assert.equal(new WeightLog("").last, null);
   // new day appends, same day replaces, other text untouched
-  assert.equal(new WeightLog("- 2026-10-21 70.1").set("2026-10-23", 70.5), "- 2026-10-21 70.1\n- 2026-10-23 70.5\n");
-  assert.equal(new WeightLog("%% x %%\n- 2026-10-23 70.5\n").set("2026-10-23", 71), "%% x %%\n- 2026-10-23 71\n");
-  assert.equal(new WeightLog("").set("2026-10-23", 70.5), "- 2026-10-23 70.5\n");
+  globalThis.window = { moment: () => ({ format: () => "2026-10-23" }) };
+  const { files } = vault({ [WEIGHT]: "- 2026-10-21 70.1" });
+  await logWeight(70.5);
+  assert.equal(files[WEIGHT], "- 2026-10-21 70.1\n- 2026-10-23 70.5\n");
+  files[WEIGHT] = "%% x %%\n- 2026-10-23 70.5\n";
+  await logWeight(71);
+  assert.equal(files[WEIGHT], "%% x %%\n- 2026-10-23 71\n");
+  files[WEIGHT] = "";
+  await logWeight(70.5);
+  assert.equal(files[WEIGHT], "- 2026-10-23 70.5\n");
 });
 
 test("MarketItem: its name and category from its record; without one, its id", () => {
@@ -139,7 +149,7 @@ test("paydays: the 16th and the 30th (a short month's last day), a weekend one o
 
 test("SavingsJar: saved, deposits, the payday's deposit until it's in, the halfway words", () => {
   const note = "---\nper_payday: 12000\n---\n- 2026-10-16 12000\n- 2026-10-31 20 000\nnot a deposit\n";
-  const jar = new SavingsJar(note, { per_payday: 12000 });
+  const jar = new SavingsJar(note, undefined, { per_payday: 12000 });
   assert.equal(jar.saved, 32000);
   assert.equal(jar.deposits.length, 2);
   assert.equal(jar.pct, null);                                          // no price: no percent
@@ -153,40 +163,47 @@ test("SavingsJar: saved, deposits, the payday's deposit until it's in, the halfw
   assert.equal(new SavingsJar("- 2026-10-16 2.5\n- 2026-10-31 1,5\n").saved, 4);   // a fraction counts
   assert.equal(new SavingsJar("- 2026-10-16 1\u00a0000\n").saved, 1000);             // a non-breaking space, as Intl writes it
 
-  const priced = new SavingsJar(note, { per_payday: 12000, price: 60000 });
+  const priced = new SavingsJar(note, undefined, { per_payday: 12000, price: 60000 });
   assert.equal(priced.pct, 53);
   assert.equal(priced.left, 28000);
-  assert.equal(new SavingsJar("- 2026-10-16 10000", { price: 60000 }).pct, 17);
+  assert.equal(new SavingsJar("- 2026-10-16 10000", undefined, { price: 60000 }).pct, 17);
 });
 
 test("CycleLog.endFor: 'ended yesterday' marks yesterday as the last day, not before the start", () => {
-  const log = new CycleLog(["2026-09-12", "2026-10-11"]);
+  const log = new CycleLog({ starts: ["2026-09-12", "2026-10-11"] });
   assert.equal(log.endFor("2026-10-18"), "2026-10-17");
   assert.equal(log.endFor("2026-10-11"), "2026-10-11");   // ended on the day it started
 });
 
 test("CycleLog.last: the latest finished cycles, their length and period length", () => {
-  const log = new CycleLog(["2026-07-01", "2026-07-29", "2026-08-27", "2026-09-27", "2026-10-27"], ["2026-07-06", "2026-08-03", "2026-09-04"]);
+  const log = new CycleLog({ starts: ["2026-07-01", "2026-07-29", "2026-08-27", "2026-09-27", "2026-10-27"], ends: ["2026-07-06", "2026-08-03", "2026-09-04"] });
   assert.deepEqual(log.last(3), [
     { start: "2026-07-29", length: 29, period: 6 },
     { start: "2026-08-27", length: 31, period: 9 },
     { start: "2026-09-27", length: 30, period: null },   // no end recorded
   ]);
-  assert.deepEqual(new CycleLog(["2026-10-27"]).last(4), []);   // the current one isn't finished
+  assert.deepEqual(new CycleLog({ starts: ["2026-10-27"] }).last(4), []);   // the current one isn't finished
 });
 
-test("BodyLog: a level 0–3 and reasons per day; a day's entry replaced", () => {
+test("BodyLog: a level 0–3 and reasons per day; a day's entry replaced", async () => {
   const log = new BodyLog("---\nname: Log\n---\n- 2026-10-30 2 rain, sleep\n- 2026-10-31 0\nnot an entry\n");
   assert.deepEqual(log.entries, [
     { date: "2026-10-30", level: 2, reasons: ["rain", "sleep"] },
     { date: "2026-10-31", level: 0, reasons: [] },
   ]);
-  assert.equal(log.set("2026-10-31", 1, ["rain"]), "---\nname: Log\n---\n- 2026-10-30 2 rain, sleep\n- 2026-10-31 1 rain\nnot an entry\n");
-  assert.equal(new BodyLog("").set("2026-11-01", 3, []), "- 2026-11-01 3\n");
+  const path = `${JOURNALS}/Example.md`, { files } = vault({ [path]: log.text });
+  let date = "2026-10-31";
+  globalThis.window = { moment: () => ({ format: () => date }) };
+  await logBody(path, 1, ["rain"]);
+  assert.equal(files[path], "---\nname: Log\n---\n- 2026-10-30 2 rain, sleep\n- 2026-10-31 1 rain\nnot an entry\n");
+  files[path] = "";
+  date = "2026-11-01";
+  await logBody(path, 3, []);
+  assert.equal(files[path], "- 2026-11-01 3\n");
 });
 
 test("CycleLog.recent: the current cycle so far, then the finished ones, newest first; ovulation 14 days before the end", () => {
-  const log = new CycleLog(["2026-08-27", "2026-09-27", "2026-10-27"], ["2026-09-05", "2026-10-03"]);
+  const log = new CycleLog({ starts: ["2026-08-27", "2026-09-27", "2026-10-27"], ends: ["2026-09-05", "2026-10-03"] });
   assert.deepEqual(log.recent(3, "2026-10-31"), [
     { start: "2026-10-27", end: "2026-10-31", days: 5, period: null, ovulation: null, current: true },
     { start: "2026-09-27", end: "2026-10-26", days: 30, period: 7, ovulation: 16, current: false },
@@ -195,7 +212,6 @@ test("CycleLog.recent: the current cycle so far, then the finished ones, newest 
 });
 
 test("the morning summary: today's open tasks and the overdue ones as the calendar's Missed? counts them", async () => {
-  const { dayCounts } = await import("#/entities/goal/index.js");
   const t = (status, due, goal = null) => new Task(`- [${status}] t1 [due:: ${due}]`, null, { goal });
   const tasks = [t(" ", "2026-11-10"), t(" ", "2026-11-08"), t(" ", "2026-11-07", "workout"),
     t("-", "2026-11-06"), t("x", "2026-11-05"), t(" ", "2026-11-12")];

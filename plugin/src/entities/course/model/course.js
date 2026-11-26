@@ -1,5 +1,5 @@
 // Course records, intake schedules, daily marks and changes to the medication course.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { formatRanges, inRanges, lastDay, rangesOf } from "#/shared/lib/ranges.js";
 import { dayLabel, TIMES } from "./mark.js";
@@ -149,7 +149,7 @@ export const setDayNote = (id, date, text) => courses.update(id, r => withDayNot
 
 export const createCourse = values => courses.add(courseOf(values, todayYmd()), "c");
 
-const courseGone = () => new Notice("✦ that course is gone");
+const courseGone = () => say("that course is gone");
 
 // before is JSON.stringify(formValues(record)); intake marks and day notes aren't part of it.
 export async function saveCourse(id, values, before) {
@@ -160,7 +160,7 @@ export async function saveCourse(id, values, before) {
   });
 
   if (changed) {
-    new Notice("✦ the course changed meanwhile: open its window again");
+    say("the course changed meanwhile: open its window again");
     return "changed";
   }
 

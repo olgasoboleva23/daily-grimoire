@@ -2,6 +2,8 @@
 // checkbox, the id (its first word) and Tasks' fields, the record (a JSON entry by that id) the
 // rest. What the task and product entities share; each names its
 // id's letter (static ID). No Obsidian globals.
+import { Record } from "./record.js";
+
 export const FIELD = /\[(\w+):: ([^\]]*)\]/g;
 const SPACED = new RegExp(`\\s*${FIELD.source}`, "g");   // a field with the spaces before it
 
@@ -23,8 +25,13 @@ export function withField(line, key, value) {
 // a store item's line ({ text, status }): what each kind's of(t) wraps, keeping t as .src
 export const lineOf = t => `- [${t.status}] ${t.text}`;
 
-export class LineItem {
-  constructor(line, src = null, rec = null) { this.line = line; this.src = src; this.rec = rec; }
+export class LineItem extends Record {
+  constructor(line, src = null, rec = null) {
+    super(rec);
+    this.line = line;
+    this.src = src;
+  }
+  get rec() { return this.record; }
   get fields() { return fieldsOf(this.line); }
   get status() { return this.line.match(/^\s*- \[(.)\]/)?.[1] ?? null; }
   get isOpen() { return this.status === " "; }

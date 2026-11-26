@@ -228,3 +228,16 @@ test("editDish rejects a stale record and keeps the newer ingredients", async ()
   assert.equal(files[DISHES], saved);
   assert.match(Notice.last, /dish could not be saved/);
 });
+
+test("a catalog dish serializes its stored fields and keeps the vault key as its ID", async () => {
+  const { files } = fixture();
+  const stored = { ...dish, extra: "kept", id: "stored value" };
+  files[DISHES] = JSON.stringify({ d1: stored });
+  const data = await loadFood();
+  const { Dish } = await import("#/entities/dish/index.js");
+  const [model] = Dish.list(data);
+
+  assert.equal(model.id, "d1");
+  assert.deepEqual(JSON.parse(JSON.stringify(model)), stored);
+  assert.equal((await loadRecipes()).dishes[0].id, "d1");
+});

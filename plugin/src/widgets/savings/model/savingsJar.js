@@ -1,6 +1,7 @@
 // A savings jar: one note per goal with "- YYYY-MM-DD 12000" deposit lines; per_payday and price
 // (optional) are the note's properties. Paydays: the 16th and the 30th (a short month's last day),
 // a Saturday or Sunday one on the Friday before (tested by tests/entities.test.mjs).
+import { Record } from "#/shared/lib/record.js";
 import { addDays, addMonths, weekday } from "#/shared/lib/dates.js";
 import { AMOUNT, amount } from "#/shared/lib/format.js";
 
@@ -23,10 +24,14 @@ export function paydays(from, to) {
   return out;
 }
 
-export class SavingsJar {
-  constructor(text, { per_payday = null, price = null } = {}) {
-    this.text = text; this.perPayday = per_payday; this.price = price;
+export class SavingsJar extends Record {
+  constructor(record, id, props = {}) {
+    super(record, id);
+    this._props = props;
   }
+  get text() { return this.record; }
+  get perPayday() { return this._props.per_payday ?? null; }
+  get price() { return this._props.price ?? null; }
   // { date, sum } in the note's order
   get deposits() {
     return this.text.split("\n").map(l => l.trim().match(DEPOSIT)).filter(Boolean)

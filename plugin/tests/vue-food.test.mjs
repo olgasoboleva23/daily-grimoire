@@ -26,7 +26,9 @@ const data = () => ({
   today: "2026-11-04", marks: DEFAULT_MARKS, log: LOG,
   items: [{ id: "m1", name: "каша с 4 ч", type: "food", marks: ["m1"] },
     { id: "m2", name: "кофе с бзм", type: "food", marks: ["m3"] }],
-  dishes: [{ id: "d1", name: "оладьи", ingredients: [{ item: "m1", amount: "" }], link: "" }],
+  dishes: [{ id: "d1", record: {
+    name: "оладьи", ingredients: [{ item: "m1", amount: "" }], link: "",
+  } }],
   journals: [{ path: `${JOURNALS}/Высыпания.md`, name: "Высыпания", lag: 1, entries: new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]) }],
   courses: [forFood("c1", REC)],
 });
@@ -149,7 +151,7 @@ test("logEaten appends a serving and keeps the day's note", async () => {
 test("the food page: a dish eaten opens its window, a product its Edit item window", async () => {
   vault({
     [MARKET_RECORDS]: JSON.stringify({ m1: { name: "каша с 4 ч", type: "food" } }),
-    [DISHES]: JSON.stringify({ d1: data().dishes[0] }),
+    [DISHES]: JSON.stringify({ d1: data().dishes[0].record }),
   });
   const windows = testWindows();
 

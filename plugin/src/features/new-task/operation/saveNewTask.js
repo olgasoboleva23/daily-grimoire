@@ -1,4 +1,5 @@
 // Create a task record and its native line together, with stale checks and rollback.
+import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import { MASTER } from "#/shared/config/index.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
@@ -45,7 +46,7 @@ async function saveNew(name, pick, result, oldId = null) {
       record, tasks.map(t => Task.of(t).line));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
-    return void new Notice(`✦ ${error.message}`);
+    return void say(error.message);
   }
 
   if (variant !== null) patch.currVariant = variant;

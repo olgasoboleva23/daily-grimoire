@@ -1,5 +1,5 @@
 // Add an existing or newly named item to the shopping list from the market or its command.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { app } from "#/shared/host/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { findChoices } from "#/shared/lib/find.js";
@@ -17,7 +17,7 @@ export async function addMarketItem() {
   });
 
   if (!pick) return;
-  if (pick.onList) return void new Notice(`✦ ${pick.name} is on the list already`);
+  if (pick.onList) return void say(`${pick.name} is on the list already`);
   const type = pick.isNew ? await askValue({
     title: `✦ ${pick.name}`, name: "Category", required: true, submit: "Add",
     choices: marketCats.map(c => ({ label: c.label, value: c.type })),

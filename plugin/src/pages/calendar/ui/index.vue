@@ -1,6 +1,6 @@
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { projectStore } from "#/entities/project/index.js";
-import { Notice } from "obsidian";
 import { computed, markRaw, onActivated, provide, ref, watch } from "vue";
 import { useLater, useNewDay, useRedraw } from "#/shared/lib/use.js";
 import { app, tasksApi } from "#/shared/host/index.js";
@@ -31,7 +31,7 @@ const view = {
   task(key) {
     const t = data.value.model && findTask(key, data.value.model.all);
 
-    if (!t) new Notice("✦ task changed, try again");
+    if (!t) say("task changed, try again");
     return t;
   },
 };

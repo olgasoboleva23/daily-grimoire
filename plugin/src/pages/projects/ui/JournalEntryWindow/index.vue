@@ -4,9 +4,9 @@
      entry belongs to the project it is added in (its owner). Nothing written (no title, text or
      note): a notice, the window stays. Resolves true once addNote / editNote wrote -->
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed, reactive } from "vue";
-import { Notice } from "obsidian";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
@@ -50,7 +50,7 @@ const { busy, run } = useWrite(emit);
 
 const save = () => run(async () => {
   if (!v.title?.trim() && !v.text?.trim() && !v.link)
-    return void new Notice("✦ write a title, a text or a note");
+    return void say("write a title, a text or a note");
   const note = { title: v.title.trim(), text: v.text ?? "", link: v.link ?? "" };
 
   if (entry) return editNote(entry.id, { ...note, at: v.at }, before);

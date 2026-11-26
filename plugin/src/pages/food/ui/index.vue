@@ -4,8 +4,9 @@
      journal's level after its lag (the reasons in the tip), 💊 the medication courses on that
      day, the day's note. ⚙ edits the marks -->
 <script setup>
+import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
-import { Keymap, Notice } from "obsidian";
+import { Keymap } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiInput from "#/shared/ui/UiInput/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
@@ -55,7 +56,7 @@ const editMarks = async () => openWindow(MarksWindow, { marks: await readMarks()
 
 // a write: a failure said (the page draws again from the files when one works)
 const act = async (write) => {
-  try { await write(); } catch (e) { console.error(e); new Notice(`✦ Not saved (${e.message})`); }
+  try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
 };
 </script>
 

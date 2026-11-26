@@ -7,7 +7,7 @@
      record is written, and the page is drawn again from it -->
 <script setup>
 import { computed } from "vue";
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
@@ -45,11 +45,11 @@ async function write(save, undo) {
   try {
     if (await save()) return;
     undo();
-    new Notice("✦ that course is gone");
+    say("that course is gone");
   } catch (e) {
     console.error(e);
     undo();
-    new Notice(`✦ Not saved (${e.message}): try again`);
+    say(`Not saved (${e.message}): try again`);
   }
 }
 

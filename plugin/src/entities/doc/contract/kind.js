@@ -4,8 +4,6 @@
 
 const pairs = list => list.map(([label, value]) => ({ label, value }));
 
-// watch / read / game: a Collections note, its type or genre, status and rating 1–10 (the
-// _index.base shows stars)
 const item = ({ type, steps, ...rest }) => ({
   ...rest,
   note: (v, today) => ({
@@ -64,8 +62,6 @@ export const KINDS = {
       sections: { Steps: "", Notes: "", Variations: "" },
     }),
   },
-  // a free journal (the weight card's journals): a level 0–3 a day and its reasons; lag: the days
-  // after a meal its level is looked at on the food page (a rash: the next day)
   journal: {
     id: "new-journal", name: "New journal", folder: "00 System/Data/Journals",
     note: v => ({
@@ -77,8 +73,6 @@ export const KINDS = {
         + "пилюля журнала. Причины — свойство reasons выше. %%",
     }),
   },
-  // the folder can be set as "workTasks" in the plugin's data.json; the file: the next number in
-  // the folder, then the title in lower case with underscores ("39_mail_templates")
   work: {
     id: "new-work-task", name: "New work task", folder: "01 Projects/Work/tasks",
     setting: "workTasks",
@@ -100,7 +94,6 @@ export const KINDS = {
   },
 };
 
-// a daily note (the dashboard's ✦ Open makes it): the day's date, "Monday, November 2" as the title
 export const daily = {
   link: (folder, { date }) => folder ? `${folder}/${date}` : date,
   note: ({ date, title }) => ({

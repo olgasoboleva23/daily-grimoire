@@ -11,7 +11,7 @@ export function readJars(app) {
 
   return Promise.all(files.map(async f => {
     const props = app.metadataCache.getFileCache(f)?.frontmatter ?? {};
-    const jar = new SavingsJar(await app.vault.cachedRead(f), props);
+    const jar = new SavingsJar(await app.vault.cachedRead(f), undefined, props);
     const img = props.image && app.metadataCache.getFirstLinkpathDest(String(props.image), f.path);
 
     return {

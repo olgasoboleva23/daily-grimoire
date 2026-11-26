@@ -1,5 +1,5 @@
 // Manage one project, its stages and links, and match its stages to task models supplied by a page.
-import { Notice } from "obsidian";
+import { say } from "#/shared/ui/notice.js";
 import { app as vaultApp } from "#/shared/host/index.js";
 import { nextId } from "#/shared/lib/ids.js";
 import { importCover } from "#/shared/vault/index.js";
@@ -30,7 +30,7 @@ const editable = p => [p.name, p.description ?? "", p.cover ?? null, p.showInCal
 const sameEdit = (p, before) =>
   p && JSON.stringify(editable(p)) === JSON.stringify(editable(before));
 
-export const changedProject = () => new Notice("✦ project changed or was deleted; open it again");
+export const changedProject = () => say("project changed or was deleted; open it again");
 
 export async function editProject(
   key, { name, description, cover: file, showInCalendar }, before, upload = importCover,
@@ -57,7 +57,7 @@ export async function editProject(
 function onStage(key, index, name, change) {
   return projects.update(key, p => {
     if (p.stages?.[index]?.name !== name) {
-      new Notice("✦ project changed, try again");
+      say("project changed, try again");
       return null;
     }
 
@@ -75,10 +75,7 @@ export async function renameStage(key, index, name, next) {
 export async function addLink(key, { title, url }) {
   url = url?.trim() ?? "";
 
-  if (!isWebUrl(url)) {
-    new Notice("✦ a link must be a web address");
-    return false;
-  }
+  if (!isWebUrl(url)) return say("a link must be a web address");
 
   return projects.update(key, p => ({
     ...p, links: [...p.links ?? [], { title: title?.trim() || url, url }],
@@ -106,7 +103,7 @@ export async function addTaskToStage(key, index, stageName, id) {
     const stage = p.stages?.[index];
 
     if (!stage || stage.name !== stageName) {
-      new Notice("✦ project changed, try again");
+      say("project changed, try again");
       return null;
     }
 
