@@ -44,6 +44,4 @@ export default defineConfig([
     "vue/multiline-html-element-content-newline": "off",
     "vue/max-attributes-per-line": ["warn", { singleline: { max: 3 } }],
   } },
-  // a 🔁 rule is read by `(m = rule.match(…)) ? … :` chains, on purpose
-  { files: ["src/entities/task/model/repeat.js"], rules: { "no-cond-assign": "off" } },
 ]);

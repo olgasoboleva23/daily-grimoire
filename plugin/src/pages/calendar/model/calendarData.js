@@ -1,5 +1,5 @@
 // Calendar history and entries for the days and panels drawn by the calendar.
-import { Task, projectRepeats } from "#/entities/task/index.js";
+import { Task } from "#/entities/task/index.js";
 import { addDays, diffDays, dm, weekday } from "#/shared/lib/dates.js";
 
 const ORDER = { open: 0, ghost: 1, done: 2 };
@@ -71,9 +71,8 @@ export class CalendarData {
 
       if (d >= today) this.byDay[d]?.push({ t, kind: "open" });
       if ((!t.isRecurring || t.isBirthday) && d > sunday) ahead.push(t);
-      if (t.rule)
-        for (const g of projectRepeats(t.rule, d, last))
-          if (g > today) this.byDay[g]?.push({ t, kind: "ghost" });
+      for (const g of t.repeatRule?.datesBetween(d, last) ?? [])
+        if (g > today) this.byDay[g]?.push({ t, kind: "ghost" });
     }
 
     ahead.sort((a, b) => a.date.localeCompare(b.date)

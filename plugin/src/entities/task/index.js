@@ -7,8 +7,6 @@ export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";
 
-export { projectRepeats } from "./model/repeat.js";
-
 export { readTaskEdit, taskStore } from "./model/store/task.js";
 
 export { recordsFromDisk } from "./model/repository/tasks.js";

@@ -13,8 +13,7 @@ import config from "#/shared/config/index.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
 import { nextId } from "#/shared/lib/ids.js";
-import { addDays } from "#/shared/lib/dates.js";
-import { projectRepeats } from "./repeat.js";
+import { RepeatRule } from "./repeatRule.js";
 import { LineItem, lineOf } from "#/shared/lib/lineItem.js";
 
 export class Task extends LineItem {
@@ -41,6 +40,11 @@ export class Task extends LineItem {
   // the key of its goal in goals.json ("workout")
   get goal()       { return this.rec?.goal ?? null; }
   get rule()       { return this.fields.repeat ?? null; }
+  get repeatRule() {
+    const text = this.rule;
+
+    return text === null ? null : new RepeatRule(text);
+  }
   get isRecurring(){ return this.rule !== null; }
   get whenDone()   { return /when done$/.test(this.rule ?? ""); }
   get isBirthday() { return this.rule === "every year"; }
@@ -78,16 +82,8 @@ export class Task extends LineItem {
         currVariant: this.currVariant } : {},
     };
   }
-  // the first day from `today` its rule allows: a weekday rule ("every week on Monday, …") its
-  // next such day (today included), an interval rule ("every 3 days [when done]") today, any
-  // other (the 1st, a year) none: the rule's own next is right
-  firstDay(today) {
-    const rule = this.rule ?? "";
+  firstDay(today) { return this.repeatRule?.firstDay(today) ?? null; }
 
-    if (/^every (\d+ )?weeks? on /i.test(rule))
-      return projectRepeats(rule, addDays(today, -1), addDays(today, 30))[0] ?? today;
-    return /^every (\d+ )?(day|week|month)s?( when done)?$/i.test(rule) ? today : null;
-  }
   get dayGroup() {
     if (!this.isRecurring) return "one";
     return ["morning", "evening"].includes(this.daytime) ? this.daytime : "other";

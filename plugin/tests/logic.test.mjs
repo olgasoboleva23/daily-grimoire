@@ -4,7 +4,8 @@ import { monthGrid, weekOf } from "#/shared/lib/dates.js";
 import { MarketHistory } from "#/entities/product/model/marketHistory.js";
 import { marketChoices } from "#/features/add-to-list/lib/market.js";
 import { findChoices } from "#/shared/lib/find.js";
-import { Task, projectRepeats } from "#/entities/task/index.js";
+import { Task } from "#/entities/task/index.js";
+import { RepeatRule } from "#/entities/task/model/repeatRule.js";
 import { ruleText } from "#/pages/calendar/lib/calendar.js";
 import { levelInfo, vitals, xpLegend } from "#/widgets/xp/lib/xp.js";
 import { CycleLog } from "#/entities/cycle/index.js";
@@ -71,8 +72,8 @@ test("xpLegend: each level's top XP, the last one above the one before it (the S
   assert.deepEqual(xpLegend(levels).map(l => l.max), [0, 20, 60, "60+"]);
 });
 
-test("projectRepeats", () => {
-  const p = (rule, from, until) => projectRepeats(rule, from, until);
+test("RepeatRule dates after the start and through the last day", () => {
+  const p = (rule, from, until) => new RepeatRule(rule).datesBetween(from, until);
   assert.deepEqual(p("every day when done", "2026-10-26", "2026-10-29"), ["2026-10-27", "2026-10-28", "2026-10-29"]);
   assert.deepEqual(p("every 3 days when done", "2026-10-26", "2026-11-04"), ["2026-10-29", "2026-11-01", "2026-11-04"]);
   // 2026-10-27 is a Tuesday
@@ -133,6 +134,6 @@ test("MP by the day of the cycle: period 1, after it 3, the fertile days and ovu
 });
 
 test("weekday repeats skip Saturday and Sunday", () => {
-  assert.deepEqual(projectRepeats("every weekday", "2026-11-26", "2026-12-01"),
+  assert.deepEqual(new RepeatRule("every weekday").datesBetween("2026-11-26", "2026-12-01"),
     ["2026-11-27", "2026-11-30", "2026-12-01"]);
 });
