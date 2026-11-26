@@ -7,9 +7,8 @@ import { migrateTasks } from "./migrateTasks.js";
 import { openSettings } from "#/features/save-settings/index.js";
 import { openNewProject } from "#/entities/project/index.js";
 import { addMarketItem } from "#/features/add-to-list/index.js";
-import {
-  openEditCourse, openNewCourse, pickCourse,
-} from "#/entities/course/index.js";
+import { openEditCourse, openNewCourse } from "#/entities/course/index.js";
+import { pickCourse } from "#/pages/meds/index.js";
 import { openWindow, askValue } from "#/shared/ui/Window/index.ts";
 import { BuyRewardWindow } from "#/features/buy-reward/index.js";
 

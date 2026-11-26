@@ -1,15 +1,12 @@
-// Medication course records, intake and dose marking.
-export { dayLabel, next, TIMES } from "./model/mark.js";
+// Medication records, shared schedule rules, course windows and writes.
+export { Course } from "./model/course.js";
 
-export { courseProblem } from "./contract/course.js";
+export { CourseMedicine, MEAL_TEXT } from "./model/courseMedicine.js";
+
+export * as contract from "./contract/course.js";
 
 export { readCourse, readCourses } from "./model/repository/courses.js";
 
-export {
-  columns, courseData, courseList, courseOf, createCourse, edited, forFood, formValues, intake,
-  markDose, readCourseList, saveCourse, setDayNote, withDayNote, withMark,
-} from "./model/course.js";
+export { createCourse, markDose, saveCourse, setDayNote } from "./operation/course.js";
 
 export { openNewCourse, openEditCourse } from "./ui/CourseWindow/open.js";
-
-export { pickCourse } from "./ui/pickCourse.js";

@@ -4,12 +4,13 @@ import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { COURSES } from "#/shared/config/index.js";
 
-let mount, reactive, MedsPage, loadMeds, testWindows, Notice;
+let mount, reactive, MedsPage, UiTable, loadMeds, testWindows, Notice;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-08" });
   ({ mount } = await import("@vue/test-utils"));
   ({ reactive } = await import("vue"));
   MedsPage = (await import("#/pages/meds/ui/index.vue")).default;
+  UiTable = (await import("#/shared/ui/UiTable/index.vue")).default;
   ({ loadMeds } = await import("#/pages/meds/model/store.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ Notice } = await import("obsidian"));
@@ -102,7 +103,7 @@ test("MedsCourse: a tick or a chip goes round at once and writes its key; a note
 });
 
 test("MedsCourse: a write that fails puts the mark and the note back, and says so", async () => {
-  const { w, state, app } = await page();
+  const { w, app } = await page();
   const error = console.error, process = app.vault.process;
   const failOnce = () => {
     app.vault.process = async () => {
@@ -121,7 +122,8 @@ test("MedsCourse: a write that fails puts the mark and the note back, and says s
 
   input.element.value = "забыла";
   await input.trigger("change"); await tick(); await tick();
-  assert.equal(state.data.data.c1.rows[2].note, "");
+  assert.equal(input.element.value, "");
+  assert.equal(w.findComponent(UiTable).props("rows")[2].note, "");
   console.error = error;
 });
 
@@ -155,4 +157,17 @@ test("MedsPage: no courses yet says how to make one", async () => {
   const { w } = await page({});
 
   assert.match(w.find(".ui-empty").text(), /New medication course/);
+});
+
+test("MedsCourse checks a stale dose against the saved course and restores its cell", async () => {
+  const { w, files } = await page();
+  const narrowed = { ...C1, meds: [C1.meds[1]] };
+  const latest = files[COURSES] = JSON.stringify({ c1: narrowed, c2: C2 });
+  const cell = w.find(".ui-meds__row--today .ui-meds__tick");
+
+  await cell.trigger("click");
+  await tick();
+  assert.equal(cell.attributes("data-mark"), "☐");
+  assert.equal(files[COURSES], latest);
+  assert.equal(Notice.last, "✦ that dose is no longer in the course");
 });

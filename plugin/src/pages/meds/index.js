@@ -6,3 +6,5 @@ import View from "./ui/index.vue";
 export default {
   view: View, load: loadMeds, watches: [COURSES],
 };
+
+export { pickCourse } from "./ui/pickCourse.js";

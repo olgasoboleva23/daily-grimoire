@@ -14,13 +14,13 @@ const REC = {
     meal: "after", ranges: [{ from: 1, to: 2 }] }],
   notes: "после еды", marks: { "2026-11-07": { "АЕ☀️": "✅" } }, dayNotes: { "2026-11-07": "ок" },
 };
-let testWindows, windows, flows, registerCommands, columns;
+let testWindows, windows, flows, registerCommands, Course;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-08" });
   ({ testWindows } = await import("./stubs/windows.mjs"));
   flows = await import("#/entities/course/index.js");
   ({ registerCommands } = await import("#/app/commands.ts"));
-  ({ columns } = await import("#/entities/course/index.js"));
+  ({ Course } = await import("#/entities/course/index.js"));
   windows = testWindows();
 });
 after(() => windows.restore());
@@ -78,7 +78,7 @@ test("New medication course: a medicine's rows stacked, Start, Notes; Create gre
 
   assert.equal(c1.start, "2026-11-08");
   assert.deepEqual([c1.meds[0].times, c1.meds[0].meal], [["morning", "day"], "after"]);
-  assert.deepEqual(columns(c1.meds).map(c => c.key), ["ТЕ☀️", "ТЕ🌤"]);
+  assert.deepEqual(new Course(c1).columns.map(c => c.key), ["ТЕ☀️", "ТЕ🌤"]);
   assert.deepEqual(opened, [{ type: "ui-app", active: true, state: { page: "meds", meds: {} } }]);
 });
 
@@ -177,4 +177,23 @@ test("the New / Edit medication course commands open the window", async () => {
   assert.equal(course.title, "✦ Edit medication course");
   await course.close();
   await edit;
+});
+
+test("invalid days stay in the edit window on Save even when the course changed", async () => {
+  const { files: written } = files({ c1: REC });
+  const running = flows.openEditCourse("c1"), w = await windows.next();
+  const latest = written[COURSES] = JSON.stringify({ c1: { ...REC, notes: "updated" } });
+
+  Notice.last = "";
+  await text(group(w), 2).setValue("1-x");
+  assert.equal(Notice.last, "");
+  await w.submit();
+  assert.match(Notice.last, /can't read «1-x»/);
+  assert.ok(windows.all.includes(w));
+  assert.equal(text(group(w), 2).element.value, "1-x");
+  assert.equal(written[COURSES], latest);
+  await text(group(w), 2).setValue("1-3");
+  await w.submit();
+  assert.equal(await running, "changed");
+  assert.equal(written[COURSES], latest);
 });

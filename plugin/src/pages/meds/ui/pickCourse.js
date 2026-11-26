@@ -2,10 +2,12 @@
 import { say } from "#/shared/ui/notice.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { app } from "#/shared/host/index.js";
-import { readCourseList } from "../model/course.js";
+import * as meds from "../lib/meds.js";
+import { loadCourses } from "../model/store.js";
+import { todayYmd } from "#/shared/lib/dates.js";
 
 export async function pickCourse() {
-  const list = await readCourseList();
+  const list = meds.courseList(await loadCourses(), todayYmd());
 
   if (!list.length) {
     say("no medication course yet");

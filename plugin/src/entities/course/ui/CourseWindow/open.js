@@ -5,7 +5,7 @@
 import { say } from "#/shared/ui/notice.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { openUi } from "#/shared/host/index.js";
-import { formValues } from "../../model/course.js";
+import * as contract from "../../contract/course.js";
 import { readCourse } from "../../model/repository/courses.js";
 import CourseWindow from "./index.vue";
 
@@ -20,7 +20,7 @@ export async function openEditCourse(id) {
   const rec = await readCourse(id);
 
   if (!rec) return void say("that course is gone");
-  const values = formValues(rec);
+  const values = contract.formValues(rec);
 
   return openWindow(CourseWindow, { id, values, before: JSON.stringify(values) });
 }

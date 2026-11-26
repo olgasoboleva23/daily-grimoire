@@ -34,9 +34,8 @@ const picked = computed({
     />
     <MedsCourse
       :id="picked"
-      :course="state.data.data[picked]"
-      :notes="state.data.notes[picked]"
-      :intake="state.data.intake[picked]"
+      :course="state.data.courses[picked]"
+      :today="state.data.today"
     />
   </div>
 </template>

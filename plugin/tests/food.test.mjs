@@ -6,7 +6,7 @@ import { Dish } from "#/entities/dish/index.js";
 import {
   DEFAULT_MARKS, dayNote, eaten, marksOf, withEaten, withMarks, withNote, withoutEaten, withTask,
 } from "#/entities/food-log/index.js";
-import { forFood } from "#/entities/course/index.js";
+import { forFood } from "#/pages/food/lib/food.js";
 
 const MARKS = [{ tag: "m1", icon: "🍫", name: "какао" }];
 const FOOD = {

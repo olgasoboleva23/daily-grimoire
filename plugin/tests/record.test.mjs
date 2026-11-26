@@ -3,6 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { reactive } from "vue";
 import { Record } from "#/shared/lib/record.js";
+import { Course } from "#/entities/course/model/course.js";
+import { CourseMedicine } from "#/entities/course/model/courseMedicine.js";
 import { Dish } from "#/entities/dish/model/dish.js";
 import { Task } from "#/entities/task/model/task.js";
 import { MarketItem } from "#/entities/product/model/marketItem.js";
@@ -27,6 +29,8 @@ test("record readers and serialization work inside a Vue reactive view", () => {
 });
 
 for (const [label, wrap] of [
+  ["course", rec => new Course(rec, "c1")],
+  ["medicine", rec => new CourseMedicine(rec, "EX")],
   ["dish", rec => new Dish(rec, "d1", new Map())],
   ["task", rec => new Task("- [ ] t1", null, rec)],
   ["market item", rec => new MarketItem("- [ ] m1", null, rec)],

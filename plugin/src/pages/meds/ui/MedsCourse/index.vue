@@ -6,38 +6,39 @@
      round ☐ → ✅ → ❌ on a click (UiCheckbox, with its sound): the cell changes at once, the
      record is written, and the page is drawn again from it -->
 <script setup>
-import { computed } from "vue";
 import { say } from "#/shared/ui/notice.js";
+import { computed, reactive } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiInput from "#/shared/ui/UiInput/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
-import { markDose, next, openEditCourse, setDayNote, TIMES } from "#/entities/course/index.js";
+import { markDose, openEditCourse, setDayNote } from "#/entities/course/index.js";
+import * as meds from "../../lib/meds.js";
+import { MedsSheet } from "../../model/medsSheet.js";
 import { playMark } from "#/shared/lib/sounds.js";
 
 const props = defineProps({
   id: { type: String, required: true },
-  // courseData(record): the columns, a row per day, today's groups, the counts
   course: { type: Object, required: true },
-  notes: { type: String, default: "" },
-  // the Приём lines
-  intake: { type: Array, default: () => [] },
+  today: { type: String, required: true },
 });
+const sheet = computed(() => reactive(new MedsSheet(props.course, props.today)));
+const groups = computed(() => sheet.value.today);
+const notes = computed(() => props.course.record.notes);
 // the legend under the grid: the codes' medicines, the times of day in use
-const codes = computed(() => [...new Map(props.course.columns.map(c => [c.code, c.name]))]);
+const codes = computed(() => [...new Map(sheet.value.columns.map(c => [c.code, c.name]))]);
 const times = computed(() =>
-  [...new Set(props.course.columns.map(c => c.time).filter(Boolean))].map(t => TIMES[t]));
+  [...new Set(sheet.value.columns.map(c => c.time).filter(Boolean))].map(t => meds.TIMES[t]));
 // the grid's columns: the date, a medicine (its code and time) each, the day's note
 const columns = computed(() => [
   { key: "label", label: "Дата", class: "ui-meds__date" },
-  ...props.course.columns.map((c, col) => ({
+  ...sheet.value.columns.map((c, col) => ({
     key: `m${col}`, label: c.code + c.time, align: "center", col,
-    tip: `${c.name}, ${TIMES[c.time]}`,
+    tip: `${c.name}, ${meds.TIMES[c.time]}`,
   })),
   { key: "note", label: "Заметки", class: "ui-meds__note" },
 ]);
-const today = () => props.course.rows.find(r => r.when === "today");
 
 // a cell shown at once, then written; a write that fails, or a course deleted meanwhile, puts it
 // back and says so
@@ -45,7 +46,6 @@ async function write(save, undo) {
   try {
     if (await save()) return;
     undo();
-    say("that course is gone");
   } catch (e) {
     console.error(e);
     undo();
@@ -53,19 +53,19 @@ async function write(save, undo) {
   }
 }
 
-// today's chips show the same cells as the grid's today row
-const mark = (r, col, m) => {
-  r.marks[col] = m;
-  if (r.when !== "today") return;
-  props.course.today.flatMap(g => g.items).forEach(i => { if (i.col === col) i.mark = m; });
-};
-
 const toggle = (r, col) => {
-  const was = r.marks[col], key = props.course.columns[col].key;
+  const was = r.marks[col], key = sheet.value.columns[col].key;
 
-  mark(r, col, next(was));
-  return write(() => markDose(props.id, r.date, key, r.marks[col]), () => mark(r, col, was));
+  r.marks[col] = meds.next(was);
+  return write(() => markDose(props.id, r.date, key, r.marks[col]), () => { r.marks[col] = was; });
 };
+
+function toggleToday(col) {
+  const row = sheet.value.rows[sheet.value.todayIndex];
+
+  toggle(row, col);
+  playMark(row.marks[col]);
+}
 
 // the day's note, typed into the last column
 const note = (r, el) => {
@@ -79,7 +79,7 @@ const note = (r, el) => {
 <template>
   <div class="ui-meds">
     <UiCard title="Приём">
-      <div v-for="line in intake" :key="line" class="ui-meds__intake">{{ line }}</div>
+      <div v-for="line in sheet.intake" :key="line" class="ui-meds__intake">{{ line }}</div>
     </UiCard>
     <UiCard v-if="notes" title="Заметки">
       <div class="ui-meds__notes">{{ notes }}</div>
@@ -94,19 +94,19 @@ const note = (r, el) => {
         ><span class="ui-pencil">✎</span></UiButton>
       </template>
       <div class="ui-meds__sum">
-        день {{ course.day }} из {{ course.days }}
-        · принято {{ course.taken }} из {{ course.due }}
+        день {{ sheet.day }} из {{ sheet.days }}
+        · принято {{ sheet.taken }} из {{ sheet.due }}
       </div>
       <div class="ui-meds__bar">
         <span
           class="ui-meds__bar-fill"
-          :style="{ width: `${Math.min(100, 100 * course.day / (course.days || 1))}%` }"
+          :style="{ width: `${Math.min(100, 100 * sheet.day / (sheet.days || 1))}%` }"
         />
       </div>
-      <div v-if="course.today" class="ui-meds__today ui-col ui-gap-m">
-        <div v-for="g in course.today" :key="g.label" class="ui-meds__zone">
+      <div v-if="groups" class="ui-meds__today ui-col ui-gap-m">
+        <div v-for="g in groups" :key="g.label" class="ui-meds__zone">
           <div class="ui-meds__zone-label">
-            <b v-if="g === course.today[0]">Сегодня</b> {{ g.label }}
+            <b v-if="g === groups[0]">Сегодня</b> {{ g.label }}
           </div>
           <div class="ui-flex ui-wrap ui-gap-m">
             <button
@@ -114,7 +114,7 @@ const note = (r, el) => {
               :key="i.col"
               class="ui-meds__chip"
               :data-mark="i.mark"
-              @click="toggle(today(), i.col); playMark(i.mark)"
+              @click="toggleToday(i.col)"
             ><UiCheckbox :mark="i.mark" static />{{ i.name }}</button>
           </div>
         </div>
@@ -122,7 +122,7 @@ const note = (r, el) => {
       <div class="ui-meds__grid">
         <UiTable
           :columns="columns"
-          :rows="course.rows"
+          :rows="sheet.rows"
           :row-key="r => r.date"
           :row-class="r => `ui-meds__row--${r.when}`"
         >

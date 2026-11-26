@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { loadMeds } from "#/pages/meds/model/store.js";
 import {
-  createCourse, formValues, markDose, pickCourse, readCourse, saveCourse, setDayNote,
+  createCourse, contract, markDose, readCourse, saveCourse, setDayNote,
 } from "#/entities/course/index.js";
+import { pickCourse } from "#/pages/meds/index.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { COURSES } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
@@ -51,7 +52,7 @@ test("markDose: a courses.json that isn't JSON rejects, its text untouched", asy
 
 test("saveCourse updates the dose and keeps the recorded marks and day notes", async () => {
   const { files } = stored({ c1: REC });
-  const values = formValues(await readCourse("c1"));
+  const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
   const meds = values.meds.map(m => m.code === "МГ" ? { ...m, dose: "1 таблетка" } : m);
 
@@ -65,7 +66,7 @@ test("saveCourse updates the dose and keeps the recorded marks and day notes", a
 test("saveCourse reports a deleted course and leaves the file unchanged", async () => {
   const { files } = stored({ c1: REC, c2: REC });
   Notice.last = "";
-  const values = formValues(await readCourse("c1"));
+  const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
   const remaining = files[COURSES] = JSON.stringify({ c2: REC });
 
@@ -77,7 +78,7 @@ test("saveCourse reports a deleted course and leaves the file unchanged", async 
 
 test("saveCourse rejects a stale edit and keeps the newer dose", async () => {
   const { files } = stored({ c1: REC });
-  const values = formValues(await readCourse("c1"));
+  const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
   const newer = structuredClone(REC);
   newer.meds[1].dose = "новая доза";
@@ -90,7 +91,7 @@ test("saveCourse rejects a stale edit and keeps the newer dose", async () => {
 
 test("saveCourse preserves marks and day notes added since reading the course", async () => {
   const { files } = stored({ c1: REC });
-  const values = formValues(await readCourse("c1"));
+  const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
 
   await markDose("c1", "2026-11-08", "МГ🌙", "✅");
@@ -139,5 +140,25 @@ test("pickCourse opens the search only when there are several courses", async t 
 
 test("loadMeds: no courses.json: nothing", async () => {
   vault();
-  assert.deepEqual(await loadMeds(), { list: [], data: {}, notes: {}, intake: {} });
+  assert.deepEqual(await loadMeds(), { list: [], courses: {}, today: "2026-11-08" });
 });
+
+for (const [label, action] of [
+  ["unknown mark", () => markDose("c1", REC.start, "АЕ", "?")],
+  ["missing dose column", () => markDose("c1", REC.start, "old", "✅")],
+  ["date outside the course", () => markDose("c1", "2026-11-10", "АЕ", "✅")],
+  ["day note outside the course", () => setDayNote("c1", "2026-11-06", "text")],
+  ["nonexistent calendar date", () => setDayNote("c1", "2026-11-07a", "text")],
+  ["invalid new course", () => createCourse({ meds: [{ name: "Test", ranges: "x" }] })],
+  ["invalid course edit", () => saveCourse("c1", { meds: [{ name: "Test", ranges: "x" }] },
+    JSON.stringify(contract.formValues(REC)))],
+]) {
+  test(`course operation refuses ${label} and preserves the file`, async () => {
+    const { files } = stored({ c1: REC });
+    const before = files[COURSES];
+    Notice.last = "";
+    assert.ok(!await action());
+    assert.equal(files[COURSES], before);
+    assert.ok(Notice.last);
+  });
+}

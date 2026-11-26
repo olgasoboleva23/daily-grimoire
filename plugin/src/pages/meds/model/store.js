@@ -1,14 +1,17 @@
-// Medication page tabs, notes and daily intake tables.
+// Read the courses and order their tabs for the Medication page.
 import { todayYmd } from "#/shared/lib/dates.js";
-import { courseData, courseList, intake, readCourses } from "#/entities/course/index.js";
+import { Course, readCourses } from "#/entities/course/index.js";
+import * as meds from "../lib/meds.js";
 
-const by = (json, fn) => Object.fromEntries(Object.entries(json).map(([id, r]) => [id, fn(r)]));
+export async function loadCourses() {
+  const records = await readCourses();
+
+  return Object.fromEntries(Object.entries(records)
+    .map(([id, record]) => [id, new Course(record, id)]));
+}
 
 export async function loadMeds() {
-  const json = await readCourses(), today = todayYmd();
+  const courses = await loadCourses(), today = todayYmd();
 
-  return {
-    list: courseList(json, today), data: by(json, r => courseData(r, today)),
-    notes: by(json, r => r.notes), intake: by(json, r => intake(r.meds)),
-  };
+  return { list: meds.courseList(courses, today), courses, today };
 }
