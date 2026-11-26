@@ -2,7 +2,7 @@
 // restart. `open` null = the list; a project's key = its page. `filter`: the list's status tab.
 
 import { computed, ref } from "vue";
-import { stageIndex } from "#/entities/project/index.js";
+import { Stage } from "#/entities/project/index.js";
 import { T, taskStore } from "#/entities/task/index.js";
 import { notes } from "./repository/notes.js";
 
@@ -18,7 +18,7 @@ export const noteStore = {
 
 export const stageEntries = computed(() => {
   void taskStore.version.value;
-  return stageIndex(taskStore.tasks.map(T));
+  return Stage.index(taskStore.tasks.map(T));
 });
 
 export const DEFAULT = Object.freeze({ open: null, filter: "all" });

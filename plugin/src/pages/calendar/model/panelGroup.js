@@ -1,7 +1,7 @@
 // The panel's cards grouped by area, shared by its tabs
 import { T, taskStore } from "#/entities/task/index.js";
 import { computed } from "vue";
-import { openProjects, projectStore } from "#/entities/project/index.js";
+import { Project, projectStore, Stage } from "#/entities/project/index.js";
 
 export const calendarProjects = computed(() => {
   void projectStore.version.value;
@@ -31,4 +31,16 @@ export function byArea(items, card, config) {
 
   return runs.map((r, i) =>
     ({ key: `${i}|${r.a}`, title: areaTitle(config, r.a), cards: r.items.map(card) }));
+}
+
+function openProjects(projects, tasks) {
+  const index = Stage.index(tasks);
+
+  return [...projects].filter(([, p]) => new Project(p).inCalendar).map(([key, p]) => {
+    const stages = (p.stages ?? [])
+      .map(s => ({ name: s.name, entries: new Stage(s).entries(index).filter(e => !e.done) }))
+      .filter(s => s.entries.length);
+
+    return { key, title: p.name, stages, open: stages.reduce((n, s) => n + s.entries.length, 0) };
+  }).filter(p => p.stages.length);
 }

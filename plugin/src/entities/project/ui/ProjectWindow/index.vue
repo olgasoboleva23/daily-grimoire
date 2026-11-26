@@ -10,13 +10,16 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
-import { editProject, newProject, STATUSES } from "../../model/project.js";
+import { editProject, newProject } from "../../operation/project.js";
 
 const props = defineProps({
   project: { type: String, default: null },   // edit: its key
   before: { type: Object, default: null },    // edit: the project read from disk
 });
 const emit = defineEmits(["done"]);
+
+const statuses = ["idea", "active", "paused", "done"]
+  .map(s => ({ label: s[0].toUpperCase() + s.slice(1), value: s }));
 
 const editing = !!props.project;
 const v = reactive(editing
@@ -67,7 +70,7 @@ const save = () => run(() => editing
       >
     </UiField>
     <UiField v-else name="Status">
-      <UiFieldChoice v-model="v.status" :choices="STATUSES" />
+      <UiFieldChoice v-model="v.status" :choices="statuses" />
     </UiField>
   </UiWindow>
 </template>

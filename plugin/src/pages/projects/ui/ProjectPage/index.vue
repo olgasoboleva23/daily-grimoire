@@ -4,7 +4,7 @@
      each with Edit (a one-field window). One column on the phone -->
 <script setup>
 import {
-  projectStore, stageTasks, openEditProject, addStage, saveProject, removeLink,
+  projectStore, Stage, openEditProject, addStage, saveProject, removeLink,
 } from "#/entities/project/index.js";
 import { computed, inject, ref } from "vue";
 import { Menu } from "obsidian";
@@ -32,7 +32,7 @@ const page = computed(() => {
   void projects.version.value;
   const p = projectStore.projects.get(state.open);
   const stages = (p.stages ?? [])
-    .map(s => ({ name: s.name, entries: stageTasks(s, stageEntries.value) }));
+    .map(s => ({ name: s.name, entries: new Stage(s).entries(stageEntries.value) }));
   const entries = stages.flatMap(s => s.entries);
 
   return {

@@ -2,7 +2,6 @@
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { fail } from "#/shared/lib/check.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/course.js";
 import { Course } from "../model/course.js";
 import { courses } from "../model/repository/courses.js";
@@ -31,14 +30,14 @@ class CourseOperations extends RecordOperations {
   createCourse = async values => {
     const result = contract.course(values);
 
-    if (!result.valid) return say(result.problem);
-    return this.repository.add(contract.courseOf(result.value, todayYmd()), "c");
+    return this.apply(result, value =>
+      this.repository.add(contract.courseOf(value, todayYmd()), "c"));
   };
 
   saveCourse = async (id, values, before) => {
     let status = "gone";
     const check = record => {
-      if (JSON.stringify(contract.formValues(record)) !== before) {
+      if (!RecordOperations.matches(contract.formValues(record), before)) {
         status = "changed";
         return fail("the course changed meanwhile: open its window again");
       }

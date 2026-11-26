@@ -1,42 +1,25 @@
 // Add, edit and remove goals while keeping their external keys stable.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { fail, ok } from "#/shared/lib/check.js";
-import { say } from "#/shared/ui/notice.js";
+import { ok } from "#/shared/lib/check.js";
 import * as contract from "../contract/goal.js";
 import { goals } from "../model/repository/goals.js";
 
-const changed = "the goal changed meanwhile: open its window again";
-const same = (record, before) => JSON.stringify(record) === JSON.stringify(before);
-
 class GoalOperations extends RecordOperations {
+  changedRecordMessage = "the goal changed meanwhile: open its window again";
   missingRecordMessage = "that goal is gone";
 
-  addGoal = async values => {
-    let problem;
-    const saved = await this.repository.edit(all => {
-      const result = contract.goal(values, all);
-
-      if (!result.valid) {
-        problem = result.problem;
-        return null;
-      }
-
-      return { ...all, [result.value.key]: contract.goalRecord(result.value) };
-    });
-
-    return saved || say(problem);
-  };
+  addGoal = values => this.repository.edit(all => this.apply(contract.goal(values, all),
+    value => ({ ...all, [value.key]: contract.goalRecord(value) }), null));
 
   saveGoal = (id, values, before) => this.change(id,
-    record => same(record, before) ? contract.goal({ ...values, key: id }) : fail(changed),
+    () => contract.goal({ ...values, key: id }),
     (record, value) => {
       const { perWeek, ...rest } = record;
 
       return { ...rest, ...contract.goalRecord(value) };
-    });
+    }, { before });
 
-  deleteGoal = (id, before) => this.remove(id,
-    record => same(record, before) ? ok(record) : fail(changed));
+  deleteGoal = (id, before) => this.remove(id, ok, { before });
 }
 
 export const { addGoal, saveGoal, deleteGoal } = new GoalOperations(goals);

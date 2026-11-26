@@ -40,3 +40,26 @@ test("change reports a missing record and leaves the collection intact", async (
   assert.equal(Notice.last, "✦ that record is gone");
   assert.equal(files[path], "{}");
 });
+
+test("prepared edits recheck the editor fields and preserve other changes made during preparation", async () => {
+  const before = { name: "First", visits: 0 };
+  const { files } = vault({ [path]: JSON.stringify({ a: before }) });
+  const repository = collection(path);
+  const operations = new RecordOperations(repository, record => record.name);
+
+  const save = name => operations.change("a", () => ok("Next"),
+    (current, value, suffix) => ({ ...current, name: value + suffix }), {
+      before,
+      prepare: async () => {
+        await repository.update("a", current => ({ ...current, name, visits: current.visits + 1 }));
+        return "!";
+      },
+    });
+
+  assert.equal(await save("Other editor"), false);
+  assert.equal(Notice.last, "✦ that record changed");
+  assert.deepEqual(JSON.parse(files[path]).a, { name: "Other editor", visits: 1 });
+  await repository.update("a", current => ({ ...current, name: "First" }));
+  assert.equal(await save("First"), true);
+  assert.deepEqual(JSON.parse(files[path]).a, { name: "Next!", visits: 2 });
+});

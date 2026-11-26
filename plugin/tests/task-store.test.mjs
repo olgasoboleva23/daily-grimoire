@@ -1,6 +1,6 @@
 import { Task, taskStore } from "#/entities/task/index.js";
 import { records } from "#/entities/task/model/repository/tasks.js";
-import { projectStore, stageIndex, stageTasks } from "#/entities/project/index.js";
+import { projectStore, Stage } from "#/entities/project/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parseNote } from "#/shared/lib/noteLines.js";
@@ -213,14 +213,14 @@ test("the store reads projects.json: projects in file order, inProject holds eve
 test("stageTasks: an open line is open, a done line with no open line is done, a skipped-only or missing id is left out", () => {
   vault({});
   taskStore.put(P, "- [ ] t1\n- [x] t2\n- [-] t3");
-  const got = stageTasks({ name: "A", tasks: ["t1", "t2", "t3", "t9"] }, stageIndex(taskStore.tasks.map(Task.of)));
+  const got = new Stage({ name: "A", tasks: ["t1", "t2", "t3", "t9"] }).entries(Stage.index(taskStore.tasks.map(Task.of)));
   assert.deepEqual(got.map(s => [s.id, s.done]), [["t1", false], ["t2", true]]);
 });
 
 test("stageTasks: a done 🔁 copy and its open next copy: open", () => {
   vault({});
   taskStore.put(P, "- [x] t4 [repeat:: every day when done] ✅ 2026-11-10\n- [ ] t4 [repeat:: every day when done] [due:: 2026-11-12]");
-  const got = stageTasks({ name: "A", tasks: ["t4", "t4"] }, stageIndex(taskStore.tasks.map(Task.of)));
+  const got = new Stage({ name: "A", tasks: ["t4", "t4"] }).entries(Stage.index(taskStore.tasks.map(Task.of)));
   assert.equal(got.length, 1);
   assert.equal(got[0].done, false);
   assert.equal(got[0].t.status, " ");
@@ -245,7 +245,7 @@ test("a project without stages, or a stage without tasks: no throw, projects and
   projectStore.putProjects({ p1: { name: "x" }, p2: { name: "y", stages: [{ name: "A" }, { name: "B", tasks: ["t1"] }] } });
   assert.deepEqual([...projectStore.projects.keys()], ["p1", "p2"]);
   assert.deepEqual(projectStore.inProject, new Set(["t1"]));
-  assert.deepEqual(stageTasks({ name: "A" }, new Map()), []);
+  assert.deepEqual(new Stage({ name: "A" }).entries(new Map()), []);
 });
 
 test("the store's records are the collection's current Map", () => {

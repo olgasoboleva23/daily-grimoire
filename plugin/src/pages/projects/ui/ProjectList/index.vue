@@ -3,7 +3,7 @@
      progress (none without tasks) and next task (the first open one of the first stage not
      complete), its box ticks it; a click elsewhere on the card opens the project -->
 <script setup>
-import { projectStore, stageTasks, openNewProject } from "#/entities/project/index.js";
+import { projectStore, Stage, openNewProject } from "#/entities/project/index.js";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
@@ -28,7 +28,7 @@ const label = s => `${s[0].toUpperCase()}${s.slice(1)}`;
 const all = computed(() => {
   void projects.version.value;
   return [...projectStore.projects].map(([key, p]) => {
-    const entries = (p.stages ?? []).flatMap(s => stageTasks(s, stageEntries.value));
+    const entries = (p.stages ?? []).flatMap(s => new Stage(s).entries(stageEntries.value));
     const next = entries.find(e => !e.done);
 
     return {

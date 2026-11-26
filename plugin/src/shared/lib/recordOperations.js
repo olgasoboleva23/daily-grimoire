@@ -1,31 +1,75 @@
-// Apply a checked change to a fresh record inside its repository update.
+// Check input and editor snapshots against current records before a collection write.
+import { fail, ok } from "./check.js";
 import { say } from "#/shared/ui/notice.js";
 
-export class RecordOperations {
-  missingRecordMessage = "that record is gone";
+const wholeRecord = record => record;
 
-  constructor(repository) {
+export class RecordOperations {
+  say = say;
+  missingRecordMessage = "that record is gone";
+  changedRecordMessage = "that record changed";
+
+  constructor(repository, editorFields = wholeRecord) {
     this.repository = repository;
+    this.editorFields = editorFields;
   }
 
-  change = async (id, check, edit) => {
+  static matches(current, before, fields = wholeRecord) {
+    const expected = typeof before === "string" ? before : JSON.stringify(fields(before));
+
+    return JSON.stringify(fields(current)) === expected;
+  }
+
+  apply(result, write, rejected = false) {
+    if (result.valid) return write(result.value);
+    this.say(result.problem);
+    return rejected;
+  }
+
+  add(result, prefix, rejected = false) {
+    return this.apply(result, value => this.repository.add(value, prefix), rejected);
+  }
+
+  checkRecord(record, check, options) {
+    if (!record) return fail(this.missingRecordMessage);
+    if ("before" in options) {
+      const { before } = options;
+
+      if (!before || !RecordOperations.matches(record, before, this.editorFields))
+        return fail(this.changedRecordMessage);
+    }
+
+    return check(record);
+  }
+
+  change = async (id, check, edit, options = {}) => {
+    let prepared;
+
+    if (options.prepare) {
+      const record = await this.repository.get(id);
+      const result = this.checkRecord(record, check, options);
+
+      if (!result.valid) return this.say(result.problem);
+      prepared = await options.prepare(result.value);
+      if (prepared === false) return false;
+    }
+
     let problem = this.missingRecordMessage;
     const saved = await this.repository.update(id, record => {
-      const result = check(record);
+      const result = this.checkRecord(record, check, options);
 
-      if (result.valid) return edit(record, result.value);
+      if (result.valid) return edit(record, result.value, prepared);
       problem = result.problem;
       return null;
     });
 
-    return saved || say(problem);
+    return saved || this.say(problem);
   };
 
-  remove = async (id, check) => {
-    let problem = this.missingRecordMessage;
+  remove = async (id, check = ok, options = {}) => {
+    let problem;
     const saved = await this.repository.edit(all => {
-      if (!Object.hasOwn(all, id) || !all[id]) return null;
-      const result = check(all[id]);
+      const result = this.checkRecord(Object.hasOwn(all, id) && all[id], check, options);
 
       if (!result.valid) {
         problem = result.problem;
@@ -38,6 +82,6 @@ export class RecordOperations {
       return next;
     });
 
-    return saved || say(problem);
+    return saved || this.say(problem ?? this.missingRecordMessage);
   };
 }

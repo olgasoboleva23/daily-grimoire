@@ -5,7 +5,6 @@ import { todayYmd } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { nextId } from "#/shared/lib/ids.js";
 import { ok, fail } from "#/shared/lib/check.js";
-import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/product.js";
 import { catalog, readMarketItem } from "../model/repository/items.js";
 import { list, readList } from "../model/repository/list.js";
@@ -39,18 +38,14 @@ class ProductOperations extends RecordOperations {
   addProduct = async ({ name, marks = [] }) => {
     const result = contract.product({ name, type: "food", marks });
 
-    if (!result.valid) {
-      say(result.problem);
-      return null;
-    }
-
-    return adding(() => addCatalogItem(contract.catalogRecord(result.value)));
+    return this.apply(result, value => adding(() => addCatalogItem(contract.catalogRecord(value))),
+      null);
   };
 
   editProduct = async (id, values, before) => {
     let problem;
     const saved = await catalog.update(id, current => {
-      if (current.deleted || JSON.stringify(current) !== JSON.stringify(before)) return null;
+      if (current.deleted || !RecordOperations.matches(current, before)) return null;
       const result = contract.product(values);
 
       if (result.valid) return contract.catalogRecord(result.value, current);
@@ -58,18 +53,14 @@ class ProductOperations extends RecordOperations {
       return null;
     });
 
-    if (problem) return say(problem);
+    if (problem) return this.say(problem);
     if (!saved) new Notice("Item changed. Open it again to edit.");
     return saved;
   };
 
   resolveProduct = async (name, type, id) => {
-    if (!id) {
-      const result = contract.product({ name, type });
-
-      if (!result.valid) return say(result.problem);
-      return addCatalogItem(contract.catalogRecord(result.value), true);
-    }
+    if (!id) return this.apply(contract.product({ name, type }),
+      value => addCatalogItem(contract.catalogRecord(value), true));
 
     if (!await readMarketItem(id)) throw new Error(`Market record ${id} is missing`);
     return id;
@@ -82,14 +73,7 @@ class ProductOperations extends RecordOperations {
   removeItem = ({ listId, id }) => this.remove(listId,
     record => open(record, id) ? ok(record) : fail(changed));
 
-  writeShoppingList = async requests => {
-    const result = contract.requests(requests);
-
-    if (!result.valid) {
-      say(result.problem);
-      return { added: 0, joined: 0 };
-    }
-
+  writeShoppingList = async input => this.apply(contract.requests(input), async requests => {
     const added = new Set(), joined = new Set();
 
     if (requests.length) await this.repository.edit(all => {
@@ -100,7 +84,7 @@ class ProductOperations extends RecordOperations {
         if (row.done === null && !existing.has(row.item)) existing.set(row.item, id);
       }
 
-      for (const { item, dish, amount } of result.value) {
+      for (const { item, dish, amount } of requests) {
         let id = existing.get(item);
 
         if (!id) {
@@ -120,7 +104,7 @@ class ProductOperations extends RecordOperations {
       return added.size || joined.size ? next : null;
     });
     return { added: added.size, joined: joined.size };
-  };
+  }, { added: 0, joined: 0 });
 }
 
 export const {
