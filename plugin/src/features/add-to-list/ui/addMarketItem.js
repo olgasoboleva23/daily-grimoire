@@ -5,7 +5,8 @@ import { dm } from "#/shared/lib/dates.js";
 import { findChoices } from "#/shared/lib/find.js";
 import { askValue } from "#/shared/ui/Window/index.ts";
 import { Search } from "#/shared/ui/Search/index.ts";
-import { catLabel, marketCats, readMarketChoices } from "#/entities/product/index.js";
+import { marketCats } from "#/entities/product/index.js";
+import { catLabel, readMarketChoices } from "../lib/market.js";
 import { addToMarket } from "../scenario/addItem.js";
 
 export async function addMarketItem() {

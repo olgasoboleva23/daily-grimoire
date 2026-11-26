@@ -1,36 +1,18 @@
-// Join shopping entries to catalog products for the list, history and supply forecast.
-import { MARKET_LIST } from "#/shared/config/index.js";
-import { readJson } from "#/shared/vault/index.js";
+// Join shopping entries to catalog products for open items, history and forecasts.
 import { MarketItem } from "./marketItem.js";
-import { historyOf, marketChoices, openKeys } from "./history.js";
-import { activeItems, readItems } from "./repository/items.js";
+import { MarketHistory } from "./marketHistory.js";
+import { activeItems } from "./repository/items.js";
 
-export function marketOf(entries, records) {
-  const all = [...entries].map(([id, entry]) => new MarketItem(entry, id, records[entry.item]));
-  const items = all.filter(item => !item.product?.deleted);
-  const purchases = historyOf(all);
+export class Market {
+  constructor(entries, catalog, missing = false) {
+    const all = [...entries].map(([id, entry]) => new MarketItem(entry, id, catalog[entry.item]));
 
-  return {
-    records: activeItems(records), items, purchases,
-    history: purchases.filter(p => !records[p.id]?.deleted), open: openKeys(items),
-  };
-}
-
-export async function foodProducts(options) {
-  const records = await readItems(options);
-
-  return Object.entries(records).filter(([, p]) => p.type === "food")
-    .map(([id, p]) => ({
-      id, name: p.name, marks: p.marks ?? [], ...(p.deleted && { deleted: true }),
-    }));
-}
-
-// what the market's ＋ searches: everything bought before or in the catalog, the most bought first
-export async function readMarketChoices() {
-  const [entries, catalog] = await Promise.all([
-    readJson(MARKET_LIST, {}), readItems({ includeDeleted: true }),
-  ]);
-  const { history, open, records } = marketOf(Object.entries(entries), catalog);
-
-  return marketChoices(history, open, records);
+    this.missing = missing;
+    this.records = activeItems(catalog);
+    this.items = all.filter(item => !item.product?.deleted);
+    this.purchases = all.filter(i => i.isDone && i.doneOn)
+      .map(i => ({ id: i.item, name: i.name, type: i.type, date: i.doneOn }));
+    this.history = new MarketHistory(this.purchases.filter(p => !catalog[p.id]?.deleted));
+    this.open = new Set(this.items.filter(i => i.isOpen).map(i => i.item));
+  }
 }

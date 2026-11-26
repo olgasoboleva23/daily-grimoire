@@ -1,7 +1,7 @@
 // Load the market card with open items and supplies due for purchase.
 import { MARKET_LIST } from "#/shared/config/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { groupByCategory, marketStore, supplyStats } from "#/entities/product/index.js";
+import { groupByCategory, marketStore } from "#/entities/product/index.js";
 
 export async function loadCelestialMarket() {
   const mkt = marketStore.market.value;
@@ -17,7 +17,7 @@ export async function loadCelestialMarket() {
     empty: !n, history: mkt.purchases.map(p => ({ date: p.date, value: p.name })),
     left: `${n} item${n === 1 ? "" : "s"} left`,
     groups: groupByCategory(items, i => i.category, row),
-    soon: supplyStats(mkt.history, todayYmd()).filter(s => s.due && !mkt.open.has(s.id ?? s.name))
+    soon: mkt.history.supplyStats(todayYmd()).filter(s => s.due && !mkt.open.has(s.id ?? s.name))
       .map(s => s.name).join(", "),
   };
 }

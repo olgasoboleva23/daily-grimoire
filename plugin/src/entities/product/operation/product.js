@@ -1,21 +1,76 @@
-// Add recipe requests to the shopping list, buy or remove a displayed open entry.
+// Validate catalog edits, allocate product IDs and update open shopping entries.
+import { Notice } from "obsidian";
+import { serial } from "#/shared/vault/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { nextId } from "#/shared/lib/ids.js";
 import { ok, fail } from "#/shared/lib/check.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/product.js";
-import { addCatalogItem, readMarketItem } from "../model/repository/items.js";
-import { list } from "../model/repository/list.js";
+import { catalog, readMarketItem } from "../model/repository/items.js";
+import { list, readList } from "../model/repository/list.js";
 
 const changed = "The item changed meanwhile, nothing written";
 const open = (record, item) => record?.done === null && record.item === item;
 
+export const adding = serial();
+
+async function addCatalogItem(record, reuseName = false) {
+  const listed = Object.values(await readList());
+  let id;
+  await catalog.edit(records => {
+    if (reuseName) {
+      const name = record.name.trim().toLowerCase();
+      id = Object.keys(records).find(k => !records[k].deleted
+        && records[k].name.trim().toLowerCase() === name);
+      if (id) return null;
+    }
+
+    id = nextId("m", [...Object.keys(records), ...listed.map(i => i.item)]);
+    records[id] = record;
+    return records;
+  });
+  return id;
+}
+
 class ProductOperations extends RecordOperations {
   missingRecordMessage = changed;
 
+  addProduct = async ({ name, marks = [] }) => {
+    const result = contract.product({ name, type: "food", marks });
+
+    if (!result.valid) {
+      say(result.problem);
+      return null;
+    }
+
+    return adding(() => addCatalogItem(contract.catalogRecord(result.value)));
+  };
+
+  editProduct = async (id, values, before) => {
+    let problem;
+    const saved = await catalog.update(id, current => {
+      if (current.deleted || JSON.stringify(current) !== JSON.stringify(before)) return null;
+      const result = contract.product(values);
+
+      if (result.valid) return contract.catalogRecord(result.value, current);
+      problem = result.problem;
+      return null;
+    });
+
+    if (problem) return say(problem);
+    if (!saved) new Notice("Item changed. Open it again to edit.");
+    return saved;
+  };
+
   resolveProduct = async (name, type, id) => {
-    if (!id) return addCatalogItem({ name, type }, true);
+    if (!id) {
+      const result = contract.product({ name, type });
+
+      if (!result.valid) return say(result.problem);
+      return addCatalogItem(contract.catalogRecord(result.value), true);
+    }
+
     if (!await readMarketItem(id)) throw new Error(`Market record ${id} is missing`);
     return id;
   };
@@ -69,5 +124,5 @@ class ProductOperations extends RecordOperations {
 }
 
 export const {
-  buyItem, removeItem, resolveProduct, writeShoppingList,
+  addProduct, editProduct, buyItem, removeItem, resolveProduct, writeShoppingList,
 } = new ProductOperations(list);

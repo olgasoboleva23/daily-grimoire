@@ -1,6 +1,6 @@
 // One list entry and the product it refers to in the catalog.
 import { Record } from "#/shared/lib/record.js";
-import { catOf } from "./category.js";
+import { catOf } from "../lib/product.js";
 
 export class MarketItem extends Record {
   constructor(record, id, product = null) {

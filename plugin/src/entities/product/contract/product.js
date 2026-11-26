@@ -2,8 +2,16 @@
 import * as v from "valibot";
 import { check } from "#/shared/lib/check.js";
 
-export function productRecord({ name, type, marks }, current = {}) {
-  const result = { ...current, name: name.trim(), type };
+const productFields = v.object({
+  name: v.pipe(v.string(), v.trim(), v.nonEmpty("enter an item name")),
+  type: v.pipe(v.string(), v.nonEmpty("choose a category")),
+  marks: v.optional(v.array(v.string())),
+});
+
+export const product = input => check(productFields, input);
+
+export function catalogRecord({ name, type, marks }, current = {}) {
+  const result = { ...current, name, type };
 
   if (type === "food" && marks !== undefined) result.marks = marks;
   else delete result.marks;

@@ -3,8 +3,10 @@ import { loadSupplies } from "#/pages/supplies/model/store.js";
 import { loadCelestialMarket } from "#/widgets/market/model/store.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
 import {
-  addProduct, buyItem, editProduct, readMarketChoices, readMarketItem, removeItem, supplyStats,
+  addProduct, buyItem, editProduct, readMarketItem, removeItem,
 } from "#/entities/product/index.js";
+import { MarketHistory } from "#/entities/product/model/marketHistory.js";
+import { readMarketChoices } from "#/features/add-to-list/lib/market.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
@@ -19,7 +21,7 @@ test("Market ids retain purchases after renaming and separate same-named records
     { id: "m1", name: "New name", type: "food", date: "2026-10-11" },
     { id: "m2", name: "New name", type: "food", date: "2026-10-12" },
   ];
-  const stats = supplyStats(history, "2026-11-01");
+  const stats = new MarketHistory(history).supplyStats("2026-11-01");
   assert.equal(stats.length, 1);
   assert.equal(stats[0].id, "m1");
   assert.equal(stats[0].buys, 2);
@@ -157,4 +159,14 @@ test("a list entry keeps its identity after other rows move and preserves recipe
   assert.equal(await buyItem({ listId: "l9", id: "m1" }), true);
   assert.deepEqual(JSON.parse(files[MARKET_LIST]).l9, { item: "m1", done: "2024-09-10", needs });
   assert.equal(await buyItem({ listId: "l9", id: "m1" }), false);
+});
+
+test("invalid product fields leave both the catalog and the shopping list intact", async () => {
+  const product = { name: "Tea", type: "food", marks: ["m1"] };
+  const initial = { [MARKET_RECORDS]: JSON.stringify({ m1: product }), [MARKET_LIST]: "{}" };
+  const { files } = vault({ ...initial });
+  assert.equal(await addProduct({ name: "Rice", marks: "m2" }), null);
+  assert.equal(await editProduct("m1", { ...product, type: null }, product), false);
+  assert.equal(await addToMarket(" ", "food"), false);
+  assert.deepEqual(files, initial);
 });

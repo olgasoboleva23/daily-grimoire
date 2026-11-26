@@ -9,7 +9,9 @@ import { CycleLog } from "#/entities/cycle/index.js";
 import { vault } from "./stubs/vault.mjs";
 import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
 import { logWeight, logBody, WeightLog, BodyLog } from "#/entities/weight/index.js";
-import { MarketItem, catLabel, historyOf, openKeys } from "#/entities/product/index.js";
+import { Market } from "#/entities/product/model/market.js";
+import { catLabel } from "#/features/add-to-list/lib/market.js";
+import { MarketItem } from "#/entities/product/index.js";
 import { paydays, SavingsJar } from "#/widgets/savings/index.js";
 
 // 2026-10-19 is a Monday
@@ -119,11 +121,13 @@ test("Market: purchase history and open items from list records", () => {
     new MarketItem({ item: "m2", done: null }, "l2", { name: "soap", type: "care" }),
     new MarketItem({ item: "m3", done: "2026-10-01" }, "l3", { name: "rice", type: "food" }),
   ];
-  assert.deepEqual(historyOf(items), [
+  const market = new Market(items.map(i => [i.id, i.record]),
+    Object.fromEntries(items.map(i => [i.item, i.product])));
+  assert.deepEqual(market.purchases, [
     { id: "m1", name: "tea", type: "food", date: "2026-10-02" },
     { id: "m3", name: "rice", type: "food", date: "2026-10-01" },
   ]);
-  assert.deepEqual([...openKeys(items)], ["m2"]);
+  assert.deepEqual([...market.open], ["m2"]);
 });
 
 test("paydays: the 16th and the 30th (a short month's last day), a weekend one on the Friday before", () => {

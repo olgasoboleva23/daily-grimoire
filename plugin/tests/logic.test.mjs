@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { monthGrid, weekOf } from "#/shared/lib/dates.js";
-import { supplyStats, marketChoices } from "#/entities/product/index.js";
+import { MarketHistory } from "#/entities/product/model/marketHistory.js";
+import { marketChoices } from "#/features/add-to-list/lib/market.js";
 import { findChoices } from "#/shared/lib/find.js";
 import { Task, projectRepeats, ruleText } from "#/entities/task/index.js";
 import { levelInfo, xpLegend } from "#/widgets/xp/model/xp.js";
@@ -22,7 +23,7 @@ test("marketChoices: every item bought before, by category, most bought first", 
     { name: "apples", type: "food", date: "2026-09-11" },
     { name: "Rice", type: "food", date: "2026-09-03" },
   ];
-  const c = marketChoices(h, new Set(["kiwi"]));
+  const c = marketChoices(new MarketHistory(h), new Set(["kiwi"]));
   assert.deepEqual(c.map(x => [x.name, x.type, x.buys, x.last, x.onList]), [
     ["apples", "food", 2, "2026-09-11", false],
     ["Rice", "food", 2, "2026-09-03", false],     // the last spelling and category win
@@ -31,7 +32,7 @@ test("marketChoices: every item bought before, by category, most bought first", 
 });
 
 test("findChoices: words in any order, a new item when nothing has that name", () => {
-  const c = marketChoices([{ name: "green tea", type: "food", date: "2026-09-01" }, { name: "tea cups", type: "home", date: "2026-09-02" }], new Set());
+  const c = marketChoices(new MarketHistory([{ name: "green tea", type: "food", date: "2026-09-01" }, { name: "tea cups", type: "home", date: "2026-09-02" }]), new Set());
   assert.deepEqual(findChoices(c, "").map(x => x.name), ["green tea", "tea cups"]);
   assert.deepEqual(findChoices(c, "Tea gr").map(x => x.name), ["green tea", "Tea gr"]);
   assert.equal(findChoices(c, "Tea gr").at(-1).isNew, true);
@@ -47,14 +48,14 @@ test("supplyStats", () => {
     { name: "rice", type: "home", date: "2026-09-03" },
     { name: "kiwi", type: "food", date: "2026-06-12" },
   ];
-  const s = supplyStats(h, "2026-09-30");
+  const s = new MarketHistory(h).supplyStats("2026-09-30");
   assert.deepEqual(s.map(x => x.name), ["apples", "rice"]);          // bought once: not a staple
   const apples = s[0];
   assert.deepEqual([apples.buys, apples.avg, apples.since, apples.due, apples.type], [3, 10, 9, true, "food"]);
   const salt = s[1];
   assert.deepEqual([salt.buys, salt.avg, salt.type], [2, null, "home"]); // <3 buys: no forecast; last type wins
   assert.equal(salt.due, false);
-  assert.equal(supplyStats(h, "2026-09-25")[0].due, false);        // 4 of 10 days
+  assert.equal(new MarketHistory(h).supplyStats("2026-09-25")[0].due, false);        // 4 of 10 days
 });
 
 test("levelInfo", () => {
