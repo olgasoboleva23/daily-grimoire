@@ -1,17 +1,19 @@
 // Refresh Winx collections and settings from ordered vault events.
 import { app } from "#/shared/host/index.js";
 import {
-  APP_NAME, applyConfig, CONFIG, CYCLE_JSON, WEIGHT_JSON, MASTER, NOTES, PROJECTS,
+  APP_NAME, applyConfig, CONFIG, CYCLE_JSON, GOALS_JSON, WEIGHT_JSON, MASTER, NOTES, PROJECTS,
   PURCHASES_JSON, REWARDS, TASK_RECORDS,
 } from "#/shared/config/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { noteStore } from "#/pages/projects/index.js";
+import { goalStore } from "#/entities/goal/index.js";
 import { shopStore } from "#/entities/shop/index.js";
 import { cycleStore } from "#/entities/cycle/index.js";
 import { weightStore } from "#/entities/weight/index.js";
 
 const jsonFiles = new Map([
+  [GOALS_JSON, json => goalStore.putGoals(json ?? {})],
   [REWARDS, json => shopStore.putRewards(json ?? {})],
   [PURCHASES_JSON, json => shopStore.putPurchases(json ?? {})],
   [CYCLE_JSON, json => cycleStore.putRecords(json)],

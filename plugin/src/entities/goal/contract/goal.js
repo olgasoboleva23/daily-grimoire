@@ -1,36 +1,29 @@
-// Read a Goals.md list item and validate its stored fields.
+// The stable goal key, its schedule, reminder and window values.
 import * as v from "valibot";
-import { check } from "#/shared/lib/check.js";
+import { check, fail } from "#/shared/lib/check.js";
 
-const DAY_NAMES = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
-const DAY_NAMES_EN = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
+const note = v.pipe(v.nullish(v.string(), ""), v.trim(), v.transform(text => text || null));
+const goalSchema = v.object({
+  key: v.pipe(v.string(), v.trim(), v.regex(/^[a-z0-9-]+$/, "use a-z, 0-9 or - for the key")),
+  name: v.pipe(v.string(), v.trim(), v.nonEmpty("enter a goal name")),
+  days: v.nullish(v.array(v.picklist([1, 2, 3, 4, 5, 6, 7])), null),
+  perWeek: v.nullish(v.pipe(v.number(), v.integer(), v.minValue(1)), null),
+  min: note, plan: note,
+  remind: v.pipe(v.string(), v.regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/, "enter a time as HH:MM")),
+});
 
-function readFields(text) {
-  const field = k =>
-    text.match(new RegExp(`(?:^|\\s)${k}::[ \\t]*(.*)`, "m"))?.[1].trim() || null;
-  const name = field("name"), key = field("key");
+export function goal(values, existing) {
+  const result = check(goalSchema, values);
 
-  const daysRaw = field("days");
-  const days = daysRaw
-    ? daysRaw.toLowerCase().split(/[,\s]+/)
-      .map(d => (DAY_NAMES.indexOf(d) + 1) || (DAY_NAMES_EN.indexOf(d.slice(0, 3)) + 1))
-      .filter(Boolean)
-    : null;
-
-  return {
-    name, key, days, perWeek: days ? null : Number(field("perWeek")) || null,
-    min: field("min"), plan: field("plan"), remind: field("remind") ?? "18:00",
-  };
+  if (!result.valid) return result;
+  if (existing && Object.hasOwn(existing, result.value.key)) return fail("that goal key is taken");
+  return result;
 }
 
-const goalSchema = v.pipe(v.string(), v.transform(readFields), v.object({
-  name: v.pipe(v.string(), v.nonEmpty()),
-  key: v.pipe(v.string(), v.nonEmpty()),
-  days: v.nullable(v.array(v.number())),
-  perWeek: v.nullable(v.number()),
-  min: v.nullable(v.string()),
-  plan: v.nullable(v.string()),
-  remind: v.string(),
-}));
+export function goalRecord({ name, days, perWeek, min, plan, remind }) {
+  const scheduled = days?.length ? [...new Set(days)].sort() : null;
 
-export const goal = text => check(goalSchema, text);
+  return {
+    name, days: scheduled, ...(!scheduled && perWeek ? { perWeek } : {}), min, plan, remind,
+  };
+}

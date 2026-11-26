@@ -30,7 +30,7 @@ export class Task extends LineItem {
   get after()      { return this.rec?.after ?? null; }
   // "morning" | "evening"
   get daytime()    { return this.rec?.daytime ?? null; }
-  // the key of its goal in Goals.md ("workout")
+  // the key of its goal in goals.json ("workout")
   get goal()       { return this.rec?.goal ?? null; }
   get rule()       { return this.fields.repeat ?? null; }
   get isRecurring(){ return this.rule !== null; }

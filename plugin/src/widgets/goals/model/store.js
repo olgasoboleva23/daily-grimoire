@@ -1,15 +1,11 @@
 // Weekly progress and recent completions for each goal on the dashboard.
-import { dm, pageDay, todayYmd, weekOf, ymd } from "#/shared/lib/dates.js";
-import { readGoals } from "#/entities/goal/index.js";
-import { GOALS } from "#/shared/config/index.js";
+import { dm, todayYmd, weekOf } from "#/shared/lib/dates.js";
+import { goalStore } from "#/entities/goal/index.js";
 import { T, taskStore } from "#/entities/task/index.js";
 
-export async function loadGoals({ dv, app }) {
-  const path = `${GOALS}.md`;
-
-  if (!app.vault.getAbstractFileByPath(path)) return { missing: true, path };
-  const selected = ymd(pageDay(dv)), today = todayYmd(), week = weekOf(selected);
-  const goals = readGoals(dv);
+export async function loadGoals({ day: selected = todayYmd() }) {
+  const today = todayYmd(), week = weekOf(selected);
+  const goals = goalStore.goals.value;
   const tasks = taskStore.tasks.map(T);
 
   return {
@@ -22,7 +18,7 @@ export async function loadGoals({ dv, app }) {
         done.length && `done ${done.length}× · last ${dm(last)}`];
 
       return {
-        name: goal.name, plan: goal.plan,
+        key: goal.key, record: goal.record, name: goal.name, plan: goal.plan,
         count: `${goal.doneIn(done, week)} of ${goal.weeklyTarget}`,
         dots: week.map(day => ({
           day, status: goal.statusOn(day, doneSet, today), sel: day === selected,

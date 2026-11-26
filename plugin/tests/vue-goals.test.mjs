@@ -20,7 +20,60 @@ test("Goals: a goal's count, its dots (the page's day ringed), its plan as the t
   assert.equal(el.querySelector(".ui-goal__min").textContent, "min: 1 pose");
 });
 
-test("Goals: no Goals note → the line to create it", () => {
-  const el = mount(GoalsWidget, { props: { state: { data: { missing: true, path: "x/Goals.md" } } } }).element;
-  assert.equal(el.textContent, "✦ Create x/Goals.md");
+test("an empty Goals widget opens the new goal window", async () => {
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const windows = testWindows();
+  const widget = mount(GoalsWidget, { props: { state: { data: { goals: [] } } } });
+  try {
+    await widget.get("button").trigger("click");
+    assert.equal(windows.all[0].title, "New goal");
+    await windows.all[0].close();
+  } finally { windows.restore(); widget.unmount(); }
+});
+
+test("weekly goals keep their key on edit and reject duplicates and bad reminder times", async () => {
+  const { addGoal, saveGoal } = await import("#/entities/goal/index.js");
+  const { GOALS_JSON } = await import("#/shared/config/index.js");
+  const { vault } = await import("./stubs/vault.mjs");
+  const { files } = vault();
+  const values = { key: "read", name: "Read", days: null, perWeek: 3, min: "", plan: "", remind: "17:30" };
+  assert.ok(await addGoal(values));
+  const before = JSON.parse(files[GOALS_JSON]).read;
+  assert.equal(before.perWeek, 3);
+  assert.equal(await addGoal(values), false);
+  assert.equal(await saveGoal("read", { ...values, remind: "24:00" }, before), false);
+  assert.deepEqual(JSON.parse(files[GOALS_JSON]).read, before);
+  assert.ok(await saveGoal("read", { ...values, days: [1, 5], perWeek: null }, before));
+  assert.deepEqual(JSON.parse(files[GOALS_JSON]).read, { name: "Read", days: [1, 5], min: null, plan: null, remind: "17:30" });
+});
+
+test("deleting a linked goal asks first and preserves the task's stored key", async () => {
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const { vault } = await import("./stubs/vault.mjs");
+  const { GOALS_JSON, TASK_RECORDS } = await import("#/shared/config/index.js");
+  const { taskStore } = await import("#/entities/task/index.js");
+  const { goalStore } = await import("#/entities/goal/index.js");
+  const { loadGoals } = await import("#/widgets/goals/model/store.js");
+  const record = { name: "Swim", days: null, perWeek: 2, min: null, plan: null, remind: "18:00" };
+  const tasks = { t8: { goal: "swim", name: "Practice" } };
+  const { files } = vault({ [GOALS_JSON]: JSON.stringify({ swim: record }), [TASK_RECORDS]: JSON.stringify(tasks) });
+  window.moment = () => ({ format: () => "2026-10-01" });
+  taskStore.putRecords(tasks); goalStore.putGoals({ swim: record });
+  const data = await loadGoals({ day: "2026-10-01" });
+  const widget = mount(GoalsWidget, { props: { state: { data } } });
+  const windows = testWindows();
+  try {
+    await widget.get('[aria-label="Edit goal"]').trigger("click");
+    const editor = await windows.next();
+    assert.equal(editor.title, "Edit goal");
+    assert.equal(editor.wrapper.findAll("input")[1].element.readOnly, true);
+    const remove = editor.wrapper.get(".ui-del");
+    await remove.trigger("click"); await remove.trigger("click");
+    await (await windows.next()).close();
+    assert.deepEqual(JSON.parse(files[GOALS_JSON]), { swim: record });
+    await remove.trigger("click"); await remove.trigger("click");
+    await (await windows.next()).submit();
+    assert.deepEqual(JSON.parse(files[GOALS_JSON]), {});
+    assert.deepEqual(JSON.parse(files[TASK_RECORDS]), tasks);
+  } finally { windows.restore(); widget.unmount(); }
 });

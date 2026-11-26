@@ -2,22 +2,28 @@
      ringed), the minimum version and how often it was done -->
 <script setup>
 import { vTip } from "#/shared/ui/tooltip.js";
-import UiMissing from "#/shared/ui/UiMissing.vue";
+import UiButton from "#/shared/ui/UiButton/index.vue";
+import { openWindow } from "#/shared/ui/Window/index.ts";
+import { GoalWindow } from "#/entities/goal/index.js";
+import { taskStore } from "#/entities/task/index.js";
+
+const isReferenced = key => [...taskStore.records.values()].some(task => task.goal === key);
+const edit = g => openWindow(GoalWindow, { id: g?.key, before: g?.record, isReferenced });
 
 defineProps({ state: { type: Object, required: true } });
 </script>
 
 <template>
-  <UiMissing v-if="state.data.missing" :path="state.data.path" />
-  <div v-else class="ui-goals ui-col ui-gap-l">
+  <div class="ui-goals ui-col ui-gap-l">
     <div
       v-for="g in state.data.goals"
-      :key="g.name"
+      :key="g.key"
       v-tip="g.plan"
       class="ui-goal"
     >
       <div class="ui-goal__head ui-flex ui-between ui-gap-m">
         <span class="ui-goal__name">{{ g.name }}</span>
+        <UiButton title="Edit goal" @click="edit(g)"><span class="ui-pencil">✎</span></UiButton>
         <span class="ui-goal__count">{{ g.count }} this week</span>
       </div>
       <div class="ui-goal__dots ui-flex ui-gap-s">
@@ -34,5 +40,6 @@ defineProps({ state: { type: Object, required: true } });
       </div>
       <div v-if="g.min" class="ui-goal__min">{{ g.min }}</div>
     </div>
+    <UiButton kind="add" title="New goal" @click="edit()">+</UiButton>
   </div>
 </template>

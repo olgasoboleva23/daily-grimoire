@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Task } from "#/entities/task/index.js";
 import { weekOf } from "#/shared/lib/dates.js";
+import * as contract from "#/entities/goal/contract/goal.js";
 import { Goal } from "#/entities/goal/index.js";
 import { reminders, dayCounts } from "#/app/lib/reminders.js";
 import { CycleLog } from "#/entities/cycle/index.js";
@@ -12,15 +13,14 @@ import { MarketItem, catLabel, historyOf, openKeys } from "#/entities/product/in
 import { paydays, SavingsJar } from "#/widgets/savings/index.js";
 
 // 2026-10-19 is a Monday
-const w = Goal.parse("name:: Stretching\n  key:: stretch\n  days:: пн, ср, пт\n  min:: 10 minutes\n  plan:: if...");
-const l = Goal.parse("name:: Reading\n  key:: read\n  perWeek:: 5");
+const w = new Goal({ name: "Stretching", days: [1, 3, 5], min: "10 minutes", plan: "if..." }, "stretch");
+const l = new Goal({ name: "Reading", days: null, perWeek: 5 }, "read");
 
-test("Goal.parse and its weekly target", () => {
+test("Goal: weekly targets and the required stable key", () => {
   assert.deepEqual([w.name, w.key, w.days, w.perWeek], ["Stretching", "stretch", [1, 3, 5], null]);
   assert.equal(l.weeklyTarget, 5); assert.equal(w.weeklyTarget, 3);
-  assert.equal(Goal.parse("name:: X\n days:: пн\n perWeek:: 4\n key:: x").perWeek, null);
-  assert.equal(Goal.parse("name:: no key"), null);
-  assert.deepEqual(Goal.parse("name:: X\n key:: x\n days:: Mon, wed, Friday").days, [1, 3, 5]);
+  assert.equal(new Goal({ days: [1], perWeek: 4 }, "x").perWeek, null);
+  assert.equal(contract.goal({ name: "no key", remind: "18:00" }).valid, false);
 });
 
 test("Goal: days done in a week, and a day's status", () => {
@@ -33,8 +33,8 @@ test("Goal: days done in a week, and a day's status", () => {
 
 test("reminders", () => {
   const goals = [
-    Goal.parse("name:: Stretching\n key:: stretch\n days:: пн, ср, пт\n plan:: after lunch → yoga mat"),
-    Goal.parse("name:: Reading\n key:: read\n perWeek:: 5\n min:: one chapter\n remind:: 20:30"),
+    new Goal({ name: "Stretching", days: [1, 3, 5], plan: "after lunch → yoga mat" }, "stretch"),
+    new Goal({ name: "Reading", perWeek: 5, min: "one chapter", remind: "20:30" }, "read"),
   ];
   assert.equal(goals[0].remind, "18:00");                 // default
   assert.equal(goals[1].remind, "20:30");

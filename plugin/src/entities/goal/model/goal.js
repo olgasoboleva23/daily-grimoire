@@ -1,26 +1,15 @@
-// Goals.md items and how a week of them went; today's reminders (tested by
-// tests/entities.test.mjs).
+// One goal, its weekly target and the status of each planned day.
 import { Record } from "#/shared/lib/record.js";
 import { weekday } from "#/shared/lib/dates.js";
 
-import * as contract from "../contract/goal.js";
-
-// A goal of Goals.md (Shop.md format: "name:: …" plus continuation lines): its name, key (the
-// tasks whose record's goal it is count), planned weekdays (days, ISO 1–7) or a number per week,
-// the minimum version, a plan and a reminder time.
 export class Goal extends Record {
-  static parse(text) {
-    const result = contract.goal(text);
-
-    return result.valid ? new Goal(result.value, result.value.key) : null;
-  }
   get name() { return this.record.name; }
-  get key() { return this.record.key; }
+  get key() { return this.id; }
   get days() { return this.record.days; }
-  get perWeek() { return this.record.perWeek; }
+  get perWeek() { return this.days?.length ? null : this.record.perWeek ?? null; }
   get min() { return this.record.min; }
   get plan() { return this.record.plan; }
-  get remind() { return this.record.remind; }
+  get remind() { return this.record.remind ?? "18:00"; }
   get weeklyTarget() { return this.days?.length ?? this.perWeek ?? 0; }
   // how many days of `week` have a done task (doneDates: their completion dates)
   doneIn(doneDates, week) { return new Set(doneDates.filter(d => week.includes(d))).size; }

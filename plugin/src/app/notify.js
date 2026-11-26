@@ -1,10 +1,9 @@
 import { Platform } from "obsidian";
-import { dataview } from "#/shared/host/index.js";
-import { useDataviewChanges, useNewDay, useWhenIndexed } from "#/shared/lib/use.js";
+import { watch } from "vue";
+import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { readGoals } from "#/entities/goal/index.js";
+import { goalStore } from "#/entities/goal/index.js";
 import { reminders, dayCounts } from "./lib/reminders.js";
-import { GOALS, TASKS } from "#/shared/config/index.js";
 import { T, taskStore } from "#/entities/task/index.js";
 
 // by name at run time, desktop only: a require("electron") in main.js would stop the phone loading
@@ -40,7 +39,7 @@ export function useNotify(plugin, open) {
     clear();
     const d = todayYmd();
     const tasks = dueTasks().filter(t => t.date === d).map(t => ({ text: t.text, goal: t.goal }));
-    const goals = readGoals(dataview());
+    const goals = goalStore.goals.value;
 
     for (const r of reminders(tasks, goals)) {
       const ms = window.moment(`${d} ${r.at}`, "YYYY-MM-DD HH:mm").diff(window.moment());
@@ -63,14 +62,11 @@ export function useNotify(plugin, open) {
     );
   };
 
-  // once Dataview's index is there: the summary and today's reminders, again when tasks or goals
-  // change and each new day
-  useWhenIndexed(plugin, () => {
-    if (!dataview()) return;
+  const refresh = () => {
+    if (!taskStore.ready) return;
     summary(); schedule();
-    useDataviewChanges(plugin, schedule, {
-      watched: p => p.startsWith(TASKS) || p.startsWith(GOALS), delay: 2000,
-    });
-    useNewDay(plugin, () => { summary(); schedule(); });
-  });
+  };
+
+  plugin.register(watch([taskStore.version, goalStore.goals], refresh, { immediate: true }));
+  useNewDay(plugin, refresh);
 }

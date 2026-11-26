@@ -1,6 +1,5 @@
-// Goals stored in the Dataview list in Goals.md.
-import { GOALS } from "#/shared/config/index.js";
-import { Goal } from "../goal.js";
+// Goals keyed by the ID kept in each linked task.
+import { GOALS_JSON } from "#/shared/config/index.js";
+import { collection } from "#/shared/vault/index.js";
 
-export const readGoals = dv => dv.pages(`"${GOALS}"`).file.lists
-  .map(i => Goal.parse(i.text)).where(Boolean).array();
+export const goals = collection(GOALS_JSON);

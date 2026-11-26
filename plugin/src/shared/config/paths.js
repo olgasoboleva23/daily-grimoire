@@ -18,7 +18,7 @@ export const NOTES = `${DATA}/Projects/notes.json`;
 
 export const PROJECTS = `${DATA}/Projects/projects.json`;
 
-export const GOALS = `${DATA}/Goals`;
+export const GOALS = `${DATA}/Goals`, GOALS_JSON = `${DATA}/goals.json`;
 
 export const FINANCE_PAGE = "02 Areas/Finance.md";
 
