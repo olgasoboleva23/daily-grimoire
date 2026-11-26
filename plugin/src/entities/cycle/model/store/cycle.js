@@ -2,9 +2,9 @@
 import { computed, shallowRef } from "vue";
 import { parse } from "valibot";
 import config from "#/shared/config/index.js";
-import * as contract from "../contract/cycle.js";
-import { CycleLog } from "./cycleLog.js";
-import { cycles } from "./repository/cycle.js";
+import * as contract from "../../contract/cycle.js";
+import { CycleLog } from "../cycleLog.js";
+import { cycles } from "../repository/cycle.js";
 
 const loaded = shallowRef(null);
 

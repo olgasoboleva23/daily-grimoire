@@ -6,7 +6,7 @@
 import config from "#/shared/config/index.js";
 import { pageDay, todayYmd, ymd } from "#/shared/lib/dates.js";
 import { taskStore } from "#/entities/task/index.js";
-import { levelInfo, vitals, xpLegend } from "../lib/xp.js";
+import { levelInfo, vitals, xpLegend } from "../../lib/xp.js";
 import { CycleLog, cycleStore } from "#/entities/cycle/index.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
 

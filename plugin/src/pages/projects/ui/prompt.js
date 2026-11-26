@@ -3,7 +3,7 @@ import { Notice } from "obsidian";
 import config from "#/shared/config/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { taskStore } from "#/entities/task/index.js";
-import { noteStore } from "../model/store.js";
+import { noteStore } from "../model/store/projects.js";
 import { fillStart, journalOf } from "../lib/projects.js";
 
 async function copy(text) {

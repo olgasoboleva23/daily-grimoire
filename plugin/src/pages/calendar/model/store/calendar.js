@@ -1,7 +1,7 @@
 import { computed } from "vue";
 import { taskStore } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
-import { openProjects } from "../lib/calendar.js";
+import { openProjects } from "../../lib/calendar.js";
 import { monthGrid, weekOf } from "#/shared/lib/dates.js";
 // The calendar tab's state: what Obsidian saves with the workspace layout and gives back after a
 // restart. `date` null = follow today (the week or month of today, moving on by itself); a date =

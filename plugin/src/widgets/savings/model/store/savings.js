@@ -2,8 +2,8 @@
 import { dm, todayYmd, weekday } from "#/shared/lib/dates.js";
 import { money } from "#/shared/lib/format.js";
 import { SAVINGS } from "#/shared/config/index.js";
-import { SavingsJar } from "./savingsJar.js";
-import { readJars } from "./repository/savings.js";
+import { SavingsJar } from "../savingsJar.js";
+import { readJars } from "../repository/savings.js";
 
 const DAYS = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const day = d => `${DAYS[weekday(d)]} ${dm(d)}`;

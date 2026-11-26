@@ -3,7 +3,7 @@
      each, all alike (a journal, not a progress list), its date and what it is about, the heading,
      the text, the linked note, ✏️ and × -->
 <script setup>
-import { noteStore } from "../../model/store.js";
+import { noteStore } from "../../model/store/projects.js";
 import { removeNote } from "../../operation/journal.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed, inject, ref } from "vue";

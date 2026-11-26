@@ -2,7 +2,7 @@
      deposit), the payday's "put in" with ✓ done until the deposit is in, the next paydays -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadSavings } from "../model/store.js";
+import { loadSavings } from "../model/store/savings.js";
 import { SAVINGS } from "#/shared/config/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";

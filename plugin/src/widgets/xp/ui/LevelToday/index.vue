@@ -2,7 +2,7 @@
      the tooltip (v-tip) -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadLevelToday } from "../../model/store.js";
+import { loadLevelToday } from "../../model/store/xp.js";
 import { taskStore } from "#/entities/task/index.js";
 import { cycleStore } from "#/entities/cycle/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";

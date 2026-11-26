@@ -1,7 +1,7 @@
 <!-- XP Today: the day's XP and aura, ↑/↓ against the 7-day average, the month as a heatmap -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadXpToday } from "../../model/store.js";
+import { loadXpToday } from "../../model/store/xp.js";
 import { taskStore } from "#/entities/task/index.js";
 </script>
 

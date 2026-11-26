@@ -1,7 +1,7 @@
 <!-- "✦ Open": the day's note (made if it's missing) -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadDailyNote } from "../model/store.js";
+import { loadDailyNote } from "../model/store/dailyNote.js";
 import { ref } from "vue";
 import { isMuted, toggleMute } from "#/shared/lib/sounds.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";

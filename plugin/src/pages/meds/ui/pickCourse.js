@@ -3,7 +3,7 @@ import { say } from "#/shared/ui/notice.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { app } from "#/shared/host/index.js";
 import * as meds from "../lib/meds.js";
-import { loadCourses } from "../model/store.js";
+import { loadCourses } from "../model/store/meds.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 export async function pickCourse() {

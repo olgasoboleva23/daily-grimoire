@@ -5,7 +5,7 @@ import config from "#/shared/config/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { findChoices } from "#/shared/lib/find.js";
 import { taskChoices } from "./taskChoices.js";
-import { taskStore } from "../model/store.js";
+import { taskStore } from "../model/store/task.js";
 import { app } from "#/shared/host/index.js";
 
 export function pickTask() {

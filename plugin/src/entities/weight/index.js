@@ -3,7 +3,7 @@ export { WeightLog } from "./model/weightLog.js";
 
 export { BodyLog } from "./model/bodyLog.js";
 
-export { weightStore } from "./model/store.js";
+export { weightStore } from "./model/store/weight.js";
 
 export { readJournals } from "./model/repository/journals.js";
 

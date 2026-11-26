@@ -1,6 +1,6 @@
 // Ledger data shared by the Finance page and dashboard card.
-import { readLedger } from "./repository/ledger.js";
-import { readRules } from "./repository/rules.js";
+import { readLedger } from "../repository/ledger.js";
+import { readRules } from "../repository/rules.js";
 
 // a month's rows by its note's path, with the modification time they were read at: a load reads
 // only the notes that changed since (both Finance widgets share it)

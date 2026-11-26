@@ -3,7 +3,7 @@ export { FoodDay } from "./model/foodDay.js";
 
 export { DEFAULT_MARKS, FoodSettings } from "./model/foodSettings.js";
 
-export { readFoodSettings, readMarks } from "./model/store.js";
+export { readFoodSettings, readMarks } from "./model/store/foodLog.js";
 
 export { readLog } from "./model/repository/log.js";
 

@@ -11,7 +11,7 @@ before(async () => {
   ({ reactive } = await import("vue"));
   MedsPage = (await import("#/pages/meds/ui/index.vue")).default;
   UiTable = (await import("#/shared/ui/UiTable/index.vue")).default;
-  ({ loadMeds } = await import("#/pages/meds/model/store.js"));
+  ({ loadMeds } = await import("#/pages/meds/model/store/meds.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ Notice } = await import("obsidian"));
 });

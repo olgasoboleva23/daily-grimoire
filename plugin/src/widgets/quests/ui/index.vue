@@ -2,7 +2,7 @@
      that day; a box ticks a task through the Tasks plugin, a done one's box takes it back -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadQuests } from "../model/store.js";
+import { loadQuests } from "../lib/quests.js";
 import { taskStore } from "#/entities/task/index.js";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";

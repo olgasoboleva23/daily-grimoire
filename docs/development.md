@@ -74,7 +74,7 @@ Dashboard places its 12 Vue cards in `plugin/src/pages/dashboard/ui/index.vue`. 
 ## The calendar
 
 The calendar is a Vue page of the Daily Grimoire tab (`plugin/src/pages/calendar/ui/index.vue`, containing
-`CalendarTab`). Its state (date, view, tab, folds; `pages/calendar/model/store.js`) is Vue's `reactive`, saved
+`CalendarTab`). Its state (date, view, tab, folds; `pages/calendar/model/store/calendar.js`) is Vue's `reactive`, saved
 with the layout; the model (`pages/calendar/model/calendarData.js`) is recomputed
 when the date, the view or a filter changes, or when a task file does (`app/tasksSync.js` updates the task store as soon as
 it's saved; the calendar needs no Dataview); the parts (`CalendarHeader`,

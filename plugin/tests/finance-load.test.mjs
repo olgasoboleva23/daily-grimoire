@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { loadFinance } from "#/pages/finance/model/store.js";
-import { loadFinanceLine } from "#/widgets/finance/model/store.js";
+import { loadFinanceLine } from "#/widgets/finance/model/store/finance.js";
 import { LEDGER } from "#/shared/config/index.js";
 
 const row = (d, sum) => `| ${d} | 10:00 | ${sum} | Food | shop |`;

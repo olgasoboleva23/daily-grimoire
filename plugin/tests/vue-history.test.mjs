@@ -7,11 +7,11 @@ import { vault } from "./stubs/vault.mjs";
 import { loadMarketFiles } from "./stubs/market.mjs";
 import { testWindows } from "./stubs/windows.mjs";
 import cycleWidget from "#/widgets/cycle/ui/CycleWidget.vue";
-import { loadCycle } from "#/widgets/cycle/model/store.js";
+import { loadCycle } from "#/widgets/cycle/model/store/cycle.js";
 import weight from "#/widgets/weight/ui/index.vue";
-import { loadWeight } from "#/widgets/weight/model/store.js";
+import { loadWeight } from "#/widgets/weight/model/store/weight.js";
 import celestialMarket from "#/widgets/market/ui/index.vue";
-import { loadCelestialMarket } from "#/widgets/market/model/store.js";
+import { loadCelestialMarket } from "#/widgets/market/model/store/market.js";
 import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
 async function checkWindow(card, load, context, button, title, expected) {

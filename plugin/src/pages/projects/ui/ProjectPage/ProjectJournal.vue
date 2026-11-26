@@ -3,7 +3,7 @@
      interviewer, with the project's context and the task asked for first) and 📝 Final (the
      archivist's summary) -->
 <script setup>
-import { noteStore } from "../../model/store.js";
+import { noteStore } from "../../model/store/projects.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";

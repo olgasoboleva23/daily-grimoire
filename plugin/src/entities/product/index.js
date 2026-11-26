@@ -1,5 +1,5 @@
 // Catalog products, shopping-list operations and purchase history.
-export { foodProducts, marketStore, readMarket } from "./model/store.js";
+export { foodProducts, marketStore, readMarket } from "./model/store/product.js";
 
 export { MarketItem } from "./model/marketItem.js";
 

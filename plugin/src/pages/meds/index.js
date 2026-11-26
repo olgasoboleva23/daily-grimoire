@@ -1,6 +1,6 @@
 // Meds page view, data loader and changes that refresh it.
 import { COURSES } from "#/shared/config/index.js";
-import { loadMeds } from "./model/store.js";
+import { loadMeds } from "./model/store/meds.js";
 import View from "./ui/index.vue";
 
 export default {

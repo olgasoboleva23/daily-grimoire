@@ -2,7 +2,7 @@
      away -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadFinanceLine } from "../model/store.js";
+import { loadFinanceLine } from "../model/store/finance.js";
 import { LEDGER, RULES } from "#/shared/config/index.js";
 import { inject } from "vue";
 import { Keymap } from "obsidian";

@@ -53,7 +53,7 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
   const { GOALS_JSON, TASK_RECORDS } = await import("#/shared/config/index.js");
   const { taskStore } = await import("#/entities/task/index.js");
   const { goalStore } = await import("#/entities/goal/index.js");
-  const { loadGoals } = await import("#/widgets/goals/model/store.js");
+  const { loadGoals } = await import("#/widgets/goals/model/store/goals.js");
   const record = { name: "Swim", days: null, perWeek: 2, min: null, plan: null, remind: "18:00" };
   const tasks = { t8: { goal: "swim", name: "Practice" } };
   const { files } = vault({ [GOALS_JSON]: JSON.stringify({ swim: record }), [TASK_RECORDS]: JSON.stringify(tasks) });

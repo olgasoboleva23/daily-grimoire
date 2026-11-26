@@ -1,7 +1,7 @@
 <!-- Dashboard Market card and its refresh sources. -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadCelestialMarket } from "../model/store.js";
+import { loadCelestialMarket } from "../model/store/market.js";
 import { marketStore } from "#/entities/product/index.js";
 import CelestialMarket from "./index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";

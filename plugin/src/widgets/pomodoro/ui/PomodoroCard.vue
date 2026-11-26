@@ -1,7 +1,7 @@
 <!-- Dashboard Pomodoro card and its refresh sources. -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadPomodoro } from "../model/store.js";
+import { loadPomodoro } from "../model/store/pomodoro.js";
 import PomodoroTimer from "./index.vue";
 </script>
 

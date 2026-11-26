@@ -14,7 +14,7 @@ before(async () => {
   window.moment = () => ({ format: () => "2026-11-09" });
   ({ taskStore } = await import("#/entities/task/index.js"));
   QuestsCard = (await import("#/widgets/quests/ui/index.vue")).default;
-  ({ loadQuests } = await import("#/widgets/quests/model/store.js"));
+  ({ loadQuests } = await import("#/widgets/quests/lib/quests.js"));
 });
 
 const NOTE = [

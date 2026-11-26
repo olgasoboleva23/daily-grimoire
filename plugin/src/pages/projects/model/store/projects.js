@@ -4,7 +4,7 @@
 import { computed, ref } from "vue";
 import { Stage } from "#/entities/project/index.js";
 import { taskStore } from "#/entities/task/index.js";
-import { notes } from "./repository/notes.js";
+import { notes } from "../repository/notes.js";
 
 export const noteStore = {
   version: ref(0),

@@ -1,7 +1,7 @@
 <!-- Life Areas: the radar of XP per area, the caption under it -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadLifeAreas } from "../../model/store.js";
+import { loadLifeAreas } from "../../model/store/xp.js";
 import { taskStore } from "#/entities/task/index.js";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 </script>

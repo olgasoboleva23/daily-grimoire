@@ -1,9 +1,9 @@
 // The current shopping list, catalog and purchase history.
 import { computed, ref } from "vue";
-import { Product } from "./product.js";
-import { catalog, readItems } from "./repository/items.js";
-import { list, readList } from "./repository/list.js";
-import { Market } from "./market.js";
+import { Product } from "../product.js";
+import { catalog, readItems } from "../repository/items.js";
+import { list, readList } from "../repository/list.js";
+import { Market } from "../market.js";
 
 const version = ref(0);
 let missing = true;

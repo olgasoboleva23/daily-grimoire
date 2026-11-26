@@ -11,7 +11,7 @@ export { daytimeMark, daytimeRank } from "./model/daytime.js";
 
 export { projectRepeats } from "./model/repeat.js";
 
-export { readTaskEdit, taskStore } from "./model/store.js";
+export { readTaskEdit, taskStore } from "./model/store/task.js";
 
 export { recordsFromDisk } from "./model/repository/tasks.js";
 

@@ -4,8 +4,8 @@ import { ref } from "vue";
 import { TASK_RECORDS } from "#/shared/config/index.js";
 import { lineOf } from "#/shared/lib/lineItem.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
-import { Task } from "./task.js";
-import { records, recordsFromDisk } from "./repository/tasks.js";
+import { Task } from "../task.js";
+import { records, recordsFromDisk } from "../repository/tasks.js";
 
 let items = [];
 

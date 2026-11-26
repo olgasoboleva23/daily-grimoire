@@ -8,4 +8,4 @@ export default {
   watchesNote: (data, path) => data?.dishes.some(dish => dish.link === path),
 };
 
-export { readState } from "./model/store.js";
+export { readState } from "./model/store/recipes.js";

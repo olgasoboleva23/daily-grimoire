@@ -15,7 +15,7 @@ import { openWindow } from "#/shared/ui/Window/index.ts";
 import PromptsWindow from "../PromptsWindow/index.vue";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { tick } from "#/features/complete-task/index.js";
-import { FILTERS, stageEntries } from "../../model/store.js";
+import { FILTERS, stageEntries } from "../../model/store/projects.js";
 import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
 

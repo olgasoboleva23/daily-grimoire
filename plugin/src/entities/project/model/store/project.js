@@ -1,6 +1,6 @@
 // Projects in file order, with the task IDs attached to their stages.
 import { ref } from "vue";
-import { projects } from "./repository/projects.js";
+import { projects } from "../repository/projects.js";
 
 export const projectStore = {
   version: ref(0),

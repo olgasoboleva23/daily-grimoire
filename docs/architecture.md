@@ -27,7 +27,7 @@ Paths below are relative to `plugin/src/`. The table lists layers from top to bo
 
 | Segment | What belongs here |
 |---|---|
-| `model/` | Use a singular noun for each model class and its filename, including classes that group or describe several items. Classes answer questions about a thing. A stored record extends `Record` and exposes read-only meaning. A timer or calendar view can be a plain class. Put projections with a common input on that class. `store.js` holds or loads the current data for a view. |
+| `model/` | Direct files define classes for things, with singular class and file names (for example, `CycleLog` in `cycleLog.js`). A stored record extends `Record`; a timer or calendar view can be a plain class. Group projections with a common input on the class. A store owns current state that callers can read between calls. Keep it in `model/store/<slice>.js` (for example, `entities/cycle/model/store/cycle.js`), alongside `model/repository/`. Use named modules in both folders. |
 | `model/repository/` | Access to one vault file or file collection. Pass plain records to its writes. |
 | `contract/` | Valibot checks input and converts it to stored values. The caller gets the checked value or a problem to show. |
 | `operation/` | The data owner saves changes, checks fresh records, reports errors and implements undo. An entity owns its records. Pages and widgets own writes used only for their own data, such as the Projects journal. |

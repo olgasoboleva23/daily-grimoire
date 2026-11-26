@@ -1,9 +1,9 @@
 // The weight log currently loaded from the vault.
 import { shallowRef } from "vue";
 import { parse } from "valibot";
-import * as contract from "../contract/weight.js";
-import { WeightLog } from "./weightLog.js";
-import { weights } from "./repository/weight.js";
+import * as contract from "../../contract/weight.js";
+import { WeightLog } from "../weightLog.js";
+import { weights } from "../repository/weight.js";
 
 export const weightStore = {
   log: shallowRef(null),

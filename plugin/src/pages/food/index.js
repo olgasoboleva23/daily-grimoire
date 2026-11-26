@@ -3,7 +3,7 @@ import {
   COURSES, DISHES, FOOD_DATA, FOOD_LOG, JOURNALS, MARKET_RECORDS,
 } from "#/shared/config/index.js";
 import { taskStore } from "#/entities/task/index.js";
-import { loadFood } from "./model/store.js";
+import { loadFood } from "./model/store/food.js";
 import View from "./ui/index.vue";
 
 export default {

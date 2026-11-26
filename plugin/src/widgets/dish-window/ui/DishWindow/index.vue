@@ -12,7 +12,7 @@ import { openNote, app } from "#/shared/host/index.js";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
-import { loadRecipes } from "../../model/store.js";
+import { loadRecipes } from "../../model/store/dishWindow.js";
 import { removeDish } from "#/entities/dish/index.js";
 
 defineOptions({ inheritAttrs: false });

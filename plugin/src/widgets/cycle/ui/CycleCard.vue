@@ -1,7 +1,7 @@
 <!-- Dashboard Cycle card and its refresh sources. -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadCycle } from "../model/store.js";
+import { loadCycle } from "../model/store/cycle.js";
 import { cycleStore } from "#/entities/cycle/index.js";
 import CycleWidget from "./CycleWidget.vue";
 </script>

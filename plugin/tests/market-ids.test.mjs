@@ -1,6 +1,6 @@
 // Market catalog writes, shopping list rows and purchase history.
-import { loadSupplies } from "#/pages/supplies/model/store.js";
-import { loadCelestialMarket } from "#/widgets/market/model/store.js";
+import { loadSupplies } from "#/pages/supplies/model/store/supplies.js";
+import { loadCelestialMarket } from "#/widgets/market/model/store/market.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
 import {
   addProduct, buyItem, editProduct, readMarketItem, removeItem,

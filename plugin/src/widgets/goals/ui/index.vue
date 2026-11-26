@@ -2,7 +2,7 @@
      ringed), the minimum version and how often it was done -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadGoals } from "../model/store.js";
+import { loadGoals } from "../model/store/goals.js";
 import { goalStore } from "#/entities/goal/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";

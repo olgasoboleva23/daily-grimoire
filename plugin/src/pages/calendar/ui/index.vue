@@ -11,7 +11,7 @@ import { todayYmd } from "#/shared/lib/dates.js";
 import { calendarTaskInfo } from "../lib/calendar.js";
 import { CalendarAreaGrouping } from "../model/calendarAreaGrouping.js";
 import { CalendarData } from "../model/calendarData.js";
-import { baseDate, shownDays } from "../model/store.js";
+import { baseDate, shownDays } from "../model/store/calendar.js";
 import { makeActions } from "./actions.js";
 import { dragState } from "./drag.js";
 import CalendarTab from "./CalendarTab/index.vue";

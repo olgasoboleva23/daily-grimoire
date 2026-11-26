@@ -1,7 +1,7 @@
 // Shop rewards and purchase history in file order.
 import { ref } from "vue";
-import { rewards } from "./repository/rewards.js";
-import { purchases } from "./repository/purchases.js";
+import { rewards } from "../repository/rewards.js";
+import { purchases } from "../repository/purchases.js";
 
 export const shopStore = {
   version: ref(0),
