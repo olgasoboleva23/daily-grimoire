@@ -4,7 +4,6 @@
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { T } from "#/entities/task/index.js";
 import { goTo } from "../../model/store.js";
 import { addDays, addMonths } from "#/shared/lib/dates.js";
 
@@ -28,7 +27,7 @@ const nav = computed(() => {
 // the days with 🔁 entries; the repeats button is lit while all of them are unfolded, and
 // (un)folds them all
 const routineDays = computed(() =>
-  ctx.value.days.filter(d => ctx.value.model.byDay[d].some(e => T(e.t).isRecurring)));
+  ctx.value.days.filter(d => ctx.value.model.byDay[d].some(e => e.t.isRecurring)));
 const allOpen = computed(() => routineDays.value.every(d => state.unfolded.includes(d)));
 
 const go = date => goTo(state, date, ctx.value);   // null: follow today

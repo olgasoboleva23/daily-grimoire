@@ -5,7 +5,7 @@
 // The three views are in widgets/xp/ui/.
 import config from "#/shared/config/index.js";
 import { pageDay, todayYmd, ymd } from "#/shared/lib/dates.js";
-import { T, taskStore } from "#/entities/task/index.js";
+import { taskStore } from "#/entities/task/index.js";
 import { levelInfo, taskXp, xpLegend } from "./xp.js";
 import { vitals } from "./hp.js";
 import { CycleLog, cycleStore } from "#/entities/cycle/index.js";
@@ -14,7 +14,7 @@ import { chartColor, chartScale } from "#/shared/lib/chart.js";
 export async function loadLevelToday({ day = todayYmd() }) {
   const { xpMap } = config;
   const today = todayYmd();
-  const all = taskStore.tasks.map(T);
+  const all = taskStore.tasks;
   const total = all.filter(t => t.isDone && t.doneOn && t.doneOn <= day)
     .reduce((sum, t) => sum + taskXp(t, xpMap), 0);
   const v = vitals({
@@ -42,7 +42,7 @@ export async function loadLifeAreas({ dv }) {
   const sel = pageDay(dv), since = ymd(sel.minus({ days: 27 })), until = ymd(sel);
   const scores = Object.fromEntries(areas.map(a => [a.name, 0]));
   // task XP per area, last 4 weeks up to the selected date
-  const done = taskStore.tasks.map(T)
+  const done = taskStore.tasks
     .filter(t => t.isDone && t.doneOn && t.doneOn >= since && t.doneOn <= until);
 
   for (const t of done) {
@@ -78,7 +78,7 @@ export async function loadXpToday({ dv }) {
   // task XP by completion day
   const xpByDay = new Map();
 
-  for (const t of taskStore.tasks.map(T).filter(t => t.isDone && t.doneOn))
+  for (const t of taskStore.tasks.filter(t => t.isDone && t.doneOn))
     xpByDay.set(t.doneOn, (xpByDay.get(t.doneOn) ?? 0) + taskXp(t, xpMap));
 
   const days = Array.from({ length: Math.floor(end.diff(start, "days").days) + 1 }, (_, i) =>

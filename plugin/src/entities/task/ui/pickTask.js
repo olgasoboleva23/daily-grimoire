@@ -4,14 +4,13 @@ import { Search } from "#/shared/ui/Search/index.ts";
 import config from "#/shared/config/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { findChoices } from "#/shared/lib/find.js";
-import { Task } from "../model/task.js";
-import { taskChoices } from "../model/choice.js";
+import { taskChoices } from "./taskChoices.js";
 import { taskStore } from "../model/store.js";
 import { app } from "#/shared/host/index.js";
 
 export function pickTask() {
   const choices = taskChoices(
-    taskStore.tasks.map(t => Task.of(t)), taskStore.records, config.areas.map(a => a.key),
+    taskStore.tasks, taskStore.records, config.areas.map(a => a.key),
   );
 
   return Search.pickGrouped(app, "Find a past task or type a new one…",

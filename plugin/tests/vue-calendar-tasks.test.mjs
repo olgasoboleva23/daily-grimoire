@@ -108,8 +108,9 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
   const { flushPromises } = await import("@vue/test-utils");
   const records = { t1: { name: "Water herbs", pool: true } };
   const { files } = vault({ [TASK_RECORDS]: JSON.stringify(records) });
-  const task = { id: "t1", pool: true, rec: records.t1 };
-  const calendar = { task: () => task, ctx: { TASKS: null } };
+  const { taskStore } = await import("#/entities/task/index.js");
+  taskStore.putRecords(records);
+  const calendar = { task: () => taskStore.pool[0], ctx: { TASKS: null } };
   const windows = testWindows();
   const card = mount(TaskCard, {
     props: { task: info({ pool: true }) }, global: { provide: { calendar } },

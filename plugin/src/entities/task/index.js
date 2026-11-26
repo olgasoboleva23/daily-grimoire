@@ -1,35 +1,29 @@
-// Public entry for task.
-export { variantsProblem, recordOf } from "./contract/task.js";
+// The task record, its rules and the operations available to the calendar and other slices.
+export * as taskContract from "./contract/task.js";
 
-export { moveAreas, restoreAreas } from "./model/area.js";
+export { Task } from "./model/task.js";
 
-export { taskChoices } from "./model/choice.js";
+export { VariantProblem } from "./model/variant.js";
 
-export { dayGroup, daytimeMark, daytimeRank } from "./model/daytime.js";
+export { daytimeMark, daytimeRank } from "./model/daytime.js";
 
-export { earned } from "./model/gold.js";
+export { projectRepeats } from "./model/repeat.js";
 
-export { taskInfo } from "./model/info.js";
+export { readTaskEdit, taskStore } from "./model/store.js";
 
-export { canReorder, reorderTasks } from "./model/order.js";
+export { recordsFromDisk } from "./model/repository/tasks.js";
 
-export { ruleText, projectRepeats } from "./model/repeat.js";
+export { masterText } from "./model/repository/master.js";
 
-export { Task, historyOf, T, taskKey, findTask, newId } from "./model/task.js";
+export { editTaskLine, changeTaskLine, writeTask } from "./operation/changeTaskLine.js";
 
-export { VariantProblem, nextVariantAfter } from "./model/variant.js";
+export { addTask, appendTaskRecord, removeUndatedLines, placeTask, setDue, taskFromPool,
+  toggleTaskLine } from "./operation/master.js";
 
-export { taskStore } from "./model/store.js";
+export { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord, setPool }
+  from "./operation/task.js";
 
-export { recordsFromDisk, saveRecords } from "./model/repository/tasks.js";
-
-export { masterText, removePrependedLine } from "./model/repository/master.js";
-
-export {
-  addTask, changeTaskLine, editTaskLine, readTaskEdit, removeUndatedLines, writeTask,
-} from "./model/lineChange.js";
-
-export { placeTask, setDue, taskFromPool } from "./model/schedule.js";
+export { taskChoices } from "./ui/taskChoices.js";
 
 export { default as TaskText } from "./ui/TaskText.vue";
 

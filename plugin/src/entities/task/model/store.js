@@ -1,20 +1,25 @@
 // Loaded task items from Master.md, their records, and the pool drawn from those records.
+import { app } from "#/shared/host/index.js";
 import { ref } from "vue";
 import { TASK_RECORDS } from "#/shared/config/index.js";
+import { lineOf } from "#/shared/lib/lineItem.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import { Task } from "./task.js";
-import { records } from "./repository/tasks.js";
+import { records, recordsFromDisk } from "./repository/tasks.js";
 
 let items = [];
 
 const refresh = () => {
   const recs = records.records;
-  const rec = i => recs.get(new Task(`- ${i.text}`).id) ?? null;
 
   taskStore.tasks = items.filter(i => i.status !== null)
-    .map(i => ({ ...i, rec: rec(i) }));
+    .map(item => {
+      const line = lineOf(item);
+
+      return new Task(line, item, recs.get(Task.idOf(line)) ?? null);
+    });
   taskStore.pool = [...recs].filter(([, r]) => r.pool)
-    .map(([id, r]) => ({ id, pool: true, rec: r, path: TASK_RECORDS }));
+    .map(([id, rec]) => Task.of({ id, pool: true, rec, path: TASK_RECORDS }));
   taskStore.version.value++;
 };
 
@@ -30,3 +35,29 @@ export const taskStore = {
   drop() { items = []; refresh(); },
   refresh,
 };
+
+// Keep the raw line and record as they were before either window opens.
+export async function readTaskEdit(t) {
+  const { id } = t;
+
+  if (!id) return null;
+  const all = await recordsFromDisk();
+
+  if (!all) return null;
+  const record = all[id];
+  const task = new Task(t.line, t.src, record ?? t.rec);
+  let line = null;
+
+  if (!t.isPool) {
+    const file = app.vault.getFileByPath(t.src.path);
+
+    if (!file) return null;
+    line = (await app.vault.cachedRead(file)).split("\n")[t.src.line];
+    if (!line || !new Task(line).sameAs(task)) return null;
+  }
+
+  const preset = { ...task.picks, pool: !!record?.pool };
+
+  if (t.isPool) preset.name = task.name;
+  return { preset, variants: t.isPool || task.isOpen, record, line };
+}

@@ -2,6 +2,7 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
+import { Task } from "#/entities/task/index.js";
 import { MASTER, TASK_RECORDS } from "#/shared/config/index.js";
 
 let mount, reactive, shallowReactive, nextTick, Regulars, CalendarData, calendarTaskInfo;
@@ -24,7 +25,7 @@ function draw(active = "Core", recs = records, paused = false) {
   const context = (id, all, pause) => {
     const task = { status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all.t1, currVariant: id }, path: MASTER, line: 0 };
     return { today: DAY, TASKS: {}, config, infos: new Map(), records: new Map(Object.entries(all)),
-      model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "t1 [completion:: 2026-11-09]" }], poolLines: [], days: [DAY], today: DAY }),
+      model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "t1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
       actions: { canSkip: () => !pause } };
   };
   const view = shallowReactive({ ctx: context(active, recs, paused), drag: {},

@@ -5,7 +5,8 @@ import { computed, inject } from "vue";
 import { vHoldAction } from "#/shared/lib/holdAction.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import GroupCard from "./GroupCard.vue";
-import { TaskText, T, ruleText } from "#/entities/task/index.js";
+import { TaskText } from "#/entities/task/index.js";
+import { ruleText } from "../../lib/ruleText.js";
 import TaskCard from "../TaskCard/index.vue";
 import { dm } from "#/shared/lib/dates.js";
 import { byArea } from "../../model/panelGroup.js";
@@ -20,12 +21,12 @@ const groups = computed(() => {
   const { model, today, config } = ctx.value;
 
   return byArea(model.regulars, t => {
-    const next = T(t).date, task = view.info(t), flip = flipped.has(task.key);
-    const variants = T(t).variants, variant = T(t).currVariant;
+    const next = t.date, task = view.info(t), flip = flipped.has(task.key);
+    const variants = t.variants, variant = t.currVariant;
 
     return {
-      task, variants, name: T(t).name, flip, paused: flip ? !T(t).isPaused : !next,
-      rule: `${ruleText(T(t).rule)}  ·  `,
+      task, variants, name: t.name, flip, paused: flip ? !t.isPaused : !next,
+      rule: `${ruleText(t.rule)}  ·  `,
       history: `  ·  ${model.regularHistory(t)}`,
       when: variants.length ? `next: ${variant} · ${next ? dm(next) : "⏸ paused"}`
         : next ? `next ${dm(next)}` : "⏸ paused",

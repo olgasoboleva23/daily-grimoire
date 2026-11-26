@@ -9,7 +9,6 @@
 import { computed, reactive } from "vue";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
-import { canReorder } from "#/entities/task/index.js";
 
 const move = new AudioEngine(`${SOUNDS}/snd_scroll_menu.wav`);
 const gem = new AudioEngine(`${SOUNDS}/snd_pickup_gem01.wav`);
@@ -67,8 +66,12 @@ export function useDropZone(view, day = () => null, done = false) {
 export function useReorder(view, key, day) {
   const { drag } = view;
   const row = reactive({ mark: null });
-  const onto = computed(() =>
-    !!drag.task && !!day() && drag.day === day() && canReorder(drag.task, view.task(key())));
+  const onto = computed(() => {
+    if (!drag.task || !day() || drag.day !== day()) return false;
+    const target = view.task(key());
+
+    return !!target && drag.task.canReorder(target);
+  });
   const half = e => {
     const r = e.currentTarget.getBoundingClientRect();
 

@@ -6,7 +6,6 @@ import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject } from "vue";
 import TaskRow from "./TaskRow.vue";
 import DoneMarks from "./DoneMarks.vue";
-import { dayGroup } from "#/entities/task/index.js";
 
 const TIMES = [["morning", "🌅 morning"], ["evening", "🌙 evening"], ["other", "🔁 other"]];
 const EDGE = [
@@ -26,7 +25,8 @@ const row = e => ({
 // the 🔁 box's groups by time of day (dayGroup): { name, rows }; a task after another goes in its
 // lead's group
 const groups = es => TIMES
-  .map(([tag, name]) => ({ name, rows: es.filter(e => dayGroup((e.follows ?? e).t) === tag) }))
+  .map(([tag, name]) => ({ name,
+    rows: es.filter(e => (e.follows ?? e).t.dayGroup === tag) }))
   .filter(g => g.rows.length)
   .map(g => ({ ...g, rows: g.rows.map(row) }));
 

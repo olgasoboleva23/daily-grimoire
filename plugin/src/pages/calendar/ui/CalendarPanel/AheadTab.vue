@@ -5,7 +5,6 @@ import { computed, inject } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import GroupCard from "./GroupCard.vue";
 import TaskCard from "../TaskCard/index.vue";
-import { T } from "#/entities/task/index.js";
 import { diffDays } from "#/shared/lib/dates.js";
 import { areaTitle } from "../../model/panelGroup.js";
 
@@ -23,11 +22,11 @@ const months = computed(() => {
       key: month, title: `${title} · ${items.length}`,
       cards: items.map((t, i) => ({
         task: view.info(t),
-        date: i && T(items[i - 1]).date === T(t).date
+        date: i && items[i - 1].date === t.date
           ? null
-          : `📅 ${M(T(t).date).format("D MMM · ddd")}`,
-        meta: `${T(t).isBirthday ? "🎂 Birthday" : areaTitle(config, T(t).area)}`
-          + ` · in ${diffDays(T(t).date, today)} d`,
+          : `📅 ${M(t.date).format("D MMM · ddd")}`,
+        meta: `${t.isBirthday ? "🎂 Birthday" : areaTitle(config, t.area)}`
+          + ` · in ${diffDays(t.date, today)} d`,
       })),
     };
   });

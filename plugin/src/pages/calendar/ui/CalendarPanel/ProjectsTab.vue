@@ -4,7 +4,6 @@ import { computed, inject } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import GroupCard from "./GroupCard.vue";
 import TaskCard from "../TaskCard/index.vue";
-import { T } from "#/entities/task/index.js";
 import { calendarProjects } from "../../model/panelGroup.js";
 
 const EMPTY_PROJECTS = "Projects are kept in projects.json";
@@ -16,7 +15,7 @@ const projects = computed(() => calendarProjects.value.map(p => ({
   stages: p.stages.map(s => ({
     name: s.name,
     cards: s.entries.map(e => ({
-      task: view.info(e.t), meta: T(e.t).date ? `📅 ${T(e.t).date}` : "",
+      task: view.info(e.t), meta: e.t.date ? `📅 ${e.t.date}` : "",
     })),
   })),
 })));

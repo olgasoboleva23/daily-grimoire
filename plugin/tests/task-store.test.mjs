@@ -53,9 +53,11 @@ test("the store reads Master.md and tasks.json once the layout is ready: tasks w
   const was = taskStore.version.value;
   layout.forEach(fn => fn()); await settle();
   assert.equal(taskStore.ready, true);
-  assert.deepEqual(taskStore.tasks.map(t => [t.text, t.rec?.name ?? null]), [["t1 [due:: 2026-11-09]", "a"], ["t2", "b"], ["t9", null]]);
+  assert.deepEqual(taskStore.tasks.map(t => [t.src.text, t.rec?.name ?? null]), [["t1 [due:: 2026-11-09]", "a"], ["t2", "b"], ["t9", null]]);
   assert.equal(taskStore.records.get("t3").name, "pick me");
-  assert.deepEqual(taskStore.pool, [{ id: "t3", pool: true, rec: taskStore.records.get("t3"), path: J }]);
+  assert.ok(taskStore.tasks.every(t => t instanceof Task));
+  assert.ok(taskStore.pool.every(t => t instanceof Task));
+  assert.deepEqual(taskStore.pool.map(t => t.src), [{ id: "t3", pool: true, rec: taskStore.records.get("t3"), path: J }]);
   assert.ok(taskStore.version.value > was);
 });
 
@@ -213,14 +215,14 @@ test("the store reads projects.json: projects in file order, inProject holds eve
 test("stageTasks: an open line is open, a done line with no open line is done, a skipped-only or missing id is left out", () => {
   vault({});
   taskStore.put(P, "- [ ] t1\n- [x] t2\n- [-] t3");
-  const got = new Stage({ name: "A", tasks: ["t1", "t2", "t3", "t9"] }).entries(Stage.index(taskStore.tasks.map(Task.of)));
+  const got = new Stage({ name: "A", tasks: ["t1", "t2", "t3", "t9"] }).entries(Stage.index(taskStore.tasks));
   assert.deepEqual(got.map(s => [s.id, s.done]), [["t1", false], ["t2", true]]);
 });
 
 test("stageTasks: a done 🔁 copy and its open next copy: open", () => {
   vault({});
   taskStore.put(P, "- [x] t4 [repeat:: every day when done] ✅ 2026-11-10\n- [ ] t4 [repeat:: every day when done] [due:: 2026-11-12]");
-  const got = new Stage({ name: "A", tasks: ["t4", "t4"] }).entries(Stage.index(taskStore.tasks.map(Task.of)));
+  const got = new Stage({ name: "A", tasks: ["t4", "t4"] }).entries(Stage.index(taskStore.tasks));
   assert.equal(got.length, 1);
   assert.equal(got[0].done, false);
   assert.equal(got[0].t.status, " ");

@@ -3,7 +3,7 @@
 
 import { computed, ref } from "vue";
 import { Stage } from "#/entities/project/index.js";
-import { T, taskStore } from "#/entities/task/index.js";
+import { taskStore } from "#/entities/task/index.js";
 import { notes } from "./repository/notes.js";
 
 export const noteStore = {
@@ -18,7 +18,7 @@ export const noteStore = {
 
 export const stageEntries = computed(() => {
   void taskStore.version.value;
-  return Stage.index(taskStore.tasks.map(T));
+  return Stage.index(taskStore.tasks);
 });
 
 export const DEFAULT = Object.freeze({ open: null, filter: "all" });

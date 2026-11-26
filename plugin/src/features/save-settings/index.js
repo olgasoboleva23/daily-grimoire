@@ -1,6 +1,6 @@
 // Edit settings and apply their changes to the config and task records.
-export {
-  areaMoves, saveSettings, settingsProblem, settingsValues, toConfig,
-} from "./operation/saveSettings.js";
+export { settingsProblem, settingsValues, toConfig } from "#/shared/config/index.js";
+
+export { areaMoves, saveSettings } from "./scenario/saveSettings.js";
 
 export { openSettings } from "./ui/SettingsWindow/open.js";

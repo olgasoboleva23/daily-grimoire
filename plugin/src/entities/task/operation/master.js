@@ -1,0 +1,62 @@
+// Schedule, append, toggle and remove native task lines in Master.md.
+import { MASTER } from "#/shared/config/index.js";
+import { tasksApi } from "#/shared/host/index.js";
+import { parseNote } from "#/shared/lib/noteLines.js";
+import { say } from "#/shared/ui/notice.js";
+import { Task } from "../model/task.js";
+import { editMaster, prependLine, removePrependedLine } from "../model/repository/master.js";
+import { editTaskLine } from "./changeTaskLine.js";
+import { saveTaskRecord } from "./task.js";
+
+// The native task line is prepended only when Master.md exists.
+export async function addTask(line) {
+  const saved = await prependLine(line);
+
+  if (!saved) say(`${MASTER} not found — task not saved`);
+  return saved;
+}
+
+// Remove a stage's exclusively owned open task lines only while they are still undated.
+export const removeUndatedLines = exclusive => editMaster(text => {
+  const remove = new Set();
+
+  for (const item of parseNote(MASTER, text)) {
+    const task = Task.of(item);
+
+    if (task.isOpen && exclusive.has(task.id) && !task.date && !task.fields.start)
+      remove.add(item.line);
+  }
+
+  return text.split("\n").filter((_, i) => !remove.has(i)).join("\n");
+});
+
+export const taskFromPool = (t, day, done, today) =>
+  addTask(Task.created(t.id, today).place(day, done));
+
+export async function placeTask(t, day, done, today, api) {
+  if (t.isPool) return taskFromPool(t, day, done, today);
+  const repeat = line => done && api && new Task(line).isOpen && new Task(line).isRecurring;
+
+  return editTaskLine(t, line => repeat(line)
+    ? Task.backdateDone(toggleTaskLine(line, t.src.path, api), day, today)
+    : new Task(line).place(day, done));
+}
+
+export const setDue = (t, date) => editTaskLine(t, line => new Task(line).setDue(date));
+
+export function toggleTaskLine(line, path, api = tasksApi()) {
+  return api.executeToggleTaskDoneCommand(line, path);
+}
+
+export async function appendTaskRecord(line, id, patch, before) {
+  if (!await addTask(line)) return false;
+  try {
+    if (await saveTaskRecord(id, patch, before)) return id;
+  } catch (error) {
+    await removePrependedLine(line);
+    throw error;
+  }
+
+  await removePrependedLine(line);
+  return false;
+}

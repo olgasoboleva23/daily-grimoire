@@ -22,6 +22,10 @@ export function withField(line, key, value) {
 // a store item's line ({ text, status }): what each kind's of(t) wraps, keeping t as .src
 export const lineOf = t => `- [${t.status}] ${t.text}`;
 
+const wordsOf = line =>
+  line.replace(ANY, "").replace(/^\s*- /, "").replace(FIELD, "")
+    .replace(/!\[\[[^\]]*\]\]/g, "").replace(/#[^\s]+/g, "").replace(/\s+/g, " ").trim();
+
 export class LineItem extends Record {
   constructor(line, src = null, rec = null) {
     super(rec);
@@ -33,7 +37,8 @@ export class LineItem extends Record {
   get status() { return this.line.match(/^\s*- \[(.)\]/)?.[1] ?? null; }
   get isOpen() { return this.status === " "; }
   get isDone() { return /^[xX]$/.test(this.status ?? ""); }
-  get id()     { return this.words.match(this.constructor.ID)?.[0] ?? null; }
+  static idOf(line) { return wordsOf(line).match(this.ID)?.[0] ?? null; }
+  get id()     { return this.constructor.idOf(this.line); }
   get doneOn() { return this.fields.completion ?? null; }
   // its name: the record's, else the line's words (a line whose id has no record: the id)
   get name()   { return this.rec?.name ?? this.words; }
@@ -41,8 +46,5 @@ export class LineItem extends Record {
   // lowercased
   get key()    { return this.id ?? this.words.toLowerCase(); }
   // the line's words alone: no checkbox, sticker, tags or fields
-  get words() {
-    return this.line.replace(ANY, "").replace(/^\s*- /, "").replace(FIELD, "")
-      .replace(/!\[\[[^\]]*\]\]/g, "").replace(/#[^\s]+/g, "").replace(/\s+/g, " ").trim();
-  }
+  get words() { return wordsOf(this.line); }
 }

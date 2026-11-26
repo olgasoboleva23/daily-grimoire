@@ -3,4 +3,4 @@ export { editTask } from "./ui/editTask.js";
 
 export { deleteTask } from "./ui/deleteTask.js";
 
-export { saveTaskEdit } from "./operation/saveTaskEdit.js";
+export { saveTaskEdit } from "./scenario/saveTaskEdit.js";

@@ -15,7 +15,6 @@ import { openWindow } from "#/shared/ui/Window/index.ts";
 import PromptsWindow from "../PromptsWindow/index.vue";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { tick } from "#/features/complete-task/index.js";
-import { T } from "#/entities/task/index.js";
 import { FILTERS, stageEntries } from "../../model/store.js";
 import { coverUrl } from "../../model/cover.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
@@ -34,7 +33,7 @@ const all = computed(() => {
     return {
       key, name: p.name, status: p.status, description: p.description, cover: coverUrl(p, app),
       done: entries.filter(e => e.done).length, total: entries.length,
-      next: next && { t: next.t, text: T(next.t).text },
+      next: next && { t: next.t, text: next.t.text },
     };
   });
 });

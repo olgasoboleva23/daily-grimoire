@@ -4,7 +4,7 @@ import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { goalStore } from "#/entities/goal/index.js";
 import { reminders, dayCounts } from "./lib/reminders.js";
-import { T, taskStore } from "#/entities/task/index.js";
+import { taskStore } from "#/entities/task/index.js";
 
 // by name at run time, desktop only: a require("electron") in main.js would stop the phone loading
 // it
@@ -33,7 +33,7 @@ export function useNotify(plugin, open) {
     };
   };
 
-  const dueTasks = () => taskStore.tasks.map(T).filter(t => t.isOpen && t.date);
+  const dueTasks = () => taskStore.tasks.filter(t => t.isOpen && t.date);
 
   const schedule = () => {
     clear();
@@ -54,7 +54,7 @@ export function useNotify(plugin, open) {
 
     if (app.loadLocalStorage("ui-notify-summary") === d) return;
     app.saveLocalStorage("ui-notify-summary", d);
-    const { due, overdue } = dayCounts(taskStore.tasks.map(T), d);
+    const { due, overdue } = dayCounts(taskStore.tasks, d);
 
     notify(
       `✦ ${due} task${due === 1 ? "" : "s"} today`,

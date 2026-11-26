@@ -1,0 +1,68 @@
+// Merge task records, reorder siblings and move or restore the areas changed by Settings.
+import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { records } from "../model/repository/tasks.js";
+
+class TaskOperations extends RecordOperations {
+  saveRecords = (patch, expected = null) => this.repository.edit(all => {
+    if (expected && Object.entries(expected).some(([id, rec]) =>
+      !RecordOperations.matches(all[id], rec))) {
+      this.say("task record changed, try again");
+      return null;
+    }
+
+    for (const [id, p] of Object.entries(patch)) all[id] = { ...all[id], ...p };
+    return all;
+  });
+
+  moveAreas = async moves => {
+    const moved = new Map();
+
+    if (!moves.size) return moved;
+    await this.repository.edit(tasks => {
+      for (const [id, task] of Object.entries(tasks)) {
+        const from = task?.area, to = moves.get(from);
+
+        if (!to) continue;
+        moved.set(id, { from, to });
+        task.area = to;
+      }
+
+      return moved.size ? tasks : null;
+    });
+    return moved;
+  };
+
+  // Revert only the area changes this save made, keeping other edits to the tasks.
+  restoreAreas = moved => {
+    return this.repository.edit(tasks => {
+      let restored = false;
+
+      for (const [id, { from, to }] of moved) {
+        if (tasks[id]?.area !== to) continue;
+        tasks[id].area = from;
+        restored = true;
+      }
+
+      return restored ? tasks : null;
+    });
+  };
+
+  reorderTasks = (group, t, to, after) => {
+    const siblings = group.filter(other => t.canReorder(other));
+    const target = siblings.indexOf(to);
+
+    if (target < 0) return;
+    siblings.splice(target + (after ? 1 : 0), 0, t);
+    const order = siblings.map((item, i) => [item.id, { order: i }]);
+
+    return this.saveRecords(Object.fromEntries(order));
+  };
+
+  saveTaskRecord = (id, patch, before) =>
+    this.saveRecords({ [id]: patch }, { [id]: before });
+
+  setPool = (id, pool) => this.saveRecords({ [id]: { pool } });
+}
+
+export const { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord, setPool } =
+  new TaskOperations(records);

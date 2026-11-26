@@ -1,12 +1,12 @@
 // Weekly progress and recent completions for each goal on the dashboard.
 import { dm, todayYmd, weekOf } from "#/shared/lib/dates.js";
 import { goalStore } from "#/entities/goal/index.js";
-import { T, taskStore } from "#/entities/task/index.js";
+import { taskStore } from "#/entities/task/index.js";
 
 export async function loadGoals({ day: selected = todayYmd() }) {
   const today = todayYmd(), week = weekOf(selected);
   const goals = goalStore.goals.value;
-  const tasks = taskStore.tasks.map(T);
+  const tasks = taskStore.tasks;
 
   return {
     goals: goals.map(goal => {

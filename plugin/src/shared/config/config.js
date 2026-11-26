@@ -2,7 +2,7 @@
 import { shallowReactive } from "vue";
 import { dishType } from "./contract.js";
 import { CONFIG } from "./paths.js";
-import { editJson } from "#/shared/vault/index.js";
+import { editJson, serial } from "#/shared/vault/index.js";
 import * as prompts from "./promptDefaults.js";
 
 // Areas, difficulties, XP and gold, levels, market categories: the numbers the widgets share.
@@ -120,6 +120,8 @@ export function applyConfig(json = {}) {
 applyConfig();
 
 // Merge with the current file. The settings operation applies the result after the write succeeds.
+export const writeSettings = serial();
+
 export async function saveConfig(json) {
   let merged;
 

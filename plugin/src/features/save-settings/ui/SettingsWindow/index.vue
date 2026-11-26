@@ -9,7 +9,8 @@ import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { filled, groupsFilled, useWrite } from "#/shared/ui/Window/index.ts";
 import config, { THEMES } from "#/shared/config/index.js";
-import { saveSettings, settingsProblem } from "../../operation/saveSettings.js";
+import { settingsProblem } from "#/shared/config/index.js";
+import { saveSettings } from "../../scenario/saveSettings.js";
 import { taskStore } from "#/entities/task/index.js";
 
 const props = defineProps({ values: { type: Object, required: true } });

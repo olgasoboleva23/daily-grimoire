@@ -6,10 +6,13 @@
 //   fields [key:: value]: repeat (the rule, up to its ]) · due · scheduled (wins over due) · start
 //   · completion · cancelled · created
 // No Obsidian globals (tested by tests/task.test.mjs).
-// Wrap a store item ({ text, status, rec }, or a pool item { id, pool: true, rec }) with Task.of(t)
-// (t is kept as .src, for its path and line) or a raw line with new Task(line, null, rec).
+// taskStore provides Task instances. Their src keeps the file path and line number.
+// Task.of(item) wraps a parsed item; new Task(line, null, rec) reads a raw line.
 // A pool item is a record with pool: true, no line; its copies on the days are ordinary tasks with
 // its id.
+import config from "#/shared/config/index.js";
+import * as contract from "../contract/task.js";
+import { VariantProblem } from "./variant.js";
 import { nextId } from "#/shared/lib/ids.js";
 import { addDays, diffDays } from "#/shared/lib/dates.js";
 import { projectRepeats } from "./repeat.js";
@@ -23,6 +26,7 @@ export class Task extends LineItem {
   // a pool item: its id, no checkbox
   static of(t) { return new Task(t.pool ? `- ${t.id}` : lineOf(t), t, t.rec ?? null); }
 
+  get isPool() { return !!this.src?.pool; }
   get isSkipped()  { return this.status === "-"; }
   get area()       { return this.rec?.area ?? null; }   // "body"
   get difficulty() { return this.rec?.difficulty ?? null; }
@@ -157,43 +161,95 @@ export class Task extends LineItem {
       return day ? new Task(l).setDue(day) : l;
     }).join("\n");
   }
-}
 
-// { count, last } by task key over `list` (Tasks): done copies by their completion date, skipped by
-// their cancelled one
-export const historyOf = list => {
-  const by = new Map();
-
-  for (const t of list) {
-    const h = by.get(t.key) ?? { count: 0, last: "" }, on = t.doneOn ?? t.skippedOn ?? "";
-
-    by.set(t.key, { count: h.count + 1, last: on > h.last ? on : h.last });
+  get dayGroup() {
+    if (!this.isRecurring) return "one";
+    return ["morning", "evening"].includes(this.daytime) ? this.daytime : "other";
   }
 
-  return by;
-};
+  canReorder(other) {
+    return !!this.id && !!other.id && this.id !== other.id && this.src.parent === other.src.parent
+      && this.dayGroup === other.dayGroup && this.daytime === other.daytime
+      && !this.after && !other.after;
+  }
 
-export const T = t => (t.uiTask ??= Task.of(t));   // a Dataview task's Task, made once
+  get sourceState() { return this.src.pool ? "p" : this.src.status; }
 
-// A task's key in the calendar's rows (TaskRow, TaskCard, Missed): its file, line, status and id
-// (its words without one). It names the same task in every draw: findTask() takes the task at that
-// line if it still has that id and that status, else the nearest one in the file that has them
-// (lines move when a task is added on top), else none — never another task.
-const stateOf = t => t.pool ? "p" : t.status;
+  get sourceKey() { return [this.src.path, this.src.line, this.sourceState, this.key].join("|"); }
 
-export const taskKey = t => [t.path, t.line, stateOf(t), T(t).key].join("|");
+  info(config, app) {
+    const { area, src } = this;
+    const stickerFile = this.sticker
+      && app.metadataCache.getFirstLinkpathDest(this.sticker, src.path);
 
-export function findTask(key, tasks) {
-  const [path, line, state, ...rest] = String(key).split("|");
+    return {
+      key: this.sourceKey, area, color: config.areaColors[area] ?? null,
+      difficulty: this.difficulty, goal: !!this.goal, text: this.text,
+      pool: !!src.pool,
+      daytime: this.isRecurring ? null : this.daytime,   // a 🔁 task's is its box heading's
+      label: `${config.areaIcons[area] ?? ""} ${this.text}`.trim(),
+      sticker: stickerFile ? app.vault.getResourcePath(stickerFile) : null,
+    };
+  }
 
-  if (!rest.length) return null;
-  const text = rest.join("|"), want = Number(line);
-  const same = tasks.filter(t => t.path === path && stateOf(t) === state && T(t).key === text);
+  static earned(tasks) {
+    let gold = 0;
 
-  return same.sort((a, b) => Math.abs(a.line - want) - Math.abs(b.line - want))[0] ?? null;
+    for (const t of tasks) {
+      if (t.isDone) gold += config.difficulties.find(d => d.key === t.difficulty)?.gold ?? 0;
+    }
+
+    return gold;
+  }
+
+  nextVariantAfter(after, others = []) {
+    const { variants } = this;
+
+    if (!variants.length || !this.isOpen || !after) return null;
+    const lines = after.split("\n"), tasks = lines.map(l => new Task(l));
+    const done = tasks.filter(t => t.id === this.id && t.isDone);
+    const open = tasks.filter(t => t.id === this.id && t.isOpen && t.isRecurring);
+
+    if (!done.length || !open.length) return null;
+    const variant = this.currVariant;
+    const result = contract.variants(variants, variant);
+
+    if (!result.valid) throw new VariantProblem(result.problem);
+    if (done.length !== 1 || open.length !== 1)
+      throw new VariantProblem(`Ambiguous variant copies for ${this.id}`);
+    if (others.some(l => {
+      const t = new Task(l);
+
+      return t.isOpen && t.id === this.id;
+    })) throw new VariantProblem("Task has another open copy; resolve it before completing");
+    return variants[(variants.indexOf(variant) + 1) % variants.length];
+  }
+
+  static historyOf(list) {
+    const by = new Map();
+
+    for (const t of list) {
+      const h = by.get(t.key) ?? { count: 0, last: "" }, on = t.doneOn ?? t.skippedOn ?? "";
+
+      by.set(t.key, { count: h.count + 1, last: on > h.last ? on : h.last });
+    }
+
+    return by;
+  }
+
+  static findBySourceKey(key, tasks) {
+    const [path, line, state, ...rest] = String(key).split("|");
+
+    if (!rest.length) return null;
+    const text = rest.join("|"), want = Number(line);
+    const same = tasks.filter(t => t.src.path === path && t.sourceState === state
+      && t.key === text);
+
+    const distance = task => Math.abs(task.src.line - want);
+
+    return same.sort((a, b) => distance(a) - distance(b))[0] ?? null;
+  }
+
+  static newId = (records, tasks = []) =>
+    nextId("t", [...records.keys(), ...tasks.map(t => Task.of(t).id).filter(Boolean)]);
 }
-
-// the next free id: the biggest t<N> of the records and of the lines (a line whose record was lost
-// to a sync conflict keeps its id) plus one; other keys are skipped
-export const newId = (records, tasks = []) =>
-  nextId("t", [...records.keys(), ...tasks.map(t => Task.of(t).id).filter(Boolean)]);

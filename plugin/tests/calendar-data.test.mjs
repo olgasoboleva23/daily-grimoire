@@ -1,19 +1,21 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { weekOf } from "#/shared/lib/dates.js";
-import { T, canReorder } from "#/entities/task/index.js";
+import { Task } from "#/entities/task/index.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
 import { idTask } from "./stubs/idTask.mjs";
 
 // the store's tasks: { status, text, path, line, rec }, from a readable spec (idTask)
 let n = 0;
-const task = (status, spec) => ({ status, ...idTask(spec), path: "Tasks/Master.md", line: n++ });
+const task = (status, spec) => Task.of({ status, ...idTask(spec), path: "Tasks/Master.md", line: n++ });
 // a pool record's item
-const poolItem = spec => { const { text, rec } = idTask(spec); return { id: text, pool: true, rec, path: "tasks.json" }; };
-const texts = list => list.map(t => T(t).text);
+const poolItem = spec => { const { text, rec } = idTask(spec); return Task.of({ id: text, pool: true, rec, path: "tasks.json" }); };
+const texts = list => list.map(t => t.text);
 const TODAY = "2026-10-28";   // a Wednesday
 const AREAS = ["body", "mind", "base"];
 const data = (tasks, { poolLines = [], days = weekOf(TODAY) } = {}) => new CalendarData({ tasks, poolLines, days, today: TODAY, areaOrder: AREAS });
+
+const canReorder = (a, b) => a.canReorder(b);
 
 test("days: open on their date, done on their ✅ date, 🔁 repeats faded in the future only", () => {
   const m = data([   // the week 26.10 … 01.11
@@ -25,15 +27,15 @@ test("days: open on their date, done on their ✅ date, 🔁 repeats faded in th
     task(" ", "#area/body mask [repeat:: every 3 days when done]"),   // paused regular: neither
     task("-", "#area/body stretch [repeat:: every day] [due:: 2026-10-26] [cancelled:: 2026-10-26]"),
   ]);
-  assert.deepEqual(m.byDay["2026-10-30"].map(e => [T(e.t).text, e.kind]), [["walk", "open"], ["stretch", "ghost"]]);
-  assert.deepEqual(m.byDay["2026-10-27"].map(e => [T(e.t).text, e.kind]), [["read", "done"]]);
-  assert.deepEqual(m.byDay["2026-10-28"].map(e => [T(e.t).text, e.kind]), [["stretch", "open"]]);   // no ghost today
+  assert.deepEqual(m.byDay["2026-10-30"].map(e => [e.t.text, e.kind]), [["walk", "open"], ["stretch", "ghost"]]);
+  assert.deepEqual(m.byDay["2026-10-27"].map(e => [e.t.text, e.kind]), [["read", "done"]]);
+  assert.deepEqual(m.byDay["2026-10-28"].map(e => [e.t.text, e.kind]), [["stretch", "open"]]);   // no ghost today
   assert.equal(m.byDay["2026-10-20"], undefined);
-  assert.ok(!Object.values(m.byDay).flat().some(e => T(e.t).text === "call bank"));
+  assert.ok(!Object.values(m.byDay).flat().some(e => e.t.text === "call bank"));
   assert.deepEqual(texts(m.backlog), ["plan trip"]);
   assert.deepEqual(texts(m.regulars), ["stretch", "mask"]);
-  assert.deepEqual([...m.doneBy.keys()], [T(m.byDay["2026-10-27"][0].t).id]);   // by id
-  assert.deepEqual([...m.skipsBy.keys()], [T(m.regulars[0]).id]);
+  assert.deepEqual([...m.doneBy.keys()], [m.byDay["2026-10-27"][0].t.id]);   // by id
+  assert.deepEqual([...m.skipsBy.keys()], [m.regulars[0].id]);
 });
 
 test("a day lists open, then repeats, then done", () => {
@@ -49,10 +51,10 @@ test("pool records become pool items with their own Task", () => {
   const item = poolItem("#⭐easy #area/base take out trash");
   const m = data([], { poolLines: [item] });
   assert.equal(m.pool.length, 1);
-  assert.ok(m.pool[0].pool);
-  assert.equal(T(m.pool[0]).text, "take out trash");
-  assert.equal(T(m.pool[0]).area, "base");
-  assert.equal(T(m.pool[0]).line, `- ${item.id}`);
+  assert.ok(m.pool[0].isPool);
+  assert.equal(m.pool[0].text, "take out trash");
+  assert.equal(m.pool[0].area, "base");
+  assert.equal(m.pool[0].line, `- ${item.id}`);
   assert.ok(m.all.includes(m.pool[0]));   // a data-task key finds pool items too
 });
 
@@ -98,29 +100,28 @@ test("meta lines", () => {
   const m = data([task("x", "run [completion:: 2026-06-08]"), task("x", "run [completion:: 2026-05-01]"), task("-", "run [cancelled:: 2026-10-01]")]);
   assert.equal(m.backlogMeta(task(" ", "run [created:: 2026-10-16]")), "waiting 12 d  ·  done 2× · last 08.06");
   assert.equal(m.backlogMeta(task(" ", "new thing")), "");
-  assert.equal(m.poolMeta({ text: "run", uiTask: T(task(" ", "run")) }), "done 2× · last 08.06 · 142 d ago");
+  assert.equal(m.poolMeta(poolItem("run")), "done 2× · last 08.06 · 142 d ago");
   assert.equal(m.poolMeta(task(" ", "walk")), "never done");
   assert.equal(m.regularHistory(task(" ", "run [repeat:: every day]")), "done 2× · last 08.06 · skipped 1×");
   assert.equal(data([]).regularHistory(task(" ", "walk [repeat:: every day]")), "never done");
 });
 
 test("a task's key finds the same task again: by its line, after lines moved, never another task", async () => {
-  const { taskKey, findTask } = await import("#/entities/task/index.js");
-  const at = (line, status, spec) => ({ status, ...idTask(spec), path: "Tasks/Master.md", line });
+  const at = (line, status, spec) => Task.of({ status, ...idTask(spec), path: "Tasks/Master.md", line });
   const workout = at(10, " ", "#area/body workout [due:: 2026-10-30]"), skipped = at(11, "-", "#area/body workout [due:: 2026-10-28] [cancelled:: 2026-10-28]");
-  const key = taskKey(workout);
-  assert.equal(findTask(key, [workout, skipped]), workout);
+  const key = workout.sourceKey;
+  assert.equal(Task.findBySourceKey(key, [workout, skipped]), workout);
   // a new task on top of the file: every line one lower
   const moved = [at(0, " ", "new thing"), at(11, " ", "#area/body workout [due:: 2026-10-30]"), at(12, "-", "#area/body workout [due:: 2026-10-28] [cancelled:: 2026-10-28]")];
-  assert.equal(findTask(key, moved), moved[1]);                 // the open one, not the skipped one with the same text
-  assert.equal(findTask(taskKey(skipped), moved), moved[2]);
+  assert.equal(Task.findBySourceKey(key, moved), moved[1]);                 // the open one, not the skipped one with the same text
+  assert.equal(Task.findBySourceKey(skipped.sourceKey, moved), moved[2]);
   // gone (deleted or renamed): nothing, rather than a neighbour
-  assert.equal(findTask(key, [at(10, " ", "#area/body stretch")]), null);
+  assert.equal(Task.findBySourceKey(key, [at(10, " ", "#area/body stretch")]), null);
   // a pool item (a record, no line): by its id
   const pool = poolItem("#area/base take out trash");
-  assert.equal(findTask(taskKey(pool), [{ ...pool }])?.id, pool.id);
-  assert.equal(findTask(taskKey(pool), [poolItem("dust")]), null);
-  assert.equal(findTask("nonsense", [workout]), null);
+  assert.equal(Task.findBySourceKey(pool.sourceKey, [Task.of({ ...pool.src })])?.id, pool.id);
+  assert.equal(Task.findBySourceKey(pool.sourceKey, [poolItem("dust")]), null);
+  assert.equal(Task.findBySourceKey("nonsense", [workout]), null);
 });
 
 test("balance: each area's tasks on the shown days (open + done, no 🔁 ghosts), how many done, in the given order", () => {
@@ -144,7 +145,7 @@ test("a day's parts: done hidden → the done ones counted as ✓N, the 🔁 one
     task("x", "yoga [repeat:: every day] [due:: 2026-10-28] [completion:: 2026-10-28]"),
     task(" ", "post letter [due:: 2026-10-28]"),
   ], { days: ["2026-10-28"] });
-  const names = es => es.map(e => T(e.t).text);
+  const names = es => es.map(e => e.t.text);
   const hide = m.dayParts("2026-10-28", { open: true, ghost: true, done: false });
   assert.deepEqual(names(hide.rows), ["post letter"]);
   assert.deepEqual(names(hide.hidden), ["tea"]);
@@ -173,7 +174,7 @@ test("Ahead: open dated tasks after this week, by month; in a month by date, the
 
 test("a day's parts: a task whose record has after: <id> stands right under the task with that id the same day, in its time group", () => {
   const lead = task(" ", "#time/evening треня [repeat:: every week] [due:: 2026-10-28]");
-  const after = t => (t.rec.after = lead.text.split(" ")[0], t);
+  const after = t => (t.rec.after = lead.id, t);
   const m = data([
     lead,
     task(" ", "#time/evening stretch [repeat:: every day] [due:: 2026-10-28]"),
@@ -182,14 +183,14 @@ test("a day's parts: a task whose record has after: <id> stands right under the 
   ], { days: ["2026-10-28", "2026-10-29"] });
   const shown = { open: true, ghost: true, done: true };
   const day = m.dayParts("2026-10-28", shown).routineRows;
-  assert.deepEqual(day.map(e => T(e.t).text), ["треня", "помыть голову", "stretch"]);
-  assert.equal(T(day[1].follows.t).text, "треня");
+  assert.deepEqual(day.map(e => e.t.text), ["треня", "помыть голову", "stretch"]);
+  assert.equal(day[1].follows.t.text, "треня");
   assert.equal(m.dayParts("2026-10-29", shown).routineRows[0].follows, undefined);
 });
 
 test("calendarTaskInfo: what a part shows of a task — its key, area, text, label, its sticker as an image, whether it can be skipped; once per draw", async () => {
   const { calendarTaskInfo } = await import("#/pages/calendar/model/calendarData.js");
-  const t = { ...idTask("#⭐easy #area/body stretch ![[fist.webp|28]] [repeat:: every day] [due:: 2026-11-03]"), status: " ", path: "Tasks/Master.md", line: 4 };
+  const t = Task.of({ ...idTask("#⭐easy #area/body stretch ![[fist.webp|28]] [repeat:: every day] [due:: 2026-11-03]"), status: " ", path: "Tasks/Master.md", line: 4 });
   let lookups = 0;
   const app = {
     metadataCache: { getFirstLinkpathDest: (name, from) => (lookups++, name === "fist.webp" ? { path: `Assets/${name}` } : null) },
@@ -210,11 +211,11 @@ test("a day's open task goes before or after another only in its own group and f
   const other = task(" ", "plants [repeat:: every week] [due:: 2026-10-28]");
   const follower = task(" ", "c [due:: 2026-10-28]");
   follower.rec.after = "t999";
-  const elsewhere = { ...task(" ", "d [due:: 2026-10-28]"), path: "Daily Notes/2026-10-28.md" };
+  const elsewhere = Task.of({ ...task(" ", "d [due:: 2026-10-28]").src, path: "Daily Notes/2026-10-28.md" });
   assert.equal(canReorder(a, b), true);
   assert.equal(canReorder(morning, morning2), true);
   assert.equal(canReorder(a, a), false);
-  assert.equal(canReorder(a, { ...a }), false);   // the same task from a later draw (by id)
+  assert.equal(canReorder(a, Task.of({ ...a.src })), false);   // the same task from a later draw (by id)
   assert.equal(canReorder(a, morning), false);
   assert.equal(canReorder(morning, evening), false);
   assert.equal(canReorder(evening, other), false);
@@ -222,7 +223,7 @@ test("a day's open task goes before or after another only in its own group and f
   assert.equal(canReorder(a, follower), false);
   assert.equal(canReorder(task(" ", "x #time/morning [due:: 2026-10-28]"), task(" ", "y [due:: 2026-10-28]")), false);
   assert.equal(canReorder(a, elsewhere), true);   // another file: the order is not in the line
-  assert.equal(canReorder(a, { status: " ", text: "x [due:: 2026-10-28]", path: b.path, line: 99 }), false);   // no id
+  assert.equal(canReorder(a, Task.of({ status: " ", text: "x [due:: 2026-10-28]", path: b.src.path, line: 99 })), false);   // no id
 });
 
 test("a day's open tasks go by their record's order, those without one after, in file order", () => {
@@ -233,7 +234,7 @@ test("a day's open tasks go by their record's order, those without one after, in
 
 test("canReorder: a subtask only among its siblings (same parent)", () => {
   const parent = task(" ", "plan");
-  const sub = { ...task(" ", "step"), parent: parent.line }, sub2 = { ...task(" ", "step 2"), parent: parent.line };
+  const sub = Task.of({ ...task(" ", "step").src, parent: parent.src.line }), sub2 = Task.of({ ...task(" ", "step 2").src, parent: parent.src.line });
   assert.equal(canReorder(sub, sub2), true);
   assert.equal(canReorder(parent, sub), false);
   assert.equal(canReorder(sub, parent), false);
@@ -258,11 +259,11 @@ test("calendarTaskInfo: a one-off's time is shown, a 🔁 task's is left to its 
 
 test("a follower can stay after either member of an alternating pair", () => {
   for (const id of ["t900", "t901"]) {
-    const lead = { status: " ", text: `${id} [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "Workout" }, path: "Tasks/Master.md", line: 0 };
-    const follower = { status: " ", text: `t902 [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "After workout", after: ["t900", "t901"] }, path: lead.path, line: 1 };
+    const lead = Task.of({ status: " ", text: `${id} [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "Workout" }, path: "Tasks/Master.md", line: 0 });
+    const follower = Task.of({ status: " ", text: `t902 [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "After workout", after: ["t900", "t901"] }, path: lead.src.path, line: 1 });
     const m = data([follower, lead]);
     const rows = m.dayParts(TODAY, { open: true, ghost: true, done: true }).routineRows;
-    assert.deepEqual(rows.map(e => T(e.t).id), [id, "t902"]);
+    assert.deepEqual(rows.map(e => e.t.id), [id, "t902"]);
     assert.equal(rows[1].follows, rows[0]);
   }
 });
@@ -270,7 +271,7 @@ test("a follower can stay after either member of an alternating pair", () => {
 test("an undated open one-off in a project is not in backlog; a dated one is still on its day", () => {
   const plan = task(" ", "plan launch"), draft = task(" ", "draft memo [due:: 2026-10-30]");
   const m = new CalendarData({ tasks: [plan, draft, task(" ", "buy tape")], poolLines: [], days: weekOf(TODAY),
-    today: TODAY, inProject: new Set([T(plan).id, T(draft).id]) });
+    today: TODAY, inProject: new Set([plan.id, draft.id]) });
   assert.deepEqual(texts(m.backlog), ["buy tape"]);
-  assert.deepEqual(m.byDay["2026-10-30"].map(e => T(e.t).text), ["draft memo"]);
+  assert.deepEqual(m.byDay["2026-10-30"].map(e => e.t.text), ["draft memo"]);
 });

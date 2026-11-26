@@ -5,7 +5,7 @@ import { readFoodCatalog } from "#/widgets/dish-window/index.js";
 import { readJournals } from "#/entities/weight/index.js";
 import * as food from "../lib/food.js";
 import { readCourses } from "#/entities/course/index.js";
-import { T, taskStore } from "#/entities/task/index.js";
+import { taskStore } from "#/entities/task/index.js";
 
 // the medication courses (courses.json): when they run, their medicines, and by day the codes
 // with a ✅
@@ -18,7 +18,7 @@ export async function loadFood() {
   ]);
 
   const id = data.task ?? null, rec = id && taskStore.records.get(id);
-  const done = id ? taskStore.tasks.map(T).filter(t => t.id === id && t.isDone) : [];
+  const done = id ? taskStore.tasks.filter(t => t.id === id && t.isDone) : [];
   const task = id && { id, name: rec?.name ?? id, days: new Set(done.map(t => t.doneOn)) };
 
   return {

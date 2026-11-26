@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 // Recurring-task writes keep the next variant in JSON and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
-import { Task, nextVariantAfter } from "#/entities/task/index.js";
+import { Task } from "#/entities/task/index.js";
 import { vault } from "./stubs/vault.mjs";
 import { MASTER, TASK_RECORDS } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
@@ -45,10 +45,10 @@ const failRecordsOnce = v => {
 };
 
 test("The completion chooses the next JSON variant, wrapping at the end", () => {
-  assert.equal(nextVariantAfter(before, completed, record), "Arms");
-  assert.equal(nextVariantAfter(before, completed, { ...record, currVariant: "Arms" }), "Core");
-  assert.equal(nextVariantAfter(before, completed, { ...record, variants: ["Core", "Arms", "Legs"], currVariant: "Arms" }), "Legs");
-  assert.throws(() => nextVariantAfter(before, completed, { ...record, currVariant: "Missing" }), /variant/i);
+  assert.equal(new Task(before, null, record).nextVariantAfter(completed), "Arms");
+  assert.equal(new Task(before, null, { ...record, currVariant: "Arms" }).nextVariantAfter(completed), "Core");
+  assert.equal(new Task(before, null, { ...record, variants: ["Core", "Arms", "Legs"], currVariant: "Arms" }).nextVariantAfter(completed), "Legs");
+  assert.throws(() => new Task(before, null, { ...record, currVariant: "Missing" }).nextVariantAfter(completed), /variant/i);
 });
 
 test("Skip, reopening and date edits preserve the queue", async () => {
@@ -56,8 +56,8 @@ test("Skip, reopening and date edits preserve the queue", async () => {
   await makeActions({ today: "2026-11-11", TASKS: v.api }).skip(v.task);
   assert.equal(rec(v).currVariant, "Core");
   assert.equal(v.files[MASTER], Task.skipLines(completed));
-  assert.equal(nextVariantAfter(done, before, record), null);
-  assert.equal(nextVariantAfter(before, next, record), null);
+  assert.equal(new Task(done, null, record).nextVariantAfter(before), null);
+  assert.equal(new Task(before, null, record).nextVariantAfter(next), null);
 });
 
 test("Tick preserves native Tasks output and changes the queue; undo restores both once", async () => {
@@ -168,6 +168,17 @@ test("Task editing reads disk values and saves the selected variant in JSON", as
   assert.equal(v.files[MASTER], `${before}\n${done}`);
   assert.equal(rec(v).currVariant, "Arms");
   assert.equal(rec(v).name, "Training");
+});
+
+test("An invalid variant selection keeps the native task and its JSON record together", async () => {
+  const v = setup();
+  const read = await readTaskEdit(v.task);
+  const picked = { ...read.preset, currVariant: "Missing" };
+
+  await saveTaskEdit(v.task, read, picked, completed.replaceAll("t1", "Training"));
+  assert.equal(Notice.last, "Choose the next variant");
+  assert.equal(v.files[MASTER], before);
+  assert.deepEqual(rec(v), record);
 });
 
 test("Completion in the editor rotates from its selected variant", async () => {

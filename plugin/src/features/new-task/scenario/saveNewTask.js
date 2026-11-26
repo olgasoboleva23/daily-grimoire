@@ -4,8 +4,8 @@ import { Notice } from "obsidian";
 import { MASTER } from "#/shared/config/index.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import {
-  Task, VariantProblem, addTask, masterText, newId, nextVariantAfter, recordOf, recordsFromDisk,
-  removePrependedLine, saveRecords, variantsProblem, writeTask,
+  Task, VariantProblem, appendTaskRecord, masterText, recordsFromDisk, saveTaskRecord,
+  taskContract, writeTask,
 } from "#/entities/task/index.js";
 
 // A new task from the New task command: `name` (a past task's, or a typed one), the window's
@@ -27,38 +27,31 @@ async function saveNew(name, pick, result, oldId = null) {
   const final = Task.unnamed(result, "t0").name || name;
   const same = id => Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
   const old = same(oldId) ? oldId : [...records.keys()].find(same) ?? null;
-  const id = old ?? newId(records, tasks);
+  const id = old ?? Task.newId(records, tasks);
   const back = Task.unnamed(result, id);
 
+  const resultFields = taskContract.task(pick);
+
+  if (!resultFields.valid) return void new Notice(resultFields.problem);
   const patch = {
     ...old ? {} : { goal: null, after: null },
-    ...recordOf(pick), name: final, ...pick.pool ? { pool: true } : {},
+    ...resultFields.value, name: final, ...pick.pool ? { pool: true } : {},
   };
   const record = { ...records.get(id), ...patch };
-  const problem = variantsProblem(record.variants ?? [], record.currVariant);
+  const checked = taskContract.variants(record.variants ?? [], record.currVariant);
 
-  if (problem) return void new Notice(problem);
-  if (pick.pool) return await saveRecords({ [id]: patch }, { [id]: records.get(id) }) && id;
+  if (!checked.valid) return void new Notice(checked.problem);
+  if (pick.pool) return await saveTaskRecord(id, patch, records.get(id)) && id;
   let variant;
 
   try {
-    variant = nextVariantAfter(Task.created(id, "").line, back.line,
-      record, tasks.map(t => Task.of(t).line));
+    variant = new Task(Task.created(id, "").line, null, record)
+      .nextVariantAfter(back.line, tasks.map(t => Task.of(t).line));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
     return void say(error.message);
   }
 
   if (variant !== null) patch.currVariant = variant;
-  if (!await addTask(back.line)) return false;
-  const rollback = () => removePrependedLine(back.line);
-
-  try {
-    if (await saveRecords({ [id]: patch }, { [id]: records.get(id) })) return id;
-    await rollback();
-    return false;
-  } catch (error) {
-    await rollback();
-    throw error;
-  }
+  return appendTaskRecord(back.line, id, patch, records.get(id));
 }

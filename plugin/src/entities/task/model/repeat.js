@@ -2,21 +2,6 @@
 // tests/logic.test.mjs).
 import { addDays, addMonths, diffDays, weekOf, weekday } from "#/shared/lib/dates.js";
 
-// A 🔁 rule in short words: "every 3 days when done" → "every 3 days after done", weekdays → "Mon ·
-// Wed · Fri" (+ " after done" for "when done"); an unknown rule comes back as written.
-export const ruleText = rule => {
-  const r = rule.trim(), base = r.replace(/\s*when done$/, ""), after = base !== r;
-  let m;
-  const text = (m = base.match(/^every week on (.+)$/))
-      ? m[1].split(/,\s*|\s+and\s+/).map(d => d.slice(0, 3)).join(" · ")
-    : (m = base.match(/^every (\d+) (day|week|month|year)s?$/)) ? `every ${m[1]} ${m[2]}s`
-    : (m = base.match(/^every (day|week|month|year)$/)) ? (m[1] === "day" ? "daily" : `${m[1]}ly`)
-    : (m = base.match(/^every month on the (\w+)$/)) ? `monthly, the ${m[1]}`
-    : base;
-
-  return after ? `${text} after done` : text;
-};
-
 const WEEKDAYS_EN = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 // Future dates of a Tasks 🔁 rule after `from` (the open instance's date), up to `until`.

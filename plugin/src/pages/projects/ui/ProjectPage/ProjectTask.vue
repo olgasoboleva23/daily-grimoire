@@ -6,7 +6,7 @@ import { computed, ref } from "vue";
 import { Menu } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
-import { TaskText, setDue, taskInfo } from "#/entities/task/index.js";
+import { TaskText, setDue } from "#/entities/task/index.js";
 import { app, tasksApi } from "#/shared/host/index.js";
 import config from "#/shared/config/index.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
@@ -16,7 +16,7 @@ import { tick } from "#/features/complete-task/index.js";
 const props = defineProps({
   entry: { type: Object, required: true },   // stageTasks': { id, t, done }
 });
-const info = computed(() => taskInfo(props.entry.t, config, app));
+const info = computed(() => props.entry.t.info(config, app));
 const canTick = computed(() => !!tasksApi());
 const picker = ref(null);
 

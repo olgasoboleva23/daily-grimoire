@@ -5,7 +5,7 @@ import { computed, markRaw, onActivated, provide, ref, watch } from "vue";
 import { useLater, useNewDay, useRedraw } from "#/shared/lib/use.js";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
-import { taskStore, T, findTask } from "#/entities/task/index.js";
+import { Task, taskStore } from "#/entities/task/index.js";
 import config from "#/shared/config/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { CalendarData, calendarTaskInfo } from "../model/calendarData.js";
@@ -29,7 +29,7 @@ const view = {
   get actions() { return data.value.actions; },
   info: t => calendarTaskInfo(t, data.value, app),
   task(key) {
-    const t = data.value.model && findTask(key, data.value.model.all);
+    const t = data.value.model && Task.findBySourceKey(key, data.value.model.all);
 
     if (!t) say("task changed, try again");
     return t;
@@ -43,7 +43,7 @@ function build() {
   const { tasks, pool: poolLines } = taskStore;
   // the data, all of it or one area's tasks and pool items
   const data = (area) => new CalendarData({
-    tasks: area ? tasks.filter((t) => T(t).area === area) : tasks,
+    tasks: area ? tasks.filter((t) => t.area === area) : tasks,
     poolLines: area ? poolLines.filter((l) => l.rec.area === area) : poolLines,
     days, today, areaOrder: Object.keys(config.areaIcons), inProject: projectStore.inProject,
   });

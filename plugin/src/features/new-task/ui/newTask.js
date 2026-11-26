@@ -3,7 +3,7 @@ import { say } from "#/shared/ui/notice.js";
 import { Task, openTaskWindow, pickTask } from "#/entities/task/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { saveNewTask } from "../operation/saveNewTask.js";
+import { saveNewTask } from "../scenario/saveNewTask.js";
 
 export async function newTask() {
   const found = await pickTask();

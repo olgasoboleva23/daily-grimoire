@@ -5,7 +5,7 @@
 import { vHoldAction } from "#/shared/lib/holdAction.js";
 import { computed, inject, reactive, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { TaskText, T } from "#/entities/task/index.js";
+import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
 import { dm } from "#/shared/lib/dates.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
@@ -26,9 +26,10 @@ const rows = computed(() => {
 
   if (!days.includes(today)) return [];
   return missed.map(t => {
-    const task = view.info(t), day = T(t).date, key = () => task.key;
+    const task = view.info(t), day = t.date, key = () => task.key;
     const r = {
-      t, task, day, shortDay: dm(day), repeats: T(t).isRecurring ? "🔁 " : "", done: !!TASKS,
+      t, task, day, shortDay: dm(day),
+      repeats: t.isRecurring ? "🔁 " : "", done: !!TASKS,
       drag: useDragSource(view, key),
     };
 

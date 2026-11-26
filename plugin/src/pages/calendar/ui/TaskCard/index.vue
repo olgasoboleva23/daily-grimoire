@@ -45,7 +45,7 @@ function pickedDate(e) {
 }
 
 const { swipe, ...touch } = useSwipe(view, key, t => {
-  if (t.pool) return addOn(t, view.ctx.today);
+  if (t.isPool) return addOn(t, view.ctx.today);
   if (!view.ctx.TASKS) return;
   gone.value = true;
   view.actions.tick(t);

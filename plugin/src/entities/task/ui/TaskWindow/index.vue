@@ -8,8 +8,7 @@ import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import { filled } from "#/shared/ui/Window/index.ts";
 import config from "#/shared/config/index.js";
-import { variantNames } from "../../model/variant.js";
-import { variantsProblem } from "../../contract/task.js";
+import * as contract from "../../contract/task.js";
 
 const props = defineProps({
   preset: { type: Object, default: () => ({}) },
@@ -37,7 +36,7 @@ const stickers = [
   { label: "—", value: null },
   ...props.stickers.map(({ name, url }) => ({ label: name, value: name, img: url })),
 ];
-const names = computed(() => variantNames(v.variantsText));
+const names = computed(() => contract.variantNames(v.variantsText));
 const nextChoices = computed(() => [
   { label: "First in the list", value: null },
   ...names.value.map(name => ({ label: name, value: name })),
@@ -49,9 +48,9 @@ function submit() {
   delete picks.variantsText;
   if (!props.variants) return emit("done", picks);
   const next = names.value.length ? currVariant ?? names.value[0] : null;
-  const problem = variantsProblem(names.value, next);
+  const checked = contract.variants(names.value, next);
 
-  if (problem) return void new Notice(problem);
+  if (!checked.valid) return void new Notice(checked.problem);
   emit("done", { ...picks, variants: names.value, currVariant: next });
 }
 </script>

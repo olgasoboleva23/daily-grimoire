@@ -1,12 +1,12 @@
 // The panel's cards grouped by area, shared by its tabs
-import { T, taskStore } from "#/entities/task/index.js";
+import { taskStore } from "#/entities/task/index.js";
 import { computed } from "vue";
 import { Project, projectStore, Stage } from "#/entities/project/index.js";
 
 export const calendarProjects = computed(() => {
   void projectStore.version.value;
   void taskStore.version.value;
-  return openProjects(projectStore.projects, taskStore.tasks.map(T));
+  return openProjects(projectStore.projects, taskStore.tasks);
 });
 
 export const SHOWN = 8;   // No date: the first 8 until "show all"
@@ -23,7 +23,7 @@ export function byArea(items, card, config) {
   const runs = [];
 
   for (const t of items) {
-    const a = T(t).area;
+    const a = t.area;
 
     if (!runs.length || runs.at(-1).a !== a) runs.push({ a, items: [] });
     runs.at(-1).items.push(t);

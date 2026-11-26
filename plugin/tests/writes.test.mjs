@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { setApp } from "#/shared/host/index.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
-import { addTask, readTaskEdit, saveRecords, newId, taskStore } from "#/entities/task/index.js";
+import { Task, addTask, readTaskEdit, saveRecords, taskStore } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { saveTaskEdit } from "#/features/edit-task/index.js";
 import { makeActions } from "#/pages/calendar/ui/actions.js";
@@ -69,9 +69,9 @@ test("saveRecords merges a patch into a record, a missing file is made", async (
 });
 
 test("a new id is the biggest one plus one", () => {
-  assert.equal(newId(new Map()), "t1");
-  assert.equal(newId(new Map([["t2", {}], ["t10", {}]])), "t11");
-  assert.equal(newId(new Map([["t2", {}], ["x", {}], ["tea", {}]])), "t3");
+  assert.equal(Task.newId(new Map()), "t1");
+  assert.equal(Task.newId(new Map([["t2", {}], ["t10", {}]])), "t11");
+  assert.equal(Task.newId(new Map([["t2", {}], ["x", {}], ["tea", {}]])), "t3");
 });
 
 const PICK = { difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" };
@@ -225,7 +225,7 @@ test("a drop renumbers the day's group 0…n in the records", async () => {
   const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" }, t3: { name: "c" }, t4: { name: "d" } };
   const lines = ["t1", "t2", "t3", "t4 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   const files = vault({ [MASTER]: lines.join("\n") }, recs);
-  const tasks = taskStore.tasks.map((t, i) => ({ ...t, line: i }));
+  const tasks = taskStore.tasks;
   const model = new CalendarData({ tasks, poolLines: [], days: [day], today: day, areaOrder: [] });
   await makeActions({ today: day, model }).reorder(tasks[2], tasks[0], false, day);   // c before a
   assert.deepEqual(Object.fromEntries(Object.entries(json(files)).map(([k, r]) => [k, r.order])),
@@ -236,7 +236,7 @@ test("a drop on a task outside the group does nothing", async () => {
   const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" }, t3: { name: "c" } };
   const lines = ["t1", "t2", "t3 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   const files = vault({ [MASTER]: lines.join("\n") }, recs);
-  const tasks = taskStore.tasks.map((t, i) => ({ ...t, line: i }));
+  const tasks = taskStore.tasks;
   const model = new CalendarData({ tasks, poolLines: [], days: [day], today: day, areaOrder: [] });
   const before = files[RECORDS];
   await makeActions({ today: day, model }).reorder(tasks[0], tasks[2], false, day);
@@ -291,7 +291,7 @@ const notices = () => {
 test("the undo notice names the task, not its id", async () => {
   const parts = notices();
   vault({ [MASTER]: "- [ ] t1\n" }, { t1: { name: "walk" } });
-  await makeActions({ today: "2026-11-02" }).remove({ ...taskStore.tasks[0], line: 0 });
+  await makeActions({ today: "2026-11-02" }).remove(taskStore.tasks[0]);
   assert.equal(parts[0], "🗑 walk  ");
   delete globalThis.document;
 });
@@ -314,7 +314,7 @@ test("Missed? completes on its own day; Undo restores the original recurring tas
     const seen = [], day = "2026-11-01";
     const before = `- [ ] t1 [repeat:: every day] [due:: ${day}]\n`;
     const files = vault({ [MASTER]: before }, { t1: { name: "walk" } });
-    const t = { ...taskStore.tasks[0], line: 0 };
+    const t = taskStore.tasks[0];
     const TASKS = { executeToggleTaskDoneCommand(line, path) {
       seen.push(path);
       return line.replace("2026-11-01", "2026-11-03") + "\n"
