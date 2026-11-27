@@ -2,17 +2,19 @@ title: Product
 definitions:
   product:
     type: object
+    additionalProperties: false
     required: [name, type]
     properties:
-      name: { type: string, pattern: '\S', errorMessage: { pattern: enter an item name } }
+      name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter an item name } }
       type: { type: string, minLength: 1, errorMessage: { minLength: choose a category } }
       marks: { type: array, items: { type: string } }
   requests:
     type: array
     items:
       type: object
+      additionalProperties: false
       required: [item]
       properties:
         item: { type: string, pattern: '^m\d+$' }
-        dish: { type: string }
-        amount: { type: string }
+        dish: &text { type: string, default: '', transform: [trim] }
+        amount: *text

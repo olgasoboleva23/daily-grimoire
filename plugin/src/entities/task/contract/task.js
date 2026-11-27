@@ -14,18 +14,15 @@ export function variants(names, currVariant) {
 
   if (!distinct.valid) return distinct;
   if (names.length && !schema.selection(queue.value)) return fail("Choose the next variant");
-  return ok({ variants: [...names], currVariant });
+  return queue;
 }
 
 export function task(input) {
   const result = check(schema.task, input);
 
   if (!result.valid) return result;
-  const { difficulty = null, area = null, daytime = null, sticker = null } = input;
-  const fields = { difficulty, area, daytime, sticker };
-
-  if (!("variants" in input)) return ok(fields);
+  if (!("variants" in input)) return result;
   const queue = variants(input.variants, input.currVariant);
 
-  return queue.valid ? ok({ ...fields, ...queue.value }) : queue;
+  return queue.valid ? ok({ ...result.value, ...queue.value }) : queue;
 }

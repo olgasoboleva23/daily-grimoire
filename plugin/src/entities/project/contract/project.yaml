@@ -2,31 +2,36 @@ definitions:
   name: &name
     type: string
     pattern: '\S'
+    transform: [trim]
     errorMessage: { pattern: enter a name }
   project:
     type: object
     required: [name]
+    additionalProperties: false
+    properties:
+      name: *name
+      description: { type: string, default: '' }
+      status: { type: string, default: active }
+      cover: { type: [string, 'null'], default: null }
+  patch:
+    type: object
+    additionalProperties: false
     properties:
       name: *name
       description: &text { type: string }
       status: *text
-      cover: &nullable { type: [string, 'null'] }
-  patch:
-    type: object
-    properties:
-      name: *name
-      description: *text
-      status: *text
-      cover: *nullable
+      cover: { type: [string, 'null'] }
       result: *text
       notes: *text
       showInCalendar: { type: boolean }
   link:
     type: object
     required: [url]
+    additionalProperties: false
     properties:
-      title: *nullable
+      title: { type: [string, 'null'], transform: [trim], default: '' }
       url:
         type: string
         pattern: '^\s*[hH][tT][tT][pP][sS]?://\S+\s*$'
+        transform: [trim]
         errorMessage: { pattern: a link must be a web address }

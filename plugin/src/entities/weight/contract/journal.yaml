@@ -5,6 +5,7 @@ definitions:
     errorMessage: choose a journal from the weight card
   entry:
     type: object
+    additionalProperties: false
     required: [level, reasons, path]
     properties:
       level:

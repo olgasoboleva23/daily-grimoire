@@ -11,24 +11,30 @@ definitions:
   edit:
     type: object
     required: [title, text, link, at]
+    additionalProperties: false
     properties:
       title: &text { type: string }
       text: *text
       link: *text
       at: *text
   entry:
-    allOf:
-      - { $ref: '#/definitions/edit' }
-      - type: object
-        required: [owner, target]
-        properties:
-          owner:
-            type: [object, 'null']
-            required: &referenceKeys [kind, id]
-            properties: &referenceFields
-              kind: *text
-              id: *text
-          target:
-            type: object
-            required: *referenceKeys
-            properties: *referenceFields
+    type: object
+    required: [title, text, link, at, owner, target]
+    additionalProperties: false
+    properties:
+      title: *text
+      text: *text
+      link: *text
+      at: *text
+      owner:
+        type: [object, 'null']
+        required: &referenceKeys [kind, id]
+        additionalProperties: false
+        properties: &referenceFields
+          kind: *text
+          id: *text
+      target:
+        type: object
+        required: *referenceKeys
+        additionalProperties: false
+        properties: *referenceFields

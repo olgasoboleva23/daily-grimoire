@@ -7,21 +7,21 @@ import * as contract from "../contract/journal.js";
 import { dayLine } from "./dayLine.js";
 
 export function logBody(path, level, reasons) {
-  const { valid, problem } = contract.entry(path, level, reasons);
+  const { valid, problem, value } = contract.entry(path, level, reasons);
 
   if (!valid) return say(problem);
-  return edit(path, text => {
-    const date = todayYmd(), suffix = reasons.length ? " " + reasons.join(", ") : "";
+  return edit(value.path, text => {
+    const date = todayYmd(), suffix = value.reasons.length ? " " + value.reasons.join(", ") : "";
 
-    return dayLine(text, contract.ENTRY, date, `- ${date} ${level}${suffix}`);
+    return dayLine(text, contract.ENTRY, date, `- ${date} ${value.level}${suffix}`);
   });
 }
 
 export async function trashJournal(path) {
-  const { valid, problem } = contract.journal(path);
+  const { valid, problem, value } = contract.journal(path);
 
   if (!valid) return say(problem);
-  const file = app.vault.getFileByPath(path);
+  const file = app.vault.getFileByPath(value);
 
   if (file) await app.fileManager.trashFile(file);
 }

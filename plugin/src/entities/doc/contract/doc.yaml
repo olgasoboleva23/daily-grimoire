@@ -1,6 +1,7 @@
 definitions:
   doc:
     type: object
+    additionalProperties: false
     required: [folder, values]
     properties:
       folder: { type: string }

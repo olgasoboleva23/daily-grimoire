@@ -1,4 +1,5 @@
 // Parse a monthly Markdown ledger into plain transaction records.
+import { check } from "#/shared/lib/check.js";
 import { amount } from "#/shared/lib/format.js";
 import * as schema from "./ledger.yaml";
 
@@ -9,12 +10,15 @@ export function parseLedger(text) {
     const t = line.trim();
 
     if (!t.startsWith("|")) continue;
-    const cells = t.slice(1, -1).split(/(?<!\\)\|/).map(c => c.trim().replace(/\\\|/g, "|"));
-    cells[2] = amount(cells[2]);
-    if (schema.transaction(cells)) {
-      const [date, time, amount, category, description] = cells;
-      rows.push({ date, time, amount, category, description });
-    }
+    const cells = t.slice(1, -1).split(/(?<!\\)\|/).map(c => c.replace(/\\\|/g, "|"));
+
+    if (cells.length !== 5) continue;
+    const [date, time, price, category, description] = cells;
+    const row = check(schema.transaction, {
+      date, time, amount: amount(price), category, description,
+    });
+
+    if (row.valid) rows.push(row.value);
   }
 
   return rows;

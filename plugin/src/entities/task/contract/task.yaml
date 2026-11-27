@@ -1,13 +1,15 @@
 definitions:
   task:
     type: object
+    additionalProperties: false
     properties:
-      difficulty: &field { type: [string, 'null'] }
+      difficulty: &field { type: [string, 'null'], default: null }
       area: *field
       daytime: *field
       sticker: *field
   queue:
     type: object
+    additionalProperties: false
     required: [variants]
     properties:
       variants:
@@ -16,7 +18,7 @@ definitions:
           type: string
           pattern: '\S'
           errorMessage: { pattern: Variant names must be non-empty text }
-      currVariant: *field
+      currVariant: { type: [string, 'null'] }
   distinctNames:
     type: array
     items: { type: string }

@@ -1,24 +1,16 @@
 // Check editable dish fields and shape ingredients for storage.
 import * as schema from "./dish.yaml";
-import { check, fail, ok } from "#/shared/lib/check.js";
+import { check, fail } from "#/shared/lib/check.js";
 import { isNoteLink } from "#/shared/vault/index.js";
 
-function portion({ item, amount }) {
-  return { item, amount: amount?.trim() ?? "" };
+// The editor also uses null for an unset amount and undefined for a cleared alternative.
+function formPortion(line) {
+  return line?.amount === null ? { ...line, amount: undefined } : line;
 }
 
-function ingredient(line) {
-  const result = portion(line);
-  const alt = line.alt?.filter(a => a?.item).map(portion);
-
-  if (alt?.length) result.alt = alt;
-  return result;
-}
-
-// A cleared alternative in the editor can be undefined, which has no JSON representation.
 function formIngredient(line) {
-  if (!Array.isArray(line?.alt)) return line;
-  return { ...line, alt: Array.from(line.alt, choice => choice ?? null) };
+  if (!Array.isArray(line?.alt)) return formPortion(line);
+  return { ...formPortion(line), alt: Array.from(line.alt, choice => formPortion(choice) ?? null) };
 }
 
 export function dish(input) {
@@ -27,10 +19,15 @@ export function dish(input) {
   const result = check(schema.dish, fields);
 
   if (!result.valid) return result;
-  const { name, type = "", link = "", ingredients } = input;
+  const { link, ingredients } = result.value;
 
   if (!isNoteLink(link)) return fail("link: Choose an existing Markdown note");
-  return ok({
-    name: name.trim(), type: type.trim(), link, ingredients: ingredients.map(ingredient),
-  });
+  for (const line of ingredients) {
+    const choices = line.alt?.filter(choice => choice?.item);
+
+    if (choices?.length) line.alt = choices;
+    else delete line.alt;
+  }
+
+  return result;
 }

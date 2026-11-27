@@ -2,20 +2,25 @@
 import { say } from "#/shared/ui/notice.js";
 import { moveAreas, restoreAreas, taskStore } from "#/entities/task/index.js";
 import {
-  settingsStore, saveConfig, settingsProblem, toConfig, writeSettings,
+  settingsStore, saveConfig, settingsAreas, settingsProblem, toConfig, writeSettings,
 } from "#/shared/config/index.js";
 
 // Area keys that changed with ☑ Apply, from their old keys to the new ones.
-export const areaMoves = v =>
-  new Map(v.areas.filter(a => a.apply && a.was && a.was !== a.key.trim())
-    .map(a => [a.was, a.key.trim()]));
+export const areaMoves = (v, areas = settingsAreas(v.areas)) => {
+  const moves = new Map();
+
+  v.areas.forEach(({ apply, was }, index) => {
+    if (apply && was && was !== areas[index].key) moves.set(was, areas[index].key);
+  });
+  return moves;
+};
 
 export function saveSettings(values) {
   return writeSettings(async () => {
     const problem = settingsProblem(values, taskStore.records, settingsStore);
 
     if (problem) return say(`Settings not saved: ${problem}`);
-    const json = toConfig(values), areas = areaMoves(values);
+    const json = toConfig(values), areas = areaMoves(values, json.areas);
     const moved = await moveAreas(areas);
 
     try {

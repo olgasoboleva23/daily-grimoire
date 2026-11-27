@@ -2,25 +2,28 @@ title: Dish
 definitions:
   dish:
     type: object
+    additionalProperties: false
     required: [name, ingredients]
     properties:
-      name: { type: string, pattern: '\S', errorMessage: { pattern: enter the dish name } }
-      type: { type: string }
-      link: { type: string }
+      name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter the dish name } }
+      type: { type: string, default: '', transform: [trim] }
+      link: { type: string, default: '' }
       ingredients:
         type: array
         minItems: 1
         errorMessage: { minItems: choose an ingredient }
         items:
           type: object
+          additionalProperties: false
           required: [item]
           properties:
             item: { type: string, minLength: 1, errorMessage: { minLength: choose a product } }
-            amount: { type: [string, 'null'] }
+            amount: &amount { type: [string, 'null'], default: '', transform: [trim] }
             alt:
               type: [array, 'null']
               items:
                 type: [object, 'null']
+                additionalProperties: false
                 properties:
                   item: { type: [string, 'null'] }
-                  amount: { type: [string, 'null'] }
+                  amount: *amount

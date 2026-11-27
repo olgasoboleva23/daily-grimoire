@@ -4,8 +4,10 @@ definitions:
     enum: [winx, winx-dark, gothic, heavenly-delusion, da2]
   storedDish:
     type: object
+    additionalProperties: false
     properties:
-      name: { type: [string, 'null'] }
+      key: { default: '', transform: [trim, toLowerCase] }
+      name: { type: [string, 'null'], default: '', transform: [trim] }
   dishInputs:
     type: array
     items: { $ref: '#/definitions/storedDish' }
@@ -17,13 +19,30 @@ definitions:
       name: { type: string, minLength: 1 }
   dishKey:
     not: { enum: [all, other] }
+  area:
+    type: object
+    required: [key]
+    additionalProperties: false
+    properties:
+      key: { type: string }
+      icon: { default: null }
+      title: { default: null }
+      name: { default: null }
+      color: { default: null }
   areaInputs:
     type: array
     items:
-      type: object
-      required: [key]
-      properties:
-        key: { type: string }
+      allOf:
+        - { $ref: '#/definitions/area' }
+        - type: object
+          properties:
+            key: { transform: [trim] }
+  difficulty:
+    type: object
+    additionalProperties: false
+    properties:
+      xp: true
+      gold: true
   areaKey: { type: string, pattern: '^[a-z0-9-]+$' }
   uniqueKeys:
     type: array
@@ -48,4 +67,4 @@ definitions:
     type: number
     minimum: 0
     errorMessage: the level increase must be a finite number, zero or more
-  prompt: { type: string, minLength: 1 }
+  prompt: { type: string, transform: [trim], minLength: 1 }

@@ -1,6 +1,7 @@
 definitions:
   purchase:
     type: object
+    additionalProperties: false
     required: [name, price, date]
     properties:
       name: { $ref: '#/definitions/rewardName' }
@@ -12,7 +13,11 @@ definitions:
     errorMessage: enter a reward name
   reward:
     type: object
+    additionalProperties: false
     required: [name, cost]
     properties:
-      name: { $ref: '#/definitions/rewardName' }
+      name:
+        allOf:
+          - transform: [trim]
+          - $ref: '#/definitions/rewardName'
       cost: { type: number, errorMessage: enter a reward cost }

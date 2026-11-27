@@ -1,10 +1,18 @@
 // Contract results keep the first problem and its path for the caller.
+import cloneDeep from "lodash/cloneDeep.js";
+
 export const ok = value => ({ valid: true, value });
 
 export const fail = problem => ({ valid: false, problem });
 
 export function check(validator, input, message = undefined) {
-  if (validator(input)) return ok(input);
+  if (validator.normalizes) {
+    // A parent lets Ajv transform a standalone string as well as fields of a form.
+    const form = { value: input && typeof input === "object" ? cloneDeep(input) : input };
+
+    if (validator(form.value, { parentData: form, parentDataProperty: "value" }))
+      return ok(form.value);
+  } else if (validator(input)) return ok(input);
   const [issue] = validator.errors;
   const custom = issue.parentSchema?.errorMessage;
   const problem = message ?? (typeof custom === "string" ? custom : custom?.[issue.keyword])

@@ -1,12 +1,14 @@
 definitions:
   transaction:
-    type: array
-    minItems: 5
-    maxItems: 5
-    items:
-      - type: string
-        not: { pattern: '^(?:date|[-:\s]+)$' }
-      - { type: string }
-      - { type: number }
-      - { type: string }
-      - { type: string }
+    type: object
+    required: [date, time, amount, category, description]
+    additionalProperties: false
+    properties:
+      date:
+        allOf:
+          - { type: string, transform: [trim] }
+          - { not: { type: string, pattern: '^(?:date|[-:\s]+)$' } }
+      time: { type: string, transform: [trim] }
+      amount: { type: number }
+      category: { type: string, transform: [trim] }
+      description: { type: string, transform: [trim] }

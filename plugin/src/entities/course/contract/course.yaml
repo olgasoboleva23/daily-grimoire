@@ -2,6 +2,7 @@ title: Course
 definitions:
   course:
     type: object
+    additionalProperties: false
     required: [meds]
     properties:
       meds:
@@ -10,12 +11,13 @@ definitions:
         errorMessage: { minItems: enter a medicine }
         items:
           type: object
+          additionalProperties: false
           required: [name]
           properties:
-            name: { type: string, pattern: '\S', errorMessage: { pattern: enter the medicine name } }
+            name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter the medicine name } }
             code: { type: string }
-            dose: { type: string }
-            meal: { type: string }
+            dose: { type: string, default: '' }
+            meal: { type: string, default: any }
             morning: { type: boolean }
             day: { type: boolean }
             evening: { type: boolean }
@@ -23,16 +25,18 @@ definitions:
               type: [string, array]
               items:
                 type: object
+                additionalProperties: false
                 required: [from, to]
                 properties:
                   from: { type: number }
                   to: { type: number }
-      start: { type: string }
-      notes: { type: string }
+      start: &text { type: string, transform: [trim], default: '' }
+      notes: *text
   date: { type: string, format: date, errorMessage: { format: choose a date of this course } }
   mark: { type: string, enum: ['☐', '✅', '❌'], errorMessage: { enum: choose a dose mark } }
   doseMark:
     type: object
+    additionalProperties: false
     required: [mark, key, date]
     properties:
       mark: { $ref: '#/definitions/mark' }
@@ -40,7 +44,8 @@ definitions:
       date: { $ref: '#/definitions/date' }
   dayNote:
     type: object
+    additionalProperties: false
     required: [text, date]
     properties:
-      text: { type: string }
+      text: { type: string, transform: [trim] }
       date: { $ref: '#/definitions/date' }

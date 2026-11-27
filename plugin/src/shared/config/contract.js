@@ -5,10 +5,12 @@ import {
 } from "./constants/settings.js";
 import * as prompts from "./constants/prompts.js";
 
-const normalizeDish = ({ key, name }) => ({
-  key: typeof key === "string" ? key.trim().replace(/^#/, "").trim().toLowerCase() : "",
-  name: (name ?? "").trim(),
-});
+function normalizeDish(dish) {
+  dish.key = typeof dish.key === "string" ? dish.key.replace(/^#\s*/, "") : "";
+  dish.name ??= "";
+  return dish;
+}
+
 const dishType = row => normalizeDish(parse(schema.storedDish, row));
 
 function duplicateKey(keys, label) {
@@ -23,7 +25,7 @@ function areasProblem(rows) {
   const input = check(schema.areaInputs, rows);
 
   if (!input.valid) return input.problem;
-  const keys = rows.map(row => row.key.trim());
+  const keys = input.value.map(row => row.key);
 
   for (const key of keys) {
     if (!schema.areaKey(key)) return `the key «${key}»: lowercase letters, digits and "-" only`;
@@ -36,7 +38,7 @@ function dishesProblem(rows) {
   const input = check(schema.dishInputs, rows);
 
   if (!input.valid) return input.problem;
-  const dishes = rows.map(normalizeDish);
+  const dishes = input.value.map(normalizeDish);
 
   for (const dish of dishes) {
     if (!schema.dishRow(dish)) return "each dish type needs a key and a name";
@@ -62,8 +64,7 @@ function configProblem(values, config) {
     ?? null;
 }
 
-const AREA = ["key", "icon", "title", "name", "color"];
-const pick = a => Object.fromEntries(AREA.map(k => [k, a[k] ?? null]));
+export const settingsAreas = rows => parse(schema.areaInputs, rows);
 
 // the window's starting values from `config` (shared/config): the difficulties (a table: key,
 // label, xp, gold), the areas (each with `was`, its key now, and ☑ apply on), XP Today's
@@ -75,7 +76,7 @@ export function settingsValues(config) {
     theme: config.theme,
     dishTypes: config.dishTypes.map(t => ({ ...t })),
     difficulties: config.difficulties.map(({ key, label, xp, gold }) => ({ key, label, xp, gold })),
-    areas: config.areas.map(a => ({ ...pick(a), was: a.key, apply: true })),
+    areas: config.areas.map(a => ({ ...parse(schema.area, a), was: a.key, apply: true })),
     spark, glow, aura, base: config.levelCost.base, step: config.levelCost.step,
   };
 }
@@ -85,8 +86,8 @@ export const toConfig = v => ({
   theme: v.theme,
   dishTypes: v.dishTypes.map(dishType),
   difficulties: Object.fromEntries(v.difficulties.map(d =>
-    [d.key, { xp: d.key === "none" ? 0 : d.xp, gold: d.gold }])),
-  areas: v.areas.map(a => ({ ...pick(a), key: a.key.trim() })),
+    [d.key, parse(schema.difficulty, d.key === "none" ? { ...d, xp: 0 } : d)])),
+  areas: settingsAreas(v.areas),
   levels: { spark: v.spark, glow: v.glow, aura: v.aura },
   levelCost: { base: v.base, step: v.step },
 });
@@ -110,9 +111,11 @@ export function settingsProblem(v, records, config) {
 }
 
 // Read the overrides supported by older config files, falling back per field.
-const read = (validator, value, fallback) => validator(value) ? value : fallback;
-const readPrompt = (value, fallback) =>
-  read(schema.prompt, typeof value === "string" ? value.trim() : value, fallback);
+const read = (validator, value, fallback) => {
+  const result = check(validator, value);
+
+  return result.valid ? result.value : fallback;
+};
 
 export function storedSettings(json = {}) {
   const difficulties = DIFFICULTIES.map(d => ({
@@ -129,8 +132,8 @@ export function storedSettings(json = {}) {
     difficulties, areas, theme: read(schema.theme, json.theme, "winx"),
     dishTypes: (Array.isArray(json.dishTypes) ? json.dishTypes : DISH_TYPES).map(dishType),
     period: read(schema.finite, json.cycle?.period, PERIOD),
-    promptStart: readPrompt(json.promptStart, prompts.start),
-    promptFinal: readPrompt(json.promptFinal, prompts.final),
+    promptStart: read(schema.prompt, json.promptStart, prompts.start),
+    promptFinal: read(schema.prompt, json.promptFinal, prompts.final),
     levels: Object.fromEntries(Object.entries(LEVELS).map(([k, n]) =>
       [k, read(schema.finite, json.levels?.[k], n)])),
     levelCost: {

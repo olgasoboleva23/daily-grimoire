@@ -1,21 +1,25 @@
 definitions:
   goal:
     type: object
+    additionalProperties: false
     required: [key, name, remind]
     properties:
       key:
+        transform: [trim]
         type: string
         pattern: '^\s*[a-z0-9-]+\s*$'
         errorMessage: { pattern: 'use a-z, 0-9 or - for the key' }
       name:
+        transform: [trim]
         type: string
         pattern: '\S'
         errorMessage: { pattern: enter a goal name }
       days:
+        default: null
         type: [array, 'null']
         items: { enum: [1, 2, 3, 4, 5, 6, 7] }
-      perWeek: { type: [integer, 'null'], minimum: 1 }
-      min: &note { type: [string, 'null'] }
+      perWeek: { type: [integer, 'null'], minimum: 1, default: null }
+      min: &note { type: [string, 'null'], transform: [trim], default: null }
       plan: *note
       remind:
         type: string
