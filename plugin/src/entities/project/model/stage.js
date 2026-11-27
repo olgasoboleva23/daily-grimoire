@@ -1,7 +1,7 @@
 // One project stage and the task lines shown for it on Projects and Calendar.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 
-export class Stage extends Record {
+export class Stage extends RecordModel {
   get id() { return this.record.id; }
 
   entries(lines) {

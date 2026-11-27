@@ -1,8 +1,8 @@
 // A dish with its product names, alternative ingredients and food marks.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { byName } from "#/shared/lib/find.js";
 
-export class Dish extends Record {
+export class Dish extends RecordModel {
   static list({ items, dishes }) {
     const products = new Map(items.map(p => [p.id, p]));
 

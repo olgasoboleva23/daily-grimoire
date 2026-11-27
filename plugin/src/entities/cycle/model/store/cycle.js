@@ -1,19 +1,24 @@
-// The loaded cycle boundaries and the period length from settings.
-import { computed, shallowRef } from "vue";
-import config from "#/shared/config/index.js";
-import * as contract from "../../contract/cycle.js";
-import { CycleLog } from "../cycleLog.js";
+// The recorded dates and configured period shared by the dashboard cards.
+import { Store } from "#/shared/lib/store.js";
+import { settingsStore } from "#/shared/config/index.js";
+import { vaultSync } from "#/shared/vault/index.js";
 import { cycles } from "../repository/cycle.js";
 
-const loaded = shallowRef(null);
+class CycleStore extends Store {
+  constructor({ repository }) {
+    super({
+      state: { log: null },
+      getters: { period: () => settingsStore.cycle.period },
+    });
+    vaultSync.watchFile({
+      path: repository.path,
+      onChange: json => {
+        this.state.log = repository.logFrom(json);
+      },
+    });
+  }
+}
 
-export const cycleStore = {
-  log: computed(() => loaded.value && CycleLog.fromRecords(
-    loaded.value.values(), config.cycle.period,
-  )),
-  putRecords(json) {
-    if (json !== null) contract.validateRecords(json);
-    cycles.load(json ?? {});
-    loaded.value = json === null ? null : cycles.records;
-  },
-};
+const cycleStore = new CycleStore({ repository: cycles });
+
+export const useCycleStore = () => cycleStore.state;

@@ -1,16 +1,18 @@
 import "./stubs/dom.mjs";
+import { setMaster } from "./stubs/task-data.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { COURSES, DISHES, FOOD_DATA, FOOD_LOG, JOURNALS, MARKET_RECORDS } from "#/shared/config/index.js";
+import { taskStore } from "#/entities/task/index.js";
+import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
 
 let mount, FoodPage, loadFood, DEFAULT_MARKS, Search, testWindows;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-04" });   // a Wednesday
   ({ mount } = await import("@vue/test-utils"));
-  FoodPage = (await import("#/pages/food/ui/index.vue")).default;
-  ({ loadFood } = await import("#/pages/food/model/store/food.js"));
+  ({ default: FoodPage, loadFood } = await import("#/pages/food/ui/index.vue"));
   ({ DEFAULT_MARKS } = await import("#/entities/food-log/index.js"));
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
@@ -30,7 +32,7 @@ const data = () => ({
     name: "оладьи", ingredients: [{ item: "m1", amount: "" }], link: "",
   } }],
   journals: [{ path: `${JOURNALS}/Высыпания.md`, name: "Высыпания", lag: 1, entries: new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]) }],
-  courses: [forFood("c1", REC)],
+  courses: [forFood(new Course(REC, "c1"))],
 });
 
 test("the food page: the week, a row a day: what was eaten with its marks, the marks counted, the journal the next day, the course, the note", async () => {
@@ -95,24 +97,34 @@ test("loadFood: the foods and marks, the log, the journals, the medication cours
   assert.deepEqual(d.marks.map(m => m.icon), ["🍫"]);
   assert.deepEqual(d.log, LOG);
   assert.deepEqual([d.journals[0].name, d.journals[0].lag], ["Высыпания", 1]);
-  assert.deepEqual(d.courses.map(({ taken, ...c }) => c), [{ id: "c1", name: "мастодинон", start: "2026-11-02", days: 2, meds: [{ code: "МА", name: "мастодинон", days: 2, ranges: [{ from: 1, to: 2 }] }] }]);
+  assert.deepEqual(d.courses.map(({ course, name, meds }) => ({
+    id: course.id, name, start: course.start, days: course.days, meds,
+  })), [{ id: "c1", name: "мастодинон", start: "2026-11-02", days: 2, meds: [{ code: "МА", name: "мастодинон", days: 2, ranges: [{ from: 1, to: 2 }] }] }]);
   assert.deepEqual([...d.courses[0].taken], [["2026-11-02", new Set(["МА"])], ["2026-11-03", new Set()]]);   // a ✅ that day (❌ isn't one)
 });
 
-test("the food page: a training task adds a 🏋 column, ✓ on the days it was done", () => {
-  const w = mount(FoodPage, { props: { state: { data: { ...data(), task: { id: "t5", name: "gym", days: new Set(["2026-11-02"]) } } } } });
+test("the food page updates its training column when a completion moves to another day", async t => {
+  const { nextTick } = await import("vue");
+  taskStore.records = new Map([["t5", { name: "gym" }]]);
+  setMaster("- [x] t5 [completion:: 2026-11-02]");
+  const w = mount(FoodPage, { props: { state: { data: { ...data(), taskId: "t5" } } } });
+  t.after(() => w.unmount());
   const rows = w.findAll(".ui-table__row");
 
   assert.ok(w.findAll(".ui-table__head").map(h => h.text()).includes("🏋"));
   assert.equal(rows[0].find(".ui-food__trained").text(), "✓");
   assert.equal(rows[1].find(".ui-food__trained").text(), "");
+  setMaster("- [x] t5 [completion:: 2026-11-03]");
+  await nextTick();
+  assert.equal(rows[0].get(".ui-food__trained").text(), "");
+  assert.equal(rows[1].get(".ui-food__trained").text(), "✓");
 });
 
 test("loadFood: no files yet: the default marks, nothing eaten, no task", async () => {
   vault();
   const d = await loadFood();
 
-  assert.deepEqual([d.marks, d.items, d.dishes, d.log, d.courses, d.task],
+  assert.deepEqual([d.marks, d.items, d.dishes, d.log, d.courses, d.taskId],
     [DEFAULT_MARKS, [], [], {}, [], null]);
 });
 

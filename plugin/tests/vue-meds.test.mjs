@@ -9,9 +9,8 @@ before(async () => {
   window.moment = () => ({ format: () => "2026-11-08" });
   ({ mount } = await import("@vue/test-utils"));
   ({ reactive } = await import("vue"));
-  MedsPage = (await import("#/pages/meds/ui/index.vue")).default;
+  ({ default: MedsPage, loadMeds } = await import("#/pages/meds/ui/index.vue"));
   UiTable = (await import("#/shared/ui/UiTable/index.vue")).default;
-  ({ loadMeds } = await import("#/pages/meds/model/store/meds.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ Notice } = await import("obsidian"));
 });

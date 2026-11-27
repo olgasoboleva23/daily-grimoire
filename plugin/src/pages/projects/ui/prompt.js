@@ -1,10 +1,10 @@
 // Copy a project's filled session prompt or the final prompt to the clipboard.
 import { Notice } from "obsidian";
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { taskStore } from "#/entities/task/index.js";
-import { noteStore } from "../model/store/projects.js";
-import { fillStart, journalOf } from "../lib/projects.js";
+import { noteStore } from "../model/store/journal.js";
+import { journalOf } from "../lib/projects.js";
 
 async function copy(text) {
   try {
@@ -16,13 +16,14 @@ async function copy(text) {
 }
 
 export async function copyStartPrompt(projectKey, task) {
-  const project = projectStore.projects.get(projectKey);
+  const projects = projectStore.projects;
+  const project = projects?.get(projectKey);
 
   if (!project) return;
-  const entries = journalOf(projectKey, { projects: projectStore.projects, tasks: taskStore.records,
-    notes: noteStore.notes });
+  const entries = journalOf(projectKey, { projects, notes: noteStore.notes,
+    tasks: taskStore.records });
 
-  await copy(fillStart(config.promptStart, project, entries, task ?? ""));
+  await copy(settingsStore.startPrompt.fill(project, entries, task ?? ""));
 }
 
-export const copyFinalPrompt = () => copy(config.promptFinal);
+export const copyFinalPrompt = () => copy(settingsStore.promptFinal);

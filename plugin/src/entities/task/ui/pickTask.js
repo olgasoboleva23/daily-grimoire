@@ -1,7 +1,7 @@
 // "New task", first step: search every task done or planned before (by area, the most done first)
 // or type a new one.
 import { Search } from "#/shared/ui/Search/index.ts";
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { findChoices } from "#/shared/lib/find.js";
 import { taskChoices } from "./taskChoices.js";
@@ -10,14 +10,14 @@ import { app } from "#/shared/host/index.js";
 
 export function pickTask() {
   const choices = taskChoices(
-    taskStore.tasks, taskStore.records, config.areas.map(a => a.key),
+    taskStore.tasks, taskStore.records, settingsStore.areas.map(a => a.key),
   );
 
   return Search.pickGrouped(app, "Find a past task or type a new one…",
     q => findChoices(choices, q), {
       groupOf: c => c.area,
       label: area => area
-        ? `${config.areaIcons[area] ?? "✦"} ${config.areaMap[area] ?? area}`
+        ? `${settingsStore.areaIcons[area] ?? "✦"} ${settingsStore.areaMap[area] ?? area}`
         : "✦ other",
       note: c => c.done ? `×${c.done} · ${dm(c.last)}` : "not done yet",
     });

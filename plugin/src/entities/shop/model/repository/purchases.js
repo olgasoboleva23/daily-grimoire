@@ -1,5 +1,12 @@
 // The shop's purchases in file order.
 import { PURCHASES_JSON } from "#/shared/config/index.js";
-import { collection } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/index.js";
 
-export const purchases = collection(PURCHASES_JSON);
+class PurchaseRepository extends Collection {
+  purchasesFrom(json) {
+    if (json === null) return null;
+    return Object.values(this.recordsFrom(json));
+  }
+}
+
+export const purchases = new PurchaseRepository(PURCHASES_JSON);

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { collection } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/index.js";
 import { setApp } from "#/shared/host/index.js";
 
 const P = "Data/x.json";
@@ -17,16 +17,9 @@ const vault = (files = {}) => {
   return files;
 };
 
-test("load: records in file order", () => {
-  const c = collection(P);
-
-  c.load({ b: {}, a: {} });
-  assert.deepEqual([...c.records.keys()], ["b", "a"]);
-});
-
 test("add: ids from the file, two in a row; a missing file is made", async () => {
   const files = vault({});
-  const c = collection(P);
+  const c = new Collection(P);
 
   assert.equal(await c.add({ n: 1 }, "p"), "p1");
   assert.equal(await c.add({ n: 2 }, "p"), "p2");
@@ -35,7 +28,7 @@ test("add: ids from the file, two in a row; a missing file is made", async () =>
 
 test("update: merges via fn; a missing id or null writes nothing and is false", async () => {
   const files = vault({ [P]: JSON.stringify({ p1: { a: 1 } }, null, 2) });
-  const c = collection(P);
+  const c = new Collection(P);
 
   assert.equal(await c.update("p1", r => ({ ...r, b: 2 })), true);
   assert.deepEqual(JSON.parse(files[P]), { p1: { a: 1, b: 2 } });
@@ -52,20 +45,20 @@ test("update: merges via fn; a missing id or null writes nothing and is false", 
 
   const empty = vault({});
 
-  assert.equal(await collection(P).update("p1", r => r), false);
+  assert.equal(await new Collection(P).update("p1", r => r), false);
   assert.ok(!(P in empty));
 });
 
 test("a file that isn't JSON: update rejects, the file is untouched", async () => {
   const files = vault({ [P]: "{ half" });
 
-  await assert.rejects(collection(P).update("p1", r => r));
+  await assert.rejects(new Collection(P).update("p1", r => r));
   assert.equal(files[P], "{ half");
 });
 
 test("edit: true when written, false on null", async () => {
   vault({ [P]: "{}" });
-  const c = collection(P);
+  const c = new Collection(P);
 
   assert.equal(await c.edit(all => ({ ...all, a: {} })), true);
   assert.equal(await c.edit(() => null), false);

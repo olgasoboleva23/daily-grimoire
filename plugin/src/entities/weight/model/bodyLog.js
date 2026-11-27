@@ -1,9 +1,9 @@
 // A body log: "- YYYY-MM-DD 2 reason, reason" lines, a level 0–3 and the reasons picked that day
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 // (tested by tests/entities.test.mjs).
 import { ENTRY } from "../contract/journal.js";
 
-export class BodyLog extends Record {
+export class BodyLog extends RecordModel {
   get text() { return this.record; }
   // { date, level, reasons } by date
   get entries() {

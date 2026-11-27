@@ -3,6 +3,7 @@
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import { loadQuests } from "../lib/quests.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
@@ -15,7 +16,7 @@ import { tick } from "#/features/complete-task/index.js";
     :card="{ title: 'Quests', meta: ['scroll'] }"
     :load="loadQuests"
     :dataview="[]"
-    :stores="[taskStore.version]"
+    :stores="[() => settingsStore.areas, () => taskStore.tasks]"
   >
     <div class="ui-quests">
       <UiEmpty

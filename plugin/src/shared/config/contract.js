@@ -3,7 +3,7 @@ import * as schema from "./settings.yaml";
 import {
   AREAS, DIFFICULTIES, DISH_TYPES, LEVEL_COST, LEVELS, PERIOD,
 } from "./constants/settings.js";
-import * as prompts from "./promptDefaults.js";
+import * as prompts from "./constants/prompts.js";
 
 const normalizeDish = ({ key, name }) => ({
   key: typeof key === "string" ? key.trim().replace(/^#/, "").trim().toLowerCase() : "",

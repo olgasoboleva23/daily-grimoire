@@ -1,8 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
+import { Ledger } from "#/entities/ledger/index.js";
 import { loadFinance } from "#/pages/finance/lib/finance.js";
-import { loadFinanceLine } from "#/widgets/finance/model/store/finance.js";
+import { loadFinanceLine } from "#/widgets/finance/ui/index.vue";
 import { LEDGER } from "#/shared/config/index.js";
 
 const row = (d, sum) => `| ${d} | 10:00 | ${sum} | Food | shop |`;
@@ -34,4 +35,26 @@ test("Finance: a month's note is read again only when it changed, the widgets sh
   const line = await loadFinanceLine({ app });
   assert.deepEqual(reads, [a, b, b]);
   assert.match(line.spent, /250/);
+});
+
+test("Finance: seven monthly reports total each month's transactions once", async t => {
+  const months = Array.from({ length: 7 }, (_, i) => `2026-0${i + 1}`);
+  const { app } = ledgerVault(Object.fromEntries(months.map((month, i) =>
+    [`${LEDGER}/${month}.md`, head + row(`${month}-02`, -(i + 1) * 100)])));
+  const totals = t.mock.getter(Ledger.prototype, "totals");
+  const { byMonth } = await loadFinance({ app });
+
+  assert.deepEqual(Object.keys(byMonth), months);
+  assert.deepEqual(byMonth[months.at(-1)].spending.map(({ spent }) => spent), [200, 300, 400, 500, 600, 700]);
+  assert.equal(totals.mock.callCount(), months.length);
+});
+
+test("Finance: two vaults with the same file path and modification time read their own rows", async () => {
+  const path = `${LEDGER}/2026-09.md`;
+  const first = ledgerVault({ [path]: head + row("2026-09-02", "-300") });
+  await loadFinance({ app: first.app });
+  const second = ledgerVault({ [path]: head + row("2026-09-02", "-800") });
+  const line = await loadFinanceLine({ app: second.app });
+
+  assert.match(line.spent, /800/);
 });

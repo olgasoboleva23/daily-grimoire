@@ -1,13 +1,19 @@
 // Monthly transaction notes in the vault.
 import { LEDGER } from "#/shared/config/index.js";
 import { parseLedger } from "../../contract/ledger.js";
+import { readRules } from "./rules.js";
+
+// Finance and its dashboard card share parsed notes from the same vault.
+const ledgerCache = new WeakMap();
 
 // the pipe tables themselves (no Dataview fields): a cash row added by hand counts like an
 // imported one
-export async function readLedger(app, parsed) {
+async function readLedger(app) {
   const listing = await app.vault.adapter.list(LEDGER).catch(() => null);
 
   if (!listing) return {};
+  if (!ledgerCache.has(app.vault)) ledgerCache.set(app.vault, new Map());
+  const parsed = ledgerCache.get(app.vault);
   const months = {};
 
   for (const file of listing.files.filter(f => f.endsWith(".md"))) {
@@ -23,4 +29,15 @@ export async function readLedger(app, parsed) {
   }
 
   return months;
+}
+
+// Start on this month when it has transactions, otherwise on the latest month.
+export async function loadLedger(app) {
+  const [ledger, rules] = await Promise.all([readLedger(app), readRules()]);
+  const months = Object.keys(ledger).sort();
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+  const start = months.includes(thisMonth) ? thisMonth : months.at(-1);
+
+  return { ledger, budgets: rules.budgets ?? {}, months, start };
 }

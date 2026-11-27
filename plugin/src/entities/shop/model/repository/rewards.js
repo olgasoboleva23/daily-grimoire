@@ -1,5 +1,12 @@
 // The shop's rewards in file order.
 import { REWARDS } from "#/shared/config/index.js";
-import { collection } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/index.js";
 
-export const rewards = collection(REWARDS);
+class RewardRepository extends Collection {
+  rewardsFrom(json) {
+    if (json === null) return null;
+    return Object.entries(this.recordsFrom(json)).map(([id, record]) => ({ id, ...record }));
+  }
+}
+
+export const rewards = new RewardRepository(REWARDS);

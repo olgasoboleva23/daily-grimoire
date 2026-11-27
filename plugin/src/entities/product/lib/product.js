@@ -1,8 +1,8 @@
 // Market categories, labels and groups of displayed rows.
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 
 // the categories, and "✦ Other" for an item without one
-export const marketCats = [...config.marketCategories, { label: "✦ Other", type: "other" }];
+export const marketCats = [...settingsStore.marketCategories, { label: "✦ Other", type: "other" }];
 
 // a type as a category: an unknown one is Other
 export const catOf = type => marketCats.some(c => c.type === type) ? type : "other";

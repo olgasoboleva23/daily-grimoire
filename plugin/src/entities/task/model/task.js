@@ -9,11 +9,12 @@
 // Task.of(item) wraps a parsed item; new Task(line, null, rec) reads a raw line.
 // A pool item is a record with pool: true, no line; its copies on the days are ordinary tasks with
 // its id.
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
 import { nextId } from "#/shared/lib/ids.js";
 import { RepeatRule } from "./repeatRule.js";
+import { parseNote } from "#/shared/lib/noteLines.js";
 import { LineItem, lineOf } from "#/shared/lib/lineItem.js";
 
 export class Task extends LineItem {
@@ -21,13 +22,25 @@ export class Task extends LineItem {
   // a pool item: its id, no checkbox
   static of(t) { return new Task(t.pool ? `- ${t.id}` : lineOf(t), t, t.rec ?? null); }
 
+  static itemsFrom(path, text) {
+    return parseNote(path, text ?? "").filter(item => item.status !== null);
+  }
+
+  static occurrences(items, records) {
+    return items.map(item => {
+      const line = lineOf(item);
+
+      return new Task(line, item, records.get(Task.idOf(line)) ?? null);
+    });
+  }
+
   get isPool() { return !!this.src?.pool; }
   get isSkipped()  { return this.status === "-"; }
   get area()       { return this.rec?.area ?? null; }   // "body"
-  get xp() { return config.xpMap[this.difficulty] ?? 0; }
+  get xp() { return settingsStore.xpMap[this.difficulty] ?? 0; }
   get hpStars() {
     return this.difficulty === "none" ? 0
-      : config.difficulties.findIndex(d => d.key === this.difficulty) + 1;
+      : settingsStore.difficulties.findIndex(d => d.key === this.difficulty) + 1;
   }
   get difficulty() { return this.rec?.difficulty ?? null; }
   // the id it follows, or several ids (whichever is present on the day)
@@ -46,7 +59,7 @@ export class Task extends LineItem {
     return text === null ? null : new RepeatRule(text);
   }
   get isRecurring(){ return this.rule !== null; }
-  get whenDone()   { return /when done$/.test(this.rule ?? ""); }
+  get whenDone()   { return this.repeatRule?.whenDone ?? false; }
   get isBirthday() { return this.rule === "every year"; }
   get date()       { return this.fields.scheduled ?? this.fields.due ?? null; }   // the day it's on
   get skippedOn()  { return this.fields.cancelled ?? null; }
@@ -99,17 +112,17 @@ export class Task extends LineItem {
 
   get sourceKey() { return [this.src.path, this.src.line, this.sourceState, this.key].join("|"); }
 
-  info(config, app) {
+  info(settings, app) {
     const { area, src } = this;
     const stickerFile = this.sticker
       && app.metadataCache.getFirstLinkpathDest(this.sticker, src.path);
 
     return {
-      key: this.sourceKey, area, color: config.areaColors[area] ?? null,
+      key: this.sourceKey, area, color: settings.areaColors[area] ?? null,
       difficulty: this.difficulty, goal: !!this.goal, text: this.text,
       pool: !!src.pool,
       daytime: this.isRecurring ? null : this.daytime,   // a 🔁 task's is its box heading's
-      label: `${config.areaIcons[area] ?? ""} ${this.text}`.trim(),
+      label: `${settings.areaIcons[area] ?? ""} ${this.text}`.trim(),
       sticker: stickerFile ? app.vault.getResourcePath(stickerFile) : null,
     };
   }
@@ -118,7 +131,7 @@ export class Task extends LineItem {
     let gold = 0;
 
     for (const t of tasks) {
-      if (t.isDone) gold += config.difficulties.find(d => d.key === t.difficulty)?.gold ?? 0;
+      if (t.isDone) gold += settingsStore.difficulties.find(d => d.key === t.difficulty)?.gold ?? 0;
     }
 
     return gold;

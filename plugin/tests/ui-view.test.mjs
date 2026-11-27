@@ -317,18 +317,21 @@ async function mountFinance(Finance, provide = {}) {
 test("dashboard links select Vue pages even when their old notes do not exist", async () => {
   const { mount } = await import("@vue/test-utils");
   const Finance = (await import("#/widgets/finance/ui/index.vue")).default;
-  const Market = (await import("#/widgets/market/index.js")).CelestialMarket;
+  const { MarketCard } = await import("#/widgets/market/index.js");
+  const { useShoppingListStore } = await import("#/entities/product/index.js");
+  const shoppingListStore = useShoppingListStore();
+  shoppingListStore.entries = {};
   const went = [], notes = [];
   setApp({ metadataCache: { getFirstLinkpathDest: () => null }, workspace: {
     getActiveViewOfType: () => null, openLinkText: (...args) => notes.push(args),
   } });
-  for (const [Component, data, label, page] of [
-    [Finance, { empty: true }, "open finance", "finance"],
-    [Market, { empty: true, groups: [] }, "supplies", "supplies"],
+  for (const [Component, label, page] of [
+    [Finance, "open finance", "finance"],
+    [MarketCard, "supplies", "supplies"],
   ]) {
     const provide = { ui: { go: (...args) => went.push(args) } };
     const w = Component === Finance ? await mountFinance(Finance, provide)
-      : mount(Component, { props: { state: { data } }, global: { provide } });
+      : mount(Component, { props: { today: "2026-11-05" }, global: { provide } });
     const button = w.findAll("button").find(b => b.text().includes(label));
     await button.trigger("click");
     await button.trigger("click", { mod: true });

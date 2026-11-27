@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import config, { DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
+import { settingsStore, DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
 // The recipe book's windows: the dish form (its ingredients, an
 // ingredient's alternatives in their own window, a product picked or edited in the market's
@@ -21,15 +21,15 @@ const files = (dishes = { d1: DISH }) => vault({
   [FOOD_DATA]: JSON.stringify({ marks: [] }), [MARKET_LIST]: JSON.stringify({}),
 });
 const TYPES = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" }];
-let Search, testWindows, windows, openDishForm, openCart, loadRecipes;
+let Search, testWindows, windows, openDishForm, openCart, readRecipes;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-20" });
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ openDishForm } = await import("#/features/edit-dish/index.js"));
-  ({ loadRecipes } = await import("#/widgets/dish-window/index.js"));
+  ({ readRecipes } = await import("#/features/food-catalog/index.js"));
   ({ openCart } = await import("#/features/add-to-list/index.js"));
-  config.dishTypes = TYPES;
+  settingsStore.dishTypes = TYPES;
   windows = testWindows();
 });
 after(() => windows.restore());
@@ -167,7 +167,7 @@ test("Instead of …: closed, the line keeps its alternatives", async () => {
 test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): main lines ticked, "
   + "alternatives (↳) not; amounts editable; Add puts the ticked ones", async () => {
   const { files: written } = files();
-  const [d] = (await loadRecipes()).dishes;
+  const [d] = (await readRecipes()).dishes;
   const running = openCart(d);
   const w = await windows.next();
 
@@ -196,7 +196,7 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
 
 test("To the shopping list?: nothing ticked, the notice, nothing added", async () => {
   const { files: written } = files();
-  const [d] = (await loadRecipes()).dishes;
+  const [d] = (await readRecipes()).dishes;
   const running = openCart(d);
   const w = await windows.next();
 

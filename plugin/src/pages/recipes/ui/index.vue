@@ -1,4 +1,4 @@
-<!-- The recipe book (block ui-recipes; dishes.json through loadRecipes): a search (a dish's name
+<!-- The recipe book (block ui-recipes; dishes.json): a search (a dish's name
      or an ingredient) and ＋ Dish, the tabs (All, the dish types from ⚙ Settings, Other;
      the counts follow the search; the tab picked: the app tab's
      saved ui.state.recipes), then a row a dish by name: 🍲 its name (📄: it has a recipe
@@ -12,7 +12,7 @@ import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiInput from "#/shared/ui/UiInput/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
 import { Dish } from "#/entities/dish/index.js";
@@ -23,7 +23,7 @@ const d = computed(() => props.state.data);
 const query = ref("");
 const saved = inject("ui").state.recipes;
 const courses = computed(() => [
-  { key: "all", text: "All" }, ...config.dishTypes.map(t => ({ key: t.key, text: t.name })),
+  { key: "all", text: "All" }, ...settingsStore.dishTypes.map(t => ({ key: t.key, text: t.name })),
   { key: "other", text: "Other" },
 ]);
 // the tab shown: the saved one while ⚙ Settings has it, else all

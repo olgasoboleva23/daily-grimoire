@@ -6,11 +6,10 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { Component } from "obsidian";
 import * as sass from "sass";
 import postcss from "postcss";
-import config, { applyConfig, THEMES, CONFIG, THEME_IMAGES } from "#/shared/config/index.js";
+import { settingsStore, applyConfig, THEMES, CONFIG, THEME_IMAGES } from "#/shared/config/index.js";
 import { settingsValues, toConfig } from "#/features/save-settings/index.js";
 import { useTheme } from "#/app/theme.js";
-import { useTaskStore } from "#/app/tasksSync.js";
-import { taskStore } from "#/entities/task/index.js";
+import { vaultSync } from "#/shared/vault/index.js";
 import { setApp } from "#/shared/host/index.js";
 import { chartColor } from "#/shared/lib/chart.js";
 
@@ -36,8 +35,8 @@ test("theme follows loaded/synced settings, late images, reset and plugin unload
   };
   setApp(plugin.app);
   applyConfig();
-  useTaskStore(plugin); useTheme(plugin); await settle();
-  assert.equal(config.theme, "gothic");
+  vaultSync.start(plugin); useTheme(plugin); await settle();
+  assert.equal(settingsStore.theme, "gothic");
   assert.ok(document.body.classList.contains("ui-theme-gothic"));
   assert.equal(document.body.style.getPropertyValue("--ui-theme-image"), "none");
   const image = `${THEME_IMAGES}/gothic.avif`;
@@ -45,15 +44,15 @@ test("theme follows loaded/synced settings, late images, reset and plugin unload
   assert.match(document.body.style.getPropertyValue("--ui-theme-image"), /gothic\.avif/);
 
   for (const { value } of THEMES) {
-    const json = toConfig({ ...settingsValues(config), theme: value });
+    const json = toConfig({ ...settingsValues(settingsStore), theme: value });
     assert.equal(json.theme, value);
     assert.equal(json.levelCost.base, 100);
     files[CONFIG] = JSON.stringify(json); fire("modify", { path: CONFIG }); await settle();
-    assert.equal(config.theme, value);
+    assert.equal(settingsStore.theme, value);
     assert.equal(document.body.classList.contains(`ui-theme-${value}`), value !== "winx");
   }
   files[CONFIG] = '{"theme":"missing"}'; fire("modify", { path: CONFIG }); await settle();
-  assert.equal(config.theme, "winx");
+  assert.equal(settingsStore.theme, "winx");
   assert.equal(document.body.style.getPropertyValue("--ui-theme-image"), "");
   files[CONFIG] = '{"theme":"winx-dark"}'; fire("modify", { path: CONFIG }); await settle();
   assert.ok(draws.includes("ui:theme"));
@@ -61,7 +60,7 @@ test("theme follows loaded/synced settings, late images, reset and plugin unload
   assert.equal(document.body.className, "");
   assert.equal(document.body.style.getPropertyValue("--ui-theme-image"), "");
   const count = draws.length;
-  taskStore.version.value++; fire("create", { path: image });
+  fire("create", { path: image });
   assert.equal(draws.length, count);
 });
 
@@ -111,13 +110,13 @@ test("theme XP names follow the same custom thresholds and survive settings roun
   try {
     for (const [theme, names] of Object.entries(expected)) {
       applyConfig({ theme, levels: { spark: 12, glow: 24, aura: 36 } });
-      assert.deepEqual(config.levels.map(l => l.name), names);
-      assert.deepEqual(config.levels.map(l => l.max), [0, 12, 24, 36, Infinity]);
-      assert.equal(config.levels.find(l => 25 <= l.max).name, names[3]);
-      const saved = toConfig(settingsValues(config));
+      assert.deepEqual(settingsStore.levels.map(l => l.name), names);
+      assert.deepEqual(settingsStore.levels.map(l => l.max), [0, 12, 24, 36, Infinity]);
+      assert.equal(settingsStore.levels.find(l => 25 <= l.max).name, names[3]);
+      const saved = toConfig(settingsValues(settingsStore));
       assert.deepEqual(saved.levels, { spark: 12, glow: 24, aura: 36 });
       applyConfig(saved);
-      assert.deepEqual(config.levels.map(l => l.name), names);
+      assert.deepEqual(settingsStore.levels.map(l => l.name), names);
     }
   } finally { applyConfig(); }
 });

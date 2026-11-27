@@ -1,39 +1,32 @@
-// The current shopping list, catalog and purchase history.
-import { computed, ref } from "vue";
-import { Product } from "../product.js";
-import { catalog, readItems } from "../repository/items.js";
-import { list, readList } from "../repository/list.js";
-import { Market } from "../market.js";
+// The catalog and shopping list each follow their own vault file.
+import { Store } from "#/shared/lib/store.js";
+import { vaultSync } from "#/shared/vault/index.js";
+import { catalog } from "../repository/items.js";
+import { list } from "../repository/list.js";
 
-const version = ref(0);
-let missing = true;
-
-export const marketStore = {
-  version,
-  market: computed(() => {
-    void version.value;
-    return new Market(list.records, Object.fromEntries(catalog.records), missing);
-  }),
-  putList(json) {
-    list.load(json ?? {});
-    missing = json === null;
-    version.value++;
-  },
-  putCatalog(json) {
-    catalog.load(json);
-    version.value++;
-  },
-};
-
-export async function readMarket() {
-  const [entries, records] = await Promise.all([readList(), readItems({ includeDeleted: true })]);
-
-  return new Market(Object.entries(entries), records);
+class ProductCatalogStore extends Store {
+  constructor(repository) {
+    super({ state: { products: null } });
+    vaultSync.watchFile({
+      path: repository.path,
+      onChange: json => { this.state.products = repository.recordsFrom(json); },
+    });
+  }
 }
 
-export async function foodProducts(options) {
-  const records = await readItems(options);
-
-  return Object.entries(records).map(([id, raw]) => new Product(raw, id)).filter(p => p.isFood)
-    .map(p => ({ id: p.id, name: p.name, marks: p.marks, ...(p.deleted && { deleted: true }) }));
+class ShoppingListStore extends Store {
+  constructor(repository) {
+    super({ state: { entries: null } });
+    vaultSync.watchFile({
+      path: repository.path,
+      onChange: json => { this.state.entries = repository.recordsFrom(json); },
+    });
+  }
 }
+
+const productCatalogStore = new ProductCatalogStore(catalog);
+const shoppingListStore = new ShoppingListStore(list);
+
+export const useProductCatalogStore = () => productCatalogStore.state;
+
+export const useShoppingListStore = () => shoppingListStore.state;

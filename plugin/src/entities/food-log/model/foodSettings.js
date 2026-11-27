@@ -1,5 +1,5 @@
 // Food mark definitions and the task linked to the training column.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 
 export const DEFAULT_MARKS = [
   { tag: "m1", icon: "🍫", name: "какао" },
@@ -7,7 +7,7 @@ export const DEFAULT_MARKS = [
   { tag: "m3", icon: "🥛↓", name: "безлактозное молоко" },
 ];
 
-export class FoodSettings extends Record {
+export class FoodSettings extends RecordModel {
   get marks() { return this.record.marks ?? DEFAULT_MARKS; }
   get task() { return this.record.task; }
 }

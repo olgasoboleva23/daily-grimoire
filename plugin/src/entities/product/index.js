@@ -1,11 +1,15 @@
 // Catalog products, shopping-list operations and purchase history.
-export { foodProducts, marketStore, readMarket } from "./model/store/product.js";
+export { useProductCatalogStore, useShoppingListStore } from "./model/store/product.js";
+
+export { Market } from "./model/market.js";
 
 export { MarketItem } from "./model/marketItem.js";
 
 export { catOf, groupByCategory, marketCats } from "./lib/product.js";
 
-export { readItems, readMarketItem } from "./model/repository/items.js";
+export { foodProducts, readItems, readMarketItem } from "./model/repository/items.js";
+
+export { readMarket } from "./model/repository/market.js";
 
 export {
   adding, addProduct, editProduct, writeShoppingList, buyItem, removeItem, resolveProduct,

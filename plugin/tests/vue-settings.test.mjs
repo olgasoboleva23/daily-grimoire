@@ -1,17 +1,17 @@
 import "./stubs/dom.mjs";
+import { setTaskRecords } from "./stubs/task-data.mjs";
 // Settings entry points, fields and saving through the window test frame.
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import config, { CONFIG, TASK_RECORDS, applyConfig } from "#/shared/config/index.js";
+import { settingsStore, CONFIG, TASK_RECORDS, applyConfig } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
 
-let mount, testWindows, registerCommands, taskStore, PageNavigation;
+let mount, testWindows, registerCommands, PageNavigation;
 before(async () => {
   ({ mount } = await import("@vue/test-utils"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ registerCommands } = await import("#/app/commands.ts"));
-  ({ taskStore } = await import("#/entities/task/index.js"));
   PageNavigation = (await import("#/app/tab/PageNavigation/index.vue")).default;
 });
 
@@ -20,8 +20,8 @@ test("Settings command shows five tabs, requires numbers and keeps invalid value
     const records = { t1: { name: "Sweep", area: "base" }, t2: { name: "Walk", area: "body" } };
     const { files, app } = vault({ [TASK_RECORDS]: JSON.stringify(records) });
     applyConfig();
-    taskStore.putRecords(records);
-    t.after(() => { applyConfig(); taskStore.putRecords({}); });
+    setTaskRecords(records);
+    t.after(() => { applyConfig(); setTaskRecords({}); });
     const commands = new Map();
     registerCommands({ app, addCommand: x => commands.set(x.id, x) });
     const windows = testWindows();
@@ -72,7 +72,7 @@ test("Settings command shows five tabs, requires numbers and keeps invalid value
       await first.setValue("75");
       await w.submit();
       await saving;
-      assert.deepEqual(config.levelCost, { base: 75, step: 0 });
+      assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
       assert.equal(JSON.parse(files[TASK_RECORDS]).t1.area, "home");
       assert.equal(Notice.last, "✦ Settings saved · 1 tasks moved");
     } finally { windows.restore(); }

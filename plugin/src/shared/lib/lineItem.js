@@ -1,5 +1,5 @@
 // A Tasks line supplies the checkbox, ID and native fields; its Winx record supplies the rest.
-import { Record } from "./record.js";
+import { RecordModel } from "./recordModel.js";
 
 export const FIELD = /\[(\w+):: ([^\]]*)\]/g;
 const SPACED = new RegExp(`\\s*${FIELD.source}`, "g");   // a field with the spaces before it
@@ -26,7 +26,7 @@ const wordsOf = line =>
   line.replace(ANY, "").replace(/^\s*- /, "").replace(FIELD, "")
     .replace(/!\[\[[^\]]*\]\]/g, "").replace(/#[^\s]+/g, "").replace(/\s+/g, " ").trim();
 
-export class LineItem extends Record {
+export class LineItem extends RecordModel {
   constructor(line, src = null, rec = null) {
     super(rec);
     this.line = line;

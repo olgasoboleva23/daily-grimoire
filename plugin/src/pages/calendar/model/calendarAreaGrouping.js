@@ -1,9 +1,9 @@
 // Labels and groups of tasks in the calendar panel, using its configured areas.
 export class CalendarAreaGrouping {
-  constructor(config) { this.config = config; }
+  constructor(settingsStore) { this.settingsStore = settingsStore; }
 
   title(g) {
-    const { areaIcons, areaMap } = this.config;
+    const { areaIcons, areaMap } = this.settingsStore;
     const name = areaMap[g] ?? g ?? "other";
 
     return `${areaIcons[g] ?? "✦"} ${name[0].toUpperCase()}${name.slice(1)}`;

@@ -3,6 +3,26 @@
      adds one: a fuzzy search of products and dishes, or a new one), the marks counted, each free
      journal's level after its lag (the reasons in the tip), 💊 the medication courses on that
      day, the day's note. ⚙ edits the marks -->
+<script>
+import { readLog } from "#/entities/food-log/index.js";
+import { todayYmd } from "#/shared/lib/dates.js";
+import { readFoodCatalog } from "#/features/food-catalog/index.js";
+import { readJournals } from "#/entities/weight/index.js";
+import { readCourses } from "#/entities/course/index.js";
+import { forFood } from "../lib/food.js";
+
+export async function loadFood() {
+  const [data, days, journals, taking] = await Promise.all([
+    readFoodCatalog({ includeDeleted: true }), readLog(), readJournals(), readCourses(),
+  ]);
+
+  return {
+    ...data, today: todayYmd(), log: days, journals,
+    courses: Object.values(taking).map(forFood),
+  };
+}
+</script>
+
 <script setup>
 import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
@@ -13,6 +33,7 @@ import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
+import { taskStore } from "#/entities/task/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import { readMarks, removeEaten, setFoodNote } from "#/entities/food-log/index.js";
 import { pickTrainingTask } from "./pickTrainingTask.js";
@@ -32,7 +53,15 @@ const days = computed(() => weekOf(monday.value));
 const short = date => dayLabel(date).split(",")[0];
 const step = n => { monday.value = n ? addDays(monday.value, 7 * n) : weekOf(d.value.today)[0]; };
 
-const journal = computed(() => new FoodJournal(d.value));
+const training = computed(() => {
+  const id = d.value.taskId;
+
+  if (!id) return null;
+  const done = taskStore.tasks.filter(t => t.id === id && t.isDone);
+
+  return { name: taskStore.records.get(id)?.name ?? id, days: new Set(done.map(t => t.doneOn)) };
+});
+const journal = computed(() => new FoodJournal({ ...d.value, task: training.value }));
 const rows = computed(() => journal.value.week(days.value).map(r => ({
   ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "",
 })));
@@ -46,8 +75,8 @@ const columns = computed(() => [
     key: `journal:${i}`, label: j.lag ? `${j.name} +${j.lag}д` : j.name, align: "center", i,
     tip: j.lag ? `уровень через ${j.lag} дн. после еды` : "уровень в тот же день",
   })),
-  ...(d.value.task
-    ? [{ key: "trained", label: "🏋", align: "center", tip: d.value.task.name }] : []),
+  ...(training.value
+    ? [{ key: "trained", label: "🏋", align: "center", tip: training.value.name }] : []),
   { key: "courses", label: "💊", align: "center", tip: "курс лекарств в этот день" },
   { key: "note", label: "Заметка", class: "ui-food__note" },
 ]);

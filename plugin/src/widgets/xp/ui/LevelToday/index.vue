@@ -1,20 +1,26 @@
 <!-- Level and XP: the level, total XP, progress to the next level; HP and MP bars, their reasons in
      the tooltip (v-tip) -->
 <script setup>
-import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadLevelToday } from "../../model/store/xp.js";
+import { computed, watch } from "vue";
+import UiCard from "#/shared/ui/UiCard/index.vue";
 import { taskStore } from "#/entities/task/index.js";
-import { cycleStore } from "#/entities/cycle/index.js";
+import { LevelToday } from "../../model/levelToday.js";
+import { useCycleStore } from "#/entities/cycle/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
+
+const props = defineProps({
+  day: { type: String, required: true },
+  today: { type: String, required: true },
+});
+const emit = defineEmits(["drawn"]);
+const cycleStore = useCycleStore();
+const data = computed(() =>
+  new LevelToday(taskStore.tasks, props.day, props.today, cycleStore.log, cycleStore.period));
+watch(data, () => emit("drawn"), { flush: "post" });
 </script>
 
 <template>
-  <UiWidget
-    v-slot="{ data }"
-    :card="{ title: 'Level' }"
-    :load="loadLevelToday"
-    :stores="[taskStore.version, cycleStore.log]"
-  >
+  <UiCard title="Level">
     <div class="ui-level ui-row ui-gap-3xl">
       <div class="ui-level__icon ui-center" />
       <div class="ui-level__body ui-grow ui-col ui-gap-xs">
@@ -41,5 +47,5 @@ import { vTip } from "#/shared/ui/tooltip.js";
         </div>
       </div>
     </div>
-  </UiWidget>
+  </UiCard>
 </template>

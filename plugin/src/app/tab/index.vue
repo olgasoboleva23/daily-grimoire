@@ -1,14 +1,12 @@
 <script setup>
 import { computed, inject, nextTick, watch } from "vue";
 import { Platform } from "obsidian";
-import config, { pages } from "#/shared/config/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { settingsStore, pages } from "#/shared/config/index.js";
 import PageNavigation from "./PageNavigation/index.vue";
 import Widget from "#/shared/ui/UiWidget.vue";
 import { pageMap } from "../pageMap.js";
 
 const ui = inject("ui"), phone = Platform.isMobile;
-const theme = computed(() => (taskStore.version.value, config.theme));
 const page = computed(() => pages[ui.state.page]);
 watch(() => ui.state.page, async () => {
   await nextTick();
@@ -20,7 +18,7 @@ watch(() => ui.state.page, async () => {
   <div
     :class="['ui-view dashboard', { 'ui-view--phone': phone }]"
     :data-page="ui.state.page"
-    :data-theme="theme"
+    :data-theme="settingsStore.theme"
   >
     <div class="ui-view__pages">
       <KeepAlive :include="['CalendarPage', 'DashboardPage']">
@@ -40,7 +38,6 @@ watch(() => ui.state.page, async () => {
         <Widget
           v-slot="state"
           :load="pageMap[ui.state.page].load"
-          :stores="pageMap[ui.state.page].stores"
           :watches="pageMap[ui.state.page].watches"
           :watches-note="pageMap[ui.state.page].watchesNote"
           :note="page.note"

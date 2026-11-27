@@ -3,7 +3,7 @@
      interviewer, with the project's context and the task asked for first) and 📝 Final (the
      archivist's summary) -->
 <script setup>
-import { noteStore } from "../../model/store/projects.js";
+import { noteStore } from "../../model/store/journal.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -15,13 +15,9 @@ import { taskStore } from "#/entities/task/index.js";
 import { openJournal } from "../JournalWindow/open.js";
 
 const props = defineProps({ project: { type: String, required: true } });
-const entries = computed(() => {
-  void taskStore.version.value;
-  void noteStore.version.value;
-  void projectStore.version.value;
-  return journalOf(props.project,
-    { projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records });
-});
+const entries = computed(() => journalOf(props.project, {
+  projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records,
+}));
 const last = computed(() => entries.value[0]);
 const day = at => window.moment(at).format("D MMM");
 

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Task } from "#/entities/task/index.js";
-import { weekOf } from "#/shared/lib/dates.js";
+import { GoalWeek } from "#/widgets/goals/model/goalWeek.js";
 import * as contract from "#/entities/goal/contract/goal.js";
 import { Goal } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
@@ -25,12 +25,13 @@ test("Goal: weekly targets and the required stable key", () => {
   assert.equal(contract.goal({ name: "no key", remind: "18:00" }).valid, false);
 });
 
-test("Goal: days done in a week, and a day's status", () => {
-  assert.equal(w.doneIn(["2026-10-19", "2026-10-19", "2026-10-21", "2026-10-12"], weekOf("2026-10-22")), 2);
-  assert.equal(w.statusOn("2026-10-21", new Set(), "2026-10-22"), "missed");
-  assert.equal(w.statusOn("2026-10-23", new Set(), "2026-10-22"), "planned");
-  assert.equal(w.statusOn("2026-10-20", new Set(), "2026-10-22"), "none");
-  assert.equal(l.statusOn("2026-10-20", new Set(["2026-10-20"]), "2026-10-22"), "done");
+test("GoalWeek counts distinct days in the selected week and every completed occurrence in history", () => {
+  const dates = ["2026-10-19", "2026-10-19", "2026-10-20", "2026-10-12"];
+  const goal = new GoalWeek(w, dates, "2026-10-22", "2026-10-22");
+  assert.equal(goal.count, "2 of 3");
+  assert.match(goal.min, /done 4× · last 20.10/);
+  assert.deepEqual(goal.dots.map(dot => dot.status),
+    ["done", "done", "missed", "none", "planned", "none", "none"]);
 });
 
 test("reminders", () => {
@@ -56,17 +57,38 @@ test("reminders", () => {
   ]);
 });
 
+function cycleLog(starts, ends = []) {
+  return new CycleLog([
+    ...starts.map(date => ({ kind: "start", date })), ...ends.map(date => ({ kind: "end", date })),
+  ]);
+}
+
 test("CycleLog: the day of the cycle on a date", () => {
-  assert.equal(new CycleLog({ starts: ["2026-10-05"] }).on("2026-10-01"), null);
+  assert.equal(cycleLog(["2026-10-05"]).on("2026-10-01"), null);
   // no end marked yet: still the period, however long (nothing is guessed)
-  assert.deepEqual(new CycleLog({ starts: ["2026-10-05"] }).on("2026-10-22"), { day: 18, length: 30, period: 8, nextStart: "2026-11-04", daysUntil: 13, isPeriod: true, ended: false });
-  const c = new CycleLog({ starts: ["2026-08-01", "2026-08-29", "2026-09-28", "2026-10-27"] }).on("2026-10-30");
+  assert.deepEqual(cycleLog(["2026-10-05"]).on("2026-10-22"), { day: 18, length: 30, period: 8, nextStart: "2026-11-04", daysUntil: 13, isPeriod: true, ended: false });
+  const c = cycleLog(["2026-08-01", "2026-08-29", "2026-09-28", "2026-10-27"]).on("2026-10-30");
   assert.equal(c.length, 29); assert.equal(c.day, 4); assert.equal(c.isPeriod, true);
+});
+
+test("one CycleLog uses the same snapshot for the forecast, recent rows and chart", () => {
+  const boundaries = [
+    { kind: "start", date: "2026-10-01" },
+    { kind: "end", date: "2026-09-05" },
+    { kind: "start", date: "2026-09-01" },
+  ];
+  const journal = new CycleLog(boundaries);
+  boundaries.push({ kind: "start", date: "2026-10-15" });
+
+  assert.equal(journal.on("2026-10-16").day, 16);
+  assert.equal(journal.recent(2, "2026-10-16")[0].start, "2026-10-01");
+  assert.deepEqual(journal.last(2), [{ start: "2026-09-01", length: 30, period: 5 }]);
+  assert.equal(new CycleLog(boundaries).on("2026-10-16").day, 2);
 });
 
 test("CycleLog with end dates", () => {
   const s = ["2026-09-12", "2026-10-11"];
-  const one = ends => new CycleLog({ starts: ["2026-10-11"], ends: ends, period: 8 });
+  const one = ends => cycleLog(["2026-10-11"], ends);
   // no end yet for the current cycle: the period goes on until one is marked
   assert.equal(one([]).on("2026-10-15").isPeriod, true);
   assert.equal(one([]).on("2026-10-30").isPeriod, true);
@@ -79,19 +101,24 @@ test("CycleLog with end dates", () => {
   assert.equal(one(["2026-10-16"]).on("2026-10-13").ended, false);
   assert.equal(one(["2026-10-16"]).on("2026-10-13").isPeriod, true);
   // previous cycle's end does not end the current one
-  const c = new CycleLog({ starts: s, ends: ["2026-09-17"], period: 8 }).on("2026-10-12");
+  const c = cycleLog(s, ["2026-09-17"]).on("2026-10-12");
   assert.deepEqual([c.isPeriod, c.ended], [true, false]);
   // the usual length isn't used to end the current one: day 7 is still the period
-  assert.equal(new CycleLog({ starts: s, ends: ["2026-09-17"], period: 8 }).on("2026-10-17").isPeriod, true);
+  assert.equal(cycleLog(s, ["2026-09-17"]).on("2026-10-17").isPeriod, true);
   // a past cycle with no end marked: its days aren't counted as the period (unknown, not guessed)
-  assert.equal(new CycleLog({ starts: s, ends: [], period: 8 }).on("2026-09-13").isPeriod, false);
+  assert.equal(cycleLog(s, []).on("2026-09-13").isPeriod, false);
 });
 
 test("WeightLog: entries by date, the last one, a day set", async () => {
   const log = new WeightLog([{ date: "2026-10-21", kg: 70.1 }, { date: "2026-10-08", kg: 70.8 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.entries, [{ date: "2026-10-08", kg: 70.8 }, { date: "2026-10-21", kg: 70.1 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.last, { date: "2026-10-23", kg: 70.5 });
+  assert.equal(log.weekChange, -0.3);   // Oct 8 is the last measurement on or before Oct 16
+  const cutoff = { date: "2026-10-16", kg: 69.7 };
+  assert.equal(new WeightLog([...log.entries, cutoff]).weekChange, 0.8);
+  assert.equal(new WeightLog(log.entries.slice(-2)).weekChange, null);
   assert.equal(new WeightLog([]).last, null);
+  assert.equal(new WeightLog([]).weekChange, null);
   // A new date gets an ID; recording the same date preserves its ID and other entries.
   globalThis.window = { moment: () => ({ format: () => "2026-10-23" }) };
   const old = { date: "2026-10-21", kg: 70.1 };
@@ -122,7 +149,7 @@ test("Market: purchase history and open items from list records", () => {
     new MarketItem({ item: "m2", done: null }, "l2", { name: "soap", type: "care" }),
     new MarketItem({ item: "m3", done: "2026-10-01" }, "l3", { name: "rice", type: "food" }),
   ];
-  const market = new Market(items.map(i => [i.id, i.record]),
+  const market = new Market(Object.fromEntries(items.map(i => [i.id, i.record])),
     Object.fromEntries(items.map(i => [i.item, i.product])));
   assert.deepEqual(market.purchases, [
     { id: "m1", name: "tea", type: "food", date: "2026-10-02" },
@@ -156,19 +183,19 @@ test("SavingsJar: saved, deposits, the payday's deposit until it's in, the halfw
 });
 
 test("CycleLog.endFor: 'ended yesterday' marks yesterday as the last day, not before the start", () => {
-  const log = new CycleLog({ starts: ["2026-09-12", "2026-10-11"] });
+  const log = cycleLog(["2026-09-12", "2026-10-11"]);
   assert.equal(log.endFor("2026-10-18"), "2026-10-17");
   assert.equal(log.endFor("2026-10-11"), "2026-10-11");   // ended on the day it started
 });
 
 test("CycleLog.last: the latest finished cycles, their length and period length", () => {
-  const log = new CycleLog({ starts: ["2026-07-01", "2026-07-29", "2026-08-27", "2026-09-27", "2026-10-27"], ends: ["2026-07-06", "2026-08-03", "2026-09-04"] });
+  const log = cycleLog(["2026-07-01", "2026-07-29", "2026-08-27", "2026-09-27", "2026-10-27"], ["2026-07-06", "2026-08-03", "2026-09-04"]);
   assert.deepEqual(log.last(3), [
     { start: "2026-07-29", length: 29, period: 6 },
     { start: "2026-08-27", length: 31, period: 9 },
     { start: "2026-09-27", length: 30, period: null },   // no end recorded
   ]);
-  assert.deepEqual(new CycleLog({ starts: ["2026-10-27"] }).last(4), []);   // the current one isn't finished
+  assert.deepEqual(cycleLog(["2026-10-27"]).last(4), []);   // the current one isn't finished
 });
 
 test("BodyLog: a level 0–3 and reasons per day; a day's entry replaced", async () => {
@@ -189,7 +216,7 @@ test("BodyLog: a level 0–3 and reasons per day; a day's entry replaced", async
 });
 
 test("CycleLog.recent: the current cycle so far, then the finished ones, newest first; ovulation 14 days before the end", () => {
-  const log = new CycleLog({ starts: ["2026-08-27", "2026-09-27", "2026-10-27"], ends: ["2026-09-05", "2026-10-03"] });
+  const log = cycleLog(["2026-08-27", "2026-09-27", "2026-10-27"], ["2026-09-05", "2026-10-03"]);
   assert.deepEqual(log.recent(3, "2026-10-31"), [
     { start: "2026-10-27", end: "2026-10-31", days: 5, period: null, ovulation: null, current: true },
     { start: "2026-09-27", end: "2026-10-26", days: 30, period: 7, ovulation: 16, current: false },

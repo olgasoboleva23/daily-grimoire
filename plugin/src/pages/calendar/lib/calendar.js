@@ -38,7 +38,7 @@ export function calendarTaskInfo(t, ctx, app) {
   if (!ctx.infos.has(t)) {
     const canSkip = ctx.actions.canSkip(t);
 
-    ctx.infos.set(t, { ...t.info(ctx.config, app),
+    ctx.infos.set(t, { ...t.info(ctx.settingsStore, app),
       canSkip, canUnplan: !!t.date && !canSkip });
   }
 

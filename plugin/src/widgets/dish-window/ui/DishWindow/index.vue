@@ -12,7 +12,7 @@ import { openNote, app } from "#/shared/host/index.js";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
-import { loadRecipes } from "../../model/store/dishWindow.js";
+import { readRecipes } from "#/features/food-catalog/index.js";
 import { removeDish } from "#/entities/dish/index.js";
 
 defineOptions({ inheritAttrs: false });
@@ -30,7 +30,7 @@ const steps = ref(null);
 const noteName = path => path.split("/").pop().replace(/\.md$/i, "");
 
 async function load() {
-  data.value = await loadRecipes();
+  data.value = await readRecipes();
 }
 
 // the recipe note, its properties cut off, drawn as Obsidian draws a note

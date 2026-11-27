@@ -1,8 +1,8 @@
 // Dish records and reads for the catalog and recipe editor.
 import { DISHES } from "#/shared/config/index.js";
-import { collection, readJson } from "#/shared/vault/index.js";
+import { Collection, readJson } from "#/shared/vault/index.js";
 
-export const dishes = collection(DISHES);
+export const dishes = new Collection(DISHES);
 
 export async function readDishes({ includeDeleted = false } = {}) {
   return Object.entries(await readJson(DISHES, {}))

@@ -1,7 +1,7 @@
 // The editable fields and calendar visibility of a stored project.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 
-export class Project extends Record {
+export class Project extends RecordModel {
   get inCalendar() { return this.record.showInCalendar !== false; }
 
   get editableFields() {

@@ -114,7 +114,10 @@ test("course times reopen as checkboxes and keep the existing mark keys after sa
   const after = new MedsSheet(new Course(saved), "2026-11-08");
   for (const field of ["columns", "rows", "today", "day", "days", "taken", "due", "intake"])
     assert.deepEqual(after[field], before[field], field);
-  assert.deepEqual(forFood("c1", saved), forFood("c1", REC));
+  const foodBefore = forFood(new Course(REC, "c1")), foodAfter = forFood(new Course(saved, "c1"));
+  for (const field of ["name", "meds", "taken"]) assert.deepEqual(foodAfter[field], foodBefore[field]);
+  assert.deepEqual([foodAfter.course.start, foodAfter.course.days],
+    [foodBefore.course.start, foodBefore.course.days]);
   assert.deepEqual(contract.formValues(saved), { ...values, meds: values.meds.map(({ days: _, ...m }, i) =>
     ({ ...m, times: saved.meds[i].times })) });
 });
@@ -148,10 +151,10 @@ test("courseOf / edited: a code per medicine, unique, kept through a rename", ()
 });
 
 test("forFood: the codes taken by day; courseList: running first, then the newest", () => {
-  const food = forFood("c1", REC);
+  const food = forFood(new Course(REC, "c1"));
 
   assert.deepEqual(food.taken.get("2026-11-07"), new Set(["АЕ", "МА"]));
-  assert.deepEqual([food.id, food.name, food.days], ["c1", "Аевит, Магний", 3]);
+  assert.deepEqual([food.course.id, food.name, food.course.days], ["c1", "Аевит, Магний", 3]);
   const list = courseList({
     c1: new Course(REC), c2: new Course({ ...REC, start: "2026-11-09" }),
     c3: new Course({ ...REC, start: "2026-10-01" }),
@@ -185,7 +188,7 @@ test("renaming a medicine updates its labels while table and Food retain its mar
   assert.deepEqual(data.columns.map(c => [c.key, c.code]), [["НО🌙", "ВА"], ["ВА🌙", "ВЛ"]]);
   assert.deepEqual(data.rows[0].marks, ["✅", "❌"]);
   assert.deepEqual(renamed.marks, original.marks);
-  const food = forFood("c1", renamed);
+  const food = forFood(new Course(renamed, "c1"));
   assert.deepEqual(food.meds.map(m => m.code), ["ВА", "ВЛ"]);
   assert.deepEqual(food.taken.get("2026-11-13"), new Set(["ВА"]));
   const { files } = vault({ [COURSES]: JSON.stringify({ c1: renamed }) });
@@ -227,9 +230,9 @@ test("ranges: the grid is blank on the days a medicine is not taken; the course 
   assert.deepEqual(rec.meds[0].ranges, [{ from: 1, to: 2 }, { from: 4, to: 5 }]);
   assert.equal(contract.formValues(rec).meds[0].ranges, "1-2, 4-5");
   assert.equal(data.due, 1);
-  const food = forFood("c1", rec);
+  const food = forFood(new Course(rec, "c1"));
 
-  assert.deepEqual([food.days, food.meds[0].days, food.meds[0].ranges.length], [5, 5, 2]);
+  assert.deepEqual([food.course.days, food.meds[0].days, food.meds[0].ranges.length], [5, 5, 2]);
 });
 
 test("ranges: a medicine with one range 1..N is shown as such in the window", () => {

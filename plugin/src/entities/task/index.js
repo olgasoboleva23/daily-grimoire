@@ -7,11 +7,11 @@ export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";
 
-export { readTaskEdit, taskStore } from "./model/store/task.js";
+export { taskStore } from "./model/store/task.js";
 
 export { recordsFromDisk } from "./model/repository/tasks.js";
 
-export { masterText } from "./model/repository/master.js";
+export { masterText, readTaskLine } from "./model/repository/master.js";
 
 export { editTaskLine, changeTaskLine, writeTask } from "./operation/changeTaskLine.js";
 

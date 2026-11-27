@@ -1,5 +1,5 @@
 // One medicine prescribed in a course, with its dose, schedule and stored mark code.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { rangesOf } from "#/shared/lib/ranges.js";
 
 export const WHEN = { morning: ["☀️"], day: ["🌤"], evening: ["🌙"] };
@@ -8,7 +8,7 @@ export const TIME_KEYS = ["morning", "day", "evening"];
 
 export const MEAL_TEXT = { before: "перед едой", after: "после еды", sleep: "перед сном" };
 
-export class CourseMedicine extends Record {
+export class CourseMedicine extends RecordModel {
 
   static parse(typed) {
     const words = typed.trim().split(/\s+/), at = words.findIndex(w => /^\d/.test(w));

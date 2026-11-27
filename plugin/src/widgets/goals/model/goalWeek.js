@@ -1,0 +1,38 @@
+// One goal's progress during the selected week and its completion history.
+import { dm, weekday, weekOf } from "#/shared/lib/dates.js";
+
+export class GoalWeek {
+  static datesByGoal(tasks) {
+    const dates = new Map();
+
+    for (const task of tasks) {
+      if (!task.isDone || !task.doneOn || !task.goal) continue;
+      if (!dates.has(task.goal)) dates.set(task.goal, []);
+      dates.get(task.goal).push(task.doneOn);
+    }
+
+    return dates;
+  }
+
+  constructor(goal, dates, selected, today) {
+    this.goal = goal;
+    const week = weekOf(selected), done = new Set(dates);
+    const count = week.filter(day => done.has(day)).length;
+    const last = dates.reduce((latest, day) => day > latest ? day : latest, "");
+
+    this.count = `${count} of ${goal.weeklyTarget}`;
+    this.dots = week.map(day => ({
+      day, status: this.statusOn(day, done, today), sel: day === selected,
+    }));
+    const minimum = goal.min && `min: ${goal.min}`;
+    const history = dates.length && `done ${dates.length}× · last ${dm(last)}`;
+
+    this.min = [minimum, history].filter(Boolean).join("  ·  ");
+  }
+
+  statusOn(day, done, today) {
+    if (done.has(day)) return "done";
+    if (this.goal.days?.includes(weekday(day))) return day < today ? "missed" : "planned";
+    return "none";
+  }
+}

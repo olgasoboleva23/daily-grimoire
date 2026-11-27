@@ -1,39 +1,46 @@
-// A JSON file of records by id ({ id: record }): `records` is the loaded copy (file order), the
-// writes go through editJson, so nothing is lost between read and write.
+// Access one JSON file of records by id. Writes use the current contents on disk.
 // edit: the whole object through fn (null: nothing written); true when it was written.
 // update: one record through fn (null: nothing written); false when the id isn't there.
 // add: a record under a new id made inside the write from the file's keys.
 import { editJson, readJson, serial } from "./files.js";
+import { parse } from "../lib/check.js";
+import { storedRecords } from "./files.yaml";
 import { nextId } from "#/shared/lib/ids.js";
 
-export function collection(path) {
-  const queue = serial();
-  const edit = fn => queue(() => editJson(path, fn));
+export class Collection {
+  #queue = serial();
+  #path;
 
-  return {
-    path,
-    records: new Map(),
-    load(json) { this.records = new Map(Object.entries(json)); },
-    async get(id) {
-      const all = await readJson(path, {});
+  constructor(path) { this.#path = path; }
 
-      return Object.hasOwn(all, id) ? all[id] : null;
-    },
-    edit,
-    update: (id, fn) => edit(all => {
-      if (!Object.hasOwn(all, id) || !all[id]) return null;
-      const rec = fn(all[id]);
+  get path() { return this.#path; }
 
-      return rec === null ? null : { ...all, [id]: rec };
-    }),
-    async add(rec, prefix) {
-      let id = "";
+  recordsFrom(json) {
+    return json === null ? null : parse(storedRecords, json);
+  }
 
-      await edit(all => {
-        id = nextId(prefix, Object.keys(all));
-        return { ...all, [id]: rec };
-      });
-      return id;
-    },
+  get = async id => {
+    const all = await readJson(this.path, {});
+
+    return Object.hasOwn(all, id) ? all[id] : null;
+  };
+
+  edit = fn => this.#queue(() => editJson(this.path, fn));
+
+  update = (id, fn) => this.edit(all => {
+    if (!Object.hasOwn(all, id) || !all[id]) return null;
+    const record = fn(all[id]);
+
+    return record === null ? null : { ...all, [id]: record };
+  });
+
+  add = async (record, prefix) => {
+    let id = "";
+
+    await this.edit(all => {
+      id = nextId(prefix, Object.keys(all));
+      return { ...all, [id]: record };
+    });
+    return id;
   };
 }

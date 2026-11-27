@@ -1,6 +1,6 @@
 import { ItemView, Keymap, type WorkspaceLeaf } from "obsidian";
 import { app } from "./app.js";
-import { pageOf, UI_VIEW } from "#/shared/config/index.js";
+import { pageOf, UI_VIEW } from "#/shared/config/pages.js";
 
 interface UiView extends ItemView {
   go(page: string, params?: object, e?: MouseEvent | null): Promise<void>;

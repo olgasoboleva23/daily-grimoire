@@ -1,5 +1,5 @@
-import { mountCard } from "./stubs/widget.mjs";
 import "./stubs/dom.mjs";
+import { mount } from "@vue/test-utils";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
@@ -12,13 +12,13 @@ before(async () => {
 test("Daily note: ✦ Open for the page's date opens its note; no date, no button", async () => {
   const opened = [], { app } = vault({ "2026-11-04.md": "" });
   app.workspace.openLinkText = async p => opened.push(p);
-  const w = mountCard(DailyNoteOpen, { date: "2026-11-04", text: "✦ Open" });
+  const w = mount(DailyNoteOpen, { props: { date: "2026-11-04" } });
   assert.equal(w.find('[aria-label^="open the day"]').text(), "✦ Open");
   assert.equal(w.find('[aria-label^="open the day"]').attributes("aria-label"), "open the day's note");
   await w.find('[aria-label^="open the day"]').trigger("click");
   await new Promise(r => setTimeout(r));
   assert.deepEqual(opened, ["2026-11-04"]);
-  const none = mountCard(DailyNoteOpen, { date: undefined, text: "✦" });
+  const none = mount(DailyNoteOpen);
   assert.equal(none.find('[aria-label^="open the day"]').exists(), false);
 });
 

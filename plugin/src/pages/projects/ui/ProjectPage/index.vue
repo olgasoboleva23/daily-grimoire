@@ -16,12 +16,13 @@ import { askValue, openWindow } from "#/shared/ui/Window/index.ts";
 import LinkWindow from "../LinkWindow/index.vue";
 import { app } from "#/shared/host/index.js";
 import { confirmDeleteProject } from "../confirmDeleteProject.js";
-import { FILTERS, stageEntries } from "../../model/store/projects.js";
+import { FILTERS } from "../../lib/tabState.js";
 import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
 import ProjectJournal from "./ProjectJournal.vue";
 import ProjectStage from "./ProjectStage.vue";
 
+const props = defineProps({ stageEntries: { type: Map, required: true } });
 const projects = inject("projects");
 const state = projects.state;
 const label = s => `${s[0].toUpperCase()}${s.slice(1)}`;
@@ -29,10 +30,11 @@ const SIDE = [{ key: "result", name: "Result" }, { key: "notes", name: "Notes" }
 
 // the project and its stages' tasks (read again when the tasks or projects change)
 const page = computed(() => {
-  void projects.version.value;
-  const p = projectStore.projects.get(state.open);
+  const p = projectStore.projects?.get(state.open);
+
+  if (!p) return null;
   const stages = (p.stages ?? [])
-    .map(s => ({ name: s.name, entries: new Stage(s).entries(stageEntries.value) }));
+    .map(s => ({ name: s.name, entries: new Stage(s).entries(props.stageEntries) }));
   const entries = stages.flatMap(s => s.entries);
 
   return {
@@ -77,7 +79,7 @@ async function remove() {
 </script>
 
 <template>
-  <div class="ui-project">
+  <div v-if="page" class="ui-project">
     <UiButton kind="chip" class="ui-project__back" @click="projects.open(null, $event)">
       ← Projects
     </UiButton>

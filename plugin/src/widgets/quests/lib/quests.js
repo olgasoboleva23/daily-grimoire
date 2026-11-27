@@ -1,17 +1,18 @@
 // The selected day’s open and completed tasks, in the order shown on the Quests card.
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { pageDay, ymd } from "#/shared/lib/dates.js";
 import { Task, taskStore } from "#/entities/task/index.js";
 
 export async function loadQuests({ dv }) {
-  const day = ymd(pageDay(dv)), order = config.areas.map(a => a.key);
+  const day = ymd(pageDay(dv)), order = settingsStore.areas.map(a => a.key);
   const rank = task => order.indexOf(task.area) >>> 0;   // unknown areas last
   const rows = (pick, done) => taskStore.tasks.filter(pick)
     .sort((a, b) => Task.daytimeRank(a.daytime) - Task.daytimeRank(b.daytime)
       || rank(a) - rank(b) || a.text.localeCompare(b.text))
     .map(t => ({
       key: t.sourceKey, t, done,
-      label: Task.daytimeMark(t.daytime) + `${config.areaIcons[t.area] ?? ""} ${t.text}`.trim(),
+      label: Task.daytimeMark(t.daytime)
+        + `${settingsStore.areaIcons[t.area] ?? ""} ${t.text}`.trim(),
     }));
 
   return {

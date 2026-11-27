@@ -1,7 +1,7 @@
 // A completed reward purchase and the gold left after all purchases.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 
-export class Purchase extends Record {
+export class Purchase extends RecordModel {
   get cost() { return this.record.price; }
 
   static balance(gold, purchases) {

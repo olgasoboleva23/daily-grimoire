@@ -10,11 +10,14 @@ import AheadTab from "./AheadTab.vue";
 import ProjectsTab from "./ProjectsTab.vue";
 import PoolTab from "./PoolTab.vue";
 import RegularsTab from "./RegularsTab.vue";
-import { SHOWN } from "../../lib/calendar.js";
+import { taskStore } from "#/entities/task/index.js";
+import { projectStore } from "#/entities/project/index.js";
+import { SHOWN, openProjects } from "../../lib/calendar.js";
 import { useDropZone } from "../drag.js";
 
 const view = inject("calendar");
 const state = view.state;
+const projects = computed(() => openProjects(projectStore.projects ?? [], taskStore.tasks));
 const zone = useDropZone(view);   // a drop here: no date
 
 // Regulars' ⏸ / ▶ shown at once, until the new data comes: here, so a tab switch meanwhile keeps it
@@ -41,12 +44,12 @@ const toggleMore = () => { state.backlogOpen = !state.backlogOpen; };
     @dragleave="zone.leave"
     @drop="zone.drop"
   >
-    <PanelTabs />
+    <PanelTabs :projects="projects" />
     <div class="ui-cal__backlog-grid">
       <NoDateTab v-if="state.tab === 'nodate'" />
       <AheadTab v-else-if="state.tab === 'ahead'" />
       <PoolTab v-else-if="state.tab === 'pool'" />
-      <ProjectsTab v-else-if="state.tab === 'projects'" />
+      <ProjectsTab v-else-if="state.tab === 'projects'" :projects="projects" />
       <RegularsTab v-else />
     </div>
     <button v-if="more" class="ui-cal__more" @click="toggleMore">{{ more }}</button>

@@ -1,13 +1,13 @@
 // Recipe writes, product lookup and shopping-list writes against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { loadRecipes } from "#/widgets/dish-window/index.js";
+import { readRecipes } from "#/features/food-catalog/index.js";
 import { editProduct, foodProducts, readMarketItem } from "#/entities/product/index.js";
 import { addDish, editDish, readDish, removeDish } from "#/entities/dish/index.js";
-import { loadCelestialMarket } from "#/widgets/market/model/store/market.js";
+import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
 import { productsToList } from "#/features/add-to-list/scenario/productsToList.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
-import { loadFood } from "#/pages/food/model/store/food.js";
+import { loadFood } from "#/pages/food/ui/index.vue";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { pickRecipeNote } from "#/features/edit-dish/ui/pickRecipeNote.js";
 import { Notice } from "obsidian";
@@ -15,7 +15,7 @@ import { FoodJournal } from "#/pages/food/model/foodJournal.js";
 import { DISHES, FOOD_DATA, FOOD_LOG, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { KINDS } from "#/entities/doc/index.js";
 import { vault } from "./stubs/vault.mjs";
-import { loadMarketFiles } from "./stubs/market.mjs";
+import { currentMarket, loadMarketFiles } from "./stubs/market.mjs";
 
 globalThis.window = { moment: () => ({ format: () => "2026-11-20" }) };
 
@@ -31,7 +31,7 @@ const fixture = () => vault({
 
 test("a dish joins products in ingredient order and counts each mark once", async () => {
   const { files } = fixture();
-  const data = await loadRecipes();
+  const data = await readRecipes();
   assert.deepEqual(data.dishes[0].marks, ["a", "b"]);
   assert.deepEqual(data.dishes[0].ingredients.map(i => i.name), ["Peas", "Beans"]);
   const date = "2026-11-20", log = { [date]: { eaten: ["d1", "m1", "d8"] } };
@@ -40,7 +40,7 @@ test("a dish joins products in ingredient order and counts each mark once", asyn
   assert.deepEqual(day.items.map(i => [i.kind, i.name]),
     [["dish", "Soup"], ["item", "Peas"], ["dish", "d8"]]);
   files[MARKET_RECORDS] = "{}";
-  const missing = (await loadRecipes()).dishes[0];
+  const missing = (await readRecipes()).dishes[0];
   assert.equal(missing.missing, true);
   assert.equal(missing.ingredients[0].name, "m1");
 });
@@ -95,7 +95,7 @@ test("market amounts are merged by product and kept by dish across concurrent cl
     l3: { item: "m2", done: null, needs: [{ dish: "Side", amount: "" }, { dish: "Salad", amount: "(to taste)" }] },
   });
   loadMarketFiles(files);
-  const rows = (await loadCelestialMarket()).groups.flatMap(g => g.rows);
+  const rows = new MarketOverview(currentMarket(), "2026-11-11").groups.flatMap(g => g.rows);
   assert.deepEqual(rows.find(r => r.id === "m2").needs,
     [{ dish: "Side", amount: "" }, { dish: "Salad", amount: "(to taste)" }]);
 });
@@ -161,7 +161,7 @@ test("dishes keep their type across edits while it is hidden in settings", async
   const { files } = fixture();
   files["Steps.md"] = "Mix";
   const id = await addDish({ ...dish, type: " soup ", link: "Steps.md" });
-  const displayed = async () => (await loadRecipes()).dishes.find(d => d.id === id).type;
+  const displayed = async () => (await readRecipes()).dishes.find(d => d.id === id).type;
   assert.equal(await displayed(), "soup");
   try {
     applyConfig({ dishTypes: [] });
@@ -215,7 +215,7 @@ test("an ingredient stores alternatives with separate amounts and can clear them
   assert.equal(line.alt[0].amount, " 3 ");
   await editDish(id, { ...dish, ingredients: [{ ...line, alt: [{ amount: "1" }] }] });
   assert.deepEqual(stored(), [{ item: "m1", amount: "2" }]);
-  const loaded = (await loadRecipes()).dishes.find(d => d.id === id);
+  const loaded = (await readRecipes()).dishes.find(d => d.id === id);
   assert.deepEqual(loaded.ingredients[0].alt, []);
 });
 
@@ -242,7 +242,7 @@ test("a catalog dish serializes its stored fields and keeps the vault key as its
 
   assert.equal(model.id, "d1");
   assert.deepEqual(JSON.parse(JSON.stringify(model)), stored);
-  assert.equal((await loadRecipes()).dishes[0].id, "d1");
+  assert.equal((await readRecipes()).dishes[0].id, "d1");
 });
 
 test("an invalid ingredient amount leaves the stored dish intact", async () => {

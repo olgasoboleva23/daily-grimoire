@@ -1,3 +1,4 @@
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 // Project writes with an in-memory vault and made-up projects, tasks and covers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -74,8 +75,8 @@ test("addTaskToStage lists the ID once and refuses a missing ID or changed stage
 
 test("setDue puts the task on a day", async () => {
   const { files } = vault({ [MASTER]: "- [ ] t1\n", [RECORDS]: '{"t1":{"name":"walk"}}' });
-  taskStore.put(MASTER, files[MASTER]);
-  taskStore.putRecords({ t1: { name: "walk" } });
+  setMaster(files[MASTER]);
+  setTaskRecords({ t1: { name: "walk" } });
   await setDue(taskStore.tasks[0], "2026-11-12");
   assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-12]\n");
 });

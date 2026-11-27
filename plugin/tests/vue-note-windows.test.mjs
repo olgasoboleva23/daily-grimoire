@@ -1,4 +1,5 @@
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
@@ -7,15 +8,13 @@ import { PURCHASES_JSON } from "#/shared/config/index.js";
 
 // The Cmd+P windows of new notes, journals, the shop and the pomodoro's lengths
 // opened through the test frame as their openers do, and the commands that open them.
-const MASTER = "00 System/Data/Tasks/Master.md";
-let openWindow, testWindows, KINDS, taskStore, registerCommands, windows, win;
+let openWindow, testWindows, KINDS, registerCommands, windows, win;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-20" });
   ({ openWindow } = await import("#/shared/ui/Window/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   const docs = await import("#/entities/doc/index.js");
   KINDS = docs.KINDS;
-  ({ taskStore } = await import("#/entities/task/index.js"));
   ({ registerCommands } = await import("#/app/commands.ts"));
   win = {
     item: docs.CollectionItemWindow,
@@ -115,8 +114,8 @@ test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed 
 
 test("Buy reward: Name and a number Cost required; not enough gold: a notice, false", async () => {
   const { files } = vault();
-  taskStore.put(MASTER, "- [x] t1");
-  taskStore.putRecords({ t1: { difficulty: "epic" } });
+  setMaster("- [x] t1");
+  setTaskRecords({ t1: { difficulty: "epic" } });
   const poor = openWindow(win.buy);
   const w = await windows.next();
 
@@ -142,8 +141,8 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await again.submit();
   assert.equal(await rich, true);
   assert.deepEqual(JSON.parse(files[PURCHASES_JSON]).p1, { date: "2026-11-20", name: "Tea", price: 1 });
-  taskStore.put(MASTER, "");
-  taskStore.putRecords({});
+  setMaster("");
+  setTaskRecords({});
 });
 
 test("Pomodoro & Meditation: lengths from the settings, Save greyed while one is empty or 0",

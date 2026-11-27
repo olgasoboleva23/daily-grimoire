@@ -171,6 +171,9 @@ test("two pomodoros at once: ⏸, ↺, ⏭ and ▶ in one show in the other at o
   const { w, json } = draw();
   const props = { state: { data: { saved: { settings: { focusMin: 25, breakMin: 5 } }, current: null } } };
   const other = mount(PomodoroTimer, { props });
+  await w.find(".ui-pomodoro__mini-time").trigger("click"); await saved();
+  assert.deepEqual([w, other].map(card => card.classes("ui-pomodoro--mini")), [false, true]);
+  assert.equal(json().mini, false);
   const time = x => x.find(".ui-pomodoro__time").text();
   const paused = x => x.find(".ui-pomodoro__btn--play").html().includes("M8 5v14");   // ▶ shown
   await w.find(".ui-pomodoro__btn--play").trigger("click"); await nextTick(); await saved();

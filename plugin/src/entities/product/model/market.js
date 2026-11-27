@@ -4,10 +4,12 @@ import { MarketHistory } from "./marketHistory.js";
 import { activeItems } from "./repository/items.js";
 
 export class Market {
-  constructor(entries, catalog, missing = false) {
-    const all = [...entries].map(([id, entry]) => new MarketItem(entry, id, catalog[entry.item]));
+  constructor(entries, products) {
+    const catalog = products ?? {};
+    const all = Object.entries(entries ?? {})
+      .map(([id, entry]) => new MarketItem(entry, id, catalog[entry.item]));
 
-    this.missing = missing;
+    this.missing = entries === null;
     this.records = activeItems(catalog);
     this.items = all.filter(item => !item.product?.deleted);
     this.purchases = all.filter(i => i.isDone && i.doneOn)

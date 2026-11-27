@@ -109,6 +109,19 @@ test("backdateDone", () => {
   assert.equal(taskLine.backdateDone("- [x] plain [scheduled:: 2026-10-25] [completion:: 2026-10-26]", "2026-10-25", "2026-10-26"), "- [x] plain [scheduled:: 2026-10-25] [completion:: 2026-10-25]");
 });
 
+test("backdating a weekday completion across the weekend agrees with the calendar", () => {
+  const nextLine = "- [ ] t1 [repeat:: every weekday when done] [start:: 2026-11-30] [due:: 2026-12-01]";
+  const doneLine = "- [x] t1 [repeat:: every weekday when done] [completion:: 2026-11-30]";
+  const friday = "2026-11-27", monday = "2026-11-30";
+  const calendar = new Task(nextLine).repeatRule.datesBetween(friday, monday);
+  const [next, done] = taskLine.backdateDone(nextLine + "\n" + doneLine, friday, monday).split("\n");
+
+  assert.deepEqual(calendar, [monday]);
+  assert.equal(new Task(next).fields.due, calendar[0]);
+  assert.equal(new Task(next).fields.start, "2026-11-29");
+  assert.equal(new Task(done).doneOn, friday);
+});
+
 test("skipLines", () => {
   const ticked = "- [ ] stretch [repeat:: every 3 days when done] [due:: 2026-10-29]\n- [x] stretch [repeat:: every 3 days when done] [due:: 2026-10-25] [completion:: 2026-10-26]";
   const skipped = taskLine.skipLines(ticked);

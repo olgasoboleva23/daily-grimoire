@@ -7,13 +7,15 @@ import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { PROMPT_VARIABLES } from "../../lib/projects.js";
 import { savePrompts } from "../../scenario/savePrompts.js";
 
 const emit = defineEmits(["done"]);
 
-const v = reactive({ promptStart: config.promptStart, promptFinal: config.promptFinal });
+const v = reactive({
+  promptStart: settingsStore.promptStart, promptFinal: settingsStore.promptFinal,
+});
 const ready = computed(() => filled(v.promptStart) && filled(v.promptFinal));
 const { busy, run } = useWrite(emit);
 

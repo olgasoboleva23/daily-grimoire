@@ -5,14 +5,16 @@ import { prepareFuzzySearch } from "obsidian";
 import { app } from "#/shared/host/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import { Search } from "#/shared/ui/Search/index.ts";
-import { loadFood } from "../model/store/food.js";
-import { logEaten, readMarks } from "#/entities/food-log/index.js";
+import { todayYmd } from "#/shared/lib/dates.js";
+import { readFoodCatalog } from "#/features/food-catalog/index.js";
+import { logEaten, readLog, readMarks } from "#/entities/food-log/index.js";
 import { readDish } from "#/entities/dish/index.js";
 import { openEditItem, openNewProduct } from "#/entities/product/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 
 export async function addEaten(date) {
-  const choices = new FoodJournal(await loadFood()).choices;
+  const [catalog, log] = await Promise.all([readFoodCatalog(), readLog()]);
+  const choices = new FoodJournal({ ...catalog, log, today: todayYmd() }).choices;
   const pick = await Search.pick(app, "What was eaten…", query => {
     const q = query.trim();
 

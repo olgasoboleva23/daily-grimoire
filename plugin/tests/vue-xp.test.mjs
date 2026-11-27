@@ -1,25 +1,66 @@
-import { mountCard } from "./stubs/widget.mjs";
-import { test, before } from "node:test";
+import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { test } from "node:test";
 import assert from "node:assert/strict";
+import { flushPromises, mount } from "@vue/test-utils";
+import { nextTick } from "vue";
+import { LevelTodayCard, LifeAreasCard, XpTodayCard } from "#/widgets/xp/index.js";
+import { applyConfig } from "#/shared/config/index.js";
 
-let LevelToday, LifeAreas;
-before(async () => {
-  LevelToday = (await import("#/widgets/xp/index.js")).LevelTodayCard;
-  LifeAreas = (await import("#/widgets/xp/index.js")).LifeAreasCard;
+const day = "2026-11-02", today = "2026-11-04";
+
+test("LevelToday counts XP through the selected day and health as of today", () => {
+  setTaskRecords({ t1: { difficulty: "medium" }, t2: { difficulty: "easy" } });
+  setMaster([
+    "- [x] t1 [completion:: 2026-11-02]", "- [ ] t1 [scheduled:: 2026-11-03]",
+    "- [x] t2 [completion:: 2026-11-04]",
+  ].join("\n"));
+  const w = mount(LevelTodayCard, { props: { day, today } });
+  assert.equal(w.get(".ui-level__text").text(), "Level: 1 | Total XP: 10");
+  assert.equal(w.get(".ui-level__progress-fill").element.style.width, "10.0%");
+  const vital = w.get(".ui-level__vital--hp");
+  assert.equal(vital.attributes("aria-label"), "missed tasks −4, done today +1");
+  assert.equal(vital.get(".ui-level__vital-value").text(), "47/50");
+  w.unmount();
 });
 
-test("LevelToday: level, XP, progress and a bar per vital with its reasons as the tooltip", () => {
-  const hp = { name: "HP", mod: "hp", value: 12, max: 50, width: 24, title: "missed tasks −40, done today +2" };
-  const data = { total: 2310, level: 11, progress: 185, cost: 350, fill: "52.9", vitals: [hp] };
-  const el = mountCard(LevelToday, data).element;
-  assert.equal(el.querySelector(".ui-level__text").textContent, "Level: 11 | Total XP: 2310");
-  assert.equal(el.querySelector(".ui-level__progress-fill").style.width, "52.9%");
-  const vital = el.querySelector(".ui-level__vital--hp");
-  assert.equal(vital.getAttribute("aria-label"), "missed tasks −40, done today +2");   // the tooltip (v-tip)
-  assert.equal(vital.querySelector(".ui-level__vital-value").textContent, "12/50");
+test("Life Areas totals four weeks through the selected date and reads the applied chart colors", async () => {
+  let chart;
+  window.renderChart = async config => { chart = config; return { destroy() {} }; };
+  setTaskRecords({ t1: { difficulty: "medium", area: "body" } });
+  setMaster(["2026-10-05", "2026-10-06", day, "2026-11-03"]
+    .map(d => `- [x] t1 [completion:: ${d}]`).join("\n"));
+  const w = mount(LifeAreasCard, { props: { day } });
+  try {
+    await nextTick();
+    assert.equal(w.get(".ui-areas__caption").text(), "last 4 weeks");
+    assert.equal(chart.data.datasets[0].data[chart.data.labels.indexOf("Vitality")], 20);
+    document.body.style.setProperty("--ui-pink-deep", "#123456");
+    applyConfig({ theme: "gothic" });
+    await nextTick();
+    assert.equal(chart.data.datasets[0].borderColor, "rgba(18, 52, 86, 1)");
+  } finally { w.unmount(); applyConfig(); document.body.style.removeProperty("--ui-pink-deep"); }
 });
 
-test("LifeAreas: the chart's place, then the caption under it", () => {
-  const w = mountCard(LifeAreas, { scores: {}, chart: null });
-  assert.equal(w.element.lastElementChild.textContent, "last 4 weeks");
+test("Life Areas retries its radar after Charts becomes available", async t => {
+  t.mock.method(console, "error", () => {});
+  delete window.renderChart;
+  const w = mount(LifeAreasCard, { props: { day } });
+  await flushPromises();
+  assert.match(w.text(), /couldn't draw/);
+  let drawn;
+  window.renderChart = async config => { drawn = config.type; return { destroy() {} }; };
+  await w.get(".ui-empty__retry").trigger("click");
+  await flushPromises();
+  assert.equal(drawn, "radar");
+  assert.equal(w.get(".ui-areas__caption").text(), "last 4 weeks");
+  w.unmount();
+});
+
+test("XP Today draws the selected calendar month, including February in a leap year", async () => {
+  const w = mount(XpTodayCard, { props: { day: "2024-02-29" } });
+  assert.equal(w.findAll(".ui-xp__cell").length, 29);
+  await w.setProps({ day: "2025-02-02" });
+  assert.equal(w.findAll(".ui-xp__cell").length, 28);
+  w.unmount();
 });

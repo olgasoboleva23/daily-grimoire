@@ -9,13 +9,14 @@ import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
 import { CYCLE_JSON } from "#/shared/config/index.js";
-import { markDay, endYesterday } from "#/entities/cycle/index.js";
+import { markDay, endYesterday, useCycleStore } from "#/entities/cycle/index.js";
 import CycleHead from "./CycleHead.vue";
 import CycleRows from "./CycleRows.vue";
 import CycleStats from "./CycleStats.vue";
 
 const props = defineProps({ state: { type: Object, required: true } });
 
+const cycleStore = useCycleStore();
 const d = computed(() => props.state.data);
 const tab = ref("days");   // or "stats"
 
@@ -33,7 +34,7 @@ const markCycle = (kind, day) => kind === "end" ? endYesterday(day) : markDay(ki
 
 <template>
   <div :class="['ui-cycle', { 'ui-cycle--folded': folded }]">
-    <UiMissing v-if="!d.page" :path="CYCLE_JSON" />
+    <UiMissing v-if="cycleStore.log === null" :path="CYCLE_JSON" />
     <UiEmpty v-else-if="!d.info" text="No data yet" />
     <CycleHead
       v-else

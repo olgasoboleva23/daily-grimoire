@@ -19,6 +19,8 @@ const DEFAULTS = { focusMin: 25, breakMin: 5, meditationMin: 10 };
 /** @type {Record<SessionType, "focusMin" | "breakMin" | "meditationMin">} */
 const LENGTH = { focus: "focusMin", break: "breakMin", meditation: "meditationMin" };
 
+const MODE_LABEL = { focus: "Focus", break: "Break", meditation: "Meditation" };
+
 // focus or break and its time: a stopped session counts `elapsed` (ms), a running one also the time
 // since `start`
 export class Timer {
@@ -63,6 +65,22 @@ export class Timer {
 
     return { filled: this.sessions - sets * 4, sets };
   }
+  get display() {
+    const { filled, sets } = this.stars;
+    const { focusMin, breakMin, meditationMin } = this.settings;
+    const meditation = this.type === "meditation";
+
+    return {
+      time: this.clock,
+      p: 1 - this.remaining / this.duration,
+      mode: MODE_LABEL[this.type],
+      session: meditation ? "" : `Session ${this.sessions + 1}`,
+      lengths: meditation ? `${meditationMin}m` : `${focusMin}m · ${breakMin}m`,
+      meditation, running: this.running, filled,
+      sets: sets > 0 ? `×${sets}` : "",
+    };
+  }
+
   play() {
     if (this.running) return;
     this.start = this.now();

@@ -2,7 +2,7 @@
      buttons: the extra slot first, then ⏭ ✏️ 🗑 — or ✏️ 🗑 for a pool item. Dragged onto a day
      (drag.js); a left swipe reveals the actions -->
 <script setup>
-import { vHoldAction } from "#/shared/lib/holdAction.js";
+import { vHoldAction } from "../holdAction.js";
 import { computed, inject, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { TaskText } from "#/entities/task/index.js";

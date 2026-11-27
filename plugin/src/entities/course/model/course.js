@@ -1,17 +1,17 @@
 // One medication course, its scheduled doses and recorded marks and notes.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { addDays } from "#/shared/lib/dates.js";
 import { lastDay } from "#/shared/lib/ranges.js";
 import { CourseMedicine } from "./courseMedicine.js";
 
-export class Course extends Record {
+export class Course extends RecordModel {
 
   get meds() { return this.record.meds.map(m => new CourseMedicine(m)); }
   get start() { return this.record.start; }
   get marks() { return this.record.marks ?? {}; }
   get dayNotes() { return this.record.dayNotes ?? {}; }
   get name() { return this.meds.map(m => m.name).join(", "); }
-  get days() { return Math.max(...this.meds.map(m => lastDay(m.ranges))); }
+  get days() { return this._days ??= Math.max(...this.meds.map(m => lastDay(m.ranges))); }
 
   isRunning(today) {
     return this.start <= today && today < addDays(this.start, this.days);

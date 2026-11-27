@@ -9,7 +9,7 @@ const view = inject("calendar");
 const state = view.state;
 
 const balance = computed(() => {
-  const { config: { areas }, everything, model } = view.ctx;
+  const { settingsStore: { areas }, everything, model } = view.ctx;
   const b = (everything ?? model).balance(areas.map(a => a.key));
   const name = key => areas.find(a => a.key === key).label;
   const icon = key => areas.find(a => a.key === key).icon;

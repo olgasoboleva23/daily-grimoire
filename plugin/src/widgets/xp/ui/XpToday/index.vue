@@ -1,18 +1,18 @@
 <!-- XP Today: the day's XP and aura, ↑/↓ against the 7-day average, the month as a heatmap -->
 <script setup>
-import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadXpToday } from "../../model/store/xp.js";
+import { computed, watch } from "vue";
+import UiCard from "#/shared/ui/UiCard/index.vue";
 import { taskStore } from "#/entities/task/index.js";
+import { XpToday } from "../../model/xpToday.js";
+
+const props = defineProps({ day: { type: String, required: true } });
+const emit = defineEmits(["drawn"]);
+const data = computed(() => new XpToday(taskStore.tasks, props.day));
+watch(data, () => emit("drawn"), { flush: "post" });
 </script>
 
 <template>
-  <UiWidget
-    v-slot="{ data }"
-    :card="{ title: 'XP Today' }"
-    :load="loadXpToday"
-    :dataview="[]"
-    :stores="[taskStore.version]"
-  >
+  <UiCard title="XP Today">
     <div class="ui-xp">
       <div class="ui-xp__header ui-flex ui-between">
         <div class="ui-xp__aura">
@@ -39,5 +39,5 @@ import { taskStore } from "#/entities/task/index.js";
         </div>
       </div>
     </div>
-  </UiWidget>
+  </UiCard>
 </template>

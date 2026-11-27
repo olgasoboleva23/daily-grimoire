@@ -1,6 +1,5 @@
 // Task XP, level progress, heatmap legends and health on the Dashboard.
-// Level from total XP: level n costs base + (n-1)*step XP (config.levelCost); progress is what's
-// left over.
+// Level n costs base + (n-1)*step XP. Progress is the XP left over.
 export const levelInfo = (total, base, step) => {
   let left = total;
 
@@ -12,8 +11,7 @@ export const levelInfo = (total, base, step) => {
   }
 };
 
-// XP Today's legend (config.levels): each level's colour and its top XP, the last one "<the one
-// before>+"
+// Each level shows its colour and upper XP limit. The last label uses the previous limit plus "+".
 export const xpLegend = levels => levels.map(({ name, cls, max }, i) =>
   ({ name, cls, max: max === Infinity ? `${levels[i - 1].max}+` : max }));
 

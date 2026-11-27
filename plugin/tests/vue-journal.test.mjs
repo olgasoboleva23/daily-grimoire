@@ -1,28 +1,28 @@
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { NOTES, PROJECTS } from "#/shared/config/index.js";
+import { applyConfig, NOTES, PROJECTS } from "#/shared/config/index.js";
 
 // A project's journal: the card on its page (the count, the last entry, the two prompts) and the
 // window with the timeline (newest first, a filter by what an entry is about, + Entry, ✏️, ×)
 const MASTER = "00 System/Data/Tasks/Master.md";
 const RECORDS = "00 System/Data/Tasks/tasks.json";
-let vue, taskStore, noteStore, openJournal, Card, testWindows, config, files, app;
+let vue, noteStore, openJournal, Card, testWindows, settingsStore, files, app;
 
 before(async () => {
   HTMLElement.prototype.setText = function (t) { this.textContent = t; };
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
   window.moment = at => ({ format: f => (f === "YYYY-MM-DDTHH:mm" ? "2026-11-20T10:00" : `~${at}`) });
   vue = await import("vue");
-  ({ taskStore } = await import("#/entities/task/index.js"));
   ({ noteStore } = await import("#/pages/projects/index.js"));
   ({ openJournal } = await import("#/pages/projects/ui/JournalWindow/open.js"));
   Card = (await import("#/pages/projects/ui/ProjectPage/ProjectJournal.vue")).default;
   ({ testWindows } = await import("./stubs/windows.mjs"));
-  config = (await import("#/shared/config/index.js")).default;
+  ({ settingsStore } = await import("#/shared/config/index.js"));
 });
 
 // made-up: Garden with a stage of two tasks, its three notes and one of another project
@@ -49,10 +49,10 @@ beforeEach(() => {
     [MASTER]: "- [ ] t1\n- [ ] t2", [RECORDS]: JSON.stringify(records),
     [PROJECTS]: JSON.stringify(projects), [NOTES]: JSON.stringify(notes), "Notes/soil.md": "",
   }));
-  taskStore.put(MASTER, "- [ ] t1\n- [ ] t2");
-  taskStore.putRecords(records);
-  projectStore.putProjects(structuredClone(projects));
-  noteStore.putNotes(structuredClone(notes));
+  setMaster("- [ ] t1\n- [ ] t2");
+  setTaskRecords(records);
+  projectStore.projects = new Map(Object.entries(structuredClone(projects)));
+  noteStore.notes = new Map(Object.entries(structuredClone(notes)));
 });
 
 const mount = (C, props) => {
@@ -97,7 +97,7 @@ test("the window's filter: what an entry is about, with counts", async t => {
 });
 
 test("the window of a project without entries says so", async t => {
-  projectStore.putProjects({ ...structuredClone(projects), p3: { name: "Kite", stages: [] } });
+  projectStore.projects = new Map(Object.entries({ ...structuredClone(projects), p3: { name: "Kite", stages: [] } }));
   const windows = testWindows();
   t.after(windows.restore);
   const el = await showJournal(windows, "p3");
@@ -236,7 +236,7 @@ test("both journal openers use the window and its note link closes it", async ()
 });
 
 test("the card of a project without entries: no last line, the count 0", async () => {
-  projectStore.putProjects({ ...structuredClone(projects), p3: { name: "Kite", stages: [] } });
+  projectStore.projects = new Map(Object.entries({ ...structuredClone(projects), p3: { name: "Kite", stages: [] } }));
   const el = mount(Card, { project: "p3" });
 
   await tick();
@@ -266,13 +266,13 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
 
 test("🚀 Start asks the task for this session, then copies the prompt; closed: nothing", async t => {
   const windows = testWindows();
-  const copied = [], start = config.promptStart;
+  const copied = [], start = settingsStore.promptStart;
 
   Object.defineProperty(navigator, "clipboard", {
     configurable: true, value: { writeText: async text => copied.push(text) },
   });
-  config.promptStart = "{Project_Name}: {Current_Task_Or_Input}";
-  t.after(() => { config.promptStart = start; windows.restore(); });
+  applyConfig({ promptStart: "{Project_Name}: {Current_Task_Or_Input}" });
+  t.after(() => { applyConfig({ promptStart: start }); windows.restore(); });
   const el = mount(Card, { project: "p1" });
   const startButton = [...el.querySelectorAll("button")]
     .find(b => b.textContent.trim() === "🚀 Start");

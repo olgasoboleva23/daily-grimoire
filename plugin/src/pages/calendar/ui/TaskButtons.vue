@@ -2,7 +2,7 @@
      (UiDeleteButton: click twice, the first arms it for 3 s; the phone: a hold); @gone when the
      task leaves (skipped, deleted) so its row goes at once -->
 <script setup>
-import { vHoldAction } from "#/shared/lib/holdAction.js";
+import { vHoldAction } from "./holdAction.js";
 import { inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";

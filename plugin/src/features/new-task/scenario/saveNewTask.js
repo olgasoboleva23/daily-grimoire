@@ -2,7 +2,6 @@
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import { MASTER } from "#/shared/config/index.js";
-import { parseNote } from "#/shared/lib/noteLines.js";
 import {
   Task, taskLine, VariantProblem, appendTaskRecord, masterText, recordsFromDisk, saveTaskRecord,
   taskContract, writeTask,
@@ -23,7 +22,7 @@ async function saveNew(name, pick, result, oldId = null) {
 
   if (!parsed) return;
   const records = new Map(Object.entries(parsed));
-  const tasks = parseNote(MASTER, await masterText()).filter(i => i.status !== null);
+  const tasks = Task.itemsFrom(MASTER, await masterText());
   const final = taskLine.fromEditor(result, "t0").name || name;
   const same = id => Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
   const old = same(oldId) ? oldId : [...records.keys()].find(same) ?? null;

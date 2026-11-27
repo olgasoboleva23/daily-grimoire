@@ -1,4 +1,5 @@
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 // Recurring-task writes keep the next variant in JSON and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
@@ -17,9 +18,8 @@ let taskStore, tick, readTaskEdit, saveTaskEdit, saveNewTask, makeActions;
 beforeTests(async () => {
   ({ taskStore } = await import("#/entities/task/index.js"));
   ({ tick } = await import("#/features/complete-task/index.js"));
-  ({ saveTaskEdit } = await import("#/features/edit-task/index.js"));
+  ({ readTaskEdit, saveTaskEdit } = await import("#/features/edit-task/index.js"));
   ({ saveNewTask } = await import("#/features/new-task/index.js"));
-  ({ readTaskEdit } = await import("#/entities/task/index.js"));
   ({ makeActions } = await import("#/pages/calendar/ui/actions.js"));
 });
 function setup(text = before) {
@@ -29,8 +29,8 @@ function setup(text = before) {
     editTaskLineModal: async () => completed.replaceAll("t1", "Training"),
   };
   v.app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: api };
-  taskStore.put(MASTER, text);
-  taskStore.putRecords({ t1: { ...record } });
+  setMaster(text);
+  setTaskRecords({ t1: { ...record } });
   return { ...v, api, task: taskStore.tasks[0] };
 }
 const rec = v => JSON.parse(v.files[TASK_RECORDS]).t1;
@@ -216,7 +216,7 @@ test("Cancellation, concurrent edits and a failed task save preserve both files"
 test("Pool editing uses a null line and saves the name and variant without Tasks", async () => {
   const v = setup();
   update(v, { pool: true });
-  taskStore.putRecords({ t1: rec(v) });
+  setTaskRecords({ t1: rec(v) });
   const t = taskStore.pool[0];
   delete v.app.plugins.plugins["obsidian-tasks-plugin"];
   const read = await readTaskEdit(t);

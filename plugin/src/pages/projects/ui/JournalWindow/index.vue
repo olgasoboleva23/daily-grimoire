@@ -3,7 +3,7 @@
      each, all alike (a journal, not a progress list), its date and what it is about, the heading,
      the text, the linked note, ✏️ and × -->
 <script setup>
-import { noteStore } from "../../model/store/projects.js";
+import { noteStore } from "../../model/store/journal.js";
 import { removeNote } from "../../operation/journal.js";
 import { projectStore } from "#/entities/project/index.js";
 import { computed, inject, ref } from "vue";
@@ -18,17 +18,13 @@ import { taskStore } from "#/entities/task/index.js";
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ project: { type: String, required: true } });
 const ctx = inject(WINDOW);
-const title = `🕒 Journal · ${projectStore.projects.get(props.project)?.name ?? ""}`;
+const title = `🕒 Journal · ${projectStore.projects?.get(props.project)?.name ?? ""}`;
 
 const KINDS = [["all", "All"], ["project", "Project"], ["stage", "Stages"], ["task", "Tasks"]];
 const kind = ref("all");
-const entries = computed(() => {
-  void taskStore.version.value;
-  void noteStore.version.value;
-  void projectStore.version.value;
-  return journalOf(props.project,
-    { projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records });
-});
+const entries = computed(() => journalOf(props.project, {
+  projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records,
+}));
 const of = k => entries.value.filter(e => k === "all" || e.target.kind === k);
 const tabs = computed(() =>
   KINDS.map(([key, name]) => ({ key, text: `${name} · ${of(key).length}` })));

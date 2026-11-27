@@ -1,6 +1,18 @@
 <!-- The Medication Vue page: a tab per course of courses.json
      (running first, then the newest start), the picked one below it (MedsCourse); no course yet:
      how to make one -->
+<script>
+import { todayYmd } from "#/shared/lib/dates.js";
+import { readCourses } from "#/entities/course/index.js";
+import { courseList } from "../lib/meds.js";
+
+export async function loadMeds() {
+  const courses = await readCourses(), today = todayYmd();
+
+  return { list: courseList(courses, today), courses, today };
+}
+</script>
+
 <script setup>
 import { computed, ref } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";

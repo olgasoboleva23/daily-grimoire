@@ -1,6 +1,8 @@
 // Market catalog writes, shopping list rows and purchase history.
-import { loadSupplies } from "#/pages/supplies/model/store/supplies.js";
-import { loadCelestialMarket } from "#/widgets/market/model/store/market.js";
+import { SupplyList } from "#/pages/supplies/model/supplyList.js";
+import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
+import { vaultSync } from "#/shared/vault/index.js";
+import { fixture, settle } from "./stubs/vault-events.mjs";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
 import {
   addProduct, buyItem, editProduct, readMarketItem, removeItem,
@@ -11,9 +13,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
-import { loadMarketFiles } from "./stubs/market.mjs";
+import { currentMarket, loadMarketFiles } from "./stubs/market.mjs";
 
 const note = MARKET_LIST;
+const overview = () => new MarketOverview(currentMarket(), "2026-11-11");
+const suppliesList = () => new SupplyList(currentMarket(), "2026-11-11");
 
 test("Market ids retain purchases after renaming and separate same-named records", () => {
   const history = [
@@ -28,6 +32,36 @@ test("Market ids retain purchases after renaming and separate same-named records
   assert.equal(stats[0].name, "New name");
 });
 
+test("Market follows both files and shows the create prompt only while the list is missing", async t => {
+  const files = {};
+  const { plugin, fire } = fixture(files);
+  t.after(() => plugin.unload());
+  vaultSync.start(plugin);
+  await settle();
+  assert.equal(currentMarket().missing, true);
+
+  async function change(path, records) {
+    files[path] = JSON.stringify(records);
+    fire("modify", path);
+    await settle();
+  }
+  await change(MARKET_LIST, {});
+  assert.equal(currentMarket().missing, false);
+  assert.equal(overview().empty, true);
+  await change(MARKET_RECORDS, { m1: { name: "Tea" } });
+  await change(MARKET_LIST, { l1: { item: "m1", done: null } });
+  assert.equal(overview().groups[0].rows[0].name, "Tea");
+  await change(MARKET_RECORDS, { m1: { name: "Green tea" } });
+  assert.equal(overview().groups[0].rows[0].name, "Green tea");
+  const errors = t.mock.method(console, "error", () => {});
+  await change(MARKET_RECORDS, { m1: "broken" });
+  assert.equal(overview().groups[0].rows[0].name, "Green tea");
+  assert.equal(errors.mock.callCount(), 1);
+  fire("delete", MARKET_LIST);
+  await settle();
+  assert.equal(currentMarket().missing, true);
+});
+
 test("Market and Supplies use catalog names; simultaneous additions deduplicate", async () => {
   globalThis.window = { moment: () => ({ format: () => "2026-11-11" }) };
   const log = JSON.stringify({ l1: {item: "m1", done: "2026-10-01"},
@@ -35,7 +69,7 @@ test("Market and Supplies use catalog names; simultaneous additions deduplicate"
   const records = { m1: { name: "Renamed", type: "food" } };
   const { files } = vault({ [note]: log, [MARKET_RECORDS]: JSON.stringify(records) });
   loadMarketFiles(files);
-  let supplies = await loadSupplies();
+  let supplies = suppliesList();
   assert.equal(supplies.groups[0].rows[0].name, "Renamed");
   assert.equal(supplies.groups[0].rows[0].listed, false);
   await Promise.all([addToMarket("Old name", "food", "m1"), addToMarket("Old name", "food", "m1")]);
@@ -44,13 +78,13 @@ test("Market and Supplies use catalog names; simultaneous additions deduplicate"
   const catalog = JSON.parse(files[MARKET_RECORDS]);
   assert.deepEqual(Object.keys(catalog), ["m1", "m2", "m3"]);
   loadMarketFiles(files);
-  const market = await loadCelestialMarket();
+  const market = overview();
   const item = market.groups.flatMap(g => g.rows).find(r => r.id === "m1");
   assert.equal(item.name, "Renamed");
   assert.equal(await buyItem(item), true);
   assert.deepEqual(JSON.parse(files[note])[item.listId], { item: "m1", done: "2026-11-11" });
   loadMarketFiles(files);
-  supplies = await loadSupplies();
+  supplies = suppliesList();
   assert.equal(supplies.groups[0].rows[0].info, "0 of ~21 days");
 });
 
@@ -81,8 +115,8 @@ test("editing a catalog item changes both lists and preserves the purchase log",
   assert.equal(files[note], log);
   assert.deepEqual(JSON.parse(files[MARKET_RECORDS]).m1, { name: "Green tea", type: "food" });
   loadMarketFiles(files);
-  for (const load of [loadCelestialMarket, loadSupplies]) {
-    assert.equal((await load()).groups[0].rows[0].name, "Green tea");
+  for (const view of [overview(), suppliesList()]) {
+    assert.equal(view.groups[0].rows[0].name, "Green tea");
   }
 });
 
@@ -141,8 +175,8 @@ test("archived products stay out of the market, supplies and shopping choices", 
     [null, "2026-10-01", "2026-10-10"].map((done, j) => ["l" + (i * 3 + j + 1), { item, done }]))));
   const { files } = vault({ [note]: log, [MARKET_RECORDS]: JSON.stringify(records) });
   loadMarketFiles(files);
-  for (const load of [loadCelestialMarket, loadSupplies]) {
-    assert.deepEqual((await load()).groups.flatMap(g => g.rows.map(r => r.id)), ["m2"]);
+  for (const view of [overview(), suppliesList()]) {
+    assert.deepEqual(view.groups.flatMap(g => g.rows.map(r => r.id)), ["m2"]);
   }
   assert.deepEqual((await readMarketChoices()).map(r => r.id), ["m2"]);
   assert.equal(await readMarketItem("m1"), null);

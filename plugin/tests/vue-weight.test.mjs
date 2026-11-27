@@ -1,8 +1,12 @@
 import "./stubs/dom.mjs";
-import { test, before } from "node:test";
+import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
+import { useWeightStore, readJournals } from "#/entities/weight/index.js";
+import { WeightOverview } from "#/widgets/weight/model/weightOverview.js";
 import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
+
+const weightStore = useWeightStore();
 
 let mount, nextTick, WeightCard;
 before(async () => {
@@ -14,17 +18,19 @@ before(async () => {
 });
 
 const SKIN = `${JOURNALS}/Skin.md`, GUT = `${JOURNALS}/Gut.md`;
-const data = {
-  weight: { missing: false, last: { kg: 59.7, date: "2026-11-04" }, change: "-0.5", chart: null },
-  logs: [
-    { path: SKIN, name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], day: "2026-11-05", now: null, chart: null },
-    { path: GUT, name: "Gut", reasons: ["🥛 milk"], day: "2026-11-05", now: null, chart: null },
-  ],
-};
+const today = "2026-11-05";
+const journals = [
+  { path: SKIN, name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], entries: new Map() },
+  { path: GUT, name: "Gut", reasons: ["🥛 milk"], entries: new Map() },
+];
+beforeEach(() => { weightStore.entries = [
+  { date: "2026-10-28", kg: 60.2 }, { date: "2026-11-04", kg: 59.7 },
+]; });
+const mountWeight = (props = {}) => mount(WeightCard, { props: { journals, today, ...props } });
 
 test("Weight: the last value and the change; typing a weight and Save logs it in weight.json, the field clears", async () => {
   const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-04", kg: 59.7 } }) });
-  const w = mount(WeightCard, { props: { state: { data } } });
+  const w = mountWeight();
   assert.equal(w.find(".ui-weight__now").text(), "59.7 kg");
   assert.equal(w.find(".ui-weight__delta").text(), "-0.5 vs week ago");
   await w.find("input").setValue("60.2");
@@ -34,9 +40,22 @@ test("Weight: the last value and the change; typing a weight and Save logs it in
   assert.equal(w.find("input").element.value, "");
 });
 
+test("two dashboard weight cards follow the same measurements and keep their own draft", async () => {
+  vault();
+  const first = mountWeight(), second = mountWeight();
+  try {
+    await first.get("input").setValue("62");
+    weightStore.entries = [{ date: today, kg: 61 }];
+    await nextTick();
+    for (const card of [first, second]) assert.equal(card.get(".ui-weight__now").text(), "61 kg");
+    assert.equal(first.get("input").element.value, "62");
+    assert.equal(second.get("input").element.value, "");
+  } finally { first.unmount(); second.unmount(); }
+});
+
 test("Weight: the journal's pill shows it, a select under it picks another; a level saves the day at once, a reason too", async () => {
   const { files, local } = vault({ [SKIN]: "---\nreasons: []\n---\n", [GUT]: "---\nreasons: []\n---\n" });
-  const w = mount(WeightCard, { props: { state: { data } } });
+  const w = mountWeight();
 
   assert.equal(w.find("select.ui-weight__journal").exists(), false);   // weight shown: no select
   await w.findAll(".ui-weight__modes button")[1].trigger("click");
@@ -63,7 +82,7 @@ test("Weight: ＋ after the journal's pill makes a new journal in its window and
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
   const { files, local } = vault({ [SKIN]: "" });
-  const w = mount(WeightCard, { props: { state: { data } } });
+  const w = mountWeight();
 
   try {
     await w.find(".ui-weight__new").trigger("click");
@@ -90,7 +109,7 @@ test("Weight: 🗑 by a journal's list asks first, then puts the journal in the 
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
   const { files } = vault({ [SKIN]: "- 2026-11-05 1\n", [GUT]: "" });
-  const w = mount(WeightCard, { props: { state: { data } } });
+  const w = mountWeight();
 
   try {
     await w.findAll(".ui-weight__modes button")[1].trigger("click");
@@ -108,29 +127,25 @@ test("Weight: 🗑 by a journal's list asks first, then puts the journal in the 
 });
 
 test("Weight: the log's picks follow the data: a new day starts empty", async () => {
-  const { reactive } = await import("vue");
-  const entry = { date: "2026-11-05", level: 1, reasons: [] };
-  const log = now => ({ ...data.logs[0], now, day: now?.date ?? "2026-11-06" });
-  const state = reactive({ data: { ...data, logs: [log({ ...entry })] } });
+  const entry = { date: today, level: 1, reasons: [] };
+  const withEntry = value => [{ ...journals[0], entries: new Map([[today, value]]) }];
 
   vault({ [SKIN]: "" });
-  const w = mount(WeightCard, { props: { state } });
+  const w = mountWeight({ journals: withEntry(entry) });
   await w.findAll(".ui-weight__modes button")[1].trigger("click"); await nextTick();
   assert.equal(w.find("select.ui-weight__journal").exists(), false);   // one journal: no select
   const on = () => w.findAll(".ui-weight__log-row")[0].findAll("button").findIndex(b => b.classes().includes("ui-btn--on"));
 
   assert.equal(on(), 1);
-  state.data = { ...data, logs: [log({ ...entry, level: 3 })] }; await nextTick();
+  await w.setProps({ journals: withEntry({ ...entry, level: 3 }) });
   assert.equal(on(), 3);
-  state.data = { ...data, logs: [log(null)] }; await nextTick();
+  await w.setProps({ today: "2026-11-06" });
   assert.equal(on(), -1);
 });
 
-test("loadWeight: every journal of the folder, by name, its reasons, lag and today's entry", async () => {
-  const { loadWeight } = await import("#/widgets/weight/model/store/weight.js");
-
+test("Weight: every journal of the folder, by name, its reasons, lag and today's entry", async () => {
   vault({ [SKIN]: "- 2026-11-05 2 🍰 sweets\n", [GUT]: "" }, { props: { [SKIN]: { reasons: ["🍰 sweets"], lag: 1 }, [GUT]: {} } });
-  const { logs } = await loadWeight();
+  const { logs } = new WeightOverview(null, await readJournals(), null, today);
 
   assert.deepEqual(logs.map(l => [l.name, l.path, l.lag, l.reasons]), [["Gut", GUT, 0, []], ["Skin", SKIN, 1, ["🍰 sweets"]]]);
   assert.deepEqual(logs[1].now, { date: "2026-11-05", level: 2, reasons: ["🍰 sweets"] });
@@ -138,7 +153,7 @@ test("loadWeight: every journal of the folder, by name, its reasons, lag and tod
 
 test("Weight: what's typed while the save writes stays in the field; the saved one clears", async () => {
   const { files, app } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-04", kg: 59.7 } }) });
-  const w = mount(WeightCard, { props: { state: { data } } });
+  const w = mountWeight();
   const process = app.vault.process;
   let release;
 

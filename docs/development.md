@@ -37,17 +37,15 @@ The scripts in `tests/obsidian/` capture computed styles in Obsidian. Use `style
 
 ## A widget
 
-Dashboard places its 12 Vue cards in `plugin/src/pages/dashboard/ui/index.vue`. Each card owns its title, content and refresh sources. For example, the Goals template in `plugin/src/widgets/goals/ui/index.vue` puts the add button beside the title. Its default slot receives the loaded goals.
+Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card that reads reactive data imports its stores in its Vue component. Market uses the catalog and shopping list together. Its header action goes in the `button` slot of the shared card.
 
 ```vue
-<UiWidget :card="{ title: 'Goals' }" :load="loadGoals" :stores="[goalStore.goals, taskStore.version]">
+<UiCard :title="settingsStore.labels.market" :meta="['scroll']">
   <template #button>
-    <UiButton kind="add" class="ui-card__add" title="New goal" @click="openGoal()">+</UiButton>
+    <UiButton kind="add" class="ui-card__add" title="add item" @click="addMarketItem">+</UiButton>
   </template>
-  <template #default="{ data }">
-    <div v-for="goal in data.goals" :key="goal.key">{{ goal.name }}</div>
-  </template>
-</UiWidget>
+  <!-- The card renders the current shopping rows here. -->
+</UiCard>
 ```
 
 - `shared/ui/UiWidget.vue` loads on mount and handles subscriptions. A card can subscribe to vault paths through `watches` (a trailing slash selects a folder), Dataview through `dataview`, and Vue refs through `stores`. Stale results are discarded. The frame shows a placeholder, offers retry after an error and refreshes a hidden card when it becomes visible. Set `:follows="false"` for a single load. The optional `button` slot accepts any Vue content. A child can inject `retry` to refresh after a write.
@@ -62,7 +60,7 @@ Dashboard places its 12 Vue cards in `plugin/src/pages/dashboard/ui/index.vue`. 
   on any element (a `th`, a `div`, a button) without a wrapper in the DOM. `v-tip="text"`, `v-tip:bottom`,
   `v-tip.pink` on a blue place (Missed, today); the look is `shared/styles/_tooltip.scss` (`.tooltip.ui-tooltip`).
   No `title` attributes: a button's `title` prop becomes its tooltip and `aria-label`.
-- The data comes ready from `load` (labels, sums, dates); the template has values, `v-for` with a `:key` and
+- Screen models or an asynchronous loader prepare labels, sums and dates; the template has values, `v-for` with a `:key` and
   `v-if`. A click is `@click` calling an action; what a card only shows (a mode, a fold, a picked level) is the
   component's own state.
 - Class names are BEM: `ui-block__element--modifier` (`ui-weight__now`, `ui-cal__day--today`, `ui-btn--on`), one block per `index.scss` next to its component (shared ones in `plugin/src/shared/styles/`); states the code sets are modifiers; layout utilities (`ui-row`, `ui-gap-*`…) are in `plugin/src/shared/styles/_utilities.scss`.
@@ -74,9 +72,9 @@ Dashboard places its 12 Vue cards in `plugin/src/pages/dashboard/ui/index.vue`. 
 ## The calendar
 
 The calendar is a Vue page of the Daily Grimoire tab (`plugin/src/pages/calendar/ui/index.vue`, containing
-`CalendarTab`). Its state (date, view, tab, folds; `pages/calendar/model/store/calendar.js`) is Vue's `reactive`, saved
+`CalendarTab`). Its state (date, view, tab, folds; `pages/calendar/lib/tabState.js`) is Vue's `reactive`, saved
 with the layout; the model (`pages/calendar/model/calendarData.js`) is recomputed
-when the date, the view or a filter changes, or when a task file does (`app/tasksSync.js` updates the task store as soon as
+when the date, the view or a filter changes, or when a task file does (`shared/vault/vaultSync.js` updates the task store as soon as
 it's saved; the calendar needs no Dataview); the parts (`CalendarHeader`,
 `CalendarMissed`, `CalendarGrid`, `CalendarPanel`) and the tasks (`TaskRow`, `TaskCard`…) are `.vue` files.
 An element's task is its `:key` (the id, `t12`) and the props of its component; the drag

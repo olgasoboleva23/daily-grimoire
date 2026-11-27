@@ -1,11 +1,12 @@
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { setApp } from "#/shared/host/index.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
-import { Task, addTask, readTaskEdit, saveRecords, taskStore } from "#/entities/task/index.js";
+import { Task, addTask, saveRecords, taskStore } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
-import { saveTaskEdit } from "#/features/edit-task/index.js";
+import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
 import { makeActions } from "#/pages/calendar/ui/actions.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
 
@@ -19,8 +20,8 @@ const vault = (files = {}, records = {}) => {
     .filter(l => /^- /.test(l)).map(l => ({ text: l.replace(/^- /, "") }));
 
   if (Object.keys(records).length) files[RECORDS] = JSON.stringify(records, null, 2);
-  for (const [p, text] of Object.entries(files)) if (p.startsWith("00 System/Data/Tasks/") && p !== RECORDS) taskStore.put(p, text);
-  taskStore.putRecords(records);
+  setMaster(files[MASTER] ?? null);
+  setTaskRecords(records);
   const app = {
     plugins: { plugins: { dataview: { api: { pages: src => ({ file: { lists: lines(src.slice(1, -1)) } }) } } } },
     vault: {
@@ -162,7 +163,7 @@ test("a new task: a new name gets a new id, a past name its old one; the line go
   assert.equal(await saveNewTask("stretch", PICK, "- [ ] stretch [created:: 2026-11-02] [due:: 2026-11-06]"), "t5");
   assert.equal(files[MASTER], "- [ ] t5 [created:: 2026-11-02] [due:: 2026-11-06]\n- [ ] t4 [due:: 2026-11-03]\n");
   assert.deepEqual(json(files).t5, { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", goal: null, sticker: "a.webp", after: null });
-  taskStore.putRecords(json(files));
+  setTaskRecords(json(files));
   assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk  [created:: 2026-11-02]", "t4"), "t4");
   assert.match(files[MASTER], /^- \[ \] t4 \[created:: 2026-11-02\]\n/);
   assert.equal(Object.keys(json(files)).length, 2);

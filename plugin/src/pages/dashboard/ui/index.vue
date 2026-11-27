@@ -53,23 +53,23 @@ const drawn = () => root.value.classList.remove("ui-dash--busy");
             @go="go"
           />
         </div>
-        <DailyNoteCard />
+        <DailyNoteCard :date="date" />
       </div>
       <div class="ui-dash__columns">
         <div class="ui-dash__column">
-          <LevelTodayCard />
+          <LevelTodayCard :day="date" :today="today" @drawn="drawn" />
           <CycleCard />
           <PomodoroCard />
-          <GoalsCard />
+          <GoalsCard :day="date" :today="today" @drawn="drawn" />
         </div>
         <div class="ui-dash__column">
-          <LifeAreasCard />
-          <WeightCard />
+          <LifeAreasCard :day="date" @drawn="drawn" />
+          <WeightCard :today="today" @drawn="drawn" />
         </div>
         <div class="ui-dash__column">
-          <XpTodayCard />
+          <XpTodayCard :day="date" @drawn="drawn" />
           <QuestsCard />
-          <MarketCard />
+          <MarketCard :today="today" @drawn="drawn" />
           <UiCard title="Finance" class="ui-dash__finance">
             <FinanceMonthCard />
             <SavingsCard />

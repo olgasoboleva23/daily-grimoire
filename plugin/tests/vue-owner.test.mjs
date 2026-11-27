@@ -1,4 +1,5 @@
 import "./stubs/dom.mjs";
+import { setMaster } from "./stubs/task-data.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { app, setApp } from "#/shared/host/index.js";
@@ -183,12 +184,12 @@ test("watches: a widget reloads for a change in its own files only", async () =>
 test("watches: the task files reload it from the plugin's store, at once, not through Dataview", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
   const s = slow(), el = document.body.appendChild(document.createElement("div"));
-  const host = new VueHost(el, { view: View(), load: s.load, stores: [taskStore.version] });
+  const host = new VueHost(el, { view: View(), load: s.load, stores: [() => taskStore.tasks] });
   host.load();
   s.loads[0].ok({ n: 1 }); await settle();
   bus.fire("dataview:metadata-change", "update", { path: "00 System/Data/Tasks/Master.md" });
   assert.equal(s.loads.length, 1);
-  taskStore.put("00 System/Data/Tasks/Master.md", "- [ ] a"); await settle();
+  setMaster("- [ ] a"); await settle();
   assert.equal(s.loads.length, 2);
   host.unload();
 });

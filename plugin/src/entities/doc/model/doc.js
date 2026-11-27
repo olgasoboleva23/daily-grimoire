@@ -1,8 +1,8 @@
 // A template document and its destination filename.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { markdown } from "../contract/markdown.js";
 
-export class Doc extends Record {
+export class Doc extends RecordModel {
   get props() { return this.record.props ?? {}; }
   get title() { return this.record.title ?? null; }
   get body() { return this.record.body ?? ""; }

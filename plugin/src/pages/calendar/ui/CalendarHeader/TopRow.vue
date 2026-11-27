@@ -2,7 +2,7 @@
 <script setup>
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { goTo } from "../../model/store/calendar.js";
+import { goTo } from "../../lib/tabState.js";
 import { app } from "#/shared/host/index.js";
 import { APP_NAME } from "#/shared/config/index.js";
 

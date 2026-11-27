@@ -1,25 +1,25 @@
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Menu, Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { CONFIG, PROJECTS } from "#/shared/config/index.js";
+import { applyConfig, CONFIG, PROJECTS } from "#/shared/config/index.js";
 
 // The Projects tab: its list of project cards (cover, status, description, progress, the next task)
 // and a project's page (header, stages, task rows, Result and Notes), and the windows their
 // buttons open
 const MASTER = "00 System/Data/Tasks/Master.md";
 const RECORDS = "00 System/Data/Tasks/tasks.json";
-let vue, Projects, taskStore, config, PROMPT_VARIABLES, Search, testWindows, files, app;
+let vue, Projects, settingsStore, PROMPT_VARIABLES, Search, testWindows, files, app;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-12" });
   vue = await import("vue");
   ({ testWindows } = await import("./stubs/windows.mjs"));
-  config = (await import("#/shared/config/index.js")).default;
+  ({ settingsStore } = await import("#/shared/config/index.js"));
   ({ PROMPT_VARIABLES } = await import("#/pages/projects/lib/projects.js"));
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
-  ({ taskStore } = await import("#/entities/task/index.js"));
   Projects = (await import("#/pages/projects/ui/index.vue")).default;
 });
 
@@ -39,9 +39,9 @@ beforeEach(() => {
     [MASTER]: master, [RECORDS]: JSON.stringify(records), [PROJECTS]: JSON.stringify(projects), "Media/shed.webp": "",
   }));
   app.vault.getResourcePath = f => `app://x/${f.path}`;
-  taskStore.put(MASTER, master);
-  taskStore.putRecords(records);
-  projectStore.putProjects(projects);
+  setMaster(master);
+  setTaskRecords(records);
+  projectStore.projects = new Map(Object.entries(projects));
 });
 
 function mount(over = {}) {
@@ -98,8 +98,8 @@ test("No cover: a block with the word project; a cover: its picture", () => {
 });
 
 test("a project page: stage buttons, the Links card with its links", () => {
-  projectStore.putProjects({ p1: { name: "Garden", status: "active", cover: null,
-    links: [{ title: "Seeds", url: "https://example.com/s" }], stages: [{ name: "A", tasks: [] }] } });
+  projectStore.projects = new Map(Object.entries({ p1: { name: "Garden", status: "active", cover: null,
+    links: [{ title: "Seeds", url: "https://example.com/s" }], stages: [{ name: "A", tasks: [] }] } }));
   const el = mount({ open: "p1" }).el;
   assert.ok(el.querySelector(".ui-project__stage [aria-label=rename]"));
   assert.ok(el.querySelector(".ui-project__stage [aria-label=delete]"));
@@ -144,7 +144,7 @@ test("An open key in the store shows its page; one that isn't shows the list", (
 });
 
 test("No projects: UiEmpty 'No projects yet'", () => {
-  projectStore.putProjects({});
+  projectStore.projects = new Map();
   const { el } = mount();
   assert.equal(el.querySelector(".ui-empty").textContent, "✦ No projects yet");
 });
@@ -152,7 +152,7 @@ test("No projects: UiEmpty 'No projects yet'", () => {
 test("A filter that matches nothing shows UiEmpty 'No <status> projects'", () => {
   const { el } = mount({ filter: "paused" });
   assert.equal(el.querySelector(".ui-empty"), null);
-  projectStore.putProjects({ p3: { name: "Poem", status: "idea", stages: [] } });
+  projectStore.projects = new Map(Object.entries({ p3: { name: "Poem", status: "idea", stages: [] } }));
   const none = mount({ filter: "paused" }).el;
   assert.equal(none.querySelector(".ui-empty").textContent, "✦ No paused projects");
   assert.deepEqual(names(none), []);
@@ -309,7 +309,7 @@ test("Edit of a project removed while its window is open writes nothing, no thro
     const { el } = mount({ open: "p1" });
     button(el.querySelector(".ui-project__notes"), "Edit").click();
     const w = await windows.next();
-    projectStore.putProjects({}); files[PROJECTS] = "{}";
+    projectStore.projects = new Map(); files[PROJECTS] = "{}";
     await w.wrapper.find("textarea").setValue("late");
     await w.submit();
     await new Promise(r => setTimeout(r, 30));
@@ -360,7 +360,7 @@ test("Delete project? names the project and what is kept; closed it stays, else 
     await until(() => view.state.open === null);
     assert.equal(view.state.open, null);
     assert.equal(saved(), undefined);
-    projectStore.putProjects(JSON.parse(files[PROJECTS]));
+    projectStore.projects = new Map(Object.entries(JSON.parse(files[PROJECTS])));
     await vue.nextTick();
     assert.deepEqual(names(el), ["Shed", "Poem", "Kite"]);
   } finally { windows.restore(); }
@@ -527,10 +527,10 @@ test("+ link: ✦ New link, Add greyed until a URL; not a web address or a faile
 
 test("Промпты: tabs Start and Final, a text and its variables each; Сохранить saves both", async t => {
   const windows = testWindows();
-  const { promptStart, promptFinal } = config;
-  t.after(() => { Object.assign(config, { promptStart, promptFinal }); windows.restore(); });
+  const { promptStart, promptFinal } = settingsStore;
+  t.after(() => { applyConfig({ promptStart, promptFinal }); windows.restore(); });
   files[CONFIG] = "{}";
-  Object.assign(config, { promptStart: "Start {Project_Name}", promptFinal: "Final" });
+  applyConfig({ promptStart: "Start {Project_Name}", promptFinal: "Final" });
   const { el } = mount();
   button(el, "Промпты").click();
   const w = await windows.next();

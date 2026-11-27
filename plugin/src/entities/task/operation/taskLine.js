@@ -1,5 +1,5 @@
 // Build the native task lines used by the Tasks editor and Master.md operations.
-import { addDays, diffDays } from "#/shared/lib/dates.js";
+import { addDays } from "#/shared/lib/dates.js";
 import { ANY, FIELD, withField } from "#/shared/lib/lineItem.js";
 import { Task } from "../model/task.js";
 
@@ -44,16 +44,15 @@ export const togglePause = (line, today) =>
 
 // Move completion and the "when done" copy together, respecting weekly weekdays.
 export function backdateDone(toggled, date, today) {
-  const shift = diffDays(date, today);
-
   return toggled.split("\n").map(line => {
     const task = new Task(line);
 
     if (task.isDone) return place(line, date, true);
-    if (!task.isOpen || !task.whenDone) return line;
-    const weekday = /^every week on /i.test(task.rule) && task.date;
-    const delta = weekday ? diffDays(task.firstDay(addDays(date, 1)), task.date) : shift;
+    if (!task.isOpen) return line;
+    const fields = task.fields, anchor = fields.due ?? fields.scheduled ?? fields.start;
+    const delta = task.repeatRule?.backdateShift(anchor, date, today);
 
+    if (!delta) return line;
     return line.replace(FIELD, (match, key, day) =>
       DATES.includes(key) ? `[${key}:: ${addDays(day, delta)}]` : match);
   }).join("\n");

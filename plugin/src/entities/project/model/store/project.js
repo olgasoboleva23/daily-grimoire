@@ -1,17 +1,16 @@
 // Projects in file order, with the task IDs attached to their stages.
-import { ref } from "vue";
+import { Store } from "#/shared/lib/store.js";
+import { vaultSync } from "#/shared/vault/index.js";
 import { projects } from "../repository/projects.js";
 
-export const projectStore = {
-  version: ref(0),
-  inProject: new Set(),
-  get projects() { return projects.records; },
-  putProjects(json) {
-    const ids = new Set(Object.values(json)
-      .flatMap(p => (p.stages ?? []).flatMap(s => s.tasks ?? [])));
+class ProjectStore extends Store {
+  constructor({ repository }) {
+    super({ state: { projects: null, inProject: new Set() } });
+    vaultSync.watchFile({
+      path: repository.path,
+      onChange: json => Object.assign(this.state, repository.projectsFrom(json)),
+    });
+  }
+}
 
-    projects.load(json);
-    this.inProject = ids;
-    this.version.value++;
-  },
-};
+export const projectStore = new ProjectStore({ repository: projects }).state;

@@ -1,14 +1,18 @@
-// All goals for the dashboard and its reminders.
-import { shallowRef } from "vue";
-import { Goal } from "../goal.js";
+// The goal records shared by the dashboard and its other readers.
+import { Store } from "#/shared/lib/store.js";
+import { vaultSync } from "#/shared/vault/index.js";
 import { goals } from "../repository/goals.js";
 
-export const goalStore = {
-  goals: shallowRef([]),
-  putGoals(json) {
-    const entries = Object.entries(json).map(([key, record]) => new Goal(record, key));
+class GoalStore extends Store {
+  constructor(repository) {
+    super({ state: { goals: null } });
+    vaultSync.watchFile({
+      path: repository.path,
+      onChange: json => { this.state.goals = repository.recordsFrom(json); },
+    });
+  }
+}
 
-    goals.load(json);
-    this.goals.value = entries;
-  },
-};
+const goalStore = new GoalStore(goals);
+
+export const useGoalStore = () => goalStore.state;

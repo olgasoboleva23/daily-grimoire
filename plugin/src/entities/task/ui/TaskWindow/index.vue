@@ -7,7 +7,7 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import { filled } from "#/shared/ui/Window/index.ts";
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import * as contract from "../../contract/task.js";
 
 const props = defineProps({
@@ -24,9 +24,9 @@ const v = reactive({
 });
 const hasName = "name" in initial;
 const ready = computed(() => !props.isNew || filled(v.difficulty) && filled(v.area));
-const difficulties = config.difficulties
+const difficulties = settingsStore.difficulties
   .map(d => ({ label: `${d.label} (${d.xp} XP)`, value: d.key }));
-const areas = config.areas.map(a => ({ label: a.label, value: a.key }));
+const areas = settingsStore.areas.map(a => ({ label: a.label, value: a.key }));
 const times = [
   { label: "—", value: null },
   { label: "🌅 morning", value: "morning" },

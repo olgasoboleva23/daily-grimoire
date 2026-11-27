@@ -15,28 +15,26 @@ import { openWindow } from "#/shared/ui/Window/index.ts";
 import PromptsWindow from "../PromptsWindow/index.vue";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { tick } from "#/features/complete-task/index.js";
-import { FILTERS, stageEntries } from "../../model/store/projects.js";
+import { FILTERS } from "../../lib/tabState.js";
 import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
 
+const props = defineProps({ stageEntries: { type: Map, required: true } });
 const projects = inject("projects");
 const state = projects.state;
 const label = s => `${s[0].toUpperCase()}${s.slice(1)}`;
 
 // every project as its card shows it (read again when the tasks or projects change)
-const all = computed(() => {
-  void projects.version.value;
-  return [...projectStore.projects].map(([key, p]) => {
-    const entries = (p.stages ?? []).flatMap(s => new Stage(s).entries(stageEntries.value));
-    const next = entries.find(e => !e.done);
+const all = computed(() => Array.from(projectStore.projects ?? [], ([key, p]) => {
+  const entries = (p.stages ?? []).flatMap(s => new Stage(s).entries(props.stageEntries));
+  const next = entries.find(e => !e.done);
 
-    return {
-      key, name: p.name, status: p.status, description: p.description, cover: coverUrl(p, app),
-      done: entries.filter(e => e.done).length, total: entries.length,
-      next: next && { t: next.t, text: next.t.text },
-    };
-  });
-});
+  return {
+    key, name: p.name, status: p.status, description: p.description, cover: coverUrl(p, app),
+    done: entries.filter(e => e.done).length, total: entries.length,
+    next: next && { t: next.t, text: next.t.text },
+  };
+}));
 const shown = computed(() =>
   all.value.filter(p => state.filter === "all" || p.status === state.filter));
 const tabs = computed(() => FILTERS.map(f => ({
@@ -44,7 +42,6 @@ const tabs = computed(() => FILTERS.map(f => ({
   text: `${label(f)} · ${
     f === "all" ? all.value.length : all.value.filter(p => p.status === f).length}`,
 })));
-const canTick = computed(() => { void projects.version.value; return !!tasksApi(); });
 </script>
 
 <template>
@@ -80,7 +77,7 @@ const canTick = computed(() => { void projects.version.value; return !!tasksApi(
         <div v-if="p.description" class="ui-projects__description">{{ p.description }}</div>
         <UiProgress v-if="p.total" :value="p.done" :max="p.total" />
         <div v-if="p.next" class="ui-projects__next ui-row ui-gap-s" @click.stop>
-          <UiCheckbox :static="!canTick" @tick="tick(p.next.t)" />
+          <UiCheckbox :static="!tasksApi()" @tick="tick(p.next.t)" />
           <span class="ui-projects__next-text">{{ p.next.text }}</span>
         </div>
       </UiCard>

@@ -1,6 +1,5 @@
 <!-- Edits a copy of the five settings tabs and keeps invalid values open for correction. -->
 <script setup>
-import { say } from "#/shared/ui/notice.js";
 import { computed, reactive } from "vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
@@ -8,10 +7,8 @@ import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { filled, groupsFilled, useWrite } from "#/shared/ui/Window/index.ts";
-import config, { THEMES } from "#/shared/config/index.js";
-import { settingsProblem } from "#/shared/config/index.js";
+import { settingsStore, THEMES } from "#/shared/config/index.js";
 import { saveSettings } from "../../scenario/saveSettings.js";
-import { taskStore } from "#/entities/task/index.js";
 
 const props = defineProps({ values: { type: Object, required: true } });
 const emit = defineEmits(["done"]);
@@ -35,7 +32,7 @@ const areas = [
 const dishTypes = [
   { key: "key", name: "Key", wide: true }, { key: "name", name: "Name", wide: true },
 ];
-const [, spark, glow, aura, top] = config.levels.map(level => level.name);
+const [, spark, glow, aura, top] = settingsStore.levels.map(level => level.name);
 const numbers = [
   { key: "spark", name: `XP Today · ${spark} up to`, placeholder: "10" },
   { key: "glow", name: `XP Today · ${glow} up to`, placeholder: "20" },
@@ -48,12 +45,7 @@ const ready = computed(() => groupsFilled(v.difficulties, ["xp", "gold"])
   && numbers.every(({ key }) => filled(v[key])));
 const { busy, run } = useWrite(emit);
 
-const save = () => run(() => {
-  const problem = settingsProblem(v, taskStore.records, config);
-
-  if (problem) return void say(`Settings not saved: ${problem}`);
-  return saveSettings(v);
-});
+const save = () => run(() => saveSettings(v));
 </script>
 
 <template>

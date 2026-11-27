@@ -1,5 +1,5 @@
 // The transaction totals and non-transfer rows of one month.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 
 export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
   "September", "October", "November", "December"];
@@ -7,7 +7,7 @@ export const MONTHS = ["January", "February", "March", "April", "May", "June", "
 // transfers move money between your own accounts or split bills: not spending or income
 const TRANSFER = "Переводы";
 
-export class Ledger extends Record {
+export class Ledger extends RecordModel {
   get rows() { return this.record; }
 
   get transactions() { return this.rows.filter(row => row.category !== TRANSFER); }

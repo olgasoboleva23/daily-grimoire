@@ -1,8 +1,14 @@
-// Deliver the same two JSON snapshots as the vault event listener.
-import { marketStore } from "#/entities/product/index.js";
+import { Market, useProductCatalogStore, useShoppingListStore } from "#/entities/product/index.js";
 import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
+const shoppingListStore = useShoppingListStore();
+const productCatalogStore = useProductCatalogStore();
+
 export function loadMarketFiles(files) {
-  marketStore.putCatalog(JSON.parse(files[MARKET_RECORDS] ?? "{}"));
-  marketStore.putList(files[MARKET_LIST] ? JSON.parse(files[MARKET_LIST]) : null);
+  productCatalogStore.products = JSON.parse(files[MARKET_RECORDS] ?? "null");
+  shoppingListStore.entries = JSON.parse(files[MARKET_LIST] ?? "null");
+}
+
+export function currentMarket() {
+  return new Market(shoppingListStore.entries, productCatalogStore.products);
 }

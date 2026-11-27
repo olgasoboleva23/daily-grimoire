@@ -25,7 +25,7 @@ const emit = defineEmits(["done"]);
 
 // the project, its stages, their tasks: { label, value: "kind:id" }
 function about(key) {
-  const p = projectStore.projects.get(key);
+  const p = projectStore.projects?.get(key);
   const stages = p?.stages ?? [];
   const name = id => taskStore.records.get(id)?.name ?? id;
 

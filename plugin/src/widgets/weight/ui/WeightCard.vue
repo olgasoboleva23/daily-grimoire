@@ -1,21 +1,21 @@
-<!-- Dashboard Weight card and its refresh sources. -->
+<!-- The journal folder loads asynchronously, with its own file and metadata changes. -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadWeight } from "../model/store/weight.js";
-import { cycleStore } from "#/entities/cycle/index.js";
-import { weightStore } from "#/entities/weight/index.js";
+import { readJournals } from "#/entities/weight/index.js";
 import { JOURNALS } from "#/shared/config/index.js";
 import WeightForm from "./index.vue";
+
+defineProps({ today: { type: String, required: true } });
+defineEmits(["drawn"]);
 </script>
 
 <template>
   <UiWidget
-    v-slot="state"
+    v-slot="{ data }"
     :card="{ title: 'Weight' }"
-    :load="loadWeight"
-    :stores="[weightStore.log, cycleStore.log]"
+    :load="readJournals"
     :watches="[`${JOURNALS}/`]"
   >
-    <WeightForm :state="state" />
+    <WeightForm :journals="data" :today="today" @drawn="$emit('drawn')" />
   </UiWidget>
 </template>

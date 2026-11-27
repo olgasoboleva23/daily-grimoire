@@ -1,25 +1,21 @@
 // A savings jar: one note per goal with "- YYYY-MM-DD 12000" deposit lines; per_payday and price
 // (optional) are the note's properties. Paydays: the 16th and the 30th (a short month's last day),
 // a Saturday or Sunday one on the Friday before (tested by tests/entities.test.mjs).
-import { Record } from "#/shared/lib/record.js";
-import { addDays, addMonths, weekday } from "#/shared/lib/dates.js";
-import { AMOUNT, amount } from "#/shared/lib/format.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
+import { addDays, addMonths, dm, weekday } from "#/shared/lib/dates.js";
+import { AMOUNT, amount, money } from "#/shared/lib/format.js";
 
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DEPOSIT = new RegExp(`^- (\\d{4}-\\d{2}-\\d{2}) (${AMOUNT.source})$`);
 
 // the paydays from `from` to `to`, both "YYYY-MM-DD"
-export class SavingsJar extends Record {
+export class SavingsJar extends RecordModel {
   constructor(record, id, props = {}) {
     super(record, id);
-    this._props = props;
-  }
-  get text() { return this.record; }
-  get perPayday() { return this._props.per_payday ?? null; }
-  get price() { return this._props.price ?? null; }
-  // { date, sum } in the note's order
-  get deposits() {
-    return this.text.split("\n").map(l => l.trim().match(DEPOSIT)).filter(Boolean)
-      .map(m => ({ date: m[1], sum: amount(m[2]) }));
+    this.perPayday = props.per_payday ?? null;
+    this.price = props.price ?? null;
+    this.deposits = record.split("\n").map(line => line.trim().match(DEPOSIT)).filter(Boolean)
+      .map(match => ({ date: match[1], sum: amount(match[2]) }));
   }
   get saved() { return this.deposits.reduce((a, d) => a + d.sum, 0); }
   get pct()   { return this.price ? Math.round(this.saved / this.price * 100) : null; }
@@ -34,6 +30,31 @@ export class SavingsJar extends Record {
     return due ? { payday, sum: this.perPayday } : null;
   }
   next(today, n) { return SavingsJar.paydays(addDays(today, 1), addDays(today, 62)).slice(0, n); }
+
+  static dayLabel(date) {
+    return `${DAYS[weekday(date) - 1]} ${dm(date)}`;
+  }
+
+  summaryOn(today) {
+    const pct = this.pct, count = this.deposits.length, due = this.due(today);
+    const grey = pct === null ? 100 : Math.max(0, 100 - pct);
+
+    return {
+      greyed: `clip-path: inset(0 0 ${100 - grey}% 0)`,
+      big: pct !== null && pct >= 50 ? `left ${money(this.left)}` : money(this.saved),
+      note: pct === null
+        ? `saved · ${count} deposit${count === 1 ? "" : "s"}`
+        : `${pct}% of ${money(this.price)}`,
+      fill: pct === null ? null : Math.min(100, pct),
+      stamps: Array.from({ length: Math.max(8, Math.ceil((count + 1) / 8) * 8) }, (_, i) =>
+        i < count),
+      due: due && {
+        when: due.payday === today ? "payday today" : `payday ${SavingsJar.dayLabel(due.payday)}`,
+        sum: due.sum ? money(due.sum) : "your part",
+      },
+      next: this.next(today, 2).map(SavingsJar.dayLabel).join(" · "),
+    };
+  }
 
   static paydays(from, to) {
     const out = [];

@@ -10,6 +10,12 @@ export const masterText = async () => {
   return file ? app.vault.read(file) : "";
 };
 
+export async function readTaskLine({ path, line }) {
+  const file = app.vault.getFileByPath(path);
+
+  return file ? (await app.vault.cachedRead(file)).split("\n")[line] ?? null : null;
+}
+
 // False when the task file is missing.
 export async function prependLine(line) {
   const file = app.vault.getFileByPath(MASTER);

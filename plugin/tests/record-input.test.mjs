@@ -3,11 +3,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { markDay } from "#/entities/cycle/index.js";
+import { markDay, endYesterday } from "#/entities/cycle/index.js";
 import { createDoc, KINDS } from "#/entities/doc/index.js";
 import { buy } from "#/entities/shop/index.js";
 import { logBody, logWeight, trashJournal } from "#/entities/weight/index.js";
-import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
+import { CYCLE_JSON, JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
 
 globalThis.window ??= {};
 window.moment = () => ({ format: () => "2026-11-08" });
@@ -31,6 +31,17 @@ for (const [name, change] of [
     assert.ok(Notice.last);
   });
 }
+
+test("cycle buttons use the latest start and record each boundary only once", async () => {
+  const { files } = vault({});
+  const day = "2026-11-08";
+  assert.deepEqual(await Promise.all([
+    markDay("start", day), endYesterday(day), endYesterday(day),
+  ]), [true, true, false]);
+  assert.deepEqual(JSON.parse(files[CYCLE_JSON]), {
+    c1: { kind: "start", date: day }, c2: { kind: "end", date: day },
+  });
+});
 
 test("zero weight leaves the existing measurement untouched", async () => {
   const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-08", kg: 70 } }) });

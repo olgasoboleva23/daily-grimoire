@@ -2,8 +2,8 @@
 <script setup>
 import { computed, inject } from "vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
-import { calendarProjects } from "../../model/store/calendar.js";
 
+const props = defineProps({ projects: { type: Array, required: true } });
 const view = inject("calendar");
 const state = view.state;
 
@@ -15,7 +15,7 @@ const tabs = computed(() => {
     ["ahead", `Ahead · ${ahead.flatMap(g => g.items).length}`],
     ["regulars", `Regulars · ${regulars.length}`],
     ["pool", `Pool · ${pool.length}`],
-    ["projects", `Projects · ${calendarProjects.value.reduce((n, p) => n + p.open, 0)}`],
+    ["projects", `Projects · ${props.projects.reduce((n, p) => n + p.open, 0)}`],
   ].map(([key, text]) => ({ key, text }));
 });
 </script>

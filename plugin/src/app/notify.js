@@ -2,7 +2,7 @@ import { Platform } from "obsidian";
 import { watch } from "vue";
 import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { goalStore } from "#/entities/goal/index.js";
+import { Goal, useGoalStore } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "./model/dailyNotificationSchedule.js";
 import { taskStore } from "#/entities/task/index.js";
 
@@ -16,6 +16,7 @@ const ELECTRON = "electron";
 export function useNotify(plugin, open) {
   if (Platform.isMobile || typeof Notification === "undefined") return;
   const { app } = plugin;
+  const goalStore = useGoalStore();
   let timers = [];
   const shown = [];   // a reference to each notification, or Electron may drop its click
   const clear = () => { timers.forEach(t => window.clearTimeout(t)); timers = []; };
@@ -60,12 +61,15 @@ export function useNotify(plugin, open) {
 
   const refresh = () => {
     if (!taskStore.ready) return;
-    const daily = new DailyNotificationSchedule(taskStore.tasks, todayYmd(), goalStore.goals.value);
+    const daily = new DailyNotificationSchedule(
+      taskStore.tasks, todayYmd(), Goal.fromRecords(goalStore.goals),
+    );
 
     summary(daily);
     schedule(daily);
   };
 
-  plugin.register(watch([taskStore.version, goalStore.goals], refresh, { immediate: true }));
+  const sources = [() => taskStore.ready, () => taskStore.tasks, () => goalStore.goals];
+  plugin.register(watch(sources, refresh, { immediate: true }));
   useNewDay(plugin, refresh);
 }

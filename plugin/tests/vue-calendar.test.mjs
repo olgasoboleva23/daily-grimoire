@@ -1,4 +1,5 @@
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import { Task } from "#/entities/task/index.js";
@@ -27,7 +28,7 @@ before(async () => {
   Tab = (await import("#/pages/calendar/ui/CalendarTab/index.vue")).default;
   data = await import("#/pages/calendar/model/calendarData.js");
   actions = await import("#/pages/calendar/ui/actions.js");
-  state = await import("#/pages/calendar/model/store/calendar.js");
+  state = await import("#/pages/calendar/lib/tabState.js");
   ({ useLater } = await import("#/shared/lib/use.js"));
   ({ dragState } = await import("#/pages/calendar/ui/drag.js"));
   ({ Component } = await import("obsidian"));
@@ -52,9 +53,9 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
     state: st, today: TODAY, days, base: state.baseDate(st, TODAY), view: st.view,
     shown: { open: true, ghost: true, done: st.showDone }, everything: null, TASKS: tasksApi, infos: new Map(),
     model: new data.CalendarData({ ...source, days, today: TODAY }),
-    config: { areas: [{ key: "body", label: "🌺 Body", icon: "🌺", color: "#e8609a" }], areaIcons: {}, areaMap: {}, areaColors: {} },
+    settingsStore: { areas: [{ key: "body", label: "🌺 Body", icon: "🌺", color: "#e8609a" }], areaIcons: {}, areaMap: {}, areaColors: {} },
   });
-  ctx.areas = new CalendarAreaGrouping(ctx.config);
+  ctx.areas = new CalendarAreaGrouping(ctx.settingsStore);
   ctx.actions = { ...actions.makeActions(ctx), tick: t => ticked.push(t),
     place: (t, day, done) => placed.push([t.text, day, done]), unplan: t => unplanned.push(t.text),
     reorder: (t, to, after) => moved.push([t.text, to.text, after]) };
@@ -83,13 +84,13 @@ test("CalendarPage: cached while hidden, refreshed on return; subscriptions end 
   const view = wrapper.findComponent(Tab).vm.$.provides.calendar;
   const first = view.ctx;
   shown.value = false; await vue.nextTick();
-  taskStore.version.value++; await vue.nextTick();
+  setMaster("- [ ] hidden edit"); await vue.nextTick();
   assert.equal(view.ctx, first);
   shown.value = true; await vue.nextTick();
   assert.notEqual(view.ctx, first);
   const last = view.ctx;
   wrapper.unmount();
-  taskStore.version.value++; await vue.nextTick();
+  setMaster(null); await vue.nextTick();
   assert.equal(view.ctx, last);
 });
 
@@ -396,18 +397,17 @@ test("phone: pool actions add an open copy today; Missed actions complete on the
 
 test("Projects tab: a GroupCard per project with open tasks (a Done one too), a stage title over them, finished tasks hidden", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
-  const { MASTER } = await import("#/shared/config/index.js");
-  taskStore.put(MASTER, [
+  setMaster([
     "- [ ] t1 [due:: 2026-11-10]", "- [x] t2 [completion:: 2026-11-01]", "- [ ] t3", "- [ ] t4",
   ].join("\n"));
-  taskStore.putRecords({ t1: { name: "pick venue" }, t2: { name: "book flights" },
+  setTaskRecords({ t1: { name: "pick venue" }, t2: { name: "book flights" },
     t3: { name: "pack bags" }, t4: { name: "old chore" } });
-  projectStore.putProjects({
+  projectStore.projects = new Map(Object.entries({
     trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: ["t1", "t2"] },
       { name: "Go", tasks: ["t3"] }, { name: "Back", tasks: ["t2"] }] },
     old: { name: "Old", status: "done", stages: [{ name: "All", tasks: ["t4"] }] },
     fin: { name: "Fin", status: "done", stages: [{ name: "All", tasks: ["t2"] }] },
-  });
+  }));
   const { el, st } = mount({ tab: "projects" });
   const panel = el.querySelector(".ui-cal__backlog-grid");
   assert.deepEqual([...panel.querySelectorAll(".ui-cal__group")].map(g => g.textContent), ["Trip", "Old"]);
@@ -418,37 +418,35 @@ test("Projects tab: a GroupCard per project with open tasks (a Done one too), a 
   assert.doesNotMatch(panel.textContent, /book flights/);
   assert.match(el.querySelector(".ui-tabs__tab--on").textContent, /^Projects · 3$/);
   assert.equal(st.tab, "projects");
-  projectStore.putProjects(Object.fromEntries([...projectStore.projects].map(([key, p]) =>
-    [key, { ...p, showInCalendar: key !== "trip" }])));
+  projectStore.projects = new Map([...projectStore.projects].map(([key, p]) =>
+    [key, { ...p, showInCalendar: key !== "trip" }]));
   await vue.nextTick();
   assert.doesNotMatch(panel.textContent, /pick venue/);
   assert.match(el.querySelector(".ui-tabs__tab--on").textContent, /^Projects · 1$/);
   const day = mount({ date: "2026-11-10" }, {}, { tasks: taskStore.tasks, poolLines: [] });
   assert.match(day.el.querySelector(".ui-cal__task--open").textContent, /pick venue/);
-  taskStore.put(MASTER, ""); taskStore.putRecords({}); projectStore.putProjects({});
+  setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
 });
 
 test("Projects tab: no projects at first, then one with an open task shows its stage", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
-  const { MASTER } = await import("#/shared/config/index.js");
-  projectStore.putProjects({});
+  projectStore.projects = new Map();
   const { el } = mount({ tab: "projects" });
   assert.equal(el.querySelector(".ui-cal__stage"), null);
-  taskStore.put(MASTER, "- [ ] t1");
-  taskStore.putRecords({ t1: { name: "pick venue" } });
-  projectStore.putProjects({ trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: ["t1"] }] } });
+  setMaster("- [ ] t1");
+  setTaskRecords({ t1: { name: "pick venue" } });
+  projectStore.projects = new Map(Object.entries({ trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: ["t1"] }] } }));
   await vue.nextTick();
   assert.equal(el.querySelector(".ui-cal__stage").textContent, "Plan");
-  taskStore.put(MASTER, ""); taskStore.putRecords({}); projectStore.putProjects({});
+  setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
 });
 
 test("Projects tab: two stages with one name both show", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
-  const { MASTER } = await import("#/shared/config/index.js");
-  taskStore.put(MASTER, "- [ ] t1\n- [ ] t2");
-  taskStore.putRecords({ t1: { name: "one" }, t2: { name: "two" } });
-  projectStore.putProjects({ x: { name: "X", status: "active", stages: [{ name: "S", tasks: ["t1"] }, { name: "S", tasks: ["t2"] }] } });
+  setMaster("- [ ] t1\n- [ ] t2");
+  setTaskRecords({ t1: { name: "one" }, t2: { name: "two" } });
+  projectStore.projects = new Map(Object.entries({ x: { name: "X", status: "active", stages: [{ name: "S", tasks: ["t1"] }, { name: "S", tasks: ["t2"] }] } }));
   const { el } = mount({ tab: "projects" });
   assert.deepEqual([...el.querySelectorAll(".ui-cal__stage")].map(g => g.textContent), ["S", "S"]);
-  taskStore.put(MASTER, ""); taskStore.putRecords({}); projectStore.putProjects({});
+  setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
 });

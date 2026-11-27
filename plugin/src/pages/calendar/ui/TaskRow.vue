@@ -7,7 +7,7 @@
      onto a day or the panel, and an open one is a reorder target in its day (drag.js); on the
      phone a left swipe reveals its actions -->
 <script setup>
-import { vHoldAction } from "#/shared/lib/holdAction.js";
+import { vHoldAction } from "./holdAction.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";

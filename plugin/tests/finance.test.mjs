@@ -30,7 +30,8 @@ test("a month's report: categories biggest first, up to 6 months of spending, th
   const ledger = {}, months = ["2026-04", "2026-05", "2026-06", "2026-07", "2026-08", "2026-09", "2026-10"];
   months.forEach((m, i) => { ledger[m] = [{ date: `${m}-02`, time: "10:00", amount: -(i + 1) * 100, category: "Fun", description: "x" }]; });
   ledger["2026-10"] = parseLedger(note);
-  const report = new MonthReport({ ledger, months, budgets: { Cafes: 200 } }, "2026-10");
+  const totalsByMonth = Object.fromEntries(months.map(m => [m, new Ledger(ledger[m]).totals]));
+  const report = new MonthReport({ ledger, months, budgets: { Cafes: 200 } }, "2026-10", totalsByMonth);
   assert.deepEqual(report.categories.map(c => [c.name, c.amount, c.over]), [
     ["Groceries", money(850.5), false], ["Cafes", `${money(300)} / ${money(200)} · 150%`, true],
   ]);

@@ -1,15 +1,35 @@
 <!-- Savings: a jar per goal (its picture greyed above what's saved, the bar, a ✦ stamp per
      deposit), the payday's "put in" with ✓ done until the deposit is in, the next paydays -->
+<script>
+import { todayYmd } from "#/shared/lib/dates.js";
+import { SavingsJar } from "../model/savingsJar.js";
+import { SAVINGS } from "#/shared/config/index.js";
+import { readJars } from "../model/repository/savings.js";
+
+async function loadSavings({ app }) {
+  const today = todayYmd();
+  const jars = (await readJars(app)).map(({ file, text, props }) => {
+    const jar = new SavingsJar(text, file.path, props);
+    const image = props.image
+      && app.metadataCache.getFirstLinkpathDest(String(props.image), file.path);
+
+    return {
+      path: file.path, name: props.goal ?? file.basename,
+      img: image && app.vault.getResourcePath(image), ...jar.summaryOn(today),
+    };
+  });
+
+  return { jars, empty: `A goal: a note in ${SAVINGS}` };
+}
+</script>
+
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadSavings } from "../model/store/savings.js";
-import { SAVINGS } from "#/shared/config/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import { askValue } from "#/shared/ui/Window/index.ts";
 import { paydaySum } from "../model/repository/savings.js";
 import { deposit } from "../operation/savings.js";
-
 
 // ✓ done: the jar's per_payday; without one ("your part") the sum is asked
 async function done(path) {

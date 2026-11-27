@@ -8,10 +8,8 @@ export const pages = {
   calendar: { title: "Calendar", icon: "🗓", main: true },
   projects: { title: "Projects", icon: "📁" },
   finance: { title: "Finance", icon: "💰", widget: "finance", card: true, note: FINANCE_PAGE },
-  shop: { title: "Shop", icon: "🛍", widget: "shop" },
-  supplies: {
-    title: "Supplies", icon: "📦", widget: "supplies", card: true, note: `${SUPPLIES}.md`,
-  },
+  shop: { title: "Shop", icon: "🛍" },
+  supplies: { title: "Supplies", icon: "📦", note: `${SUPPLIES}.md` },
   meds: { title: "Medication", icon: "💊", widget: "meds" },
   food: { title: "Food", icon: "🍽", widget: "food", card: true },
   recipes: { title: "Recipes", icon: "📖", widget: "recipes", card: true },

@@ -1,18 +1,18 @@
-import { mountCard } from "./stubs/widget.mjs";
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { TASKS } from "#/shared/config/index.js";
 
-let QuestsCard, loadQuests, taskStore;
+let QuestsCard, loadQuests;
 const MASTER = `${TASKS}/Master.md`;
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setTimeout(r));
 
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-09" });
-  ({ taskStore } = await import("#/entities/task/index.js"));
   QuestsCard = (await import("#/widgets/quests/ui/index.vue")).default;
   ({ loadQuests } = await import("#/widgets/quests/lib/quests.js"));
 });
@@ -22,8 +22,8 @@ const NOTE = [
   "- [x] t4 [due:: 2026-11-09] [completion:: 2026-11-09]",
 ].join("\n");
 const seed = () => {
-  taskStore.put(MASTER, NOTE);
-  taskStore.putRecords({
+  setMaster(NOTE);
+  setTaskRecords({
     t1: { name: "later" }, t2: { name: "Walk", area: "body" },
     t3: { name: "Read", area: "mind" }, t4: { name: "Tea", area: "rest" },
   });
@@ -38,8 +38,8 @@ test("loadQuests: the day's open tasks (by area, then name), then its done ones"
 });
 
 test("loadQuests: a task with a time carries its mark and goes after the untimed ones", async () => {
-  taskStore.put(MASTER, "- [ ] t1 [due:: 2026-11-09]\n- [ ] t2 [due:: 2026-11-09]\n- [ ] t3 [due:: 2026-11-09]");
-  taskStore.putRecords({ t1: { name: "Eve", daytime: "evening" }, t2: { name: "Dawn", daytime: "morning" }, t3: { name: "Any" } });
+  setMaster("- [ ] t1 [due:: 2026-11-09]\n- [ ] t2 [due:: 2026-11-09]\n- [ ] t3 [due:: 2026-11-09]");
+  setTaskRecords({ t1: { name: "Eve", daytime: "evening" }, t2: { name: "Dawn", daytime: "morning" }, t3: { name: "Any" } });
   const q = await loadQuests({ dv: dv("2026-11-09") });
   assert.deepEqual(q.open.map(r => r.label), ["🌅 Dawn", "Any", "🌙 Eve"]);
 });

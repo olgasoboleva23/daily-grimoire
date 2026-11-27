@@ -1,7 +1,7 @@
 // The meals and note recorded on a single journal date.
-import { Record } from "#/shared/lib/record.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 
-export class FoodDay extends Record {
+export class FoodDay extends RecordModel {
   get eaten() { return this.record?.eaten ?? []; }
   get note() { return this.record?.note ?? ""; }
 }

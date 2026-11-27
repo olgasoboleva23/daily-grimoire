@@ -11,13 +11,23 @@ import { confirm, openWindow } from "#/shared/ui/Window/index.ts";
 import { NewJournalWindow } from "#/entities/doc/index.js";
 import { WEIGHT_JSON } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
-import { logWeight, logBody, trashJournal } from "#/entities/weight/index.js";
+import { logWeight, logBody, trashJournal, useWeightStore } from "#/entities/weight/index.js";
 import WeightMode from "./WeightMode.vue";
 import BodyLogMode from "./BodyLogMode.vue";
+import { useCycleStore } from "#/entities/cycle/index.js";
+import { WeightOverview } from "../model/weightOverview.js";
 
-const props = defineProps({ state: { type: Object, required: true } });
-
-const w = computed(() => props.state.data.weight), logs = computed(() => props.state.data.logs);
+const props = defineProps({
+  journals: { type: Array, required: true },
+  today: { type: String, required: true },
+});
+const emit = defineEmits(["drawn"]);
+const weightStore = useWeightStore();
+const cycleStore = useCycleStore();
+const overview = computed(() =>
+  new WeightOverview(weightStore.entries, props.journals, cycleStore.log, props.today));
+watch(overview, () => emit("drawn"), { flush: "post" });
+const w = computed(() => overview.value.weight), logs = computed(() => overview.value.logs);
 const mode = ref("weight");   // or "log"
 const picked = ref(app.loadLocalStorage("ui-journal"));
 const log = computed(() => logs.value.find(l => l.path === picked.value) ?? logs.value[0]);

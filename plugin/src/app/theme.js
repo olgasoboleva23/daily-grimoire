@@ -1,7 +1,6 @@
 // One synced choice; only Winx containers inherit its palette (shared/styles/_themes.scss).
 import { watch } from "vue";
-import config, { THEMES, THEME_IMAGES } from "#/shared/config/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { settingsStore, THEMES, THEME_IMAGES } from "#/shared/config/index.js";
 import { useFileChanges } from "#/shared/lib/use.js";
 
 export function useTheme(plugin) {
@@ -16,9 +15,9 @@ export function useTheme(plugin) {
 
   const apply = () => {
     clear();
-    if (config.theme !== "winx") {
-      body.classList.add(`ui-theme-${config.theme}`);
-      const file = app.vault.getFileByPath(`${THEME_IMAGES}/${config.theme}.avif`);
+    if (settingsStore.theme !== "winx") {
+      body.classList.add(`ui-theme-${settingsStore.theme}`);
+      const file = app.vault.getFileByPath(`${THEME_IMAGES}/${settingsStore.theme}.avif`);
 
       body.style.setProperty("--ui-theme-image",
         file ? `url(${JSON.stringify(app.vault.getResourcePath(file))})` : "none");
@@ -27,9 +26,7 @@ export function useTheme(plugin) {
     app.workspace.trigger("ui:theme");
   };
 
-  // The store reads config before its version changes; apply before widgets rebuild charts.
-  plugin.register(watch(() => (taskStore.version.value, config.theme), apply,
-    { immediate: true, flush: "sync" }));
+  plugin.register(watch(() => settingsStore.theme, apply, { immediate: true, flush: "sync" }));
   // An image can arrive after config during sync.
   useFileChanges(plugin, apply, path => images.includes(path));
   plugin.register(clear);

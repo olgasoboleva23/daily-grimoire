@@ -2,7 +2,7 @@
      its day, with Tasks) or ☀️ (moved to today) takes it off at once, the write follows. A row is
      dragged onto a day (drag.js); a swipe reveals the actions on the phone -->
 <script setup>
-import { vHoldAction } from "#/shared/lib/holdAction.js";
+import { vHoldAction } from "../holdAction.js";
 import { computed, inject, reactive, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { TaskText } from "#/entities/task/index.js";

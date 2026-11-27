@@ -1,4 +1,5 @@
 import "./stubs/dom.mjs";
+import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { MASTER, STICKERS, TASK_RECORDS } from "#/shared/config/index.js";
@@ -70,8 +71,8 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
     [MASTER]: line, [TASK_RECORDS]: JSON.stringify(records), [`${STICKERS}/leaf.webp`]: "",
   });
   app.vault.getResourcePath = file => `app://x/${file.name}`;
-  taskStore.put(MASTER, line);
-  taskStore.putRecords(records);
+  setMaster(line);
+  setTaskRecords(records);
   const asked = [];
   const TASKS = { editTaskLineModal: async l => {
     asked.push(l);
@@ -109,7 +110,7 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
   const records = { t1: { name: "Water herbs", pool: true } };
   const { files } = vault({ [TASK_RECORDS]: JSON.stringify(records) });
   const { taskStore } = await import("#/entities/task/index.js");
-  taskStore.putRecords(records);
+  setTaskRecords(records);
   const calendar = { task: () => taskStore.pool[0], ctx: { TASKS: null } };
   const windows = testWindows();
   const card = mount(TaskCard, {

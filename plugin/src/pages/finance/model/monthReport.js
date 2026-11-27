@@ -12,18 +12,15 @@ const PALETTE = ["--ui-pink", "--ui-gold", "--ui-purple", "--ui-lavender", "--ui
   "--ui-pink-deep", "--ui-gold-deep", "--ui-purple-light"];
 
 export class MonthReport {
-  constructor({ ledger, budgets, months }, current) {
+  constructor({ ledger, budgets, months }, current, totalsByMonth) {
     this.current = current;
     this.months = months;
     this.index = months.indexOf(current);
     this.budgets = budgets;
     this.month = new Ledger(ledger[current]);
-    this.amounts = this.month.totals;
+    this.amounts = totalsByMonth[current];
     this.spending = months.slice(Math.max(0, this.index - 5), this.index + 1)
-      .map(month => ({
-        month,
-        spent: month === current ? this.amounts.spent : new Ledger(ledger[month]).totals.spent,
-      }));
+      .map(month => ({ month, spent: totalsByMonth[month].spent }));
   }
 
   get title() {

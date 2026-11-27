@@ -3,11 +3,13 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { MarkdownRenderer, Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import config, { CONFIG, DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS, applyConfig } from "#/shared/config/index.js";
+import {
+  settingsStore, CONFIG, DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS, applyConfig,
+} from "#/shared/config/index.js";
 
 // The recipe book: the page (the dishes, a search, + Dish, 🛒, ✏️) and a dish's window (its
 // ingredients with amounts, the marks, the recipe note's steps drawn below, 🛒 ✏️ 📄 🗑)
-let mount, reactive, RecipesPage, openDish, loadRecipes, testWindows;
+let mount, reactive, RecipesPage, openDish, readRecipes, testWindows;
 before(async () => {
   HTMLElement.prototype.setText = function (t) { this.textContent = t; };
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
@@ -15,7 +17,7 @@ before(async () => {
   ({ reactive } = await import("vue"));
   RecipesPage = (await import("#/pages/recipes/ui/index.vue")).default;
   ({ openDish } = await import("#/widgets/dish-window/index.js"));
-  ({ loadRecipes } = await import("#/widgets/dish-window/index.js"));
+  ({ readRecipes } = await import("#/features/food-catalog/index.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
 });
 const tick = () => new Promise(r => setTimeout(r));
@@ -49,8 +51,8 @@ const files = () => vault({
 const TABS = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" },
   { key: "dessert", name: "Desserts" }];
 const page = async (types = {}, recipes = { course: "all" }, tabs = TABS) => {
-  config.dishTypes = tabs;
-  const data = await loadRecipes();
+  settingsStore.dishTypes = tabs;
+  const data = await readRecipes();
 
   data.dishes = data.dishes.map(d => ({ ...d, type: types[d.id] ?? "" }));
   return mount(RecipesPage, {

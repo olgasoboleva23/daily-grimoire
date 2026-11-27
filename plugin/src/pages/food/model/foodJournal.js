@@ -1,7 +1,7 @@
 // Menu choices and weekly rows from the food journal and catalog.
 import { addDays, diffDays } from "#/shared/lib/dates.js";
 import { byName } from "#/shared/lib/find.js";
-import { inRanges, rangesOf } from "#/shared/lib/ranges.js";
+import { inRanges } from "#/shared/lib/ranges.js";
 import { Dish } from "#/entities/dish/index.js";
 import { FoodDay } from "#/entities/food-log/index.js";
 
@@ -54,6 +54,8 @@ export class FoodJournal {
       const all = foods.flatMap(f => f.marks);
       const items = foods.map(({ id, kind, name, icons }) => ({ id, kind, name, icons }));
 
+      const running = courses.filter(({ course }) => course.isRunning(date));
+
       return {
         date, items, note: day.note, ...(task && { trained: task.days.has(date) }),
         counts: Object.fromEntries(marks.map(m => [m.tag, all.filter(t => t === m.tag).length])),
@@ -63,11 +65,15 @@ export class FoodJournal {
           return { name: j.name, level: e?.level ?? null, reasons: e?.reasons ?? [], on };
         }),
         // a course on that day, its medicines still on then (each its own days)
-        courses: courses.filter(c => c.start <= date && date < addDays(c.start, c.days)).map(c => ({
-          id: c.id, name: c.name,
-          meds: (c.meds ?? []).filter(m => inRanges(rangesOf(m), diffDays(date, c.start) + 1))
-            .map(m => ({ code: m.code, name: m.name, taken: !!c.taken?.get(date)?.has(m.code) })),
-        })),
+        courses: running.map(({ course, name, meds, taken }) => {
+          const courseDay = diffDays(date, course.start) + 1;
+
+          return {
+            id: course.id, name,
+            meds: meds.filter(m => inRanges(m.ranges, courseDay))
+              .map(m => ({ code: m.code, name: m.name, taken: !!taken.get(date)?.has(m.code) })),
+          };
+        }),
       };
     });
   }

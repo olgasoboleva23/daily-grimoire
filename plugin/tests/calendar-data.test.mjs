@@ -196,7 +196,7 @@ test("calendarTaskInfo: what a part shows of a task — its key, area, text, lab
     metadataCache: { getFirstLinkpathDest: (name, from) => (lookups++, name === "fist.webp" ? { path: `Assets/${name}` } : null) },
     vault: { getResourcePath: f => `app://${f.path}` },
   };
-  const ctx = { infos: new Map(), config: { areaIcons: { "body": "🌺" }, areaColors: { body: "#e8609a" } }, actions: { canSkip: () => true } };
+  const ctx = { infos: new Map(), settingsStore: { areaIcons: { "body": "🌺" }, areaColors: { body: "#e8609a" } }, actions: { canSkip: () => true } };
   const i = calendarTaskInfo(t, ctx, app);
   assert.deepEqual({ ...i, key: typeof i.key }, { key: "string", area: "body", color: "#e8609a", difficulty: "easy", goal: false, text: "stretch", pool: false, label: "🌺 stretch", sticker: "app://Assets/fist.webp", canSkip: true, canUnplan: false, daytime: null });
   assert.equal(calendarTaskInfo(t, ctx, app), i);   // the same object again, no new lookups
@@ -252,7 +252,7 @@ test("a day's one-offs go morning, none, evening, then by order; the 🔁 box ke
 test("calendarTaskInfo: a one-off's time is shown, a 🔁 task's is left to its box heading", async () => {
   const { calendarTaskInfo } = await import("#/pages/calendar/lib/calendar.js");
   const app = { metadataCache: { getFirstLinkpathDest: () => null }, vault: {} };
-  const ctx = { infos: new Map(), config: { areaIcons: {}, areaColors: {} }, actions: { canSkip: () => false } };
+  const ctx = { infos: new Map(), settingsStore: { areaIcons: {}, areaColors: {} }, actions: { canSkip: () => false } };
   assert.equal(calendarTaskInfo(task(" ", "tea #time/evening [due:: 2026-10-28]"), ctx, app).daytime, "evening");
   assert.equal(calendarTaskInfo(task(" ", "run #time/evening [repeat:: every day] [due:: 2026-10-28]"), ctx, app).daytime, null);
 });

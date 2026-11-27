@@ -2,17 +2,17 @@
 import { JournalEntry } from "../model/journalEntry.js";
 
 export function journalOf(key, { projects, notes, tasks }) {
-  const project = projects.get(key);
+  const project = projects?.get(key);
   const stages = project?.stages ?? [];
   const entries = [];
 
-  for (const [id, note] of notes) {
+  for (const [id, note] of notes ?? []) {
     if (!new JournalEntry(note, id).belongsTo(key)) continue;
     const { target } = note;
     let name, label;
 
     if (target.kind === "project") {
-      name = projects.get(target.id)?.name;
+      name = projects?.get(target.id)?.name;
       label = "Project";
     } else if (target.kind === "stage") {
       const i = stages.findIndex(s => s.id === target.id);
@@ -42,20 +42,7 @@ export function coverUrl(project, app) {
   return file ? app.vault.getResourcePath(file) : null;
 }
 
-// Variables and substitutions for the project session prompt.
-export function fillStart(template, project, entries, input) {
-  const journal = entries.slice(0, 3).map(e =>
-    `${e.at.slice(0, 10)} · ${e.heading} — ${e.text}`.replace(/\s*\n\s*/g, " ")).join("\n");
-  const fields = { Project_Name: project.name, Project_Result: project.result ?? "",
-    Project_Notes: project.notes ?? "", Last_3_Journal_Entries: journal,
-    Current_Task_Or_Input: input };
-
-  return template.split("\n").filter(l => journal || l.trim() !== "{Last_3_Journal_Entries}")
-    .join("\n")
-    .replace(/\{(\w+)\}/g, (match, key) => Object.hasOwn(fields, key) ? fields[key] : match);
-}
-
-// the Start prompt's variables and what each becomes (fillStart fills them; listed when editing)
+// the Start prompt's variables and what each becomes (listed when editing)
 const VARIABLES = [
   ["Project_Name", "название проекта"],
   ["Project_Result", "Result проекта (к чему идём)"],

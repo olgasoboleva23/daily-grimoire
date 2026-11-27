@@ -5,6 +5,7 @@ import { Dish } from "#/entities/dish/index.js";
 import {
   DEFAULT_MARKS, FoodDay, FoodSettings, logEaten, removeEaten, saveMarks, setFoodNote, setTrainingTask,
 } from "#/entities/food-log/index.js";
+import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
 
 import { FOOD_DATA, FOOD_LOG } from "#/shared/config/index.js";
@@ -83,10 +84,10 @@ test("foodWeek: a row per day: what was eaten with its marks, the marks counted,
   const entries = new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]);
   const journals = [{ path: "J/Skin.md", name: "Skin", lag: 1, entries }];
   // a course as courses.json keeps it; АЕ has no ranges: 1-90, as the course's grid shows it
-  const courses = [forFood("c1", { start: "2026-11-02", meds: [
+  const courses = [forFood(new Course({ start: "2026-11-02", meds: [
     { name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 10 }] },
     { name: "баксет", code: "БА", times: [], ranges: [{ from: 1, to: 1 }] }, { name: "аевит", code: "АЕ" },
-  ], marks: { "2026-11-02": { "МА☀️": "✅", "БА": "❌" } } })];
+  ], marks: { "2026-11-02": { "МА☀️": "✅", "БА": "❌" } } }, "c1"))];
   const days = ["2026-11-02", "2026-11-03"];
   const [mon, tue] =
     new FoodJournal({ items, dishes: [], marks, log: LOG, journals, courses }).week(days);
@@ -119,15 +120,15 @@ test("foodWeek: a task set puts its done days on the rows; no task, no field", (
 });
 
 test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 here)", () => {
-  const courses = [forFood("c1", { start: "2026-11-02", marks: {}, meds: [
+  const courses = [forFood(new Course({ start: "2026-11-02", marks: {}, meds: [
     { name: "мастодинон", code: "МА", times: [], ranges: [{ from: 1, to: 2 }, { from: 5, to: 6 }] },
     { name: "аевит", code: "АЕ", times: [], ranges: [{ from: 1, to: 6 }] },
-  ] })];
-  const days = ["2026-11-02", "2026-11-04", "2026-11-06", "2026-11-08"];
+  ] }, "c1"))];
+  const days = ["2026-11-01", "2026-11-02", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08"];
   const rows = new FoodJournal({ items: [], dishes: [], marks: [...DEFAULT_MARKS], log: {}, journals: [], courses }).week(days);
 
   assert.deepEqual(rows.map(r => r.courses.flatMap(c => c.meds.map(m => m.code))),
-    [["МА", "АЕ"], ["АЕ"], ["МА", "АЕ"], []]);
+    [[], ["МА", "АЕ"], ["АЕ"], ["МА", "АЕ"], ["МА", "АЕ"], []]);
 });
 
 test("food choices show the replacement set; day counts use only the main ingredient", () => {

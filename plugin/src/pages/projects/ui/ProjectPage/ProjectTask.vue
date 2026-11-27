@@ -8,7 +8,7 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import { TaskText, setDue } from "#/entities/task/index.js";
 import { app, tasksApi } from "#/shared/host/index.js";
-import config from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { editTask } from "#/features/edit-task/index.js";
 import { tick } from "#/features/complete-task/index.js";
@@ -16,7 +16,7 @@ import { tick } from "#/features/complete-task/index.js";
 const props = defineProps({
   entry: { type: Object, required: true },   // stageTasks': { id, t, done }
 });
-const info = computed(() => props.entry.t.info(config, app));
+const info = computed(() => props.entry.t.info(settingsStore, app));
 const canTick = computed(() => !!tasksApi());
 const picker = ref(null);
 
