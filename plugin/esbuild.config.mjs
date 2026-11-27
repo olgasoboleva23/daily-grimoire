@@ -2,6 +2,7 @@
 // Compile src/app/styles/main.scss to styles.css and copy manifest.json alongside it.
 //   npm run build   into dist/
 //   npm run dev     into $WINX_VAULT/.obsidian/plugins/daily-grimoire/ (without it: dist/), again on every save
+import { compileSchema } from "./scripts/compile-schema.mjs";
 import esbuild from "esbuild";
 import Vue from "unplugin-vue/esbuild";
 import * as sass from "sass";
@@ -32,6 +33,15 @@ const shadowStyles = {
   },
 };
 
+const contracts = {
+  name: "yaml-contracts",
+  setup(build) {
+    build.onLoad({ filter: /\.yaml$/ }, async ({ path }) => ({
+      contents: await compileSchema(path, { types: true }), loader: "js", resolveDir: dirname(path),
+    }));
+  },
+};
+
 const extras = {
   name: "ui-extras",   // styles and manifest go with every JS build
   setup(build) {
@@ -58,7 +68,7 @@ const ctx = await esbuild.context({
   // Vue: templates compiled at build time (no compiler in main.js), no Options API, no devtools
   define: { __VUE_OPTIONS_API__: "false", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false" },
   // isProduction: no __file (a path on this computer) in a release build
-  plugins: [Vue({ isProduction: !watch }), shadowStyles, extras],
+  plugins: [Vue({ isProduction: !watch }), shadowStyles, contracts, extras],
 });
 if (watch) {
   await ctx.watch();

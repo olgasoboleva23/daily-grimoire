@@ -1,0 +1,18 @@
+title: Product
+definitions:
+  product:
+    type: object
+    required: [name, type]
+    properties:
+      name: { type: string, pattern: '\S', errorMessage: { pattern: enter an item name } }
+      type: { type: string, minLength: 1, errorMessage: { minLength: choose a category } }
+      marks: { type: array, items: { type: string } }
+  requests:
+    type: array
+    items:
+      type: object
+      required: [item]
+      properties:
+        item: { type: string, pattern: '^m\d+$' }
+        dish: { type: string }
+        amount: { type: string }

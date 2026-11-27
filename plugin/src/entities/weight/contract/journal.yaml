@@ -1,0 +1,16 @@
+definitions:
+  journal:
+    type: string
+    pattern: '^00 System/Data/Journals/[^/]+\.md$'
+    errorMessage: choose a journal from the weight card
+  entry:
+    type: object
+    required: [level, reasons, path]
+    properties:
+      level:
+        type: integer
+        minimum: 0
+        maximum: 3
+        errorMessage: choose a level from 0 to 3
+      reasons: { type: array, items: { type: string } }
+      path: { $ref: '#/definitions/journal' }

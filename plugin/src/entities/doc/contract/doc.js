@@ -1,27 +1,26 @@
 // Required fields for creating a Markdown note from a supported template.
-import * as v from "valibot";
-import { check } from "#/shared/lib/check.js";
-import { isDate } from "#/shared/lib/dates.js";
+import * as schema from "./doc.yaml";
+import { check, fail, ok } from "#/shared/lib/check.js";
 import { daily, KINDS } from "./kind.js";
 
 const templates = [daily, ...Object.values(KINDS)];
-const templateSchema = v.custom(kind => templates.includes(kind), "choose a note template");
-const title = v.pipe(v.string(), v.check(text => !!text.trim(), "enter a note title"));
-const choice = (options, message) =>
-  v.pipe(v.string(), v.picklist(options.map(option => option.value), message));
 
 export function doc(kind, values, folder) {
-  const template = check(templateSchema, kind);
+  if (!templates.includes(kind)) return fail("choose a note template");
+  const fields = kind === daily ? schema.daily
+    : kind === KINDS.journal ? schema.journal : schema.doc;
+  const result = check(fields, { kind, folder, values });
 
-  if (!template.valid) return template;
-  const fields = {
-    title,
-    ...(kind === daily && { date: v.pipe(v.string(), v.check(isDate, "choose a note date")) }),
-    ...(kind.statuses && { status: choice(kind.statuses, "choose a status") }),
-    ...(kind.types && { media_type: choice(kind.types, "choose a media type") }),
-    ...(kind === KINDS.journal && { reasons: v.nullish(v.array(v.string())) }),
-  };
+  if (!result.valid) return result;
+  if (kind.statuses && !kind.statuses.some(option => option.value === values.status))
+    return fail("values.status: choose a status");
+  if (kind.types && !kind.types.some(option => option.value === values.media_type))
+    return fail("values.media_type: choose a media type");
+  const copy = { ...values };
 
-  return check(v.object({ kind: v.unknown(), folder: v.string(), values: v.looseObject(fields) }),
-    { kind, values, folder });
+  delete copy.__proto__;
+  delete copy.prototype;
+  delete copy.constructor;
+  if (kind === KINDS.journal && Array.isArray(values.reasons)) copy.reasons = [...values.reasons];
+  return ok({ kind, values: copy, folder });
 }

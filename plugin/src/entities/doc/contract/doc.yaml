@@ -1,0 +1,33 @@
+definitions:
+  doc:
+    type: object
+    required: [folder, values]
+    properties:
+      folder: { type: string }
+      values:
+        type: object
+        required: [title]
+        properties:
+          title:
+            type: string
+            pattern: '\S'
+            errorMessage: { pattern: enter a note title }
+  daily:
+    allOf:
+      - { $ref: '#/definitions/doc' }
+      - type: object
+        properties:
+          values:
+            type: object
+            required: [date]
+            properties:
+              date: { type: string, format: date, errorMessage: { format: choose a note date } }
+  journal:
+    allOf:
+      - { $ref: '#/definitions/doc' }
+      - type: object
+        properties:
+          values:
+            type: object
+            properties:
+              reasons: { type: [array, 'null'], items: { type: string } }

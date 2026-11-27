@@ -1,0 +1,30 @@
+definitions:
+  task:
+    type: object
+    properties:
+      difficulty: &field { type: [string, 'null'] }
+      area: *field
+      daytime: *field
+      sticker: *field
+  queue:
+    type: object
+    required: [variants]
+    properties:
+      variants:
+        type: array
+        items:
+          type: string
+          pattern: '\S'
+          errorMessage: { pattern: Variant names must be non-empty text }
+      currVariant: *field
+  distinctNames:
+    type: array
+    items: { type: string }
+    uniqueItems: true
+    errorMessage: { uniqueItems: Each variant needs a different name }
+  selection:
+    type: object
+    required: [variants, currVariant]
+    properties:
+      variants: { type: array }
+      currVariant: { enum: { $data: '1/variants' } }

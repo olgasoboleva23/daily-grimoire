@@ -1,0 +1,6 @@
+title: CycleBoundary
+type: object
+required: [kind, date]
+properties:
+  kind: { type: string, enum: [start, end] }
+  date: { type: string, format: date }

@@ -15,6 +15,8 @@
 // throws, untouched.
 // serial: a queue that runs its jobs one at a time (a failed one doesn't stop the next).
 import { Notice } from "obsidian";
+import { parse } from "../lib/check.js";
+import { jsonObject } from "./files.yaml";
 import { app } from "#/shared/host/index.js";
 
 export const edit = (path, fn) => {
@@ -89,6 +91,8 @@ export async function appendLine(path, line, { header = "", unique = false } = {
   await create(path, `${header}${line}\n`);
 }
 
+export const parseJsonObject = (text, source = "") => parse(jsonObject, JSON.parse(text), source);
+
 export async function editJson(path, fn) {
   const file = app.vault.getFileByPath(path);
   const json = x => x === null ? null : JSON.stringify(x, null, 2);
@@ -96,10 +100,7 @@ export async function editJson(path, fn) {
 
   if (file) {
     await app.vault.process(file, old => {
-      const data = JSON.parse(old || "{}");
-
-      if (!data || typeof data !== "object" || Array.isArray(data))
-        throw new TypeError(`${path}: expected a JSON object`);
+      const data = parseJsonObject(old || "{}", path);
       text = json(fn(data));
       return text ?? old;
     });

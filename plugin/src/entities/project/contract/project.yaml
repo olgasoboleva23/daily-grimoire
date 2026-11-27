@@ -1,0 +1,32 @@
+definitions:
+  name: &name
+    type: string
+    pattern: '\S'
+    errorMessage: { pattern: enter a name }
+  project:
+    type: object
+    required: [name]
+    properties:
+      name: *name
+      description: &text { type: string }
+      status: *text
+      cover: &nullable { type: [string, 'null'] }
+  patch:
+    type: object
+    properties:
+      name: *name
+      description: *text
+      status: *text
+      cover: *nullable
+      result: *text
+      notes: *text
+      showInCalendar: { type: boolean }
+  link:
+    type: object
+    required: [url]
+    properties:
+      title: *nullable
+      url:
+        type: string
+        pattern: '^\s*[hH][tT][tT][pP][sS]?://\S+\s*$'
+        errorMessage: { pattern: a link must be a web address }

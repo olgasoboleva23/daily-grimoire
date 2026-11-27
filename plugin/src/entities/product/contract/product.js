@@ -1,14 +1,18 @@
 // The editable fields of an item in the market catalog. Only food products carry marks.
-import * as v from "valibot";
-import { check } from "#/shared/lib/check.js";
+import * as schema from "./product.yaml";
+import { check, ok } from "#/shared/lib/check.js";
 
-const productFields = v.object({
-  name: v.pipe(v.string(), v.trim(), v.nonEmpty("enter an item name")),
-  type: v.pipe(v.string(), v.nonEmpty("choose a category")),
-  marks: v.optional(v.array(v.string())),
-});
+export function product(input) {
+  const result = check(schema.product, input);
 
-export const product = input => check(productFields, input);
+  if (!result.valid) return result;
+  const { name, type, marks } = input;
+
+  const value = { name: name.trim(), type };
+
+  if ("marks" in input) value.marks = marks?.slice();
+  return ok(value);
+}
 
 export function catalogRecord({ name, type, marks }, current = {}) {
   const result = { ...current, name, type };
@@ -18,10 +22,14 @@ export function catalogRecord({ name, type, marks }, current = {}) {
   return result;
 }
 
-const needText = v.pipe(v.optional(v.string(), ""), v.trim(),
-  v.transform(s => s.replace(/\[/g, "(").replace(/\]/g, ")").replace(/[\r\n]+/g, " ")));
-const shoppingRequests = v.array(v.object({
-  item: v.pipe(v.string(), v.regex(/^m\d+$/)), dish: needText, amount: needText,
-}));
+const needText = (text = "") =>
+  text.trim().replace(/\[/g, "(").replace(/\]/g, ")").replace(/[\r\n]+/g, " ");
 
-export const requests = input => check(shoppingRequests, input);
+export function requests(input) {
+  const result = check(schema.requests, input);
+
+  if (!result.valid) return result;
+  return ok(input.map(({ item, dish, amount }) => ({
+    item, dish: needText(dish), amount: needText(amount),
+  })));
+}

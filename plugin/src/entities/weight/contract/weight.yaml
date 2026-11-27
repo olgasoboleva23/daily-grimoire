@@ -1,0 +1,14 @@
+definitions:
+  measurement:
+    type: object
+    required: [date, kg]
+    properties:
+      date: { type: string, format: date }
+      kg: { type: number }
+  records:
+    type: object
+    additionalProperties: { $ref: '#/definitions/measurement' }
+  weight:
+    type: number
+    exclusiveMinimum: 0
+    errorMessage: enter a weight greater than zero

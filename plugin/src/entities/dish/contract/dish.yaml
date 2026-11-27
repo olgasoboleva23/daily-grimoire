@@ -1,0 +1,26 @@
+title: Dish
+definitions:
+  dish:
+    type: object
+    required: [name, ingredients]
+    properties:
+      name: { type: string, pattern: '\S', errorMessage: { pattern: enter the dish name } }
+      type: { type: string }
+      link: { type: string }
+      ingredients:
+        type: array
+        minItems: 1
+        errorMessage: { minItems: choose an ingredient }
+        items:
+          type: object
+          required: [item]
+          properties:
+            item: { type: string, minLength: 1, errorMessage: { minLength: choose a product } }
+            amount: { type: [string, 'null'] }
+            alt:
+              type: [array, 'null']
+              items:
+                type: [object, 'null']
+                properties:
+                  item: { type: [string, 'null'] }
+                  amount: { type: [string, 'null'] }

@@ -1,0 +1,23 @@
+definitions:
+  goal:
+    type: object
+    required: [key, name, remind]
+    properties:
+      key:
+        type: string
+        pattern: '^\s*[a-z0-9-]+\s*$'
+        errorMessage: { pattern: 'use a-z, 0-9 or - for the key' }
+      name:
+        type: string
+        pattern: '\S'
+        errorMessage: { pattern: enter a goal name }
+      days:
+        type: [array, 'null']
+        items: { enum: [1, 2, 3, 4, 5, 6, 7] }
+      perWeek: { type: [integer, 'null'], minimum: 1 }
+      min: &note { type: [string, 'null'] }
+      plan: *note
+      remind:
+        type: string
+        pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'
+        errorMessage: { pattern: 'enter a time as HH:MM' }

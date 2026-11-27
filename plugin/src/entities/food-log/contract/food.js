@@ -1,24 +1,32 @@
 // Validate journal changes and the editable food settings.
-import * as v from "valibot";
-import { check } from "#/shared/lib/check.js";
-import { isDate } from "#/shared/lib/dates.js";
+import * as schema from "./food.yaml";
+import { check, ok } from "#/shared/lib/check.js";
 
-const date = v.pipe(v.string(), v.check(isDate, "choose a date"));
-const id = v.pipe(v.string(), v.nonEmpty("choose an item"));
-const eatenSchema = v.object({ date, id });
-const removalSchema = v.object({ date, index: v.pipe(v.number(), v.integer(), v.minValue(0)) });
-const noteSchema = v.object({ date, text: v.pipe(v.string(), v.trim()) });
-const markText = v.pipe(v.string(), v.trim(), v.nonEmpty("enter an icon and a name"));
-const marksSchema = v.array(v.object({
-  tag: v.nullish(v.string()), icon: markText, name: markText,
-}));
+export function eaten(input) {
+  const result = check(schema.eaten, input);
 
-export const eaten = input => check(eatenSchema, input);
+  return result.valid ? ok({ date: input.date, id: input.id }) : result;
+}
 
-export const removal = input => check(removalSchema, input);
+export function removal(input) {
+  const result = check(schema.removal, input);
 
-export const note = input => check(noteSchema, input);
+  return result.valid ? ok({ date: input.date, index: input.index }) : result;
+}
 
-export const marks = input => check(marksSchema, input);
+export function note(input) {
+  const result = check(schema.note, input);
 
-export const trainingTask = input => check(id, input);
+  return result.valid ? ok({ date: input.date, text: input.text.trim() }) : result;
+}
+
+export function marks(input) {
+  const result = check(schema.marks, input);
+
+  if (!result.valid) return result;
+  return ok(input.map(mark => ({
+    ...("tag" in mark && { tag: mark.tag }), icon: mark.icon.trim(), name: mark.name.trim(),
+  })));
+}
+
+export const trainingTask = input => check(schema.id, input);

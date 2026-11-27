@@ -29,7 +29,7 @@ Paths below are relative to `plugin/src/`. The table lists layers from top to bo
 |---|---|
 | `model/` | Direct files define classes for things, with singular class and file names (for example, `CycleLog` in `cycleLog.js`). A stored record extends `Record`; a timer or calendar view can be a plain class. Group projections with a common input on the class. A store owns current state that callers can read between calls. Keep it in `model/store/<slice>.js` (for example, `entities/cycle/model/store/cycle.js`), alongside `model/repository/`. Use named modules in both folders. |
 | `model/repository/` | Access to one vault file or file collection. Pass plain records to its writes. |
-| `contract/` | Valibot checks input and converts it to stored values. The caller gets the checked value or a problem to show. |
+| `contract/` | A contract may be a module of schemas and functions. Describe input and file formats in YAML using JSON Schema. The build compiles the schemas into JavaScript validators with Ajv. Contract functions prepare stored values and check rules that depend on other records. The caller gets the checked value or a problem to show. |
 | `operation/` | The data owner saves changes, checks fresh records, reports errors and implements undo. An entity owns its records. Pages and widgets own writes used only for their own data, such as the Projects journal. |
 | `scenario/` | A feature coordinates steps shared across screens. A page coordinates its own flow, such as deleting a project, its journal entries and an unused cover. Scenarios call the owners’ operations. |
 | `lib/` | Plain functions used by the slice, such as the Finance page’s report loader. |

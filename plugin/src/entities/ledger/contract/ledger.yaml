@@ -1,0 +1,12 @@
+definitions:
+  transaction:
+    type: array
+    minItems: 5
+    maxItems: 5
+    items:
+      - type: string
+        not: { pattern: '^(?:date|[-:\s]+)$' }
+      - { type: string }
+      - { type: number }
+      - { type: string }
+      - { type: string }

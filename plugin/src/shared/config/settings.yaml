@@ -1,0 +1,51 @@
+definitions:
+  theme:
+    type: string
+    enum: [winx, winx-dark, gothic, heavenly-delusion, da2]
+  storedDish:
+    type: object
+    properties:
+      name: { type: [string, 'null'] }
+  dishInputs:
+    type: array
+    items: { $ref: '#/definitions/storedDish' }
+  dishRow:
+    type: object
+    required: [key, name]
+    properties:
+      key: { type: string, minLength: 1 }
+      name: { type: string, minLength: 1 }
+  dishKey:
+    not: { enum: [all, other] }
+  areaInputs:
+    type: array
+    items:
+      type: object
+      required: [key]
+      properties:
+        key: { type: string }
+  areaKey: { type: string, pattern: '^[a-z0-9-]+$' }
+  uniqueKeys:
+    type: array
+    uniqueItems: true
+  thresholds:
+    type: object
+    allOf:
+      - required: [spark, glow, aura]
+        properties:
+          spark: { type: number }
+          glow: { type: number }
+          aura: { type: number }
+      - properties:
+          glow: { type: number, exclusiveMinimum: { $data: '1/spark' } }
+          aura: { type: number, exclusiveMinimum: { $data: '1/glow' } }
+  finite: { type: number }
+  costBase:
+    type: number
+    exclusiveMinimum: 0
+    errorMessage: the first level must cost a finite number greater than zero
+  costStep:
+    type: number
+    minimum: 0
+    errorMessage: the level increase must be a finite number, zero or more
+  prompt: { type: string, minLength: 1 }

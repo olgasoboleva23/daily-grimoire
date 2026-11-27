@@ -1,0 +1,46 @@
+title: Course
+definitions:
+  course:
+    type: object
+    required: [meds]
+    properties:
+      meds:
+        type: array
+        minItems: 1
+        errorMessage: { minItems: enter a medicine }
+        items:
+          type: object
+          required: [name]
+          properties:
+            name: { type: string, pattern: '\S', errorMessage: { pattern: enter the medicine name } }
+            code: { type: string }
+            dose: { type: string }
+            meal: { type: string }
+            morning: { type: boolean }
+            day: { type: boolean }
+            evening: { type: boolean }
+            ranges:
+              type: [string, array]
+              items:
+                type: object
+                required: [from, to]
+                properties:
+                  from: { type: number }
+                  to: { type: number }
+      start: { type: string }
+      notes: { type: string }
+  date: { type: string, format: date, errorMessage: { format: choose a date of this course } }
+  mark: { type: string, enum: ['☐', '✅', '❌'], errorMessage: { enum: choose a dose mark } }
+  doseMark:
+    type: object
+    required: [mark, key, date]
+    properties:
+      mark: { $ref: '#/definitions/mark' }
+      key: { type: string }
+      date: { $ref: '#/definitions/date' }
+  dayNote:
+    type: object
+    required: [text, date]
+    properties:
+      text: { type: string }
+      date: { $ref: '#/definitions/date' }

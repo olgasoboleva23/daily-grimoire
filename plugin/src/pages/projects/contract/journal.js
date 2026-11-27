@@ -1,21 +1,28 @@
 // Validate editable journal fields and the reference chosen when creating an entry.
-import * as v from "valibot";
-import { check } from "#/shared/lib/check.js";
+import * as schema from "./journal.yaml";
+import { check, fail, ok } from "#/shared/lib/check.js";
 import { isNoteLink } from "#/shared/vault/index.js";
 
-const fields = { title: v.string(), text: v.string(), link: v.string(), at: v.string() };
-const reference = v.object({ kind: v.string(), id: v.string() });
-const link = v.check(note => isNoteLink(note.link), "Choose an existing Markdown note");
-
-export const hasContent = ({ title, text, link }) => !!(title.trim() || text.trim() || link);
+export const hasContent = schema.content;
 
 export const emptyEntryMessage = "write a title, a text or a note";
 
-const content = v.check(hasContent, emptyEntryMessage);
-const entrySchema = v.pipe(v.object({ ...fields, owner: v.nullable(reference), target: reference }),
-  link, content);
-const editSchema = v.pipe(v.object(fields), link, content);
+const reference = ({ kind, id }) => ({ kind, id });
 
-export const entry = input => check(entrySchema, input);
+function journal(validator, input) {
+  const result = check(validator, input);
 
-export const edit = input => check(editSchema, input);
+  if (!result.valid) return result;
+  if (!isNoteLink(input.link)) return fail("Choose an existing Markdown note");
+  if (!hasContent(input)) return fail(emptyEntryMessage);
+  const { title, text, link, at } = input;
+  const fields = { title, text, link, at };
+
+  if (validator === schema.edit) return ok(fields);
+  return ok({ ...fields, owner: input.owner && reference(input.owner),
+    target: reference(input.target) });
+}
+
+export const entry = input => journal(schema.entry, input);
+
+export const edit = input => journal(schema.edit, input);

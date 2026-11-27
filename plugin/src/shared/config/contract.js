@@ -1,40 +1,65 @@
-// Valid keys, dish types and progression values for the saved settings.
-export const dishType = ({ key, name }) => ({
+import { check, parse } from "#/shared/lib/check.js";
+import * as schema from "./settings.yaml";
+import {
+  AREAS, DIFFICULTIES, DISH_TYPES, LEVEL_COST, LEVELS, PERIOD,
+} from "./constants/settings.js";
+import * as prompts from "./promptDefaults.js";
+
+const normalizeDish = ({ key, name }) => ({
   key: typeof key === "string" ? key.trim().replace(/^#/, "").trim().toLowerCase() : "",
-  name: name?.trim() ?? "",
+  name: (name ?? "").trim(),
 });
+const dishType = row => normalizeDish(parse(schema.storedDish, row));
 
-const KEY = /^[a-z0-9-]+$/;
+function duplicateKey(keys, label) {
+  if (schema.uniqueKeys(keys)) return null;
+  // Ajv can report any duplicate. The editor names the first key repeated in display order.
+  const key = keys.find((value, index) => keys.indexOf(value) < index);
 
-export function areaKeyProblem(v) {
-  const keys = v.areas.map(a => (a.key ?? "").trim());
-  const bad = keys.find(k => !KEY.test(k));
-  const twice = keys.find((k, i) => keys.indexOf(k) !== i);
-
-  if (bad !== undefined) return `the key «${bad}»: lowercase letters, digits and "-" only`;
-  if (twice) return `the key «${twice}» is there twice`;
-  return null;
+  return `the ${label} «${key}» is there twice`;
 }
 
-export function configProblem(v, config) {
-  const seen = new Set();
+function areasProblem(rows) {
+  const input = check(schema.areaInputs, rows);
 
-  for (const row of v.dishTypes) {
-    const { key, name } = dishType(row);
+  if (!input.valid) return input.problem;
+  const keys = rows.map(row => row.key.trim());
 
-    if (!key || !name) return "each dish type needs a key and a name";
-    if (key === "all" || key === "other") return `the dish type key «${key}» is reserved`;
-    if (seen.has(key)) return `the dish type key «${key}» is there twice`;
-    seen.add(key);
+  for (const key of keys) {
+    if (!schema.areaKey(key)) return `the key «${key}»: lowercase letters, digits and "-" only`;
   }
 
-  if (!(v.spark < v.glow && v.glow < v.aura))
-    return `XP Today: ${config.levels.slice(1, 4).map(l => l.name).join(" < ")}`;
-  if (!Number.isFinite(v.base) || v.base <= 0)
-    return "the first level must cost a finite number greater than zero";
-  if (!Number.isFinite(v.step) || v.step < 0)
-    return "the level increase must be a finite number, zero or more";
-  return null;
+  return duplicateKey(keys, "key");
+}
+
+function dishesProblem(rows) {
+  const input = check(schema.dishInputs, rows);
+
+  if (!input.valid) return input.problem;
+  const dishes = rows.map(normalizeDish);
+
+  for (const dish of dishes) {
+    if (!schema.dishRow(dish)) return "each dish type needs a key and a name";
+    if (!schema.dishKey(dish.key)) return `the dish type key «${dish.key}» is reserved`;
+  }
+
+  return duplicateKey(dishes.map(dish => dish.key), "dish type key");
+}
+
+function configProblem(values, config) {
+  const dishProblem = dishesProblem(values.dishTypes);
+
+  if (dishProblem) return dishProblem;
+  const thresholds = check(schema.thresholds, values);
+
+  if (!thresholds.valid) {
+    if (schema.thresholds.errors[0].keyword === "exclusiveMinimum")
+      return `XP Today: ${config.levels.slice(1, 4).map(l => l.name).join(" < ")}`;
+    return thresholds.problem;
+  }
+
+  return check(schema.costBase, values.base).problem ?? check(schema.costStep, values.step).problem
+    ?? null;
 }
 
 const AREA = ["key", "icon", "title", "name", "color"];
@@ -69,9 +94,9 @@ export const toConfig = v => ({
 // why the values can't be saved, null when they can: an area taken off that still has tasks, a key
 // that isn't lowercase letters, digits and "-", one key twice, XP Today's thresholds out of order
 export function settingsProblem(v, records, config) {
-  const problem = areaKeyProblem(v);
+  const invalidKey = areasProblem(v.areas);
 
-  if (problem) return problem;
+  if (invalidKey) return invalidKey;
   const kept = new Set(v.areas.map(a => a.was));
   const recs = [...records.values()];
 
@@ -82,4 +107,35 @@ export function settingsProblem(v, records, config) {
   }
 
   return configProblem(v, config);
+}
+
+// Read the overrides supported by older config files, falling back per field.
+const read = (validator, value, fallback) => validator(value) ? value : fallback;
+const readPrompt = (value, fallback) =>
+  read(schema.prompt, typeof value === "string" ? value.trim() : value, fallback);
+
+export function storedSettings(json = {}) {
+  const difficulties = DIFFICULTIES.map(d => ({
+    ...d, xp: d.key === "none" ? 0 : read(schema.finite, json.difficulties?.[d.key]?.xp, d.xp),
+    gold: read(schema.finite, json.difficulties?.[d.key]?.gold, d.gold),
+  }));
+  const rows = Array.isArray(json.areas) && json.areas.length ? json.areas : AREAS;
+  const areas = rows.map(a => ({
+    key: String(a.key), icon: a.icon ?? "✦", title: a.title ?? String(a.key),
+    name: a.name ?? a.title, color: a.color ?? null, label: `${a.icon ?? "✦"} ${a.title ?? a.key}`,
+  }));
+
+  return {
+    difficulties, areas, theme: read(schema.theme, json.theme, "winx"),
+    dishTypes: (Array.isArray(json.dishTypes) ? json.dishTypes : DISH_TYPES).map(dishType),
+    period: read(schema.finite, json.cycle?.period, PERIOD),
+    promptStart: readPrompt(json.promptStart, prompts.start),
+    promptFinal: readPrompt(json.promptFinal, prompts.final),
+    levels: Object.fromEntries(Object.entries(LEVELS).map(([k, n]) =>
+      [k, read(schema.finite, json.levels?.[k], n)])),
+    levelCost: {
+      base: read(schema.costBase, json.levelCost?.base, LEVEL_COST.base),
+      step: read(schema.costStep, json.levelCost?.step, LEVEL_COST.step),
+    },
+  };
 }

@@ -1,16 +1,24 @@
-// The accepted input or the problem returned by a contract check.
-import * as v from "valibot";
-
+// Contract results keep the first problem and its path for the caller.
 export const ok = value => ({ valid: true, value });
 
 export const fail = problem => ({ valid: false, problem });
 
-export function check(schema, input) {
-  const result = v.safeParse(schema, input, { abortEarly: true });
+export function check(validator, input, message = undefined) {
+  if (validator(input)) return ok(input);
+  const [issue] = validator.errors;
+  const custom = issue.parentSchema?.errorMessage;
+  const problem = message ?? (typeof custom === "string" ? custom : custom?.[issue.keyword])
+    ?? issue.message;
+  const path = issue.instancePath.split("/").slice(1)
+    .map(key => key.replace(/~1/g, "/").replace(/~0/g, "~"));
 
-  if (result.success) return ok(result.output);
-  const [issue] = result.issues;
-  const path = v.getDotPath(issue);
+  if (issue.keyword === "required") path.push(issue.params.missingProperty);
+  return fail(path.length ? `${path.join(".")}: ${problem}` : problem);
+}
 
-  return fail(path ? `${path}: ${issue.message}` : issue.message);
+export function parse(validator, input, source = "") {
+  const result = check(validator, input);
+
+  if (!result.valid) throw new TypeError(source ? `${source}: ${result.problem}` : result.problem);
+  return result.value;
 }

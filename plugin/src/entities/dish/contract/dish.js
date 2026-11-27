@@ -1,23 +1,36 @@
 // Check editable dish fields and shape ingredients for storage.
-import * as v from "valibot";
-import { check } from "#/shared/lib/check.js";
+import * as schema from "./dish.yaml";
+import { check, fail, ok } from "#/shared/lib/check.js";
 import { isNoteLink } from "#/shared/vault/index.js";
 
-const amount = v.pipe(v.nullish(v.string(), ""), v.trim());
-const alternative = v.nullish(v.object({ item: v.nullish(v.string()), amount }));
-const ingredient = v.pipe(v.object({
-  item: v.pipe(v.string(), v.nonEmpty("choose a product")), amount,
-  alt: v.nullish(v.array(alternative), []),
-}), v.transform(({ item, amount, alt }) => {
-  const replacements = alt.filter(a => a?.item);
+function portion({ item, amount }) {
+  return { item, amount: amount?.trim() ?? "" };
+}
 
-  return replacements.length ? { item, amount, alt: replacements } : { item, amount };
-}));
-const fields = v.object({
-  name: v.pipe(v.string(), v.trim(), v.nonEmpty("enter the dish name")),
-  type: v.pipe(v.optional(v.string(), ""), v.trim()),
-  link: v.pipe(v.optional(v.string(), ""), v.check(isNoteLink, "Choose an existing Markdown note")),
-  ingredients: v.pipe(v.array(ingredient), v.nonEmpty("choose an ingredient")),
-});
+function ingredient(line) {
+  const result = portion(line);
+  const alt = line.alt?.filter(a => a?.item).map(portion);
 
-export const dish = input => check(fields, input);
+  if (alt?.length) result.alt = alt;
+  return result;
+}
+
+// A cleared alternative in the editor can be undefined, which has no JSON representation.
+function formIngredient(line) {
+  if (!Array.isArray(line?.alt)) return line;
+  return { ...line, alt: Array.from(line.alt, choice => choice ?? null) };
+}
+
+export function dish(input) {
+  const fields = Array.isArray(input?.ingredients)
+    ? { ...input, ingredients: input.ingredients.map(formIngredient) } : input;
+  const result = check(schema.dish, fields);
+
+  if (!result.valid) return result;
+  const { name, type = "", link = "", ingredients } = input;
+
+  if (!isNoteLink(link)) return fail("link: Choose an existing Markdown note");
+  return ok({
+    name: name.trim(), type: type.trim(), link, ingredients: ingredients.map(ingredient),
+  });
+}
