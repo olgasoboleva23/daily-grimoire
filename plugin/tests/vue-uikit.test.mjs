@@ -14,7 +14,7 @@ before(async () => {
   const load = async n => (await import(`../src/shared/ui/${n}`)).default;
   ui = Object.fromEntries(await Promise.all(["UiButton", "UiNoteLink", "UiEmpty", "UiMissing", "UiFailed",
     "UiGroupHeader", "UiFoldablePanel", "UiAddForm", "UiCard", "UiTable"].map(async n => {
-    const styled = ["UiButton", "UiEmpty", "UiAddForm", "UiCard", "UiTable"].includes(n);
+    const styled = ["UiFoldablePanel", "UiButton", "UiEmpty", "UiAddForm", "UiCard", "UiTable"].includes(n);
 
     return [n, await load(styled ? `${n}/index.vue` : `${n}.vue`)];
   })));
@@ -39,7 +39,8 @@ test("UiFoldablePanel keeps its heading and only mounts rows while expanded", as
 
   for (let i = 0; i < 2; i++) {
     assert.equal(heading.attributes("aria-expanded"), "false");
-    assert.match(heading.text(), /Knowledge · 2/);
+    assert.match(heading.text(), /Knowledge/);
+    assert.equal(heading.get(".ui-foldable-panel__count").text(), "2");
     assert.equal(panel.find("p").exists(), false);
     await heading.trigger("click");
     assert.equal(heading.attributes("aria-expanded"), "true");

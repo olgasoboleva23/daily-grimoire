@@ -55,7 +55,7 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
   slot; a row's key and class), `UiInput` (a text field: `field`, or `inline` in a table's row), `UiCheckbox`
   (a box with a mark ☐ / ✅ / ❌ and its sound; `static` for a legend), `UiEmpty` / `UiMissing` /
   `UiFailed`, `UiNoteLink`, `UiGroupHeader`, `UiAddForm`.
-- `UiFoldablePanel` starts folded. Its button shows the title and optional count. Opening it mounts the default slot. The calendar uses it for task categories and missed tasks.
+- `UiFoldablePanel` starts folded. Its button shows the title and optional count. Opening it mounts the default slot. The whole heading toggles the panel on desktop and mobile. The count sits in a badge beside a chevron that turns down when expanded. The calendar uses it for task categories and missed tasks.
 
   ```vue
   <UiFoldablePanel title="Missed?" :count="rows.length">

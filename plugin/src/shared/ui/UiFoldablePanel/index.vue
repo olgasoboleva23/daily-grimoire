@@ -16,12 +16,14 @@ const open = ref(false);
       <UiButton
         kind="text"
         type="button"
+        class="ui-foldable-panel__toggle"
         :class="buttonClass"
         :aria-expanded="open"
         @click="open = !open"
       >
-        {{ title }}<template v-if="count !== null"> · {{ count }}</template>
-        <span aria-hidden="true">{{ open ? " ▾" : " ▸" }}</span>
+        <span class="ui-grow">{{ title }}</span>
+        <span v-if="count !== null" class="ui-foldable-panel__count">{{ count }}</span>
+        <span class="ui-foldable-panel__chevron" aria-hidden="true" />
       </UiButton>
     </div>
     <slot v-if="open" />

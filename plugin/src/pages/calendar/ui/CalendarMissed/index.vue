@@ -4,7 +4,7 @@ import TaskMenu from "../TaskMenu.vue";
 import TaskAction from "../TaskAction.vue";
 import { computed, inject, reactive, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import UiFoldablePanel from "#/shared/ui/UiFoldablePanel.vue";
+import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
 import { dm } from "#/shared/lib/dates.js";

@@ -1,6 +1,6 @@
 <script setup>
 import { Platform } from "obsidian";
-import UiFoldablePanel from "#/shared/ui/UiFoldablePanel.vue";
+import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
 
 defineProps({
   title: { type: String, required: true },

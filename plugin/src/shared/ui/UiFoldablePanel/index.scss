@@ -1,0 +1,40 @@
+@use "mixins" as *;
+
+.ui-foldable-panel {
+  button.ui-foldable-panel__toggle {
+    @include row;
+    box-sizing: border-box;
+    gap: $space-m;
+    width: 100%;
+    margin: 0;
+    padding: $space-m $space-xl;
+    min-height: 48px;
+    text-align: left;
+    color: var(--ui-text);
+    font: 600 $text-xl system-ui;
+    border-radius: inherit;
+  }
+  &__head { border-radius: inherit; }
+  &__count {
+    min-width: 22px;
+    padding: $space-2xs ($space-l * 0.5);
+    background: fade(var(--ui-purple-deep), 12%);
+    color: var(--ui-purple-deep);
+    font: 600 $text-m system-ui;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    border-radius: $pill;
+  }
+  &__chevron {
+    box-sizing: border-box;
+    width: 7px;
+    height: 7px;
+    flex-shrink: 0;
+    margin-inline: $space-2xs;
+    color: var(--ui-purple-deep);
+    border: solid currentcolor;
+    border-width: 0 $border-width-m $border-width-m 0;
+    transform: rotate(-45deg);
+  }
+  [aria-expanded="true"] &__chevron { transform: rotate(45deg); }
+}
