@@ -17,7 +17,12 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <GroupCard v-for="g in groups" :key="g.key" :title="g.title">
+  <GroupCard
+    v-for="g in groups"
+    :key="g.key"
+    :title="g.title"
+    :fold-count="g.cards.length"
+  >
     <TaskCard
       v-for="c in g.cards"
       :key="c.task.key"

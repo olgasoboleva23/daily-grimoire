@@ -116,7 +116,8 @@
 
     &--over { border-color: var(--ui-gold-deep); box-shadow: 0 0 14px alpha(--ui-gold, 90%); }
     button.ui-cal__more { margin-top: $space-s; padding: $space-2xs $space-xl; border-radius: $pill; border: $border; background: alpha(--ui-surface, 75%); color: var(--ui-purple-deep); font-size: $text-m; cursor: pointer; }
-    &-grid { columns: 260px; column-gap: $space-xl; }
+    // WebKit can keep the tallest open card's column height after it folds.
+    &-grid:not(:has(> .ui-foldable-panel)) { columns: 260px; column-gap: $space-xl; }
   }   /* masonry: area cards fill the columns top to bottom */
   &__group-card {
     break-inside: avoid;

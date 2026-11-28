@@ -228,6 +228,14 @@ const phone = t => {
   t.after(() => { Platform.isMobile = false; });
 };
 const button = (root, label) => root.querySelector(`button[aria-label="${label}"]`);
+async function expandGroup(root, selector) {
+  const toggle = root.querySelector(selector);
+  assert.equal(toggle.getAttribute("aria-expanded"), "false");
+  toggle.click();
+  await vue.nextTick();
+  assert.equal(toggle.getAttribute("aria-expanded"), "true");
+  return toggle;
+}
 async function menu(root) {
   button(root, "Task actions").click();
   await vue.nextTick();
@@ -278,11 +286,13 @@ test("phone: complete outside the menu, expire after 3 s, confirm only the same 
   assert.deepEqual(unplanned, []);
   undate.click();
   assert.deepEqual(unplanned, ["write"]);
+  await expandGroup(el, ".ui-cal__group");
   const plan = card(el, "plan trip");
   const primary = button(plan, "complete task");
   primary.click(); primary.click();
   assert.deepEqual(ticked.map(t => t.text), ["walk", "plan trip"]);
   const disabled = mount({}, null);
+  await expandGroup(disabled.el, ".ui-cal__group");
   const other = card(disabled.el, "plan trip");
   await menu(other);
   assert.ok(button(other, "delete task"));
@@ -332,6 +342,8 @@ test("phone: pool creates an open copy and Missed completes on the original date
   view.actions.fromPool = (t, day, done) => added.push([t.text, day, done]);
   view.actions.doneOnItsDay = t => completed.push([t.text, t.date]);
   view.actions.toToday = t => today.push(t.text);
+  const group = await expandGroup(el, ".ui-cal__group");
+  assert.match(group.textContent, / · 1/);
   const pool = card(el, "pool chore");
   await menu(pool);
   const add = button(pool, "add to today");
@@ -347,11 +359,14 @@ test("phone: pool creates an open copy and Missed completes on the original date
   picker.value = "2026-11-05";
   picker.dispatchEvent(new Event("change"));
   assert.deepEqual(added.at(-1), ["pool chore", "2026-11-05", false]);
+  const header = await expandGroup(el, ".ui-missed > .ui-foldable-panel__head button");
+  assert.match(header.textContent, /Missed\? · 2/);
   const [late, move] = el.querySelectorAll(".ui-missed__row");
   const done = button(late, "done on 2026-11-02");
   done.click(); assert.deepEqual(completed, []);
   done.click(); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
   await menu(move);
+  assert.match(header.textContent, /Missed\? · 1/);
   const toToday = button(move, "move to today");
   toToday.click(); assert.deepEqual(today, []);
   toToday.click(); assert.deepEqual(today, ["move chore"]);
@@ -362,7 +377,7 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
     tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "earlier [due:: 2026-11-01]")],
     poolLines: [],
   });
-  const header = el.querySelector(".ui-missed__head button");
+  const header = el.querySelector(".ui-missed > .ui-foldable-panel__head button");
   assert.equal(header.getAttribute("aria-expanded"), "false");
   assert.match(header.textContent, /Missed\? · 2/);
   header.click();

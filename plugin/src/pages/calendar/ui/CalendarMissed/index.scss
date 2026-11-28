@@ -19,7 +19,7 @@ $wing: 40px;   // the corner wings' size
   @include wings($wing, 3px);
   > * { position: relative; z-index: $z-over; }
 
-  &__head { grid-column: 1 / -1; padding-left: $wing - $space-s;   /* clear of the corner wing */ font-family: $font-deco; font-size: $text-l; color: var(--ui-purple-deep); margin-bottom: $space-2xs; }
+  > .ui-foldable-panel__head { grid-column: 1 / -1; padding-left: $wing - $space-s;   /* clear of the corner wing */ font-family: $font-deco; font-size: $text-l; color: var(--ui-purple-deep); margin-bottom: $space-2xs; }
   /* rounded coloured rows like the day entries; ✏️ 🗑 sit in the row, before the date */
   &__row {
     position: relative;
