@@ -2,6 +2,7 @@
      ▶ resume: from today -->
 <script setup>
 import { computed, inject } from "vue";
+import { Platform } from "obsidian";
 import TaskAction from "../TaskAction.vue";
 import GroupCard from "./GroupCard.vue";
 import { TaskText } from "#/entities/task/index.js";
@@ -45,7 +46,12 @@ const pause = c => {
 </script>
 
 <template>
-  <GroupCard v-for="g in groups" :key="g.key" :title="g.title">
+  <GroupCard
+    v-for="g in groups"
+    :key="g.key"
+    :title="g.title"
+    :fold-count="Platform.isMobile ? g.cards.length : null"
+  >
     <TaskCard
       v-for="c in g.cards"
       :key="c.task.key"

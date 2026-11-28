@@ -289,12 +289,17 @@ test("phone: complete outside the menu, expire after 3 s, confirm only the same 
   assert.equal(button(other, "complete task"), null);
 });
 
-test("phone: Regulars menu confirms pause, resume, skip and delete", async t => {
+test("phone: Regulars count includes paused tasks, menu confirms pause, resume, skip and delete", async t => {
   phone(t);
   const { el, view } = mount({ tab: "regulars" }, {}, { poolLines: [], tasks: [
     task(" ", "#area/body stretch [repeat:: every day] [due:: 2026-11-04]"),
     task(" ", "#area/body read [repeat:: every week]"),
   ] });
+  const group = el.querySelector(".ui-cal__group");
+  assert.match(group.textContent, /Body · 2/);
+  assert.equal(group.getAttribute("aria-expanded"), "false");
+  group.click();
+  await vue.nextTick();
   const calls = [];
   view.actions.pauseOrResume = t => calls.push(t.text);
   view.actions.remove = t => calls.push("delete " + t.text);
