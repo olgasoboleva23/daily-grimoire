@@ -35,6 +35,13 @@ export function readState(saved) {
   };
 }
 
+// The date shown below the phone grid (picked is local to the open tab).
+export function pickedDay(state, { days, today, base, view }) {
+  if (days.includes(state.picked)) return state.picked;
+  if (view === "week") return days.includes(today) ? today : base;
+  return base.slice(0, 7) === today.slice(0, 7) ? today : base.slice(0, 8) + "01";
+}
+
 export const baseDate  = (state, today) => state.date ?? today;
 
 export const shownDays = (state, today) =>

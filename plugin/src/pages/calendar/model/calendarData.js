@@ -2,6 +2,13 @@
 import { Task } from "#/entities/task/index.js";
 import { addDays, diffDays, dm, weekday } from "#/shared/lib/dates.js";
 
+function progress(entries) {
+  return {
+    planned: entries.filter(e => e.kind !== "ghost").length,
+    done: entries.filter(e => e.kind === "done").length,
+  };
+}
+
 const ORDER = { open: 0, ghost: 1, done: 2 };
 
 // a one-off's place by time; a 🔁 task keeps its box's groups, so counts as none
@@ -111,14 +118,12 @@ export class CalendarData {
   // the week's balance: for each of `areas` (keys), its tasks on the shown days (open + done; a 🔁
   // task's faded repeats don't count) and how many of them are done
   balance(areas) {
-    const entries = Object.values(this.byDay).flat().filter(e => e.kind !== "ghost");
+    const entries = Object.values(this.byDay).flat();
 
-    return areas.map(area => {
-      const mine = entries.filter(e => e.t.area === area);
-
-      return { area, planned: mine.length, done: mine.filter(e => e.kind === "done").length };
-    });
+    return areas.map(area => ({ area, ...progress(entries.filter(e => e.t.area === area)) }));
   }
+
+  dayProgress(day) { return progress(this.byDay[day]); }
 
   // a day's entries by where they go: rows (not 🔁), the 🔁 box (all of them for its n/m pill;
   // routineRows listed in it) and the done ones `shown` hides, counted as ✓N: under the day, and

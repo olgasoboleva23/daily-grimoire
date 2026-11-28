@@ -48,6 +48,7 @@ $fade: 18px;   // the buttons' background fades in over this much of the text
 #{context.$mobile} {
   :is(.ui-cal__task, .ui-missed__row, .ui-task-card) { touch-action: pan-y; }
   .ui-cal {
+    .ui-cal__task { font-size: $text-2xl; }
     .ui-cal__task--open[data-swipeable] .ui-task__content:has(> input.task-list-item-checkbox) {
       padding-left: 0;
       > input { display: none; }
@@ -70,7 +71,7 @@ $fade: 18px;   // the buttons' background fades in over this much of the text
 
     [data-swipeable] {
       overflow: hidden;
-      min-height: $btn-touch + 2 * $space-s;
+      min-height: $tap + 2 * $space-xs;
 
       .ui-task__content {
         transition: translate $fast ease, opacity $fast ease, visibility $fast;

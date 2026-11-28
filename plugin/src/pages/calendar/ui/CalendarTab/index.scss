@@ -49,9 +49,8 @@
   &__day--today,
   &__cell--today { border-color: var(--ui-blue); background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-purple-light)); }
   &__day { min-height: 220px; padding: $space-m $space-s; }
-  /* the phone: the week's days one under another, each as tall as its tasks */
+  /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
-    &__week { grid-template-columns: minmax(0, 1fr); }
     &__day { min-height: 0; }
   }
   /* while dragging, today and past days split into ✓ done / ⏳ plan halves */
@@ -213,10 +212,28 @@
   }
   &__cell &__task { padding: 1px $space-2xs; border: none; font-size: $text-s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   &__num { font-size: $text-m; font-weight: 600; color: var(--ui-purple-deep); }
-  /* the phone's month: small cells with a dot per task, the picked day's card under the grid */
-  &__phone-month {
+  /* One date picker above the selected day, in either phone view. */
+  &__phone-grid {
     display: grid;
     gap: $space-l;
+    button.ui-btn.ui-cal__cell {
+      height: auto;
+      min-width: 0;
+      gap: $space-2xs;
+      border: $border;
+      border-radius: $radius-m;
+      background: var(--ui-pink-light);
+      font-size: $text-m;
+      line-height: 1.15;
+
+      strong { font-size: $text-2xl; }
+      small { font-size: $text-s; }
+      &.ui-cal__cell--today { background: var(--ui-sky); }
+      &.ui-cal__cell--picked {
+        border-color: var(--ui-gold-deep);
+        box-shadow: 0 0 8px alpha(--ui-gold, 80%);
+      }
+    }
     .ui-cal {
       &__month { gap: $space-2xs; }
       &__cell {

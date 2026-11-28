@@ -4,6 +4,7 @@ import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import { Task } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
+import { Platform } from "obsidian";
 import { test, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
@@ -228,6 +229,32 @@ test("dropped onto another open task of its day and group: before or after it, b
   fire(stretch, "dragover", { clientY: 1 });   // a 🔁 row: not its group
   await vue.nextTick();
   assert.ok(!stretch.classList.contains("ui-cal__task--drop-after"));
+});
+
+const phone = t => {
+  Platform.isMobile = true;
+  t.after(() => { Platform.isMobile = false; });
+};
+const button = (root, label) => root.querySelector(`button[aria-label="${label}"]`);
+
+
+test("phone week picks one day, counts its tasks and steps from the selected weekday", async t => {
+  phone(t);
+  const { el, st } = mount({ picked: "2026-11-01", date: "2026-10-31" });
+  const days = el.querySelectorAll("button[data-day]");
+  assert.equal(days.length, 7);
+  assert.equal(el.querySelectorAll(".ui-cal__day").length, 1);
+  days[5].click();
+  await vue.nextTick();
+  assert.equal(st.picked, "2026-10-31");
+  assert.equal(days[5].getAttribute("aria-pressed"), "true");
+  button(el, "next").click();
+  assert.equal(st.picked, "2026-11-07");
+  assert.equal(st.date, null); // today is in this week, Saturday is still selected
+  const current = mount();
+  assert.match(button(current.el, TODAY + " · 0 / 3").textContent, /0\/3/);
+  button(current.el, "previous").click();
+  assert.equal(current.st.picked, "2026-10-28");
 });
 
 test("phone: left swipes of either length reveal actions, a right swipe closes them", async () => {

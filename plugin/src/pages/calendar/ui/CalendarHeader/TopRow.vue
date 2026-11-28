@@ -2,15 +2,21 @@
 <script setup>
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { goTo } from "../../lib/tabState.js";
+import { Platform } from "obsidian";
+import { goTo, pickedDay } from "../../lib/tabState.js";
 import { app } from "#/shared/host/index.js";
 import { APP_NAME } from "#/shared/config/index.js";
 
 const view = inject("calendar");
-const base = computed(() => view.ctx.base);
+const base = computed(() => Platform.isMobile ? pickedDay(view.state, view.ctx) : view.ctx.base);
 
 // emptied (the phone's "Reset"): today
-const onDate = e => goTo(view.state, e.target.value || null, view.ctx);
+const onDate = e => {
+  const day = e.target.value || null;
+
+  if (Platform.isMobile) view.state.picked = day;
+  goTo(view.state, day, view.ctx);
+};
 
 const newTask = () => app.commands.executeCommandById("daily-grimoire:new-task");
 </script>

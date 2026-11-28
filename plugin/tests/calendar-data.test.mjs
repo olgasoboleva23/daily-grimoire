@@ -44,6 +44,8 @@ test("a day lists open, then repeats, then done", () => {
     task(" ", "yoga [repeat:: every day] [due:: 2026-10-28]"),
     task(" ", "post letter [due:: 2026-10-29]"),
   ]);
+  assert.deepEqual(m.dayProgress("2026-10-29"), { done: 1, planned: 2 });
+  assert.deepEqual(m.dayProgress("2026-10-26"), { done: 0, planned: 0 });
   assert.deepEqual(m.byDay["2026-10-29"].map(e => e.kind), ["open", "ghost", "done"]);
 });
 

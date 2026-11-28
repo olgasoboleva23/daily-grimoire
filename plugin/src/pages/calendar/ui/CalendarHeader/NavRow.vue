@@ -4,7 +4,7 @@
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { goTo } from "../../lib/tabState.js";
+import { dateFor, goTo, pickedDay } from "../../lib/tabState.js";
 import { addDays, addMonths } from "#/shared/lib/dates.js";
 
 const M = d => window.moment(d);
@@ -30,13 +30,30 @@ const routineDays = computed(() =>
   ctx.value.days.filter(d => ctx.value.model.byDay[d].some(e => e.t.isRecurring)));
 const allOpen = computed(() => routineDays.value.every(d => state.unfolded.includes(d)));
 
-const go = date => goTo(state, date, ctx.value);   // null: follow today
+const go = date => {
+  if (Platform.isMobile) state.picked = date;
+  goTo(state, date, ctx.value);
+};   // null: follow today
+
 const step = n => {
   const { view: v, base } = ctx.value;
-  go(v === "week" ? addDays(base, 7 * n) : addMonths(base, n));
+  const day = Platform.isMobile ? pickedDay(state, ctx.value) : base;
+
+  if (v === "month") goTo(state, addMonths(base, n), ctx.value);
+  else go(addDays(day, 7 * n));
 };
 
-const switchView = () => { state.view = ctx.value.view === "week" ? "month" : "week"; };
+const switchView = () => {
+  const next = nav.value.other;
+
+  if (Platform.isMobile) {
+    const date = pickedDay(state, ctx.value);
+    state.picked = date;
+    state.date = dateFor(date, next, ctx.value.today);
+  }
+
+  state.view = next;
+};
 
 const showDone = () => { state.showDone = !state.showDone; };
 

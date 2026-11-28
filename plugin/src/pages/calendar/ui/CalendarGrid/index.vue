@@ -4,10 +4,12 @@
 <script setup>
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
+import CalendarDay from "../CalendarDay.vue";
 import WeekGrid from "./WeekGrid.vue";
 import MonthGrid from "./MonthGrid.vue";
+import PhoneWeek from "./PhoneWeek.vue";
 import PhoneMonth from "./PhoneMonth.vue";
-import { dateFor } from "../../lib/tabState.js";
+import { dateFor, pickedDay } from "../../lib/tabState.js";
 
 const EMPTY = [".ui-cal__num", ".ui-cal__marks", ".ui-cal__marks *", ".ui-cal__dots",
   ".ui-cal__dots *"].join(", ");
@@ -18,13 +20,7 @@ const state = view.state;
 const phone = Platform.isMobile;
 const layout = computed(() => ctx.value.view === "week" ? "week" : phone ? "phone" : "month");
 
-const picked = computed(() => {
-  const { days, today, base } = ctx.value, chosen = state.picked;
-
-  return days.includes(chosen) ? chosen
-    : days.includes(today) && sameMonth(today, base) ? today
-    : base.slice(0, 8) + "01";
-});
+const picked = computed(() => pickedDay(state, ctx.value));
 
 const weekdays = computed(() =>
   ctx.value.days.slice(0, 7)
@@ -57,18 +53,16 @@ function pick(e, d) {
 </script>
 
 <template>
-  <WeekGrid v-if="layout === 'week'" :days="ctx.days" />
-  <MonthGrid
-    v-else-if="layout === 'month'"
-    :weekdays="weekdays"
-    :cells="cells"
-    @pick="pick"
-  />
-  <PhoneMonth
-    v-else
-    :weekdays="weekdays"
-    :cells="cells"
-    :picked="picked"
-    @pick="pick"
-  />
+  <div v-if="phone" class="ui-cal__phone-grid" data-part="grid">
+    <PhoneWeek
+      v-if="layout === 'week'"
+      :days="ctx.days"
+      :picked="picked"
+      @pick="state.picked = $event"
+    />
+    <PhoneMonth v-else :weekdays="weekdays" :cells="cells" @pick="pick" />
+    <CalendarDay :key="picked" :day="picked" format="dddd D MMMM" />
+  </div>
+  <WeekGrid v-else-if="layout === 'week'" :days="ctx.days" />
+  <MonthGrid v-else :weekdays="weekdays" :cells="cells" @pick="pick" />
 </template>
