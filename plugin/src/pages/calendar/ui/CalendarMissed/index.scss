@@ -46,8 +46,16 @@ $wing: 40px;   // the corner wings' size
   }
   &__date { font-size: $text-s; font-style: normal; color: fade(var(--ui-purple-deep), 65%); }
   &__row > .ui-task__actions { display: flex; gap: $space-s; }
-  /* desktop: the buttons float over the end of the text on hover (opacity only, so the row height stays) */
   #{context.$desktop} & {
+    .ui-foldable-panel {
+      &__toggle {
+        justify-content: flex-start;
+        gap: $space-s;
+        > .ui-grow { flex: 0 1 auto; margin-inline-end: $space-2xs; }
+      }
+      &__chevron { margin-inline-start: 0; }
+    }
+    /* The task buttons float over the end of the text on hover. */
     &__row .ui-task__btns { right: 104px; }
   }
 }
