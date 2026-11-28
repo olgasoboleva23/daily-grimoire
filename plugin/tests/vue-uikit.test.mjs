@@ -13,7 +13,7 @@ before(async () => {
   // a component is <Name>.vue, or <Name>/index.vue when it has its own styles
   const load = async n => (await import(`../src/shared/ui/${n}`)).default;
   ui = Object.fromEntries(await Promise.all(["UiButton", "UiNoteLink", "UiEmpty", "UiMissing", "UiFailed",
-    "UiGroupHeader", "UiAddForm", "UiCard", "UiTable"].map(async n => {
+    "UiGroupHeader", "UiFoldablePanel", "UiAddForm", "UiCard", "UiTable"].map(async n => {
     const styled = ["UiButton", "UiEmpty", "UiAddForm", "UiCard", "UiTable"].includes(n);
 
     return [n, await load(styled ? `${n}/index.vue` : `${n}.vue`)];
@@ -31,6 +31,21 @@ test("UiButton: kinds, on, title, extra classes", () => {
     '<button class="ui-btn ui-btn--pill ui-weight__list">✦ list</button>');
   draws(mount(ui.UiButton, { props: { kind: "toggle", on: true }, slots: { default: "✓ done" } }), '<button class="ui-btn ui-btn--toggle ui-btn--on">✓ done</button>');
   draws(mount(ui.UiButton, { props: { kind: "toggle" }, slots: { default: "✓ done" } }), '<button class="ui-btn ui-btn--toggle">✓ done</button>');
+});
+
+test("UiFoldablePanel keeps its heading and only mounts rows while expanded", async () => {
+  const panel = mount(ui.UiFoldablePanel, { props: { title: "Knowledge", count: 2 }, slots: { default: "<p>Read</p>" } });
+  const heading = panel.get("button");
+
+  for (let i = 0; i < 2; i++) {
+    assert.equal(heading.attributes("aria-expanded"), "false");
+    assert.match(heading.text(), /Knowledge · 2/);
+    assert.equal(panel.find("p").exists(), false);
+    await heading.trigger("click");
+    assert.equal(heading.attributes("aria-expanded"), "true");
+    assert.equal(panel.get("p").text(), "Read");
+    await heading.trigger("click");
+  }
 });
 
 test("UiNoteLink: a short link to an app page's note switches the page in place", async () => {

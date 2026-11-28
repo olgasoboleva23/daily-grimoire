@@ -55,6 +55,14 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
   slot; a row's key and class), `UiInput` (a text field: `field`, or `inline` in a table's row), `UiCheckbox`
   (a box with a mark ☐ / ✅ / ❌ and its sound; `static` for a legend), `UiEmpty` / `UiMissing` /
   `UiFailed`, `UiNoteLink`, `UiGroupHeader`, `UiAddForm`.
+- `UiFoldablePanel` starts folded. Its button shows the title and optional count. Opening it mounts the default slot. The calendar uses it for task categories and missed tasks.
+
+  ```vue
+  <UiFoldablePanel title="Missed?" :count="rows.length">
+    <div v-for="row in rows" :key="row.task.key">{{ row.task.text }}</div>
+  </UiFoldablePanel>
+  ```
+
 - A button with timed confirmation uses UiConfirmButton. For example, the phone calendar’s “Skip” button passes its prompt and uses the scoped slot’s `armed` flag to show “Confirm” on the first press. After the second press it receives `confirm`. UiDeleteButton uses the same timing.
 - A hint on hover is the `v-tip` directive (`shared/ui/tooltip.js`), not a component: it asks Obsidian for its tooltip
   (`setTooltip`), which is drawn on the body, so a card's edge or a table's scroll never clips it, and it goes
