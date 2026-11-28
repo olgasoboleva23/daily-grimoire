@@ -4,8 +4,8 @@
 // over (useReorder). The tab's state (dragState, view.drag): the task and the day it's dragged
 // from, so that day shows as the source (no 📅 zone there, ✓ a strip at the bottom); `active`
 // once the tab shows its zones (a tick later: zones covering the row at dragstart cancel the
-// drag); `on` from a dragstart until the next touch, so a drag's finger moves don't count as a
-// swipe (swipe.js).
+// drag).
+import { Platform } from "obsidian";
 import { computed, reactive } from "vue";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
@@ -13,7 +13,7 @@ import { SOUNDS } from "#/shared/config/index.js";
 const move = new AudioEngine(`${SOUNDS}/snd_scroll_menu.wav`);
 const gem = new AudioEngine(`${SOUNDS}/snd_pickup_gem01.wav`);
 
-export const dragState = () => reactive({ task: null, day: null, active: false, on: false });
+export const dragState = () => reactive({ task: null, day: null, active: false });
 
 // what a drop takes: the dragged task, once
 function take(view, e) {
@@ -31,8 +31,8 @@ export function useDragSource(view, key, day = () => null) {
 
   return {
     start(e) {
-      if (e.currentTarget.hasAttribute("data-swipe")) return e.preventDefault();
-      Object.assign(drag, { task: view.task(key()), day: day(), on: true });
+      if (Platform.isMobile) return e.preventDefault();
+      Object.assign(drag, { task: view.task(key()), day: day() });
       e.dataTransfer?.setData("text/plain", "");
       window.setTimeout(() => { drag.active = true; });
     },
@@ -45,11 +45,16 @@ export function useDragSource(view, key, day = () => null) {
 export function useDropZone(view, day = () => null, done = false) {
   const zone = reactive({ over: false });
 
-  zone.enter = e => { e.preventDefault(); zone.over = true; };
+  zone.enter = e => {
+    if (!view.drag.task) return;
+    e.preventDefault();
+    zone.over = true;
+  };
 
   zone.leave = () => { zone.over = false; };
 
   zone.drop = async e => {
+    if (!view.drag.task) return;
     zone.over = false;
     const t = take(view, e);
 

@@ -2,8 +2,7 @@
      ▶ resume: from today -->
 <script setup>
 import { computed, inject } from "vue";
-import { vHoldAction } from "../holdAction.js";
-import UiButton from "#/shared/ui/UiButton/index.vue";
+import TaskAction from "../TaskAction.vue";
 import GroupCard from "./GroupCard.vue";
 import { TaskText } from "#/entities/task/index.js";
 import { ruleText } from "../../lib/calendar.js";
@@ -64,12 +63,12 @@ const pause = c => {
         v-else
       >{{ c.when }}</span>{{ c.history }}</template>
       <template #extra>
-        <UiButton
-          v-hold-action="() => pause(c)"
+        <TaskAction
+          :label="c.paused ? 'Resume' : 'Pause'"
           :title="c.button.title"
           :disabled="c.flip"
-          @click="pause(c)"
-        >{{ c.button.icon }}</UiButton>
+          @run="pause(c)"
+        >{{ c.button.icon }}</TaskAction>
       </template>
     </TaskCard>
   </GroupCard>

@@ -1,8 +1,7 @@
-<!-- "Missed?": open tasks whose day has passed, only while today is on screen; a row's ✓ (done on
-     its day, with Tasks) or ☀️ (moved to today) takes it off at once, the write follows. A row is
-     dragged onto a day (drag.js); a swipe reveals the actions on the phone -->
 <script setup>
-import { vHoldAction } from "../holdAction.js";
+import { Platform } from "obsidian";
+import TaskMenu from "../TaskMenu.vue";
+import TaskAction from "../TaskAction.vue";
 import { computed, inject, reactive, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { TaskText } from "#/entities/task/index.js";
@@ -11,7 +10,6 @@ import { dm } from "#/shared/lib/dates.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { ASSETS, SOUNDS } from "#/shared/config/index.js";
 import { useDragSource } from "../drag.js";
-import { useSwipe } from "../swipe.js";
 
 const view = inject("calendar");
 const ctx = computed(() => view.ctx);
@@ -27,14 +25,13 @@ const rows = computed(() => {
   if (!days.includes(today)) return [];
   return missed.map(t => {
     const task = view.info(t), day = t.date, key = () => task.key;
-    const r = {
+
+    return {
       t, task, day, shortDay: dm(day),
       repeats: t.isRecurring ? "🔁 " : "", done: !!TASKS,
       drag: useDragSource(view, key),
     };
 
-    r.sw = useSwipe(view, key, () => doneOnItsDay(r), () => r.done);
-    return r;
   }).filter(r => !gone.has(r.task.key));
 });
 
@@ -58,44 +55,43 @@ const toToday = r => act(r, sounds.today, t => view.actions.toToday(t));
       v-for="r in rows"
       :key="r.task.key"
       class="ui-missed__row ui-row ui-gap-s"
-      :style="{
-        '--area': r.task.color ?? undefined,
-      }"
+      :style="{ '--area': r.task.color ?? undefined }"
       :data-area="r.task.area ?? undefined"
-      :data-swipe="r.sw.swipe.kind"
-      :data-swipeable="r.done || null"
-      :draggable="!r.sw.swipe.kind"
+      :draggable="!Platform.isMobile"
       @dragstart="r.drag.start"
       @dragend="r.drag.end"
-      @touchstart.passive="r.sw.start"
-      @touchmove.passive="r.sw.move"
-      @touchend="r.sw.end"
-      @touchcancel="r.sw.cancel"
     >
+      <TaskAction
+        v-if="Platform.isMobile && r.done"
+        :title="`done on ${r.day}`"
+        label="Done"
+        class="ui-task__primary"
+        check
+        @run="doneOnItsDay(r)"
+      />
       <span class="ui-missed__text ui-grow ui-task__content">
         {{ r.repeats }}<TaskText :task="r.task" />
       </span>
-      <em class="ui-missed__date ui-task__content">{{ r.shortDay }}</em>
-      <div class="ui-task__actions">
-        <div class="ui-task__btns">
-          <TaskButtons :task="r.task" @gone="gone.add(r.task.key)" />
-        </div>
+      <em class="ui-missed__date">{{ r.shortDay }}</em>
+      <TaskMenu>
+        <TaskButtons :task="r.task" @gone="gone.add(r.task.key)" />
+        <TaskAction
+          v-if="Platform.isMobile"
+          title="move to today"
+          label="To today"
+          class="ui-task__btns-today"
+          @run="toToday(r)"
+        >☀️</TaskAction>
+      </TaskMenu>
+      <template v-if="!Platform.isMobile">
         <UiButton
           v-if="r.done"
-          v-hold-action="r.sw.run"
-          class="ui-task__primary"
           :title="`done on ${r.day}`"
           tip="pink"
-          @click="r.sw.run"
+          @click="doneOnItsDay(r)"
         >✓</UiButton>
-        <UiButton
-          v-hold-action="() => toToday(r)"
-          class="ui-task__btns-today"
-          title="move to today"
-          tip="pink"
-          @click="toToday(r)"
-        >☀️</UiButton>
-      </div>
+        <UiButton title="move to today" tip="pink" @click="toToday(r)">☀️</UiButton>
+      </template>
     </div>
   </div>
 </template>

@@ -58,12 +58,12 @@ A page of the Daily Grimoire tab: **Calendar** in its pill, or **Daily Grimoire:
 
 - **Days** show one-off tasks, and a day's 🔁 tasks folded into one pill "🔁 2/5"; a click unfolds them, grouped by time of day (morning / evening, which any task can have). The order inside a day is dragged and kept in the records' `order`.
 - **Phone week.** Each of the seven date buttons shows completed / planned. Tap a date to open its task list. The week arrows keep the selected weekday.
-- **Drag** a task onto a day: open and due that day, or ✓ done that day. While dragging, a bar of 7 days sticks to the top of the screen.
+- **Desktop:** drag a task onto a day: open and due that day, or ✓ done that day. While dragging, a bar of 7 days sticks to the top of the screen.
 - **Missed?** lists open tasks whose day has passed: ✓ done that day, or ☀️ move to today.
 - **Bottom tabs:** **No date** (open one-off tasks without a date, not a project's), **Ahead** (dated tasks after this week and the birthdays, a card per month), **Regulars** (🔁 tasks), **Projects** ("Projects · N": the open tasks of projects, grouped by project and stage; a Done project with open tasks still shows), **Pool** (tasks to pick when it's time, the records with `pool: true`: drag one onto a day to make a line).
 
   ![Ahead](images/calendar-ahead.webp)
-- **On a task:** ⭐ change difficulty, ✏️ edit (the task window, then the Tasks dialog), ⏭ skip a 🔁 task this time, 🗑 delete (click twice). On the phone, swipe right = done, swipe left = skip / take the date off.
+- **On a task:** ⭐ change difficulty, ✏️ edit (the task window, then the Tasks dialog), ⏭ skip a 🔁 task this time, 🗑 delete (click twice). On the phone, tap the checkbox twice to complete. Tap ⋯ for the other actions with their labels. For each task action except Edit, tap the same button again within three seconds to confirm. Edit, menus and navigation open on the first tap.
 - **Stickers:** a task's `sticker` (files in `00 System/Assets/stickers/`); hover to see one big.
 - **Quests** (the dashboard card): today's tasks by life area. The food page has a 🏋 training column: pick one task once under ⚙, ✓ on the days it was done.
 

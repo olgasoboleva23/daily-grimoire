@@ -1,14 +1,11 @@
-<!-- a card in the bottom panel: its text, a meta line (the meta slot, else `meta`), and the hover
-     buttons: the extra slot first, then ⏭ ✏️ 🗑 — or ✏️ 🗑 for a pool item. Dragged onto a day
-     (drag.js); a left swipe reveals the actions -->
 <script setup>
-import { vHoldAction } from "../holdAction.js";
+import { Platform } from "obsidian";
+import TaskAction from "../TaskAction.vue";
+import TaskMenu from "../TaskMenu.vue";
 import { computed, inject, ref } from "vue";
-import UiButton from "#/shared/ui/UiButton/index.vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
 import { useDragSource } from "../drag.js";
-import { useSwipe } from "../swipe.js";
 
 const POOL_EDIT = "edit pool task";
 const props = defineProps({
@@ -38,18 +35,22 @@ function pickedDate(e) {
   const day = e.target.value, task = view.task(key());
 
   e.target.value = "";
-  if (day && task) {
-    swipe.kind = null;
-    return addOn(task, day);
-  }
+  if (day && task) return addOn(task, day);
 }
 
-const { swipe, ...touch } = useSwipe(view, key, t => {
-  if (t.isPool) return addOn(t, view.ctx.today);
-  if (!view.ctx.TASKS) return;
+function addToday() {
+  const t = view.task(key());
+
+  if (t) return addOn(t, view.ctx.today);
+}
+
+function complete() {
+  const t = view.task(key());
+
+  if (!t || !view.ctx.TASKS) return;
   gone.value = true;
   view.actions.tick(t);
-}, () => props.task.pool || !!view.ctx.TASKS);   // a tick needs the Tasks plugin
+}
 </script>
 
 <template>
@@ -60,35 +61,32 @@ const { swipe, ...touch } = useSwipe(view, key, t => {
       '--area': task.color ?? undefined,
     }"
     :data-area="task.area ?? undefined"
-    :data-swipe="swipe.kind"
-    :data-swipeable="task.pool || !!view.ctx.TASKS || null"
-    :draggable="!swipe.kind"
+    :draggable="!Platform.isMobile"
     @animationend.self="added = false"
     @dragstart="drag.start"
     @dragend="drag.end"
-    @touchstart.passive="touch.start"
-    @touchmove.passive="touch.move"
-    @touchend="touch.end"
-    @touchcancel="touch.cancel"
   >
+    <TaskAction
+      v-if="Platform.isMobile && !task.pool && view.ctx.TASKS"
+      title="complete task"
+      label="Done"
+      class="ui-task__primary"
+      check
+      @run="complete"
+    />
     <div class="ui-task-card__text ui-task__content">
       <slot name="text"><TaskText :task="task" /></slot>
     </div>
     <div class="ui-task-card__meta ui-task__content"><slot name="meta">{{ meta }}</slot></div>
-    <div class="ui-task__btns ui-task__actions">
-      <UiButton
-        v-if="task.pool || view.ctx.TASKS"
-        v-hold-action="touch.run"
-        :class="['ui-task__primary', { 'ui-task__mobile': !task.pool }]"
-        :title="task.pool ? 'add to today' : 'complete task'"
-        @click="touch.run"
-      >{{ task.pool ? '+📅' : '✓' }}</UiButton>
+    <TaskMenu>
       <template v-if="task.pool">
-        <UiButton
-          v-hold-action.release="pickDate"
-          title="Pick a date…"
-          @click="pickDate"
-        >📅…</UiButton>
+        <TaskAction
+          label="Today"
+          title="add to today"
+          class="ui-task__primary"
+          @run="addToday"
+        >+📅</TaskAction>
+        <TaskAction label="Pick date" title="Pick a date…" @run="pickDate">📅…</TaskAction>
         <input
           ref="picker"
           type="date"
@@ -100,6 +98,6 @@ const { swipe, ...touch } = useSwipe(view, key, t => {
       </template>
       <slot name="extra" />
       <TaskButtons :task="task" :edit-title="editTitle" @gone="gone = true" />
-    </div>
+    </TaskMenu>
   </div>
 </template>

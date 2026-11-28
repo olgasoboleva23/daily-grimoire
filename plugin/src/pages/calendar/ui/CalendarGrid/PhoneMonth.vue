@@ -1,6 +1,5 @@
 <!-- The phone month emits a pick when a date is tapped. -->
 <script setup>
-import DayZones from "../DayZones.vue";
 
 defineProps({
   weekdays: { type: Array, required: true },
@@ -32,7 +31,6 @@ defineEmits(["pick"]);
         />
         <span v-if="c.more" class="ui-cal__dots-more">{{ c.more }}</span>
       </div>
-      <DayZones :day="c.d" />
     </div>
   </div>
 </template>

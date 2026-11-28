@@ -55,6 +55,7 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
   slot; a row's key and class), `UiInput` (a text field: `field`, or `inline` in a table's row), `UiCheckbox`
   (a box with a mark ☐ / ✅ / ❌ and its sound; `static` for a legend), `UiEmpty` / `UiMissing` /
   `UiFailed`, `UiNoteLink`, `UiGroupHeader`, `UiAddForm`.
+- A button with timed confirmation uses UiConfirmButton. For example, the phone calendar’s “Skip” button passes its prompt and uses the scoped slot’s `armed` flag to show “Confirm” on the first press. After the second press it receives `confirm`. UiDeleteButton uses the same timing.
 - A hint on hover is the `v-tip` directive (`shared/ui/tooltip.js`), not a component: it asks Obsidian for its tooltip
   (`setTooltip`), which is drawn on the body, so a card's edge or a table's scroll never clips it, and it goes
   on any element (a `th`, a `div`, a button) without a wrapper in the DOM. `v-tip="text"`, `v-tip:bottom`,
@@ -78,8 +79,7 @@ when the date, the view or a filter changes, or when a task file does (`shared/v
 it's saved; the calendar needs no Dataview); the parts (`CalendarHeader`,
 `CalendarMissed`, `CalendarGrid`, `CalendarPanel`) and the tasks (`TaskRow`, `TaskCard`…) are `.vue` files.
 An element's task is its `:key` (the id, `t12`) and the props of its component; the drag
-(`pages/calendar/ui/drag.js`: a row and a zone set their own listeners) needs no selector; a swipeable row carries
-`data-swipeable`, which `shared/lib/swipe.js` finds it by.
+(`pages/calendar/ui/drag.js`: a row and a zone set their own listeners) is desktop-only. On phones, TaskMenu opens the actions for a row. TaskAction uses UiConfirmButton for the three-second confirmation.
 
 
 ## Product name and stable identifiers

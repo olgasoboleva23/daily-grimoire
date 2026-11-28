@@ -1,10 +1,7 @@
-<!-- a task's hover buttons: ⏭ (a dated 🔁 one), ✏️ (the task window, then the Tasks dialog), 🗑
-     (UiDeleteButton: click twice, the first arms it for 3 s; the phone: a hold); @gone when the
-     task leaves (skipped, deleted) so its row goes at once -->
 <script setup>
-import { vHoldAction } from "./holdAction.js";
+import { Platform } from "obsidian";
+import TaskAction from "./TaskAction.vue";
 import { inject } from "vue";
-import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
 import { editTask } from "#/features/edit-task/index.js";
 
@@ -48,25 +45,31 @@ async function remove() {
 </script>
 
 <template>
-  <UiButton
+  <TaskAction
     v-if="task.canSkip"
-    v-hold-action="skip"
+    label="Skip"
     class="ui-task__btns-skip"
     title="skip this time"
-    @click="skip"
-  >⏭</UiButton>
-  <UiButton
-    v-if="task.canUnplan"
-    v-hold-action="unplan"
-    class="ui-task__mobile ui-task__btns-unplan"
+    @run="skip"
+  >⏭</TaskAction>
+  <TaskAction
+    v-if="Platform.isMobile && task.canUnplan"
+    label="No date"
+    class="ui-task__btns-unplan"
     title="remove date"
-    @click="unplan"
-  >↩</UiButton>
-  <UiButton class="ui-task__btns-edit" :title="editTitle" @click="edit">
+    @run="unplan"
+  >↩</TaskAction>
+  <TaskAction
+    label="Edit"
+    immediate
+    class="ui-task__btns-edit"
+    :title="editTitle"
+    @run="edit"
+  >
     <span class="ui-pencil">✏️</span>
-  </UiButton>
+  </TaskAction>
   <UiDeleteButton
-    v-hold-action="remove"
+    :label="Platform.isMobile ? 'Delete' : undefined"
     title="delete task"
     class="ui-task__btns-del"
     @delete="remove"

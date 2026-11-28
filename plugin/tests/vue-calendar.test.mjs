@@ -176,14 +176,6 @@ const fire = (el, type, init = {}) =>
   el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), init));
 const row = (el, text) => [...el.querySelectorAll(".ui-cal__task--open")].find(r => r.textContent.includes(text));
 const card = (el, text) => [...el.querySelectorAll(".ui-task-card")].find(r => r.textContent.includes(text));
-const touch = (el, type, x, y) => fire(el, type, { touches: [{ clientX: x, clientY: y }] });
-const swipe = (el, dx) => {
-  touch(el, "touchstart", 100, 100);
-  touch(el, "touchmove", 100 + dx / 2, 100);
-  touch(el, "touchmove", 100 + dx, 100);
-  fire(el, "touchend");
-};
-
 test("a row dragged onto a day's 📅 zone is planned there, onto a past day's ✓ zone: done that day, onto the panel: no date", async () => {
   const { el, placed } = mount();
   const walk = row(el, "walk"), days = [...el.querySelectorAll(".ui-cal__day")];
@@ -236,7 +228,10 @@ const phone = t => {
   t.after(() => { Platform.isMobile = false; });
 };
 const button = (root, label) => root.querySelector(`button[aria-label="${label}"]`);
-
+async function menu(root) {
+  button(root, "Task actions").click();
+  await vue.nextTick();
+}
 
 test("phone week picks one day, counts its tasks and steps from the selected weekday", async t => {
   phone(t);
@@ -257,169 +252,104 @@ test("phone week picks one day, counts its tasks and steps from the selected wee
   assert.equal(current.st.picked, "2026-10-28");
 });
 
-test("phone: left swipes of either length reveal actions, a right swipe closes them", async () => {
-  document.body.classList.add("is-mobile");
-  mock.timers.enable({ apis: ["setTimeout"] });
-  try {
-    const { el, ticked, unplanned, view } = mount();
-    const walk = row(el, "walk");
-    swipe(walk, -60);
-    await vue.nextTick();
-    assert.equal(walk.dataset.swipe, "open");
-    assert.equal(walk.getAttribute("draggable"), null);
-    assert.equal(fire(walk, "dragstart"), false);
-    assert.equal(ticked.length, 0);
-    assert.equal(unplanned.length, 0);
-    assert.ok(walk.querySelector('[aria-label="remove date"]'));
-    touch(walk, "touchstart", 240, 100);
-    touch(walk, "touchmove", 60, 100);
-    await vue.nextTick();
-    assert.equal(walk.dataset.swipe, "open");
-    touch(walk, "touchmove", 180, 100);
-    fire(walk, "touchend");
-    await vue.nextTick();
-    assert.equal(walk.dataset.swipe, "open");
-    assert.equal(walk.querySelector("input").checked, false);
-    // The strip covers the row; a right swipe starting on any button closes it without a click.
-    swipe(walk.querySelector('[aria-label="remove date"]'), 60);
-    await vue.nextTick();
-    assert.equal(walk.dataset.swipe, undefined);
-    assert.equal(walk.getAttribute("draggable"), "true");
-    assert.equal(unplanned.length, 0);
-    swipe(walk, -180);
-    await vue.nextTick();
-    const primary = walk.querySelector(".ui-task__primary");
-    touch(primary, "touchstart", 0, 0);
-    mock.timers.tick(1499);
-    fire(primary, "touchend");
-    mock.timers.tick(1500);
-    assert.deepEqual(ticked, []);
-    touch(primary, "touchstart", 0, 0);
-    mock.timers.tick(1500);
-    fire(primary, "touchend");
-    assert.deepEqual(ticked.map(t => t.text), ["walk"]);
-    swipe(card(el, "plan trip"), -180);
-    await vue.nextTick();
-    card(el, "plan trip").querySelector(".ui-task__primary").click();
-    await vue.nextTick();
-    assert.deepEqual(ticked.map(t => t.text), ["walk", "plan trip"]);
-    assert.equal(card(el, "plan trip"), undefined);
-    const write = row(el, "write");
-    swipe(write, -60);
-    await vue.nextTick();
-    const move = write.querySelector('[aria-label="remove date"]');
-    touch(move, "touchstart", 0, 0);
-    assert.equal(write.getAttribute("draggable"), null);
-    assert.equal(fire(write, "dragstart"), false);
-    assert.equal(view.drag.task, null);
-    touch(move, "touchmove", 60, 0);
-    assert.equal(move.closest(".ui-task__actions").hasAttribute("data-holding"), false);
-    assert.equal(write.getAttribute("draggable"), null);
-    mock.timers.tick(1500);
-    fire(move, "touchend");
-    assert.deepEqual(unplanned, []);
-    await vue.nextTick();
-    assert.equal(write.getAttribute("draggable"), "true");
-    touch(move, "touchstart", 0, 0);
-    mock.timers.tick(1500);
-    fire(move, "touchend");
-    assert.deepEqual(unplanned, ["write"]);
-    const removed = [];
-    view.actions.remove = t => removed.push(t.text);
-    const stretch = row(el, "stretch");
-    swipe(stretch, -60);
-    await vue.nextTick();
-    const del = stretch.querySelector('[aria-label="delete task"]');
-    touch(del, "touchstart", 0, 0);
-    mock.timers.tick(3000);
-    fire(del, "touchend");
-    assert.deepEqual(removed, ["stretch"]);
-  } finally { mock.timers.reset(); document.body.classList.remove("is-mobile"); }
+test("phone: complete outside the menu, expire after 3 s, confirm only the same action", async t => {
+  phone(t);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const { el, ticked, unplanned } = mount();
+  const walk = row(el, "walk"), write = row(el, "write");
+  const done = button(walk, "complete task");
+  done.click();
+  await vue.nextTick();
+  assert.match(done.textContent, /✓\?/);
+  t.mock.timers.tick(3000);
+  await vue.nextTick();
+  assert.equal(done.getAttribute("aria-label"), "complete task");
+  done.click();
+  button(write, "complete task").click(); // another task's first tap
+  assert.deepEqual(ticked, []);
+  t.mock.timers.tick(2999);
+  done.click();
+  assert.deepEqual(ticked.map(t => t.text), ["walk"]);
+  await menu(write);
+  const undate = button(write, "remove date");
+  undate.click();
+  await vue.nextTick();
+  assert.match(undate.textContent, /Confirm/);
+  assert.deepEqual(unplanned, []);
+  undate.click();
+  assert.deepEqual(unplanned, ["write"]);
+  const plan = card(el, "plan trip");
+  const primary = button(plan, "complete task");
+  primary.click(); primary.click();
+  assert.deepEqual(ticked.map(t => t.text), ["walk", "plan trip"]);
+  const disabled = mount({}, null);
+  const other = card(disabled.el, "plan trip");
+  await menu(other);
+  assert.ok(button(other, "delete task"));
+  assert.equal(button(other, "complete task"), null);
 });
 
-test("phone: cancellation restores open actions; vertical scrolling and a drag never complete a task", async () => {
-  document.body.classList.add("is-mobile");
-  try {
-    const { el, ticked } = mount();
-    const plan = card(el, "plan trip");
-    for (const opened of [false, true]) {
-      if (opened) swipe(plan, -60);
-      touch(plan, "touchstart", 240, 100);
-      touch(plan, "touchmove", 40, 100);
-      fire(plan, "touchcancel");
-      await vue.nextTick();
-      assert.equal(plan.dataset.swipe, opened ? "open" : undefined);
-      assert.equal(ticked.length, 0);
-    }
-    swipe(plan, 60);
-    touch(plan, "touchstart", 240, 100);
-    touch(plan, "touchmove", 230, 140);
-    touch(plan, "touchmove", 40, 150);
-    fire(plan, "touchend");
-    await vue.nextTick();
-    assert.equal(plan.dataset.swipe, undefined);
-    touch(plan, "touchstart", 240, 100);
-    fire(plan, "dragstart");
-    touch(plan, "touchmove", 40, 100);
-    fire(plan, "touchend");
-    fire(plan, "dragend");
-    assert.equal(ticked.length, 0);
-  } finally { document.body.classList.remove("is-mobile"); }
+test("phone: Regulars menu confirms pause, resume, skip and delete", async t => {
+  phone(t);
+  const { el, view } = mount({ tab: "regulars" }, {}, { poolLines: [], tasks: [
+    task(" ", "#area/body stretch [repeat:: every day] [due:: 2026-11-04]"),
+    task(" ", "#area/body read [repeat:: every week]"),
+  ] });
+  const calls = [];
+  view.actions.pauseOrResume = t => calls.push(t.text);
+  view.actions.remove = t => calls.push("delete " + t.text);
+  view.actions.skip = t => calls.push("skip " + t.text);
+  for (const name of ["stretch", "read"]) {
+    const c = card(el, name);
+    await menu(c);
+    const pause = [...c.querySelectorAll("button")].find(b => /^(pause|resume):/.test(b.getAttribute("aria-label")));
+    const before = calls.length;
+    pause.click();
+    assert.equal(calls.length, before);
+    pause.click();
+    assert.equal(calls.at(-1), name);
+  }
+  const del = button(card(el, "read"), "delete task");
+  del.click(); assert.equal(calls.length, 2);
+  del.click(); assert.equal(calls.at(-1), "delete read");
+  const skip = button(card(el, "stretch"), "skip this time");
+  skip.click(); assert.equal(calls.length, 3);
+  skip.click(); assert.equal(calls.at(-1), "skip stretch");
 });
 
-test("phone: primary button completes a card; without Tasks, swiping cannot complete it", async () => {
-  document.body.classList.add("is-mobile");
-  try {
-    const { el, ticked } = mount();
-    const plan = card(el, "plan trip");
-    swipe(plan, -60);
-    await vue.nextTick();
-    plan.querySelector('[aria-label="complete task"]').click();
-    assert.equal(ticked.length, 1);
-    const disabled = mount({}, null);
-    swipe(card(disabled.el, "plan trip"), -180);
-    assert.equal(disabled.ticked.length, 0);
-  } finally { document.body.classList.remove("is-mobile"); }
-});
-
-test("phone: pool actions add an open copy today; Missed actions complete on the task's own day", async () => {
-  document.body.classList.add("is-mobile");
-  try {
-    const { el, view, ticked } = mount({ tab: "pool" }, {}, {
-      tasks: [task(" ", "late chore [due:: 2026-11-02]")],
-      poolLines: [Task.of({ id: "t900", pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
-    });
-    const added = [], completed = [], today = [];
-    view.actions.fromPool = (t, day, done) => added.push([t.text, day, done]);
-    view.actions.doneOnItsDay = t => completed.push([t.text, t.date]);
-    view.actions.toToday = t => today.push(t.text);
-    const pool = card(el, "pool chore");
-    swipe(pool, -60);
-    await vue.nextTick();
-    assert.equal(pool.dataset.swipe, "open");
-    assert.equal(pool.querySelectorAll('[aria-label="add to today"]').length, 1);
-    swipe(pool, -180);
-    assert.deepEqual(added, []);
-    pool.querySelector(".ui-task__primary").click();
-    assert.deepEqual(added, [["pool chore", TODAY, false]]);
-    await vue.nextTick();
-    const picker = pool.querySelector('input[type="date"]');
-    picker.value = "2026-11-05";
-    picker.dispatchEvent(new Event("change"));
-    await vue.nextTick();
-    assert.deepEqual(added.at(-1), ["pool chore", "2026-11-05", false]);
-    assert.equal(ticked.length, 0);
-    const missed = el.querySelector(".ui-missed__row");
-    swipe(missed, -60);
-    await vue.nextTick();
-    assert.equal(missed.dataset.swipe, "open");
-    assert.ok(missed.querySelector('[aria-label="move to today"]'));
-    swipe(missed, -180);
-    assert.deepEqual(completed, []);
-    missed.querySelector(".ui-task__primary").click();
-    assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
-    assert.deepEqual(today, []);
-  } finally { document.body.classList.remove("is-mobile"); }
+test("phone: pool creates an open copy and Missed completes on the original date", async t => {
+  phone(t);
+  const { el, view } = mount({ tab: "pool" }, {}, {
+    tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "move chore [due:: 2026-11-01]")],
+    poolLines: [Task.of({ id: "t900", pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
+  });
+  const added = [], completed = [], today = [];
+  view.actions.fromPool = (t, day, done) => added.push([t.text, day, done]);
+  view.actions.doneOnItsDay = t => completed.push([t.text, t.date]);
+  view.actions.toToday = t => today.push(t.text);
+  const pool = card(el, "pool chore");
+  await menu(pool);
+  const add = button(pool, "add to today");
+  add.click(); assert.deepEqual(added, []);
+  add.click(); assert.deepEqual(added, [["pool chore", TODAY, false]]);
+  await vue.nextTick();
+  const picker = pool.querySelector('input[type="date"]');
+  let opened = 0;
+  picker.showPicker = () => { opened++; };
+  const pick = button(pool, "Pick a date…");
+  pick.click(); assert.equal(opened, 0);
+  pick.click(); assert.equal(opened, 1);
+  picker.value = "2026-11-05";
+  picker.dispatchEvent(new Event("change"));
+  assert.deepEqual(added.at(-1), ["pool chore", "2026-11-05", false]);
+  const [late, move] = el.querySelectorAll(".ui-missed__row");
+  const done = button(late, "done on 2026-11-02");
+  done.click(); assert.deepEqual(completed, []);
+  done.click(); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
+  await menu(move);
+  const toToday = button(move, "move to today");
+  toToday.click(); assert.deepEqual(today, []);
+  toToday.click(); assert.deepEqual(today, ["move chore"]);
 });
 
 test("Projects tab: a GroupCard per project with open tasks (a Done one too), a stage title over them, finished tasks hidden", async () => {

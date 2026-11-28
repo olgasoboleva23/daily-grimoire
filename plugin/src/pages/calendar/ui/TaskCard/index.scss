@@ -38,7 +38,6 @@ $fade: 18px;   // the buttons' background fades in over this much of the text
         pointer-events: none;
         transition: opacity $fast ease;
       }
-      .ui-task__mobile { display: none; }
     }
     :is(.ui-task-card, .ui-cal__task, .ui-missed__row):hover .ui-task__btns {
       opacity: 1;
@@ -46,89 +45,66 @@ $fade: 18px;   // the buttons' background fades in over this much of the text
     }
 }
 #{context.$mobile} {
-  :is(.ui-cal__task, .ui-missed__row, .ui-task-card) { touch-action: pan-y; }
   .ui-cal {
-    .ui-cal__task { font-size: $text-2xl; }
-    .ui-cal__task--open[data-swipeable] .ui-task__content:has(> input.task-list-item-checkbox) {
-      padding-left: 0;
-      > input { display: none; }
-    }
-    .ui-task__actions[data-holding] {
-      &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        pointer-events: none;
-        background-color: var(--ui-hold-background);
-        background-image: var(--ui-hold-image);
-        transform-origin: left;
-        animation: ui-hold-fill var(--ui-hold-duration) linear both;
-      }
-    }
-    // Without swipe support (e.g. Tasks disabled), keep the actions in the normal flow.
-    .ui-task__actions { position: relative; display: flex; flex-wrap: wrap; gap: $space-s; }
-
-    [data-swipeable] {
-      overflow: hidden;
+    :is(.ui-cal__task--open, .ui-missed__row, .ui-task-card) {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: $space-s;
       min-height: $tap + 2 * $space-xs;
+      cursor: auto;
 
-      .ui-task__content {
-        transition: translate $fast ease, opacity $fast ease, visibility $fast;
+      > .ui-task__content { grid-column: 2; overflow-wrap: anywhere; }
+      > .ui-task__primary {
+        grid-area: 1 / 1;
+        flex-direction: column;
+        width: $tap;
+        height: $tap;
+        small { font-size: $text-xs; }
       }
-      .ui-task__actions {
-        position: absolute;
-        inset: 0;
+      > button[aria-expanded] { grid-area: 1 / 3; }
+      > .ui-task-card__meta, > .ui-missed__date { grid-column: 2; }
+      > .ui-task__actions { grid-column: 1 / -1; }
+    }
+
+    .ui-cal__task {
+      font-size: $text-2xl;
+      .ui-task__content:has(> input[hidden]) { padding-left: 0; }
+    }
+    .ui-task__actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+      overflow: hidden;
+      border-radius: $radius-m;
+
+      button.ui-btn {
+        flex: 1 1 $btn-touch;
         display: flex;
-        flex-wrap: nowrap;
-        gap: 0;
-        margin: 0;
-        padding: 0;
-        translate: 100% 0;
-        visibility: hidden;
-        transition: translate $fast ease, visibility $fast;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: $space-2xs;
+        width: auto;
+        height: auto;
+        min-height: $tap;
+        padding: $space-xs;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        transform: none;
+        background: var(--ui-purple);
+        color: var(--ui-text);
 
-        .ui-task__btns { display: contents; }
-        button.ui-btn {
-          flex: 1 1 0;
-          min-width: 0;
-          width: auto;
-          height: 100%;
-          margin: 0;
-          padding: 0;
-          border: none;
-          border-radius: 0;
-          box-shadow: none;
-          transform: none;
-          background: var(--ui-purple);
-          color: var(--ui-on-accent);
-          font-size: $text-2xl;
-          transition: background $fast ease, box-shadow $fast ease;
-
-          &.ui-task__primary {
-            order: -1;
-            background: var(--ui-pink-deep);
-          }
-          &.ui-task__btns-edit { background: var(--ui-blue-deep); }
-          &:is(.ui-task__btns-skip, .ui-task__btns-today) {
-            background: var(--ui-gold);
-            color: var(--ui-on-gold);
-          }
-          &.ui-task__btns-del { background: var(--ui-danger); }
+        small { font-size: $text-s; line-height: 1.15; }
+        &.ui-task__primary { background: var(--ui-pink-deep); }
+        &.ui-task__btns-edit { background: var(--ui-blue-deep); }
+        &:is(.ui-task__btns-skip, .ui-task__btns-today) {
+          background: var(--ui-gold);
+          color: var(--ui-on-gold);
         }
-      }
-      &[data-swipe] {
-        .ui-task__content { translate: -100% 0; opacity: 0; visibility: hidden; }
-        .ui-task__actions { translate: 0; visibility: visible; }
-      }
-      @media (prefers-reduced-motion: reduce) {
-        .ui-task__content, .ui-task__actions, .ui-task__actions button.ui-btn { transition: none; }
+        &.ui-task__btns-del { background: var(--ui-danger); color: var(--ui-on-accent); }
       }
     }
   }
-}
-
-@keyframes ui-hold-fill {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
 }

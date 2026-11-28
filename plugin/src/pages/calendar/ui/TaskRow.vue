@@ -1,20 +1,12 @@
-<!-- a task in a day: kind open | ghost (a 🔁 repeat to come) | done. The week has a checkbox
-     (tick: the Tasks plugin is there) and, for an open one, the hover buttons and swipes; the
-     month only the text (its title: the label). after: it comes after the row above it
-     (#after/id/<id>), a ↳ in front. A tick waits 2 s (struck, a gold shimmer) before it's
-     written — even if the calendar draws again meanwhile; unticked in time: nothing. The sound
-     comes from installSounds (it listens to every .task-list-item-checkbox). The row is dragged
-     onto a day or the panel, and an open one is a reorder target in its day (drag.js); on the
-     phone a left swipe reveals its actions -->
 <script setup>
-import { vHoldAction } from "./holdAction.js";
+import { Platform } from "obsidian";
+import TaskAction from "./TaskAction.vue";
+import TaskMenu from "./TaskMenu.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject, ref } from "vue";
-import UiButton from "#/shared/ui/UiButton/index.vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "./TaskButtons.vue";
 import { useDragSource, useReorder } from "./drag.js";
-import { useSwipe } from "./swipe.js";
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -28,14 +20,11 @@ const view = inject("calendar");
 const ticking = ref(false), done = ref(false), gone = ref(false), input = ref(null);
 const box = computed(() => !props.compact && props.tick && props.kind !== "ghost");
 const live = computed(() => !props.compact && props.kind === "open");
-const drags = computed(() => props.kind !== "ghost");   // a ghost (a 🔁 day ahead) isn't dragged
+const drags = computed(() => !Platform.isMobile && props.kind !== "ghost");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
 const drag = useDragSource(view, key, () => props.day);
 const onto = useReorder(view, key, () => props.kind === "open" ? props.day : null);
-const { swipe, ...touch } = useSwipe(view, key,
-  () => input.value.checked || input.value.click(),
-  () => live.value && box.value && !ticking.value && !done.value);
 
 // ticked: written 2 s later (unticked in time: nothing); the wait is the tab's (view.waits), so a
 // redraw doesn't drop it, and a closed tab does
@@ -44,7 +33,7 @@ function onTick(e) {
   const t = e.target.checked && view.task(props.task.key);
 
   if (!t) return view.waits.cancel(props.task.key);
-  if (document.body.classList.contains("is-mobile")) {
+  if (Platform.isMobile) {
     done.value = true;
     return view.actions.tick(t);
   }
@@ -71,19 +60,21 @@ function onTick(e) {
     }"
     :data-area="task.area"
     :data-goal="task.goal || null"
-    :data-swipe="swipe.kind"
-    :data-swipeable="live && box || null"
-    :draggable="drags && !swipe.kind ? 'true' : null"
+    :draggable="drags ? 'true' : null"
     @dragstart="drag.start"
     @dragend="drag.end"
     @dragover="onto.over"
     @dragleave="onto.leave"
     @drop="onto.drop"
-    @touchstart.passive="touch.start"
-    @touchmove.passive="touch.move"
-    @touchend="touch.end"
-    @touchcancel="touch.cancel"
   >
+    <TaskAction
+      v-if="Platform.isMobile && live && box && !done"
+      title="complete task"
+      label="Done"
+      class="ui-task__primary"
+      check
+      @run="input.click()"
+    />
     <div class="ui-task__content">
       <span v-if="after" class="ui-cal__after">↳</span>
       <template v-if="box">
@@ -98,6 +89,7 @@ function onTick(e) {
         <input
           v-else
           ref="input"
+          :hidden="Platform.isMobile"
           type="checkbox"
           class="task-list-item-checkbox"
           aria-label="done"
@@ -106,16 +98,8 @@ function onTick(e) {
         >
       </template>{{ repeat }}<TaskText :task="task" />
     </div>
-    <div v-if="live && !done" class="ui-task__btns ui-task__actions">
-      <UiButton
-        v-if="box"
-        v-hold-action="touch.run"
-        class="ui-task__primary ui-task__mobile"
-        title="complete task"
-        :disabled="ticking"
-        @click="touch.run"
-      >✓</UiButton>
+    <TaskMenu v-if="live && !done">
       <TaskButtons :task="task" @gone="gone = true" />
-    </div>
+    </TaskMenu>
   </div>
 </template>
