@@ -357,6 +357,26 @@ test("phone: pool creates an open copy and Missed completes on the original date
   toToday.click(); assert.deepEqual(today, ["move chore"]);
 });
 
+test("desktop Missed starts folded and counts the same tasks it reveals", async () => {
+  const { el, view } = mount({}, {}, {
+    tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "earlier [due:: 2026-11-01]")],
+    poolLines: [],
+  });
+  const header = el.querySelector(".ui-missed__head button");
+  assert.equal(header.getAttribute("aria-expanded"), "false");
+  assert.match(header.textContent, /Missed\? · 2/);
+  header.click();
+  await vue.nextTick();
+  const rows = el.querySelectorAll(".ui-missed__row");
+  assert.equal(rows.length, 2);
+  const moved = [];
+  view.actions.toToday = t => moved.push(t.text);
+  button(rows[0], "move to today").click();
+  await vue.nextTick();
+  assert.deepEqual(moved, ["late chore"]);
+  assert.match(header.textContent, /Missed\? · 1/);
+});
+
 test("Projects tab: a GroupCard per project with open tasks (a Done one too), a stage title over them, finished tasks hidden", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
   setMaster([
