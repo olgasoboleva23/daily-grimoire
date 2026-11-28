@@ -19,7 +19,21 @@ $wing: 40px;   // the corner wings' size
   @include wings($wing, 3px);
   > * { position: relative; z-index: $z-over; }
 
-  > .ui-foldable-panel__head { grid-column: 1 / -1; padding-left: $wing - $space-s;   /* clear of the corner wing */ font-family: $font-deco; font-size: $text-l; color: var(--ui-purple-deep); margin-bottom: $space-2xs; }
+  > .ui-foldable-panel__head {
+    grid-column: 1 / -1;
+    margin: (-$space-s) (-$space-l) ($space-2xs - $space-s);
+    font-family: $font-deco;
+    font-size: $text-l;
+    color: var(--ui-purple-deep);
+
+    button.ui-foldable-panel__toggle {
+      min-height: $btn-l + 2 * $space-s;
+      // The whole strip is clickable, with the title and count clear of the corner wings.
+      padding: $space-l ($space-l + $btn-l) $space-l ($space-l + $wing - $space-s);
+      color: inherit;
+      font: inherit;
+    }
+  }
   /* rounded coloured rows like the day entries; ✏️ 🗑 sit in the row, before the date */
   &__row {
     position: relative;

@@ -52,6 +52,15 @@
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
     &__day { min-height: 0; }
+    .ui-nav {
+      &__title { flex-basis: calc(100% - 2 * (#{$btn-touch} + #{$space-l})); }
+      button.ui-btn--nav { width: $btn-touch; height: $btn-touch; }
+      button:is(.ui-btn--toggle, .ui-btn--chip) { height: $btn-touch; padding: 0 $space-2xl; }
+    }
+    &__group-card.ui-foldable-panel {
+      padding: 0;
+      box-shadow: inset 0 0 0 $border-width-s fade(var(--ui-border), 65%);
+    }
   }
   /* while dragging, today and past days split into ✓ done / ⏳ plan halves */
   &__zones { display: none; position: absolute; inset: 0; z-index: $z-raised; gap: $space-xs; padding: $space-xs; }
@@ -220,7 +229,9 @@
     button.ui-btn.ui-cal__cell {
       height: auto;
       min-width: 0;
-      gap: $space-2xs;
+      box-sizing: border-box;
+      gap: $space-s * 0.5;
+      padding: $space-s $space-2xs;
       border: $border;
       border-radius: $radius-m;
       background: var(--ui-pink-light);
@@ -237,6 +248,7 @@
     }
     .ui-cal {
       &__month { gap: $space-2xs; }
+      &__month--week { gap: $space-xs; }
       &__cell {
         min-height: 48px; padding: $space-2xs; text-align: center;
         &--picked { border-color: var(--ui-gold-deep); box-shadow: 0 0 8px alpha(--ui-gold, 80%); }

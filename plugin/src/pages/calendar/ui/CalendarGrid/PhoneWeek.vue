@@ -15,12 +15,12 @@ const cells = computed(() => props.days.map(day => ({
 </script>
 
 <template>
-  <div class="ui-cal__month">
+  <div class="ui-cal__month ui-cal__month--week">
     <UiButton
       v-for="c in cells"
       :key="c.day"
       kind="text"
-      class="ui-cal__cell ui-col ui-center"
+      class="ui-cal__cell ui-col ui-center ui-nowrap"
       :class="{
         'ui-cal__cell--picked': c.day === picked,
         'ui-cal__cell--today': c.day === view.ctx.today,
