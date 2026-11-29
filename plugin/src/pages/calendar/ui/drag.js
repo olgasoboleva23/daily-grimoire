@@ -31,7 +31,7 @@ export function useDragSource(view, key, day = () => null) {
 
   return {
     start(e) {
-      if (Platform.isMobile) return e.preventDefault();
+      if (Platform.isMobile || view.ctx.view !== "week") return e.preventDefault();
       Object.assign(drag, { task: view.task(key()), day: day() });
       e.dataTransfer?.setData("text/plain", "");
       window.setTimeout(() => { drag.active = true; });

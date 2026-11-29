@@ -212,6 +212,18 @@
       &__zone { font-size: $text-m; }
     }
   }
+  &--month {
+    :is(.ui-task-card, .ui-missed__row) { cursor: auto; }
+    .ui-cal {
+      &__zones { display: flex; flex-direction: column; top: 1.25em; }
+      &__zones button.ui-btn--text {
+        border: $border;
+        border-radius: $radius-m;
+        background: var(--ui-surface);
+        &:is(:hover, :focus-visible) { border-color: var(--ui-highlight); background: var(--ui-sky); }
+      }
+    }
+  }
   &__weekday { font-family: $font-deco; font-size: $text-m; color: var(--ui-lavender); }
   &__cell {
     min-height: 92px;

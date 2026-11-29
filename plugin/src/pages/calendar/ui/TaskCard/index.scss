@@ -39,7 +39,7 @@ $fade: 18px;   // the buttons' background fades in over this much of the text
         transition: opacity $fast ease;
       }
     }
-    :is(.ui-task-card, .ui-cal__task, .ui-missed__row):hover .ui-task__btns {
+    :is(.ui-task-card, .ui-cal__task, .ui-missed__row):is(:hover, :focus-within) .ui-task__btns {
       opacity: 1;
       pointer-events: auto;
     }

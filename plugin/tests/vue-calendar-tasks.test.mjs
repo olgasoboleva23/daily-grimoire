@@ -16,8 +16,8 @@ before(async () => {
 });
 const info = over => ({ key: "k7", area: "body", difficulty: "medium", text: "walk <fast>", label: "🌺 walk <fast>",
   sticker: "app://x/levi.png", canSkip: false, ...over });
-const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {} } } } };
-const html = (C, props) => mount(C, { props, global }).html({ raw: true }).replace(/<!--[^]*?-->/g, "");
+const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {}, view: "week" } } } };
+const html = (C, props, bindings = global) => mount(C, { props, global: bindings }).html({ raw: true }).replace(/<!--[^]*?-->/g, "");
 
 test("TaskText: stars (none without a difficulty), the text, the sticker", () => {
   assert.equal(mount({ components: { TaskText }, template: "<div><TaskText :task='t' /></div>", data: () => ({ t: info() }) })
@@ -41,9 +41,10 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   const ghost = html(TaskRow, { task: info(), kind: "ghost", tick: true });
   assert.match(ghost, /^<div class="ui-cal__task ui-cal__task--ghost"[^>]* data-area="body"><div class="ui-task__content">🔁 <span class="tag"/);
   assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable/);
-  const month = html(TaskRow, { task: info(), kind: "open", compact: true, tick: true });
+  const month = html(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
+    { provide: { monthMove: null, calendar: { ctx: { TASKS: {}, view: "month" } } } });
   assert.match(month, / aria-label="🌺 walk <fast>"/);   // the tooltip; the DOM writes "<" as it is in an attribute
-  assert.doesNotMatch(month, /checkbox|ui-task__btns/);
+  assert.match(month, /aria-label="Перенести"/);
   const after = html(TaskRow, { task: info(), kind: "open", tick: true, after: true });
   assert.match(after, /draggable="true"><div class="ui-task__content"><span class="ui-cal__after">↳<\/span><input type="checkbox"/);
   // a goal's task: its row says so (the tick plays the goal's sound)

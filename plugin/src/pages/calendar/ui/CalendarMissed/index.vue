@@ -63,7 +63,7 @@ const toToday = r => act(r, sounds.today, t => view.actions.toToday(t));
       class="ui-missed__row ui-row ui-gap-s"
       :style="{ '--area': r.task.color ?? undefined }"
       :data-area="r.task.area ?? undefined"
-      :draggable="!Platform.isMobile"
+      :draggable="!Platform.isMobile && view.ctx.view === 'week'"
       @dragstart="r.drag.start"
       @dragend="r.drag.end"
     >

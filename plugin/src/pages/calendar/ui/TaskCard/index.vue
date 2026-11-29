@@ -61,7 +61,7 @@ function complete() {
       '--area': task.color ?? undefined,
     }"
     :data-area="task.area ?? undefined"
-    :draggable="!Platform.isMobile"
+    :draggable="!Platform.isMobile && view.ctx.view === 'week'"
     @animationend.self="added = false"
     @dragstart="drag.start"
     @dragend="drag.end"

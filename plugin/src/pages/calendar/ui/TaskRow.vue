@@ -1,6 +1,7 @@
 <script setup>
 import { Platform } from "obsidian";
 import TaskAction from "./TaskAction.vue";
+import MonthMoveButton from "./MonthMoveButton.vue";
 import TaskMenu from "./TaskMenu.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject, ref } from "vue";
@@ -20,7 +21,8 @@ const view = inject("calendar");
 const ticking = ref(false), done = ref(false), gone = ref(false), input = ref(null);
 const box = computed(() => !props.compact && props.tick && props.kind !== "ghost");
 const live = computed(() => !props.compact && props.kind === "open");
-const drags = computed(() => !Platform.isMobile && props.kind !== "ghost");
+const drags = computed(() =>
+  !Platform.isMobile && view.ctx.view === "week" && props.kind !== "ghost");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
 const drag = useDragSource(view, key, () => props.day);
@@ -100,6 +102,9 @@ function onTick(e) {
     </div>
     <TaskMenu v-if="live && !done">
       <TaskButtons :task="task" @gone="gone = true" />
+    </TaskMenu>
+    <TaskMenu v-else-if="!Platform.isMobile && view.ctx.view === 'month' && kind !== 'ghost'">
+      <MonthMoveButton :task="task" />
     </TaskMenu>
   </div>
 </template>

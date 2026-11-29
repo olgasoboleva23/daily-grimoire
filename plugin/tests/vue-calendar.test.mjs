@@ -203,6 +203,27 @@ test("a row dragged onto a day's 📅 zone is planned there, onto a past day's �
   assert.deepEqual(placed.slice(1), [["walk", "2026-11-03", true], ["walk", null, false]]);
 });
 
+test("in the desktop month, Move picks the planned or completed half of a day; Cancel exits without placing", async () => {
+  const { el, placed, st } = mount({ view: "month" });
+  const walk = row(el, "walk"), trip = card(el, "plan trip");
+  for (const [source, day, action] of [
+    [walk, "2026-11-10", "Запланировать"], [trip, "2026-11-03", "Выполнено"],
+  ]) {
+    source.querySelector('button[aria-label="Перенести"]').click();
+    await vue.nextTick();
+    el.querySelector(`button[aria-label="${action} · ${day}"]`).click();
+    await vue.nextTick();
+    assert.equal(st.view, "month");
+  }
+  const move = row(el, "walk").querySelector('button[aria-label="Перенести"]');
+  move.click();
+  await vue.nextTick();
+  el.querySelector('span[role="status"] + button').click();
+  await vue.nextTick();
+  assert.ok(row(el, "walk"));
+  assert.deepEqual(placed, [["walk", "2026-11-10", false], ["plan trip", "2026-11-03", true]]);
+});
+
 test("dropped onto another open task of its day and group: before or after it, by the half it's over", async () => {
   const { el, moved } = mount();
   const walk = row(el, "walk"), write = row(el, "write"), stretch = row(el, "stretch");

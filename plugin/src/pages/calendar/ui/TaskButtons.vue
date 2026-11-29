@@ -1,5 +1,6 @@
 <script setup>
 import { Platform } from "obsidian";
+import MonthMoveButton from "./MonthMoveButton.vue";
 import TaskAction from "./TaskAction.vue";
 import { inject } from "vue";
 import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
@@ -45,6 +46,7 @@ async function remove() {
 </script>
 
 <template>
+  <MonthMoveButton v-if="!Platform.isMobile && view.ctx.view === 'month'" :task="task" />
   <TaskAction
     v-if="task.canSkip"
     label="Skip"
