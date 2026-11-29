@@ -1,6 +1,6 @@
 <!-- Weight: the last value and the change vs a week ago, a field for today, a 30-day line; the
      journal's pill shows a free journal (with more than one, a select under the pills picks it:
-     this device remembers it): a level 0–3 and today's reasons, bars over the cycle's period days.
+     this device remembers it): the selected day's level and reasons, bars over period days.
      A level saves the day at once, a reason too (once there's a level). The mode, the typed weight
      and the picks live here; WeightMode and BodyLogMode draw them. -->
 <script setup>
@@ -19,13 +19,14 @@ import { WeightOverview } from "../model/weightOverview.js";
 
 const props = defineProps({
   journals: { type: Array, required: true },
+  day: { type: String, required: true },
   today: { type: String, required: true },
 });
 const emit = defineEmits(["drawn"]);
 const weightStore = useWeightStore();
 const cycleStore = useCycleStore();
 const overview = computed(() =>
-  new WeightOverview(weightStore.entries, props.journals, cycleStore.log, props.today));
+  new WeightOverview(weightStore.entries, props.journals, cycleStore.log, props.today, props.day));
 watch(overview, () => emit("drawn"), { flush: "post" });
 const w = computed(() => overview.value.weight), logs = computed(() => overview.value.logs);
 const mode = ref("weight");   // or "log"
@@ -60,7 +61,7 @@ const deleteJournal = async ({ path, name }) => {
   if (await confirm(`✦ Delete the journal «${name}»?`)) await trashJournal(path);
 };
 
-// the picks: the journal's today, again when its file or the day changes
+// Reload the picks when the journal, selected day or saved entry changes.
 const level = ref(null), reasons = ref([]);
 
 const shown = () => log.value
@@ -73,7 +74,7 @@ watch(shown, () => {
 
 // a level saves the day at once, a reason too once there's a level
 const saveLog = () =>
-  level.value === null ? null : logBody(log.value.path, level.value, reasons.value);
+  level.value === null ? null : logBody(log.value.path, level.value, reasons.value, log.value.day);
 </script>
 
 <template>

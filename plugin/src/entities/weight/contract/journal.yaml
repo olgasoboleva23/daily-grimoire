@@ -6,7 +6,7 @@ definitions:
   entry:
     type: object
     additionalProperties: false
-    required: [level, reasons, path]
+    required: [level, reasons, path, date]
     properties:
       level:
         type: integer
@@ -15,3 +15,4 @@ definitions:
         errorMessage: choose a level from 0 to 3
       reasons: { type: array, items: { type: string } }
       path: { $ref: '#/definitions/journal' }
+      date: { type: string, format: date }

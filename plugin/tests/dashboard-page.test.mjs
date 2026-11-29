@@ -39,10 +39,12 @@ test("dashboard date: today saves null; the new date is in the DOM before widget
 });
 
 test("a dashboard date restored by Back / Forward is drawn", async () => {
+  const { WeightCard } = await import("#/widgets/weight/index.js");
   const { state, wrapper } = page();
   state.date = "2026-11-05";
   await vue.nextTick();
   assert.equal(wrapper.attributes("data-date"), "2026-11-05");
+  assert.equal(wrapper.getComponent(WeightCard).props("day"), "2026-11-05");
   wrapper.unmount();
 });
 

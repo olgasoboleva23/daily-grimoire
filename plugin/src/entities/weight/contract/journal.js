@@ -6,4 +6,5 @@ export const ENTRY = /^- (\d{4}-\d{2}-\d{2}) ([0-3])(?: (.+))?$/;
 
 export const journal = path => check(schema.journal, path);
 
-export const entry = (path, level, reasons) => check(schema.entry, { path, level, reasons });
+export const entry = (path, level, reasons, date) =>
+  check(schema.entry, { path, level, reasons, date });

@@ -26,7 +26,7 @@ const journals = [
 beforeEach(() => { weightStore.entries = [
   { date: "2026-10-28", kg: 60.2 }, { date: "2026-11-04", kg: 59.7 },
 ]; });
-const mountWeight = (props = {}) => mount(WeightCard, { props: { journals, today, ...props } });
+const mountWeight = (props = {}) => mount(WeightCard, { props: { journals, today, day: today, ...props } });
 
 test("Weight: the last value and the change; typing a weight and Save logs it in weight.json, the field clears", async () => {
   const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-04", kg: 59.7 } }) });
@@ -76,6 +76,30 @@ test("Weight: the journal's pill shows it, a select under it picks another; a le
   await w.find("select.ui-weight__journal").setValue(SKIN); await nextTick();
   await w.findAll(".ui-weight__log-row")[1].findAll("button")[0].trigger("click"); await nextTick();
   assert.equal(files[SKIN], "---\nreasons: []\n---\n");
+});
+
+test("switching dashboard days loads each journal entry and saves edits to the selected day", async t => {
+  const current = "2026-11-29", previous = "2026-11-28";
+  t.mock.method(window, "moment", () => ({ format: () => current }));
+  const { files } = vault({ [SKIN]: "- 2026-11-29 3\n" }, { props: { [SKIN]: { reasons: ["rain"] } } });
+  const w = mountWeight({ today: current, day: current, journals: await readJournals() });
+  try {
+    await w.findAll(".ui-weight__modes button")[1].trigger("click");
+    const [levels, reasons] = w.findAll(".ui-weight__log-row").map(row => row.findAll("button"));
+    const selectedLevel = () => levels.findIndex(button => button.classes().includes("ui-btn--on"));
+    assert.equal(selectedLevel(), 3);
+    await w.setProps({ day: previous });
+    assert.equal(selectedLevel(), -1);
+    await levels[0].trigger("click");
+    await reasons[0].trigger("click");
+    assert.equal(files[SKIN], "- 2026-11-29 3\n- 2026-11-28 0 rain\n");
+    await w.setProps({ day: current, journals: await readJournals() });
+    assert.equal(selectedLevel(), 3);
+    assert.equal(reasons[0].classes().includes("ui-btn--on"), false);
+    await w.setProps({ day: previous });
+    assert.equal(selectedLevel(), 0);
+    assert.ok(reasons[0].classes().includes("ui-btn--on"));
+  } finally { w.unmount(); }
 });
 
 test("Weight: ＋ after the journal's pill makes a new journal in its window and shows it", async () => {
@@ -139,13 +163,13 @@ test("Weight: the log's picks follow the data: a new day starts empty", async ()
   assert.equal(on(), 1);
   await w.setProps({ journals: withEntry({ ...entry, level: 3 }) });
   assert.equal(on(), 3);
-  await w.setProps({ today: "2026-11-06" });
+  await w.setProps({ today: "2026-11-06", day: "2026-11-06" });
   assert.equal(on(), -1);
 });
 
 test("Weight: every journal of the folder, by name, its reasons, lag and today's entry", async () => {
   vault({ [SKIN]: "- 2026-11-05 2 🍰 sweets\n", [GUT]: "" }, { props: { [SKIN]: { reasons: ["🍰 sweets"], lag: 1 }, [GUT]: {} } });
-  const { logs } = new WeightOverview(null, await readJournals(), null, today);
+  const { logs } = new WeightOverview(null, await readJournals(), null, today, today);
 
   assert.deepEqual(logs.map(l => [l.name, l.path, l.lag, l.reasons]), [["Gut", GUT, 0, []], ["Skin", SKIN, 1, ["🍰 sweets"]]]);
   assert.deepEqual(logs[1].now, { date: "2026-11-05", level: 2, reasons: ["🍰 sweets"] });

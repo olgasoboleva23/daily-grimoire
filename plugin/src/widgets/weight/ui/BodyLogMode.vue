@@ -1,5 +1,5 @@
-<!-- a free journal: a level 0–3 and today's reasons (v-model:level, v-model:reasons), each click
-     saved (@save), the 30 days' bars, ✦ list (its note), 🗑 (@delete) -->
+<!-- The selected day's level and reasons are saved on click. Below them: the 30-day chart,
+     ✦ list (the journal note) and 🗑 (@delete). -->
 <script setup>
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";

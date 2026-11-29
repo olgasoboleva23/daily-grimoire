@@ -64,7 +64,7 @@ const drawn = () => root.value.classList.remove("ui-dash--busy");
         </div>
         <div class="ui-dash__column">
           <LifeAreasCard :day="date" @drawn="drawn" />
-          <WeightCard :today="today" @drawn="drawn" />
+          <WeightCard :day="date" :today="today" @drawn="drawn" />
         </div>
         <div class="ui-dash__column">
           <XpTodayCard :day="date" @drawn="drawn" />

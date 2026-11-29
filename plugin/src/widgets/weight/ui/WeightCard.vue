@@ -5,7 +5,10 @@ import { readJournals } from "#/entities/weight/index.js";
 import { JOURNALS } from "#/shared/config/index.js";
 import WeightForm from "./index.vue";
 
-defineProps({ today: { type: String, required: true } });
+defineProps({
+  day: { type: String, required: true },
+  today: { type: String, required: true },
+});
 defineEmits(["drawn"]);
 </script>
 
@@ -16,6 +19,11 @@ defineEmits(["drawn"]);
     :load="readJournals"
     :watches="[`${JOURNALS}/`]"
   >
-    <WeightForm :journals="data" :today="today" @drawn="$emit('drawn')" />
+    <WeightForm
+      :journals="data"
+      :day="day"
+      :today="today"
+      @drawn="$emit('drawn')"
+    />
   </UiWidget>
 </template>
