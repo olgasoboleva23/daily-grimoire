@@ -78,6 +78,14 @@ $tap: 44px;         // a row or a field on the phone: a finger's size
   @return string.unquote("rgb(from var(#{$token}) r g b / #{$opacity})");
 }
 
+// The themed scroll arrow, also used in foldable headers. Its artwork points down.
+@mixin scroll-arrow($size: $pill-w $pill-h) {
+  background: var(--ui-scroll-hint-svg) center / $size no-repeat, alpha(--ui-pink-deep, 85%);
+  @media (prefers-reduced-motion: reduce) {
+    background-image: var(--ui-scroll-still-svg, var(--ui-scroll-hint-svg));
+  }
+}
+
 // a colour faded into transparent: fade(var(--ui-border), 40%) → color-mix(in srgb, var(--ui-border) 40%, transparent)
 @function fade($color, $amount) {
   @return string.unquote("color-mix(in srgb, #{$color} #{$amount}, transparent)");
