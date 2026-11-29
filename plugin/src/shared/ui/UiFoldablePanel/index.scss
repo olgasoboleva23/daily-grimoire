@@ -26,12 +26,12 @@
     border-radius: $pill;
   }
   &__chevron {
-    @include scroll-arrow($tap auto);
     width: $btn-s;
     height: $btn-s;
     flex-shrink: 0;
     margin-inline: $space-2xs;
-    border-radius: $round;
+    background-color: currentcolor;
+    mask: var(--ui-scroll-arrow-svg) center / $tap auto no-repeat;
     transform: rotate(-90deg);
   }
   [aria-expanded="true"] &__chevron { transform: none; }

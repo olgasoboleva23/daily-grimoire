@@ -32,9 +32,13 @@
     width: $pill-w;
     height: $pill-h;
     border-radius: $pill;
-    @include scroll-arrow;
+    background: var(--ui-scroll-hint-svg) center / $pill-w $pill-h no-repeat, alpha(--ui-pink-deep, 85%);
     box-shadow: 0 0 12px alpha(--ui-pink-deep, 60%), 0 0 4px var(--ui-highlight) inset;
     pointer-events: none;
+
+    @media (prefers-reduced-motion: reduce) {
+      background-image: var(--ui-scroll-still-svg, var(--ui-scroll-hint-svg));
+    }
   }
 
   &::after  { bottom: $space-xs; margin: (-$pill-h) auto 0; opacity: var(--ui-more); animation: ui-bounce-up 1.4s ease-in-out infinite; }
