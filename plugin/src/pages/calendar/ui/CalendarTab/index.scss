@@ -225,7 +225,14 @@
 
     &--outside { opacity: 0.5; }
   }
-  &__cell &__task { padding: 1px $space-2xs; border: none; font-size: $text-s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  &__cell &__task {
+    padding: 1px $space-2xs; border: none; font-size: $text-s;
+    .ui-task__content {
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      &:has(.ui-cal__sticker:hover) { overflow: visible; }
+    }
+    &:is(:hover, :focus-within) { z-index: $z-over; }
+  }
   &__num { font-size: $text-m; font-weight: 600; color: var(--ui-purple-deep); }
   /* One date picker above the selected day, in either phone view. */
   &__phone-grid {

@@ -7,5 +7,5 @@ const monthMove = inject("monthMove");
 </script>
 
 <template>
-  <UiButton kind="text" title="Перенести" @click.stop="monthMove = task">Перенести</UiButton>
+  <UiButton title="Перенести" @click.stop="monthMove = task">↪</UiButton>
 </template>
