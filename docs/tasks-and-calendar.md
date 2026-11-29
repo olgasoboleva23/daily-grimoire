@@ -58,7 +58,7 @@ A page of the Daily Grimoire tab: **Calendar** in its pill, or **Daily Grimoire:
 
 - **Days** show one-off tasks, and a day's 🔁 tasks folded into one pill "🔁 2/5"; a click unfolds them, grouped by time of day (morning / evening, which any task can have). The order inside a day is dragged and kept in the records' `order`.
 - **Phone week.** Each of the seven date buttons shows completed / planned. Tap a date to open its task list. The week arrows keep the selected weekday.
-- **Desktop week:** drag a task onto a day: open and due that day, or ✓ done that day. While dragging, a bar of 7 days sticks to the top of the screen.
+- **Desktop week.** Drag a task toward a date in the semicircle. A miniature with its name and sticker follows the pointer. Release over the date to schedule it, or on its outer ✓ arc to complete it on that date. Today and past dates have a ✓ arc. Esc cancels the drag.
 - **Desktop month.** Choose **Перенести** on the task, then click the 📅 part of a day to schedule it or ✓ to complete it that day. You can switch months while choosing. **Отмена** or Esc cancels.
 - **Missed?** lists open tasks whose day has passed: ✓ done that day, or ☀️ move to today.
 - On desktop and mobile, select the **Missed?** heading to review overdue tasks. Its badge shows the task count. On the phone, **No date**, **Regulars** and **Pool** start with their categories folded. Tap a category to see the tasks counted in its heading. **Show all** in **No date** expands the available list beyond the first eight tasks.

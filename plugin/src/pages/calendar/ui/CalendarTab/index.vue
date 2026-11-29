@@ -2,6 +2,7 @@
      panel; the words while there's nothing to draw ("waiting for Dataview…") -->
 <script setup>
 import { computed, inject, provide, shallowRef } from "vue";
+import DayDropFan from "../DayDropFan/index.vue";
 import CalendarHeader from "../CalendarHeader/index.vue";
 import CalendarMissed from "../CalendarMissed/index.vue";
 import CalendarGrid from "../CalendarGrid/index.vue";
@@ -24,5 +25,6 @@ provide("monthMove", monthMove);
     <CalendarMissed />
     <CalendarGrid />
     <CalendarPanel />
+    <DayDropFan v-if="view.drag.active && view.drag.fan" />
   </div>
 </template>

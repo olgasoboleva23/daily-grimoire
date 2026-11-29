@@ -1,19 +1,20 @@
 // The calendar's drag and drop. A row (a day's task, a Missed row, a panel card: useDragSource) is
-// dragged onto a day's zone, a chip of the drop bar or the panel (useDropZone; no day = no date),
+// dragged onto a day's zone, a sector of the day fan or the panel (useDropZone; no day = no date),
 // or, in its own day, onto another open task of its group, before or after it by the half it's
 // over (useReorder). The tab's state (dragState, view.drag): the task and the day it's dragged
 // from, so that day shows as the source (no 📅 zone there, ✓ a strip at the bottom); `active`
 // once the tab shows its zones (a tick later: zones covering the row at dragstart cancel the
 // drag).
 import { Platform } from "obsidian";
-import { computed, reactive } from "vue";
+import { computed, markRaw, reactive } from "vue";
+import { dayFanLayout, inFanCenter } from "./dayFan.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
 
 const move = new AudioEngine(`${SOUNDS}/snd_scroll_menu.wav`);
 const gem = new AudioEngine(`${SOUNDS}/snd_pickup_gem01.wav`);
 
-export const dragState = () => reactive({ task: null, day: null, active: false });
+export const dragState = () => reactive({ task: null, day: null, active: false, fan: null });
 
 // what a drop takes: the dragged task, once
 function take(view, e) {
@@ -21,7 +22,7 @@ function take(view, e) {
   e.stopPropagation();
   const t = view.drag.task;
 
-  view.drag.task = null;
+  Object.assign(view.drag, { task: null, day: null, fan: null, active: false });
   return t;
 }
 
@@ -32,11 +33,36 @@ export function useDragSource(view, key, day = () => null) {
   return {
     start(e) {
       if (Platform.isMobile || view.ctx.view !== "week") return e.preventDefault();
-      Object.assign(drag, { task: view.task(key()), day: day() });
-      e.dataTransfer?.setData("text/plain", "");
-      window.setTimeout(() => { drag.active = true; });
+      const task = view.task(key());
+
+      if (!task) return e.preventDefault();
+      const source = e.currentTarget;
+      const fan = markRaw(dayFanLayout(source, e.clientX, e.clientY));
+      Object.assign(drag, { task, day: day(), fan, active: false });
+      if (e.dataTransfer) {
+        e.dataTransfer.setData("text/plain", "");
+        const info = view.info(task);
+        const preview = source.ownerDocument.createElement("div");
+        preview.className = "ui-cal__drag-preview ui-row ui-gap-s";
+        if (info.color) preview.style.setProperty("--area", info.color);
+        const sticker = source.querySelector(".ui-cal__sticker");
+
+        if (sticker) preview.append(sticker.cloneNode());
+        const label = source.ownerDocument.createElement("span");
+        label.textContent = info.text;
+        preview.append(label);
+        source.closest(".ui-cal").append(preview);
+        e.dataTransfer.setDragImage(preview, -12, -12);
+        window.setTimeout(() => preview.remove());
+      }
+
+      source.classList.add("ui-cal__drag-source");
+      window.setTimeout(() => { if (drag.fan === fan && drag.task) drag.active = true; });
     },
-    end() { Object.assign(drag, { task: null, day: null, active: false }); },
+    end(e) {
+      e.currentTarget.classList.remove("ui-cal__drag-source");
+      Object.assign(drag, { task: null, day: null, fan: null, active: false });
+    },
   };
 }
 
@@ -45,17 +71,19 @@ export function useDragSource(view, key, day = () => null) {
 export function useDropZone(view, day = () => null, done = false) {
   const zone = reactive({ over: false });
 
+  const accepts = e => view.drag.task && !inFanCenter(e, view.drag.fan);
+
   zone.enter = e => {
-    if (!view.drag.task) return;
+    zone.over = !!accepts(e);
+    if (!zone.over) return;
     e.preventDefault();
-    zone.over = true;
   };
 
   zone.leave = () => { zone.over = false; };
 
   zone.drop = async e => {
-    if (!view.drag.task) return;
     zone.over = false;
+    if (!accepts(e)) return;
     const t = take(view, e);
 
     if (!t) return;

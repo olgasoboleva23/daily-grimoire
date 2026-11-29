@@ -203,6 +203,29 @@ test("a row dragged onto a day's ðŸ“… zone is planned there, onto a past day's â
   assert.deepEqual(placed.slice(1), [["walk", "2026-11-03", true], ["walk", null, false]]);
 });
 
+test("the week fan previews the task and places it on the sector date, completed only on its outer arc", async () => {
+  const { el, placed } = mount();
+  const source = card(el, "plan trip");
+  for (const done of [false, true]) {
+    let preview;
+    const dataTransfer = { setData() {}, setDragImage(image) { preview = image; } };
+    fire(source, "dragstart", { clientX: 200, clientY: 180, dataTransfer });
+    assert.equal(preview.textContent, "plan trip");
+    await new Promise(resolve => setTimeout(resolve));
+    const sectors = el.querySelectorAll(".ui-day-fan__day");
+    assert.equal(sectors.length, 7);
+    assert.equal(sectors[3].querySelector(".ui-day-fan__done"), null); // tomorrow
+    const target = sectors[1].querySelector(done ? ".ui-day-fan__done" : ".ui-day-fan__sector");
+    fire(target, "dragover");
+    await vue.nextTick();
+    assert.ok(done ? target.classList.contains("ui-day-fan__done--over") : sectors[1].querySelector(".ui-day-fan__ring"));
+    fire(target, "drop"); fire(target, "drop");
+    fire(source, "dragend");
+    await vue.nextTick();
+  }
+  assert.deepEqual(placed, [["plan trip", "2026-11-03", false], ["plan trip", "2026-11-03", true]]);
+});
+
 test("in the desktop month, Move picks the planned or completed half of a day; Cancel exits without placing", async () => {
   const { el, placed, st } = mount({ view: "month" });
   const walk = row(el, "walk"), trip = card(el, "plan trip");

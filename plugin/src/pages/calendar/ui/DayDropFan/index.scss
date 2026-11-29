@@ -1,0 +1,35 @@
+@use "mixins" as *;
+
+.ui-day-fan {
+  position: absolute;
+  translate: -50% -50%;
+  z-index: $z-day-fan;
+  pointer-events: none;
+
+  &__sector {
+    pointer-events: all;
+    fill: alpha(--ui-surface, 24%);
+    stroke: alpha(--ui-border, 75%);
+  }
+  &__label {
+    pointer-events: none;
+    text-anchor: middle;
+    font: 500 $text-s $font-deco;
+    fill: var(--ui-purple-deep);
+  }
+  &__check { font-size: $text-2xl; font-weight: 600; fill: var(--ui-text); }
+  &__done {
+    fill: alpha(--ui-surface, 85%);
+    &--over { fill: color-mix(in srgb, var(--ui-highlight) 28%, var(--ui-surface)); stroke: var(--ui-highlight); stroke-width: 2; }
+  }
+  &__disc { fill: var(--ui-surface); stroke: var(--ui-border); }
+  &__number { font-size: $text-2xl; font-weight: 600; fill: var(--ui-text); }
+  &__ring { fill: none; stroke: var(--ui-highlight); stroke-width: 2; }
+  &__day--today &__disc { stroke: var(--ui-gold-deep); }
+  &__day--over {
+    .ui-day-fan {
+      &__sector:not(.ui-day-fan__done) { fill: alpha(--ui-highlight, 25%); stroke: var(--ui-highlight); }
+      &__disc { fill: color-mix(in srgb, var(--ui-highlight) 22%, var(--ui-surface)); stroke: var(--ui-highlight); }
+    }
+  }
+}

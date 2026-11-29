@@ -79,41 +79,34 @@
 
     &--over { border-style: solid; border-color: var(--ui-gold-deep); background: var(--ui-surface-done); box-shadow: 0 0 12px alpha(--ui-gold, 90%); }
   }
-  /* drop bar: sticky at the top while dragging (zero height, so nothing below jumps) */
-  &__dropbar {
-    position: sticky; top: $space-m; z-index: $z-dropbar; height: 0;
-    &-in {
-      display: none;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: $space-s;
-      padding: $space-s;
-      border-radius: $radius-xl;
-      border: $border-width-s solid var(--ui-gold-deep);
-      background: alpha(--ui-surface-warm, 95%);
-      box-shadow: 0 4px 16px alpha(--ui-purple-deep, 35%);
-    }
+  &__drag-preview {
+    position: fixed;
+    top: 0; left: 0;
+    width: max-content; max-width: 12em;
+    padding: $space-s $space-m;
+    border: $border;
+    border-left: $border-width-xl solid var(--area, var(--ui-highlight));
+    border-radius: $radius-m;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    pointer-events: none;
+    span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   }
+  &__drag-source { outline: $border-width-s solid var(--ui-highlight); }
   &--dragging {
-    .ui-cal__zones { display: flex; flex-direction: column; }
+    position: relative;
+    .ui-cal__zones {
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      &:has(.ui-cal__zone--over) { opacity: 1; }
+    }
     /* the dragged task's own day: no 📅 (it's on it already), ✓ a strip at the bottom, its tasks
        open to a drop (drag.js: before / after one of its group, the line shows where) */
     :is(.ui-cal__day--source, .ui-cal__cell--source) {
       padding-bottom: $tap + $space-s;
       .ui-cal__zones { top: auto; height: $tap; }
     }
-    .ui-cal__dropbar-in { display: grid; }
-  }
-  &__chip {
-    padding: $space-l $space-xs;
-    border-radius: $radius-m;
-    border: $border-width-s dashed var(--ui-border);
-    font-family: $font-deco;
-    font-size: $text-l;
-    color: var(--ui-purple-deep);
-    transition: background $fast ease, box-shadow $fast ease;
-
-    &--today { border-color: var(--ui-blue); }
-    &--over  { border-style: solid; border-color: var(--ui-gold-deep); background: var(--ui-surface-done); box-shadow: 0 0 12px alpha(--ui-gold, 90%); }
   }
   &__backlog {
     margin-top: $space-2xl;
