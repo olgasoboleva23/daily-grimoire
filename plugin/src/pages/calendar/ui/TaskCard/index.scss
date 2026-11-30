@@ -12,7 +12,6 @@
   &:last-child { border-bottom: none; }
   &:hover { background: fade(var(--ui-surface), 35%); border-radius: $radius-m; }
   &--paused { opacity: 0.55; }
-  &__date { position: absolute; width: 0; height: 0; opacity: 0; pointer-events: none; }
   &__text { font-size: $text-xl; line-height: 1.35; }
   &__meta { margin-top: $space-2xs; font-size: $text-s; color: fade(var(--ui-purple-deep), 75%); }
 }

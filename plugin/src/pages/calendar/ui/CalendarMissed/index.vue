@@ -7,6 +7,7 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
+import { useDragSource } from "../drag.js";
 import { dm } from "#/shared/lib/dates.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
@@ -24,7 +25,7 @@ const rows = computed(() => {
     const task = view.info(t), day = t.date;
 
     return {
-      t, task, day, shortDay: dm(day),
+      t, task, day, shortDay: dm(day), drag: useDragSource(view, () => task.key),
       repeats: t.isRecurring ? "🔁 " : "", done: !!TASKS,
     };
 
@@ -55,6 +56,9 @@ function doneOnItsDay(r) {
       class="ui-missed__row ui-row ui-gap-s"
       :style="{ '--area': r.task.color ?? undefined }"
       :data-area="r.task.area ?? undefined"
+      :draggable="!Platform.isMobile"
+      @dragstart="r.drag.start"
+      @dragend="r.drag.end"
     >
       <TaskAction
         v-if="Platform.isMobile && r.done"

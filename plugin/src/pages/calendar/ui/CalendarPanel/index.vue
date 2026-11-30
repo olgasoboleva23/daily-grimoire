@@ -1,6 +1,6 @@
 <!-- The bottom panel: No date | Ahead | Regulars | Pool | Projects, one card per area (Ahead: per
      month, Projects: per project);
-     it shows the tab and the backlog's cut, so switching them
+     a drop here takes the date off. It shows the tab and the backlog's cut, so switching them
      redraws only it -->
 <script setup>
 import { computed, inject, provide, reactive, watch } from "vue";
@@ -13,9 +13,11 @@ import RegularsTab from "./RegularsTab.vue";
 import { taskStore } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { SHOWN, openProjects } from "../../lib/calendar.js";
+import { useDropZone } from "../drag.js";
 
 const view = inject("calendar");
 const state = view.state;
+const zone = useDropZone(view);
 const projects = computed(() => openProjects(projectStore.projects ?? [], taskStore.tasks));
 
 // Regulars' ⏸ / ▶ shown at once, until the new data comes: here, so a tab switch meanwhile keeps it
@@ -35,7 +37,13 @@ const toggleMore = () => { state.backlogOpen = !state.backlogOpen; };
 </script>
 
 <template>
-  <div class="ui-cal__backlog ui-board-backlog" data-part="panel">
+  <div
+    :class="['ui-cal__backlog ui-board-backlog', { 'ui-cal__backlog--over': zone.over }]"
+    data-part="panel"
+    @dragover="zone.enter"
+    @dragleave="zone.leave"
+    @drop="zone.drop"
+  >
     <PanelTabs :projects="projects" />
     <div class="ui-cal__backlog-grid">
       <NoDateTab v-if="state.tab === 'nodate'" />

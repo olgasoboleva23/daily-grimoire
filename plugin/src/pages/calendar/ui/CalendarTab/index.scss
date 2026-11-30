@@ -163,19 +163,69 @@ $cut-focus: 30px;
       box-shadow: inset 0 0 0 $border-width-s fade(var(--ui-border), 65%);
     }
   }
-  /* Month click targets inside the selected destination cell. */
-  &__zones { display: none; position: absolute; inset: 0; z-index: $z-raised; gap: $space-xs; padding: $space-xs; }
+  &__zones {
+    position: absolute;
+    inset: 0;
+    z-index: $z-raised;
+    display: flex;
+    flex-direction: column;
+    gap: $space-xs;
+    padding: $space-xs;
+  }
   &__task--drop-before { box-shadow: 0 -2px 0 var(--ui-gold-deep); }
   &__task--drop-after { box-shadow: 0 2px 0 var(--ui-gold-deep); }
   &__zone {
     border: $border-width-s dashed var(--ui-border);
     border-radius: $radius-m;
-    background: alpha(--ui-surface-warm, 90%);
-    font-size: $text-4xl;
+    background: alpha(--ui-surface-warm, 55%);
+    font-size: $text-xl;
     color: var(--ui-purple-deep);
     transition: background $fast ease, box-shadow $fast ease;
 
+    &--done { flex: 0 0 auto; padding: $space-2xs; }
+    &--over { border-color: var(--ui-highlight); background: alpha(--ui-surface-warm, 85%); box-shadow: 0 0 8px var(--ui-highlight); }
   }
+  &__backlog--over { box-shadow: 0 0 0 $border-width-m var(--ui-highlight); }
+  &__pick {
+    position: relative;
+    margin-bottom: $space-m;
+    padding: $space-m $space-xl;
+    border: $border-width-m solid var(--ui-gold);
+    border-radius: $radius-xl;
+    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+    box-shadow: 0 0 14px alpha(--ui-gold, 30%);
+    color: var(--ui-text);
+
+    &-mark { font-size: $text-2xl; color: var(--ui-gold-deep); }
+    &-name { font-family: $font-deco; font-size: $text-2xl; font-weight: 600; color: var(--ui-purple-deep); }
+    &-hint { font-size: $text-l; color: var(--ui-purple-deep); opacity: 0.8; }
+    &-date { position: absolute; right: 0; bottom: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
+  }
+  & button.ui-cal__pick-btn {
+    min-width: 0;
+    height: auto;
+    padding: 0 $space-s;
+    border: $border-width-s solid var(--ui-gold);
+    border-radius: $pill;
+    background: alpha(--ui-surface, 85%);
+    font-size: $text-l;
+    animation: ui-pick-glow 1.8s ease-in-out infinite;
+    transition: transform $fast ease;
+
+    &:is(:hover, :focus-visible) { transform: scale(1.2); animation: none; box-shadow: 0 0 12px var(--ui-gold); }
+    @media (prefers-reduced-motion: reduce) { animation: none; box-shadow: 0 0 8px alpha(--ui-gold, 70%); }
+  }
+  &__day-pick { margin-bottom: $space-xs; }
+  &__cell-head {
+    .ui-cal__load {
+      justify-content: flex-start;
+      margin: 0;
+      font-size: $text-xs;
+
+      .ui-cal__ring { width: 12px; height: 12px; }
+    }
+  }
+  &__cell--target { box-shadow: 0 0 0 $border-width-l var(--ui-highlight); }
   &__drag-preview {
     position: fixed;
     top: 0; left: 0;
@@ -315,17 +365,6 @@ $cut-focus: 30px;
       &__zone { font-size: $text-m; }
     }
   }
-  &__month--moving {
-    .ui-cal {
-      &__zones { display: flex; flex-direction: column; top: 1.25em; }
-      &__zones button.ui-btn--text {
-        border: $border;
-        border-radius: $radius-m;
-        background: var(--ui-surface);
-        &:is(:hover, :focus-visible) { border-color: var(--ui-highlight); background: var(--ui-sky); }
-      }
-    }
-  }
   &__weekday { font-family: $font-deco; font-size: $text-m; color: var(--ui-lavender); }
   &__cell {
     min-height: 92px;
@@ -388,8 +427,7 @@ $cut-focus: 30px;
   &__dots-more { font-size: $text-2xs; color: var(--ui-purple-deep); }
   /* a tick waits 2 s before it's written: struck through, a gold shimmer runs over it */
   &__task--ticking { text-decoration: line-through; }
-  &__task--ticking,
-  & .ui-task-card--added {
+  &__task--ticking {
     background-image: linear-gradient(100deg, transparent 30%, alpha(--ui-gold, 55%) 50%, transparent 70%);
     background-size: 250% 100%;
     animation: ui-tick-shimmer 1s ease-in-out 2;
@@ -411,4 +449,8 @@ $cut-focus: 30px;
 
 // Keep white task text readable when the pale crop sits on a dark card.
 #{context.$root}[data-theme]:not([data-theme="winx"]) .ui-cal__daytime-art--morning { opacity: 0.19; }
+@keyframes ui-pick-glow {
+  0%, 100% { box-shadow: 0 0 3px alpha(--ui-gold, 40%); }
+  50% { box-shadow: 0 0 12px alpha(--ui-gold, 95%); }
+}
 @keyframes ui-tick-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }

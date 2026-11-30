@@ -5,7 +5,7 @@ import TaskMenu from "./TaskMenu.vue";
 import { computed, inject, ref } from "vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "./TaskButtons.vue";
-import { clearDrag, useReorder } from "./drag.js";
+import { useDragSource, useReorder } from "./drag.js";
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -22,8 +22,8 @@ const box = computed(() => !props.compact && props.tick && props.kind !== "ghost
 const live = computed(() => !props.compact && props.kind === "open");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
-const drags = computed(() => !Platform.isMobile && view.ctx.view === "week" && live.value
-  && !props.after);
+const drags = computed(() => !Platform.isMobile && props.kind === "open");
+const source = useDragSource(view, key, () => props.kind === "open" ? props.day : null);
 const onto = useReorder(view, key, () => props.kind === "open" ? props.day : null);
 
 // ticked: written 2 s later (unticked in time: nothing); the wait is the tab's (view.waits), so a
@@ -60,8 +60,8 @@ function onTick(e) {
     :data-area="task.area"
     :data-goal="task.goal || null"
     :draggable="drags ? 'true' : null"
-    @dragstart="drags ? onto.start($event) : $event.preventDefault()"
-    @dragend="clearDrag(view)"
+    @dragstart="drags ? source.start($event) : $event.preventDefault()"
+    @dragend="source.end"
     @dragover="onto.over"
     @dragleave="onto.leave"
     @drop="onto.drop"

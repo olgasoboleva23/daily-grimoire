@@ -1,65 +1,22 @@
-<!-- Desktop month cells and the clickable destinations for either calendar view. -->
+<!-- Desktop month cells: a day's number, its load and its tasks; while a task is picked, 📅 and
+     ✓ for each day; while one is dragged, each day's drop zones. -->
 <script setup>
-import { inject, onMounted, ref, watch } from "vue";
-import { AudioEngine } from "#/shared/lib/sounds.js";
-import { SOUNDS } from "#/shared/config/index.js";
-import UiButton from "#/shared/ui/UiButton/index.vue";
+import { computed, inject } from "vue";
 import DayFill from "../DayFill.vue";
+import DayRing from "../DayRing.vue";
+import DayZones from "../DayZones.vue";
+import PickButtons from "../PickButtons.vue";
 
 defineProps({ weekdays: { type: Array, required: true }, cells: { type: Array, required: true } });
 defineEmits(["pick"]);
 const view = inject("calendar");
-const movingTask = inject("movingTask"), cancelButton = ref(null);
-const grid = ref(null);
-const cancel = () => { movingTask.value = null; };
-
-function showDestinations() {
-  const button = cancelButton.value?.$el;
-
-  if (!button) return;
-  button.focus({ preventScroll: true });
-  const page = button.closest(".ui-view__page");
-
-  if (!page) return;
-  page.scrollTop = 0;
-  // An expanded Missed list can put the dates below even the first screen.
-  const firstDay = grid.value.querySelector("[data-day]");
-
-  if (firstDay && firstDay.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom)
-    button.parentElement.scrollIntoView({ block: "start" });
-}
-
-onMounted(showDestinations);
-watch(movingTask, showDestinations, { flush: "post" });
-
-function place(day, done) {
-  if (!movingTask.value) return;
-  const task = view.task(movingTask.value.key);
-
-  cancel();
-  if (!task) return;
-  if (view.ctx.view === "week") {
-    const sound = done ? "snd_pickup_gem01.wav" : "snd_scroll_menu.wav";
-    void new AudioEngine(`${SOUNDS}/${sound}`).play({ gain: 0.25 });
-  }
-
-  return view.actions.place(task, day, done);
-}
+const movingTask = inject("movingTask");
+const pick = inject("pick");
+const zones = computed(() => view.drag.active && !view.drag.fan);
 </script>
 
 <template>
-  <div v-if="movingTask" class="ui-row ui-gap-l">
-    <span role="status">
-      {{ movingTask.text }} · Выбери день: 📅 запланировать, ✓ отметить выполненной
-    </span>
-    <UiButton ref="cancelButton" kind="chip" @click="cancel">Отмена</UiButton>
-  </div>
-  <div
-    ref="grid"
-    class="ui-cal__month"
-    :class="{ 'ui-cal__month--moving': movingTask }"
-    data-part="grid"
-  >
+  <div class="ui-cal__month" data-part="grid">
     <div v-for="w in weekdays" :key="w" class="ui-cal__weekday ui-text-center">{{ w }}</div>
     <div
       v-for="c in cells"
@@ -68,27 +25,21 @@ function place(day, done) {
         'ui-cal__cell--today': c.today,
         'ui-cal__cell--picked': c.picked,
         'ui-cal__cell--outside': c.outside,
+        'ui-cal__cell--target': c.d === pick.target.value,
       }]"
       :data-day="c.d"
       @click="!movingTask && $emit('pick', $event, c.d)"
     >
-      <div class="ui-cal__num">{{ c.num }}</div>
-      <div v-if="movingTask" class="ui-cal__zones">
-        <UiButton
-          v-if="c.d <= view.ctx.today"
-          kind="text"
-          class="ui-cal__zone ui-grow"
-          :title="`Выполнено · ${c.d}`"
-          @click.stop="place(c.d, true)"
-        >✓</UiButton>
-        <UiButton
-          kind="text"
-          class="ui-cal__zone ui-grow"
-          :title="`Запланировать · ${c.d}`"
-          @click.stop="place(c.d, false)"
-        >📅</UiButton>
+      <div class="ui-cal__cell-head ui-row ui-gap-xs">
+        <div class="ui-cal__num">{{ c.num }}</div>
+        <div class="ui-cal__load ui-row ui-gap-2xs ui-grow">
+          <DayRing :done="c.load.done" :total="c.load.total" />
+          <span>{{ c.load.done }}/{{ c.load.total }} · ★{{ c.load.stars }}</span>
+        </div>
+        <PickButtons v-if="movingTask" :day="c.d" />
       </div>
-      <DayFill v-else :day="c.d" compact />
+      <DayFill :day="c.d" compact />
+      <DayZones v-if="zones" :day="c.d" />
     </div>
   </div>
 </template>

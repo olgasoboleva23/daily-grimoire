@@ -196,7 +196,7 @@ test("a new task to the pool: a record with pool: true, no line", async () => {
 
 test("a pool item dropped on a day: its id in a new open line", async () => {
   const files = vault({ [MASTER]: "- [ ] t9\n" }, { t1: { name: "water herbs", pool: true } });
-  await makeActions({ today: "2026-11-02" }).fromPool(taskStore.pool[0], "2026-11-04", false);
+  await makeActions({ today: "2026-11-02" }).place(taskStore.pool[0], "2026-11-04", false);
   assert.equal(files[MASTER], "- [ ] t1 [created:: 2026-11-02] [due:: 2026-11-04]\n- [ ] t9\n");
 });
 
@@ -356,7 +356,7 @@ test("deleting a Pool-only task removes its record and protects against stale pl
 
   await actions.remove(task);
   assert.deepEqual(json(files), {});
-  assert.equal(await actions.fromPool(task, "2026-11-04", false), false);
+  assert.equal(await actions.place(task, "2026-11-04", false), false);
   assert.equal(files[MASTER], master);
 });
 
@@ -376,6 +376,19 @@ test("Missed? completes on its own day; Undo restores the original recurring tas
     assert.deepEqual(seen, [MASTER]);
     assert.ok(files[MASTER].includes(`[completion:: ${day}]`));
     assert.equal(parts[1].textContent, "Undo");
+    await parts[1].onclick();
+    assert.equal(files[MASTER], before);
+  } finally { delete globalThis.document; }
+});
+
+test("a task placed on a day says where, and Undo puts it back", async () => {
+  const parts = notices();
+  try {
+    const before = "- [ ] t1 [due:: 2026-11-02]\n";
+    const files = vault({ [MASTER]: before }, { t1: { name: "walk" } });
+    await makeActions({ today: "2026-11-02" }).place(taskStore.tasks[0], "2026-11-05", false);
+    assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-05]\n");
+    assert.equal(parts[0], "↪ 05.11 walk  ");
     await parts[1].onclick();
     assert.equal(files[MASTER], before);
   } finally { delete globalThis.document; }

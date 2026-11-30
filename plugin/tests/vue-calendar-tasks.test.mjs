@@ -50,8 +50,8 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   assert.match(ghost, /^<div class="ui-cal__task ui-cal__task--ghost"[^>]* data-area="body"><div class="ui-task__content">🔁 <span class="tag"/);
   assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable/);
   const month = await openActions(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
-    { provide: { movingTask: null, calendar: { ctx: { TASKS: {}, view: "month" } } } });
-  assert.match(month, /aria-label="Перенести на день…"/);
+    { provide: { calendar: { ctx: { TASKS: {}, view: "month" } } } });
+  assert.match(month, /aria-label="В календарь"/);
   const after = html(TaskRow, { task: info(), kind: "open", tick: true, after: true });
   assert.match(after, /<div class="ui-task__content"><span class="ui-cal__after">↳<\/span><input type="checkbox"/);
   // a goal's task: its row says so (the tick plays the goal's sound)
@@ -64,16 +64,15 @@ test("TaskCard: a panel card, its meta line, its buttons (a pool item: pick a da
   assert.match(card, /<div class="ui-task-card__meta ui-task__content">waiting 3 d<\/div>/);
   assert.match(card, /aria-label="Действия с задачей"/);
   const pool = await openActions(TaskCard, { task: info({ pool: true }), meta: "never done" });
-  assert.match(pool, /aria-label="Добавить на день…"/);
+  assert.match(pool, /aria-label="В календарь"/);
   assert.match(pool, /aria-label="edit pool task"/);
-  assert.match(pool, /aria-label="Pick a date…"/);
   assert.doesNotMatch(pool, /skip this time/);
 });
 
 test("a compact task shows its full name when its text or the ellipsis cuts the name short", async t => {
   const w = mount(TaskRow, {
     props: { task: info(), kind: "open", compact: true }, attachTo: document.body,
-    global: { provide: { movingTask: null, calendar: { ctx: { view: "month" } } } },
+    global: { provide: { calendar: { ctx: { view: "month" } } } },
   });
   const content = w.get(".ui-task__content");
   const label = content.get("span:not(.tag)");

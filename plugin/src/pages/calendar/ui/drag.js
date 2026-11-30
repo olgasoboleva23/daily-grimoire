@@ -1,13 +1,16 @@
-import { computed, reactive } from "vue";
+import { Platform } from "obsidian";
+import { computed, markRaw, reactive } from "vue";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
+import { dayFanLayout } from "./dayFan.js";
 
 const move = new AudioEngine(`${SOUNDS}/snd_scroll_menu.wav`);
+const gem = new AudioEngine(`${SOUNDS}/snd_pickup_gem01.wav`);
 
-export const dragState = () => reactive({ task: null, day: null });
+export const dragState = () => reactive({ task: null, day: null, fan: null, active: false });
 
 export function clearDrag(view) {
-  Object.assign(view.drag, { task: null, day: null });
+  Object.assign(view.drag, { task: null, day: null, fan: null, active: false });
 }
 
 function take(view, e) {
@@ -37,6 +40,48 @@ function previewTask(view, task, row, transfer) {
   window.setTimeout(() => preview.remove());
 }
 
+export function useDragSource(view, key, day = () => null) {
+  const { drag } = view;
+
+  return {
+    start(e) {
+      const task = !Platform.isMobile && e.target === e.currentTarget && view.task(key());
+
+      if (!task) return e.preventDefault();
+      const fan = view.ctx.view === "week"
+        ? markRaw(dayFanLayout(e.currentTarget, e.clientX, e.clientY)) : null;
+
+      Object.assign(drag, { task, day: day(), fan, active: false });
+      previewTask(view, task, e.currentTarget, e.dataTransfer);
+      window.setTimeout(() => { if (drag.task === task) drag.active = true; });
+    },
+    end: () => clearDrag(view),
+  };
+}
+
+export function useDropZone(view, day = () => null, done = false) {
+  const zone = reactive({ over: false });
+
+  zone.enter = e => {
+    if (!view.drag.task) return;
+    e.preventDefault();
+    zone.over = true;
+  };
+
+  zone.leave = () => { zone.over = false; };
+
+  zone.drop = e => {
+    zone.over = false;
+    if (!view.drag.task) return;
+    const t = take(view, e);
+
+    void (done ? gem : move).play({ gain: 0.25 });
+    return view.actions.place(t, day(), done);
+  };
+
+  return zone;
+}
+
 // an open task of a day as a reorder target (key: its own, day: its day, none: never): `mark`
 // (before | after) while the dragged task of its group is over it, by the half it's over
 export function useReorder(view, key, day) {
@@ -48,15 +93,6 @@ export function useReorder(view, key, day) {
 
     return !!target && drag.task.canReorder(target);
   });
-  row.start = e => {
-    if (!day() || e.target !== e.currentTarget) return e.preventDefault();
-    const task = view.task(key());
-
-    if (!task) return e.preventDefault();
-    Object.assign(drag, { task, day: day() });
-    previewTask(view, task, e.currentTarget, e.dataTransfer);
-  };
-
   const half = e => {
     const r = e.currentTarget.getBoundingClientRect();
 

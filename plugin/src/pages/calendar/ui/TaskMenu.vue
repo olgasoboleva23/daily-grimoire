@@ -1,13 +1,12 @@
 <script setup>
-import { computed, inject, provide, ref, watch } from "vue";
+import { inject, provide, ref, watch } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import TaskAction from "./TaskAction.vue";
 
 const props = defineProps({ task: { type: Object, required: true } });
-const movingTask = inject("movingTask");
+const pick = inject("pick", null);
 const open = ref(false), trigger = ref(null), panel = ref(null);
-const moveLabel = computed(() => props.task.pool ? "Добавить на день…" : "Перенести на день…");
 
 function close() {
   open.value = false;
@@ -69,7 +68,7 @@ watch(open, (visible, _, cleanup) => {
 }, { flush: "post" });
 
 function move() {
-  movingTask.value = props.task;
+  pick?.start(props.task);
 }
 
 provide("closeTaskMenu", dismiss);
@@ -102,12 +101,12 @@ provide("closeTaskMenu", dismiss);
     @keydown.esc.stop.prevent="dismiss"
   >
     <TaskAction
-      :title="moveLabel"
-      :label="moveLabel"
-      :immediate="!task.pool"
+      title="В календарь"
+      label="В календарь"
+      immediate
       @click.stop
       @run="move"
-    >↪</TaskAction>
+    >📅</TaskAction>
     <slot />
   </div>
 </template>

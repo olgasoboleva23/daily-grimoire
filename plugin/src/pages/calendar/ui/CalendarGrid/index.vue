@@ -5,6 +5,7 @@
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import CalendarDay from "../CalendarDay.vue";
+import PickBar from "../PickBar.vue";
 import WeekGrid from "./WeekGrid.vue";
 import DateGrid from "./DateGrid.vue";
 import PhoneWeek from "./PhoneWeek.vue";
@@ -12,7 +13,7 @@ import PhoneMonth from "./PhoneMonth.vue";
 import { dateFor, pickedDay } from "../../lib/tabState.js";
 
 const EMPTY = [".ui-cal__num", ".ui-cal__marks", ".ui-cal__marks *", ".ui-cal__dots",
-  ".ui-cal__dots *"].join(", ");
+  ".ui-cal__dots *", ".ui-cal__cell-head", ".ui-cal__load", ".ui-cal__load *"].join(", ");
 const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
 const view = inject("calendar");
 const movingTask = inject("movingTask");
@@ -41,6 +42,7 @@ const cells = computed(() => {
       today: d === today, picked: d === p,
       outside: ctx.value.view === "month" && !sameMonth(d, base),
       dots: es.slice(0, 3).map((e, i) => ({ i, kind: e.kind })),
+      load: model.dayLoad(d),
       more: es.length > 3 ? `+${es.length - 3}` : null,
     };
   });
@@ -55,7 +57,8 @@ function pick(e, d) {
 </script>
 
 <template>
-  <div v-if="phone && !movingTask" class="ui-cal__phone-grid" data-part="grid">
+  <PickBar v-if="movingTask" />
+  <div v-if="phone" class="ui-cal__phone-grid" data-part="grid">
     <PhoneWeek
       v-if="layout === 'week'"
       :days="ctx.days"
