@@ -14,6 +14,7 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   tick: { type: Boolean, default: false },
   after: { type: Boolean, default: false },
+  clip: Boolean,
 });
 const view = inject("calendar");
 const ticking = ref(false), done = ref(false), gone = ref(false), input = ref(null);
@@ -94,7 +95,11 @@ function onTick(e) {
           :disabled="done"
           @change="onTick"
         >
-      </template>{{ repeat }}<TaskText :task="task" :tip-if-clipped="compact" />
+      </template>{{ repeat }}<TaskText
+        :task="task"
+        :tip-if-clipped="compact || clip"
+        hide-daytime
+      />
     </div>
     <TaskMenu v-if="kind !== 'ghost'" :task="task">
       <TaskButtons v-if="kind === 'open' && !done" :task="task" @gone="gone = true" />

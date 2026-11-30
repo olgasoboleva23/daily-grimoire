@@ -19,9 +19,9 @@
 
 #{context.$desktop} {
   .ui-cal {
-    :is(.ui-cal__task, .ui-task-card):has(> .ui-task__menu) {
+    :is(.ui-cal__task, .ui-task-card:has(> .ui-task__menu)) {
       padding-inline-end: $btn-s + 2 * $space-xs;
-      > .ui-task__menu { position: absolute; right: $space-xs; top: 0; }
+      > .ui-task__menu { position: absolute; right: $space-xs; top: 50%; translate: 0 -50%; }
     }
     button.ui-task__menu {
       width: $btn-s;
@@ -128,4 +128,17 @@
       }
     }
   }
+}
+
+.ui-task {
+  &__menu-icon {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  &__menu-dot { stroke-width: 2; }
 }

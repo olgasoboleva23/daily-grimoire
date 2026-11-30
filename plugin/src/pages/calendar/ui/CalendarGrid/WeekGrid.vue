@@ -1,8 +1,15 @@
-<!-- the week: 7 day columns -->
+<!-- The desktop week: today (or the week's first day) in a tall octagon, its date in a
+     medallion, beside the other six in two rows of three; each day's load under its date, each
+     day scrolls. -->
 <script setup>
+import { computed } from "vue";
 import CalendarDay from "../CalendarDay.vue";
 
-defineProps({ days: { type: Array, required: true } });
+const props = defineProps({
+  days: { type: Array, required: true },
+  today: { type: String, default: null },
+});
+const focusDay = computed(() => props.days.includes(props.today) ? props.today : props.days[0]);
 </script>
 
 <template>
@@ -11,6 +18,9 @@ defineProps({ days: { type: Array, required: true } });
       v-for="d in days"
       :key="d"
       :day="d"
+      :focus="d === focusDay"
+      clip
+      ring
       format="ddd D"
     />
   </div>

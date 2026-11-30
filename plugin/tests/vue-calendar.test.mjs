@@ -52,7 +52,8 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
   const days = state.shownDays(st, TODAY), ticked = [], placed = [], moved = [], unplanned = [];
   const ctx = markRaw({
     state: st, today: TODAY, days, base: state.baseDate(st, TODAY), view: st.view,
-    shown: { open: true, ghost: true, done: st.showDone }, everything: null, TASKS: tasksApi, infos: new Map(),
+    get shown() { return { repeats: st.showRepeats, done: st.showDone }; },
+    everything: null, TASKS: tasksApi, infos: new Map(),
     model: new data.CalendarData({ ...source, days, today: TODAY }),
     settingsStore: { areas: [{ key: "body", label: "🌺 Body", icon: "🌺", color: "#e8609a" }], areaIcons: {}, areaMap: {}, areaColors: {} },
   });
@@ -71,6 +72,59 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
 }
 const box = (el, text) => [...el.querySelectorAll(".ui-cal__task--open")].find(r => r.textContent.includes(text))
   .querySelector("input");
+
+test("the desktop week: seven octagons, today the tall one, long names clipped with a tip", async () => {
+  const { el, view } = mount();
+  const grid = el.querySelector("[data-part=grid]");
+  assert.deepEqual([...grid.querySelectorAll(".ui-cal__day")].map(d => d.querySelector(".ui-cal__head").textContent),
+    view.ctx.days.map(d => window.moment(d).format("ddd D")));
+  const focus = el.querySelectorAll(".ui-cal__day--focus");
+  assert.equal(focus.length, 1);
+  assert.equal(focus[0].querySelector(".ui-cal__head").textContent, window.moment(TODAY).format("ddd D"));
+  const rows = [...el.querySelectorAll(".ui-cal__task")];
+  assert.ok(rows.length > 0);
+  assert.ok(rows.every(r => r.querySelector(".ui-task__name")));
+  assert.ok([...el.querySelectorAll(".ui-cal__day")].every(d => d.querySelector(":scope > .ui-cal__day-body")));
+});
+
+test("today's date sits in a medallion and each day's load under its date", () => {
+  {
+    const { el, view } = mount();
+    const medal = el.querySelectorAll(".ui-cal__head--medal");
+    assert.equal(medal.length, 1);
+    assert.ok(medal[0].closest(".ui-cal__day--focus"));
+    assert.equal(medal[0].textContent, window.moment(TODAY).format("ddd D"));
+    assert.ok(medal[0].querySelector("svg"));
+    const days = [...el.querySelectorAll(".ui-cal__day")];
+    assert.equal(days.length, 7);
+    days.forEach((d, i) => {
+      const { done, total, stars } = view.ctx.model.dayLoad(view.ctx.days[i]);
+      assert.equal(d.querySelector(".ui-cal__load").textContent.trim(), `${done}/${total} · ★${stars}`);
+    });
+  }
+});
+
+test("the focus layout focuses the week's first day when today is in another week", () => {
+  const { el } = mount({ date: "2026-11-12" });
+  const focus = el.querySelectorAll(".ui-cal__day--focus");
+  assert.equal(focus.length, 1);
+  assert.equal(focus[0].querySelector(".ui-cal__head").textContent, window.moment("2026-11-09").format("ddd D"));
+});
+
+test("the phone's week shows its picked day as the octagon with the medallion; its month a plain card", () => {
+  Platform.isMobile = true;
+  try {
+    const { el } = mount({ picked: "2026-11-07" });
+    assert.equal(el.querySelectorAll(".ui-cal__day").length, 1);
+    assert.ok(el.querySelector(".ui-cal__day--focus"));
+    assert.equal(el.querySelector(".ui-cal__head--medal").textContent, window.moment("2026-11-07").format("ddd D"));
+    assert.ok(el.querySelector(".ui-cal__load"));
+    assert.equal(el.querySelector(".ui-cal__phone-grid").querySelectorAll("button[data-day]").length, 7);
+    const month = mount({ view: "month", picked: "2026-11-07" }).el;
+    assert.equal(month.querySelectorAll(".ui-cal__day").length, 1);
+    assert.equal(month.querySelector(".ui-cal__day--focus"), null);
+  } finally { Platform.isMobile = false; }
+});
 
 test("CalendarPage: cached while hidden, refreshed on return; subscriptions end on close", async () => {
   const Calendar = (await import("#/pages/calendar/ui/index.vue")).default;
@@ -107,7 +161,7 @@ test("a tick is written 2 s later; unticked in time, nothing", async () => {
     assert.equal(ticked.length, 0);
     mock.timers.tick(1);
     assert.deepEqual(ticked.map(t => t.text), ["walk"]);
-    const stretch = el.querySelector(".ui-cal__routine-list .ui-cal__task--open input");
+    const stretch = box(el, "stretch");
     stretch.checked = true; stretch.dispatchEvent(new Event("change"));
     mock.timers.tick(1500);
     stretch.checked = false; stretch.dispatchEvent(new Event("change"));
@@ -129,26 +183,28 @@ test("a tick waiting its 2 s outlives the row, not the tab: closed meanwhile, no
   } finally { mock.timers.reset(); }
 });
 
-test("the unfolded days are the day's: a click on a new day starts from none", async () => {
-  const { el, st } = mount({ unfolded: ["2026-11-03"], unfoldedDay: "2026-11-03" });   // yesterday's
-  el.querySelector(".ui-cal__routine-pill span").click();
-  await vue.nextTick();
-  assert.deepEqual(st.unfolded, [TODAY]);
-  assert.equal(st.unfoldedDay, TODAY);
-});
-
-test("a day's 🔁 box folds and unfolds by its edge (into the state), not by a task in it", async () => {
-  const { el, st } = mount();
-  const routine = el.querySelector(".ui-cal__routine");
-  routine.querySelector(".ui-cal__routine-pill span").click();
-  await vue.nextTick();
-  assert.deepEqual(st.unfolded, [TODAY]);
-  assert.ok(routine.classList.contains("ui-cal__routine--open"));
-  routine.querySelector(".ui-cal__routine-list .ui-cal__task").click();
-  assert.deepEqual(st.unfolded, [TODAY]);   // a task: no fold
-  routine.querySelector(".ui-cal__routine-time").click();
-  await vue.nextTick();
-  assert.deepEqual(st.unfolded, []);
+test("desktop and phone use the header to count repeats below the day's timed groups", async t => {
+  for (const phone of [false, true]) await t.test(phone ? "phone" : "desktop", async () => {
+    Platform.isMobile = phone;
+    try {
+      const { el, st } = mount({}, {}, { poolLines: [], tasks: [
+        ...TASKS(), task(" ", "#time/morning tea [due:: 2026-11-04]"),
+      ] });
+      const today = el.querySelector(".ui-cal__day--today");
+      const morning = today.querySelector("[aria-label='Morning']");
+      const button = el.querySelector("[aria-label='show repeating tasks']");
+      assert.match(morning.textContent, /stretch/);
+      assert.match(morning.textContent, /tea/);
+      button.click();
+      await vue.nextTick();
+      assert.equal(st.showRepeats, false);
+      assert.match(morning.textContent, /tea/);
+      assert.equal(today.querySelector(".ui-cal__day-body").lastElementChild.textContent.trim(), "🔁1");
+      button.click();
+      await vue.nextTick();
+      assert.match(morning.textContent, /stretch/);
+    } finally { Platform.isMobile = false; }
+  });
 });
 
 test("the panel's tab redraws only the panel: the header's elements stay the same ones", async () => {
@@ -158,7 +214,7 @@ test("the panel's tab redraws only the panel: the header's elements stay the sam
   await vue.nextTick();
   assert.equal(el.querySelector(".ui-cal__top"), top);
   assert.equal(el.querySelector(".ui-cal__day"), day);
-  assert.match(el.querySelector(".ui-tabs__tab--on").textContent, /^Regulars/);
+  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Regulars/);
   assert.match(el.querySelector(".ui-cal__backlog-grid").textContent, /stretch/);
 });
 
@@ -181,7 +237,7 @@ test("a weekday click schedules or completes the chosen task; cancelling restore
   for (const [action, done] of [["Запланировать", false], ["Выполнено", true]]) {
     await chooseMove(row(el, "walk"));
     const target = button(el, `${action} · 2026-11-03`);
-    target.click(); target.click();
+    target.click();
     await vue.nextTick();
     assert.deepEqual(placed.at(-1), ["walk", "2026-11-03", done]);
     assert.equal(row(el, "walk").getAttribute("draggable"), "true");
@@ -348,6 +404,19 @@ test("phone: complete outside the menu, expire after 3 s, confirm only the same 
   assert.equal(button(other, "complete task"), null);
 });
 
+test("desktop menu confirms removing a date before writing it", async () => {
+  const { el, unplanned } = mount();
+  const walk = row(el, "walk");
+  await menu(walk);
+  const undate = button(walk, "remove date");
+  undate.click();
+  await vue.nextTick();
+  assert.match(undate.textContent, /Confirm/);
+  assert.deepEqual(unplanned, []);
+  undate.click();
+  assert.deepEqual(unplanned, ["walk"]);
+});
+
 test("phone: Regulars count includes paused tasks, menu confirms pause, resume, skip and delete", async t => {
   phone(t);
   const { el, view } = mount({ tab: "regulars" }, {}, { poolLines: [], tasks: [
@@ -459,13 +528,13 @@ test("Projects tab: a GroupCard per project with open tasks (a Done one too), a 
   assert.match(panel.textContent, /pack bags/);
   assert.match(panel.textContent, /old chore/);
   assert.doesNotMatch(panel.textContent, /book flights/);
-  assert.match(el.querySelector(".ui-tabs__tab--on").textContent, /^Projects · 3$/);
+  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Projects · 3$/);
   assert.equal(st.tab, "projects");
   projectStore.projects = new Map([...projectStore.projects].map(([key, p]) =>
     [key, { ...p, showInCalendar: key !== "trip" }]));
   await vue.nextTick();
   assert.doesNotMatch(panel.textContent, /pick venue/);
-  assert.match(el.querySelector(".ui-tabs__tab--on").textContent, /^Projects · 1$/);
+  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Projects · 1$/);
   const day = mount({ date: "2026-11-10" }, {}, { tasks: taskStore.tasks, poolLines: [] });
   assert.match(day.el.querySelector(".ui-cal__task--open").textContent, /pick venue/);
   setMaster(""); setTaskRecords({}); projectStore.projects = new Map();

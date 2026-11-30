@@ -1,10 +1,10 @@
 <script setup>
-import { inject } from "vue";
+import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiConfirmButton from "#/shared/ui/UiConfirmButton.vue";
 
-defineProps({
+const props = defineProps({
   title: { type: String, required: true },
   label: { type: String, required: true },
   immediate: Boolean,
@@ -12,6 +12,10 @@ defineProps({
 });
 const emit = defineEmits(["run"]);
 const close = inject("closeTaskMenu", null);
+const prompt = computed(() => {
+  if (props.immediate || (!close && !Platform.isMobile)) return null;
+  return `${Platform.isMobile ? "Tap" : "Click"} again: ${props.title}`;
+});
 
 function run() {
   close?.();
@@ -24,7 +28,7 @@ function run() {
     :title="title"
     :tip="close && !Platform.isMobile ? 'none' : undefined"
     :kind="check ? 'text' : 'round'"
-    :prompt="Platform.isMobile && !immediate ? `Tap again: ${title}` : null"
+    :prompt="prompt"
     @confirm="run"
   >
     <template #default="{ armed }">

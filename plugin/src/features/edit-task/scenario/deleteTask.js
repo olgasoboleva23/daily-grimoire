@@ -8,17 +8,17 @@ import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
 
 export async function deleteTaskLine(t) {
-  if (!t.isPool) return editTaskLine(t, () => null, { isProjectTask });
+  if (!t.isPool) return !!await editTaskLine(t, () => null, { isProjectTask });
   return writeTask(async () => {
     const { id } = t;
     const all = await recordsFromDisk();
 
-    if (!all) return null;
+    if (!all) return false;
     const record = all[id];
 
     if (!record?.pool || !RecordOperations.matches(record, t.rec)) {
       say("task record changed, try again");
-      return null;
+      return false;
     }
 
     const items = Task.itemsFrom(MASTER, await masterText());
@@ -26,11 +26,6 @@ export async function deleteTaskLine(t) {
     const keepRecord = hasLine || await isProjectTask(id);
     const patch = keepRecord ? { pool: undefined } : null;
 
-    if (!await saveTaskRecord(id, patch, record)) return null;
-
-    const after = keepRecord ? { ...record, ...patch } : undefined;
-    const restore = keepRecord ? { pool: true } : record;
-
-    return () => writeTask(() => saveTaskRecord(id, restore, after));
+    return saveTaskRecord(id, patch, record);
   });
 }

@@ -49,6 +49,16 @@ test("a day lists open, then repeats, then done", () => {
   assert.deepEqual(m.byDay["2026-10-29"].map(e => e.kind), ["open", "ghost", "done"]);
 });
 
+test("a day's load counts its repeats too: done, all, difficulty stars", () => {
+  const m = data([
+    task("x", "#⭐easy tea [completion:: 2026-10-29]"),
+    task(" ", "#⭐medium yoga [repeat:: every day] [due:: 2026-10-28]"),
+    task(" ", "#⭐hard post letter [due:: 2026-10-29]"),
+  ]);
+  assert.deepEqual(m.dayLoad("2026-10-29"), { done: 1, total: 3, stars: 6 });
+  assert.deepEqual(m.dayLoad("2026-10-26"), { done: 0, total: 0, stars: 0 });
+});
+
 test("pool records become pool items with their own Task", () => {
   const item = poolItem("#⭐easy #area/base take out trash");
   const m = data([], { poolLines: [item] });
@@ -141,23 +151,28 @@ test("balance: each area's tasks on the shown days (open + done, no 🔁 ghosts)
   ]);
 });
 
-test("a day's parts: done hidden → the done ones counted as ✓N, the 🔁 ones apart (shown inside the box)", () => {
+test("a day's groups mix one-off and recurring tasks; hidden entries go to one count", () => {
   const m = data([
     task("x", "tea [completion:: 2026-10-28]"),
-    task("x", "yoga [repeat:: every day] [due:: 2026-10-28] [completion:: 2026-10-28]"),
-    task(" ", "post letter [due:: 2026-10-28]"),
-  ], { days: ["2026-10-28"] });
+    task("x", "yoga [repeat:: every day] [completion:: 2026-10-27]"),
+    task(" ", "#time/morning walk [repeat:: every day] [due:: 2026-10-28]"),
+    task(" ", "#time/morning post letter [due:: 2026-10-28]"),
+    task(" ", "#time/evening journal [due:: 2026-10-28]"),
+  ], { days: ["2026-10-27", "2026-10-28", "2026-10-29"] });
   const names = es => es.map(e => e.t.text);
-  const hide = m.dayParts("2026-10-28", { open: true, ghost: true, done: false });
-  assert.deepEqual(names(hide.rows), ["post letter"]);
-  assert.deepEqual(names(hide.hidden), ["tea"]);
-  assert.deepEqual(names(hide.routineHidden), ["yoga"]);
-  assert.deepEqual(names(hide.routine), ["yoga"]);                 // the 🔁 pill counts all of them: 1/1
-  assert.deepEqual(names(hide.routineRows), []);
-  const show = m.dayParts("2026-10-28", { open: true, ghost: true, done: true });
-  assert.deepEqual(names(show.rows), ["post letter", "tea"]);
-  assert.deepEqual(names(show.routineRows), ["yoga"]);
-  assert.deepEqual([...show.hidden, ...show.routineHidden], []);
+  const shown = m.dayParts(TODAY, { repeats: true, done: false });
+  assert.deepEqual(shown.groups.map(g => [g.time, names(g.rows)]), [
+    ["morning", ["walk", "post letter"]], ["evening", ["journal"]],
+  ]);
+  assert.deepEqual(names(shown.done), ["tea"]);
+  const hidden = m.dayParts(TODAY, { repeats: false, done: false });
+  assert.deepEqual(hidden.groups.map(g => names(g.rows)), [["post letter"], ["journal"]]);
+  assert.deepEqual(names(hidden.repeats), ["walk"]);
+  assert.deepEqual(names(m.dayParts("2026-10-29", { repeats: false }).repeats), ["walk"]);
+  const past = m.dayParts("2026-10-27", { repeats: false, done: false });
+  assert.deepEqual(names(past.repeats), ["yoga"]);
+  assert.deepEqual(past.done, []);
+  assert.deepEqual(names(m.dayParts("2026-10-27", { repeats: true, done: false }).done), ["yoga"]);
 });
 
 test("Ahead: open dated tasks after this week, by month; in a month by date, then area; no 🔁 but birthdays", () => {
@@ -183,11 +198,12 @@ test("a day's parts: a task whose record has after: <id> stands right under the 
     after(task(" ", "помыть голову [repeat:: every week] [due:: 2026-10-28]")),
     after(task(" ", "маска [repeat:: every week] [due:: 2026-10-29]")),   // no workout that day: an ordinary task
   ], { days: ["2026-10-28", "2026-10-29"] });
-  const shown = { open: true, ghost: true, done: true };
-  const day = m.dayParts("2026-10-28", shown).routineRows;
+  const shown = { repeats: true, done: true };
+  const day = m.dayParts("2026-10-28", shown).groups[0].rows;
   assert.deepEqual(day.map(e => e.t.text), ["треня", "помыть голову", "stretch"]);
   assert.equal(day[1].follows.t.text, "треня");
-  assert.equal(m.dayParts("2026-10-29", shown).routineRows[0].follows, undefined);
+  const tomorrow = m.dayParts("2026-10-29", shown).groups.flatMap(g => g.rows);
+  assert.equal(tomorrow.find(e => e.t.text === "маска").follows, undefined);
 });
 
 test("calendarTaskInfo: what a part shows of a task — its key, area, text, label, its sticker as an image, whether it can be skipped; once per draw", async () => {
@@ -216,6 +232,8 @@ test("a day's open task goes before or after another only in its own group and f
   const elsewhere = Task.of({ ...task(" ", "d [due:: 2026-10-28]").src, path: "Daily Notes/2026-10-28.md" });
   assert.equal(canReorder(a, b), true);
   assert.equal(canReorder(morning, morning2), true);
+  const oneOff = task(" ", "#time/morning coffee [due:: 2026-10-28]");
+  assert.equal(canReorder(morning, oneOff), true);
   assert.equal(canReorder(a, a), false);
   assert.equal(canReorder(a, Task.of({ ...a.src })), false);   // the same task from a later draw (by id)
   assert.equal(canReorder(a, morning), false);
@@ -242,7 +260,7 @@ test("canReorder: a subtask only among its siblings (same parent)", () => {
   assert.equal(canReorder(sub, parent), false);
 });
 
-test("a day's one-offs go morning, none, evening, then by order; the 🔁 box keeps its groups", () => {
+test("a day's one-offs sort by time and then by their saved order", () => {
   const late = task(" ", "late #time/evening [due:: 2026-10-28]");
   const plain = task(" ", "plain [due:: 2026-10-28]");
   const early = task(" ", "early #time/morning [due:: 2026-10-28]");
@@ -251,7 +269,7 @@ test("a day's one-offs go morning, none, evening, then by order; the 🔁 box ke
   assert.deepEqual(texts(data([late, plain, early, early2]).byDay[TODAY].map(e => e.t)), ["early2", "early", "plain", "late"]);
 });
 
-test("calendarTaskInfo: a one-off's time is shown, a 🔁 task's is left to its box heading", async () => {
+test("calendarTaskInfo supplies a daytime mark for one-off cards outside the grouped day", async () => {
   const { calendarTaskInfo } = await import("#/pages/calendar/lib/calendar.js");
   const app = { metadataCache: { getFirstLinkpathDest: () => null }, vault: {} };
   const ctx = { infos: new Map(), settingsStore: { areaIcons: {}, areaColors: {} }, actions: { canSkip: () => false } };
@@ -264,7 +282,7 @@ test("a follower can stay after either member of an alternating pair", () => {
     const lead = Task.of({ status: " ", text: `${id} [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "Workout" }, path: "Tasks/Master.md", line: 0 });
     const follower = Task.of({ status: " ", text: `t902 [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "After workout", after: ["t900", "t901"] }, path: lead.src.path, line: 1 });
     const m = data([follower, lead]);
-    const rows = m.dayParts(TODAY, { open: true, ghost: true, done: true }).routineRows;
+    const rows = m.dayParts(TODAY, { repeats: true, done: true }).groups[0].rows;
     assert.deepEqual(rows.map(e => e.t.id), [id, "t902"]);
     assert.equal(rows[1].follows, rows[0]);
   }

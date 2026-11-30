@@ -9,9 +9,11 @@ const props = defineProps({
   task: { type: Object, required: true },
   withIcon: { type: Boolean, default: false },
   tipIfClipped: Boolean,
+  hideDaytime: Boolean,
 });
 const text = computed(() =>
-  Task.daytimeMark(props.task.daytime) + (props.withIcon ? props.task.label : props.task.text));
+  (props.hideDaytime ? "" : Task.daytimeMark(props.task.daytime))
+  + (props.withIcon ? props.task.label : props.task.text));
 </script>
 
 <template>
@@ -21,7 +23,7 @@ const text = computed(() =>
     class="tag"
     :data-difficulty="task.difficulty"
   />
-  <span v-if="tipIfClipped" v-tip.clipped="task.label">{{ text }}</span>
+  <span v-if="tipIfClipped" v-tip.clipped="task.label" class="ui-task__name">{{ text }}</span>
   <template v-else>{{ ` ${text} ` }}</template>
   <img
     v-if="task.sticker"

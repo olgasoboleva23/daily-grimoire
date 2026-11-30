@@ -4,7 +4,7 @@ import { monthGrid, weekOf } from "#/shared/lib/dates.js";
 // the one picked.
 
 export const DEFAULT = Object.freeze({
-  date: null, view: "week", showDone: false, tab: "nodate", unfolded: [], unfoldedDay: null,
+  date: null, view: "week", showDone: false, showRepeats: true, tab: "nodate",
   backlogOpen: false,
 });
 
@@ -26,11 +26,7 @@ export function readState(saved) {
     view: pick(s.view, v => v === "week" || v === "month", "week"),
     showDone: pick(s.showDone, bool, false),
     tab: pick(s.tab, v => TABS.includes(v), "nodate"),
-    unfolded: Array.isArray(s.unfolded)
-      ? [...new Set(s.unfolded.filter(d => typeof d === "string" && DATE.test(d)))]
-      : [],
-    // the day the folds were made: another day starts from none (DayFill)
-    unfoldedDay: pick(s.unfoldedDay, v => typeof v === "string" && DATE.test(v), null),
+    showRepeats: pick(s.showRepeats, bool, DEFAULT.showRepeats),
     backlogOpen: pick(s.backlogOpen, bool, false),
   };
 }

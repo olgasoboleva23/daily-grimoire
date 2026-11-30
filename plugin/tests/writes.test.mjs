@@ -225,7 +225,7 @@ test("a purchase costing 1000 is charged in full", async () => {
   assert.equal(await logPurchase("Gum", 1), false);   // 25 − 1000
 });
 
-test("a drop renumbers the day's group 0…n in the records", async () => {
+test("a drop renumbers ordinary and recurring tasks in the same time group", async () => {
   const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" }, t3: { name: "c" }, t4: { name: "d" } };
   const lines = ["t1", "t2", "t3", "t4 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   const files = vault({ [MASTER]: lines.join("\n") }, recs);
@@ -233,11 +233,12 @@ test("a drop renumbers the day's group 0…n in the records", async () => {
   const model = new CalendarData({ tasks, poolLines: [], days: [day], today: day, areaOrder: [] });
   await makeActions({ today: day, model }).reorder(tasks[2], tasks[0], false, day);   // c before a
   assert.deepEqual(Object.fromEntries(Object.entries(json(files)).map(([k, r]) => [k, r.order])),
-    { t1: 1, t2: 2, t3: 0, t4: undefined });
+    { t1: 1, t2: 2, t3: 0, t4: 3 });
 });
 
 test("a drop on a task outside the group does nothing", async () => {
-  const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" }, t3: { name: "c" } };
+  const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" },
+    t3: { name: "c", daytime: "evening" } };
   const lines = ["t1", "t2", "t3 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   const files = vault({ [MASTER]: lines.join("\n") }, recs);
   const tasks = taskStore.tasks;
@@ -292,25 +293,20 @@ const notices = () => {
   return parts;
 };
 
-test("the undo notice names the task, not its id", async () => {
-  const parts = notices();
+test("the deletion notice names the task", async () => {
   vault({ [MASTER]: "- [ ] t1\n" }, { t1: { name: "walk" } });
   await makeActions({ today: "2026-11-02" }).remove(taskStore.tasks[0]);
-  assert.equal(parts[0], "🗑 walk  ");
-  delete globalThis.document;
+  assert.equal(Notice.last, "🗑 walk");
 });
 
-test("deleting the last copy removes its whole record, and Undo restores both files", async () => {
+test("deleting the last copy removes its whole record", async () => {
   const record = { name: "walk", variants: ["near", "far"], currVariant: "far", difficulty: "easy" };
   const records = { t1: record, t10: { name: "keep" } };
   for (const master of ["- [ ] t1", "- [ ] t1\n- [ ] t10\n"]) {
     const files = vault({ [MASTER]: master }, records);
-    const undo = await deleteTaskLine(taskStore.tasks[0]);
+    assert.equal(await deleteTaskLine(taskStore.tasks[0]), true);
     assert.equal(files[MASTER], master.split("\n").slice(1).join("\n"));
     assert.deepEqual(json(files), { t10: records.t10 });
-    assert.equal(await undo(), true);
-    assert.deepEqual(json(files), records);
-    assert.equal(files[MASTER], master);
   }
 });
 
@@ -329,7 +325,7 @@ test("an undated, completed, skipped, pool or project copy keeps the record", as
   }
 });
 
-test("failed project read rolls back deletion; Undo protects a reused task id", async () => {
+test("a failed project read rolls back deletion", async () => {
   const master = "- [ ] t1";
   const records = { t1: { name: "walk" } };
   const files = vault({ [MASTER]: master, [PROJECTS]: "{" }, records);
@@ -337,50 +333,31 @@ test("failed project read rolls back deletion; Undo protects a reused task id", 
   await assert.rejects(deleteTaskLine(task), SyntaxError);
   assert.equal(files[MASTER], master);
   assert.deepEqual(json(files), records);
-  files[PROJECTS] = "{}";
-  const undo = await deleteTaskLine(task);
-  const newer = { t1: { name: "another task" } };
-  files[RECORDS] = JSON.stringify(newer);
-  assert.equal(await undo(), false);
-  assert.equal(files[MASTER], "");
-  assert.deepEqual(json(files), newer);
 });
 
-test("🗑 on a pool card: out of the pool, its record and history kept; undo puts it back", async () => {
-  try {
-    for (const master of ["- [ ] t1\n", "- [x] t1\n", "- [-] t1\n", ""]) {
-      const parts = notices();
-      const projects = master ? {} : { p1: { stages: [{ tasks: ["t1"] }] } };
-      const records = { t1: { name: "water herbs", pool: true } };
-      const files = vault({ [MASTER]: master, [PROJECTS]: JSON.stringify(projects) }, records);
-      await makeActions({ today: "2026-11-02" }).remove(taskStore.pool[0]);
-      assert.deepEqual(json(files), { t1: { name: "water herbs" } });
-      assert.equal(files[MASTER], master);
-      assert.equal(parts[0], "🗑 water herbs  ");
-      assert.equal(await parts[1].onclick(), true);
-      assert.deepEqual(json(files), records);
-    }
-  } finally { delete globalThis.document; }
-});
-
-test("deleting a Pool-only task removes the record, and Undo restores all its fields", async () => {
-  const parts = notices();
-  try {
-    const records = { t1: { name: "water herbs", pool: true, area: "body", difficulty: "easy" } };
-    const master = "- [x] t10\n";
-    const files = vault({ [MASTER]: master }, records);
-    const task = taskStore.pool[0];
-    const actions = makeActions({ today: "2026-11-02" });
-
-    await actions.remove(task);
-    assert.deepEqual(json(files), {});
-    assert.equal(await actions.fromPool(task, "2026-11-04", false), false);
+test("deleting a Pool card preserves its record when its history or project still uses it", async () => {
+  for (const master of ["- [ ] t1\n", "- [x] t1\n", "- [-] t1\n", ""]) {
+    const projects = master ? {} : { p1: { stages: [{ tasks: ["t1"] }] } };
+    const records = { t1: { name: "water herbs", pool: true } };
+    const files = vault({ [MASTER]: master, [PROJECTS]: JSON.stringify(projects) }, records);
+    await makeActions({ today: "2026-11-02" }).remove(taskStore.pool[0]);
+    assert.deepEqual(json(files), { t1: { name: "water herbs" } });
     assert.equal(files[MASTER], master);
-    assert.equal(await parts[1].onclick(), true);
-    assert.deepEqual(json(files), records);
-    assert.equal(await actions.fromPool(task, "2026-11-04", false), true);
-    assert.match(files[MASTER], /^- \[ \] t1 \[created:: 2026-11-02\] \[due:: 2026-11-04\]/);
-  } finally { delete globalThis.document; }
+    assert.equal(Notice.last, "🗑 water herbs");
+  }
+});
+
+test("deleting a Pool-only task removes its record and protects against stale placement", async () => {
+  const records = { t1: { name: "water herbs", pool: true, area: "body", difficulty: "easy" } };
+  const master = "- [x] t10\n";
+  const files = vault({ [MASTER]: master }, records);
+  const task = taskStore.pool[0];
+  const actions = makeActions({ today: "2026-11-02" });
+
+  await actions.remove(task);
+  assert.deepEqual(json(files), {});
+  assert.equal(await actions.fromPool(task, "2026-11-04", false), false);
+  assert.equal(files[MASTER], master);
 });
 
 test("Missed? completes on its own day; Undo restores the original recurring task", async () => {

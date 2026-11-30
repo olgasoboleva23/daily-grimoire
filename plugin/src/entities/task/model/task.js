@@ -98,13 +98,12 @@ export class Task extends LineItem {
   firstDay(today) { return this.repeatRule?.firstDay(today) ?? null; }
 
   get dayGroup() {
-    if (!this.isRecurring) return "one";
     return ["morning", "evening"].includes(this.daytime) ? this.daytime : "other";
   }
 
   canReorder(other) {
     return !!this.id && !!other.id && this.id !== other.id && this.src.parent === other.src.parent
-      && this.dayGroup === other.dayGroup && this.daytime === other.daytime
+      && this.dayGroup === other.dayGroup
       && !this.after && !other.after;
   }
 
@@ -121,7 +120,7 @@ export class Task extends LineItem {
       key: this.sourceKey, area, color: settings.areaColors[area] ?? null,
       difficulty: this.difficulty, goal: !!this.goal, text: this.text,
       pool: !!src.pool,
-      daytime: this.isRecurring ? null : this.daytime,   // a 🔁 task's is its box heading's
+      daytime: this.isRecurring ? null : this.daytime,
       label: `${settings.areaIcons[area] ?? ""} ${this.text}`.trim(),
       sticker: stickerFile ? app.vault.getResourcePath(stickerFile) : null,
     };

@@ -1,5 +1,5 @@
-// Show the task and its Undo button after a successful completion or skip.
-import { undoNotice } from "#/shared/ui/undoNotice.js";
+// Report completions and skips. Completions can be undone from the notice.
+import { taskNotice, undoNotice } from "#/shared/ui/undoNotice.js";
 import { tickTask, skip, doneOnItsDay } from "../scenario/completeTask.js";
 
 export async function tick(t) {
@@ -8,8 +8,7 @@ export async function tick(t) {
 }
 
 export async function skipTask(t, today, api) {
-  const undo = await skip(t, today, api);
-  undoNotice("⏭", t.text, undo);
+  taskNotice("⏭", t.text, await skip(t, today, api));
 }
 
 export async function completeOnItsDay(t, today, api) {

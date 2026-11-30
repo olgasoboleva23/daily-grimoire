@@ -23,31 +23,4 @@
 @keyframes ui-bounce-up   { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
 @keyframes ui-bounce-down { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
 
-.dashboard .ui-card.ui-card--scroll > .ui-card__body {
-  &::before, &::after {
-    content: "";
-    position: sticky;
-    z-index: $z-scroll;
-    display: block;
-    width: $pill-w;
-    height: $pill-h;
-    border-radius: $pill;
-    background: var(--ui-scroll-hint-svg) center / $pill-w $pill-h no-repeat, alpha(--ui-pink-deep, 85%);
-    box-shadow: 0 0 12px alpha(--ui-pink-deep, 60%), 0 0 4px var(--ui-highlight) inset;
-    pointer-events: none;
-
-    @media (prefers-reduced-motion: reduce) {
-      background-image: var(--ui-scroll-still-svg, var(--ui-scroll-hint-svg));
-    }
-  }
-
-  &::after  { bottom: $space-xs; margin: (-$pill-h) auto 0; opacity: var(--ui-more); animation: ui-bounce-up 1.4s ease-in-out infinite; }
-  &::before { top: $space-xs; margin: 0 auto (-$pill-h); opacity: var(--ui-less); rotate: 180deg; animation: ui-bounce-down 1.4s ease-in-out infinite; }
-
-  /* declared 0 is the fallback while nothing scrolls; the active scroll
-     animation overrides it. Keeps a short card from inheriting a scrolling parent's value. */
-  --ui-more: 0;
-  --ui-less: 0;
-  animation: ui-more linear both;
-  animation-timeline: scroll(self);
-}
+.dashboard .ui-card.ui-card--scroll > .ui-card__body { @include scroll-hint; }

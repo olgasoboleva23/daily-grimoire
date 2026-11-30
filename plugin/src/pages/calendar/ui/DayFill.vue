@@ -1,98 +1,49 @@
-<!-- a day's tasks: its rows, its 🔁 entries folded into one "🔁 2/5" box (unfolded: by time of
-     day), the done ones ✓ done hides as ✓N. A click on the box's edge, its pill or a group
-     heading folds / unfolds the day (saved) -->
+<!-- A day's visible tasks grouped by time, followed by the counts of hidden tasks. -->
 <script setup>
-import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject } from "vue";
 import TaskRow from "./TaskRow.vue";
-import DoneMarks from "./DoneMarks.vue";
+import DayMarks from "./DayMarks.vue";
+import DaytimeArt from "./DaytimeArt.vue";
 
-const TIMES = [["morning", "🌅 morning"], ["evening", "🌙 evening"], ["other", "🔁 other"]];
-const EDGE = [
-  ".ui-cal__routine", ".ui-cal__routine-pill", ".ui-cal__routine-pill *",
-  ".ui-cal__routine-time",
-].join(", ");
+const LABELS = { morning: "Morning", evening: "Evening", other: "No time" };
 const props = defineProps({
   day: { type: String, required: true },
   compact: { type: Boolean, default: false },
+  clip: Boolean,
 });
 const view = inject("calendar");
-const ctx = computed(() => view.ctx);
-const state = view.state;
-const row = e => ({
-  key: `${view.info(e.t).key}|${e.kind}`, task: view.info(e.t), kind: e.kind, after: !!e.follows,
-});
-// the 🔁 box's groups by time of day (dayGroup): { name, rows }; a task after another goes in its
-// lead's group
-const groups = es => TIMES
-  .map(([tag, name]) => ({ name,
-    rows: es.filter(e => (e.follows ?? e).t.dayGroup === tag) }))
-  .filter(g => g.rows.length)
-  .map(g => ({ ...g, rows: g.rows.map(row) }));
+const parts = computed(() => view.ctx.model.dayParts(props.day, view.ctx.shown));
+const groups = computed(() => parts.value.groups.map(({ time, rows }) => ({
+  time,
+  rows: rows.map(({ t, kind, follows }) => {
+    const info = view.info(t);
 
-const fill = computed(() => {
-  const { rows, routine, routineRows, hidden, routineHidden } =
-    ctx.value.model.dayParts(props.day, ctx.value.shown);
-
-  return {
-    rows: rows.map(row), routine: routine.length ? {
-      count: `🔁 ${routine.filter(e => e.kind === "done").length}/${routine.length}`,
-      title: routine.map(e => view.info(e.t).label).join("\n"),
-      groups: groups(routineRows), hidden: routineHidden,
-    } : null,
-    hidden,
-  };
-});
-const open = computed(() => state.unfolded.includes(props.day));
-const tick = computed(() => !!ctx.value.TASKS);
-
-// the folds are the day's: the first click of a new day starts from none, so they don't pile up
-// in the saved state
-function fold(e) {
-  if (!e.target.matches(EDGE)) return;
-  const d = props.day, { today } = ctx.value;
-
-  if (state.unfoldedDay !== today) Object.assign(state, { unfolded: [], unfoldedDay: today });
-  state.unfolded = open.value ? state.unfolded.filter(x => x !== d) : [...state.unfolded, d];
-}
+    return { key: `${info.key}|${kind}`, task: info, kind, after: !!follows };
+  }),
+})));
+const tick = computed(() => !!view.ctx.TASKS);
 </script>
 
 <template>
-  <TaskRow
-    v-for="r in fill.rows"
-    :key="r.key"
-    :task="r.task"
-    :kind="r.kind"
-    :day="day"
-    :compact="compact"
-    :tick="tick"
-    :after="r.after"
-  />
-  <div
-    v-if="fill.routine"
-    :class="['ui-cal__routine', { 'ui-cal__routine--open': open }]"
-    :data-day="day"
-    @click="fold"
+  <section
+    v-for="group in groups"
+    :key="group.time"
+    class="ui-cal__daytime"
+    :data-time="group.time"
+    :aria-label="LABELS[group.time]"
   >
-    <div v-show="!open" v-tip="fill.routine.title" class="ui-cal__routine-pill">
-      <span>{{ fill.routine.count }}</span>
-    </div>
-    <div v-show="open" class="ui-cal__routine-list">
-      <template v-for="g in fill.routine.groups" :key="g.name">
-        <div class="ui-cal__routine-time">{{ g.name }}</div>
-        <TaskRow
-          v-for="r in g.rows"
-          :key="r.key"
-          :task="r.task"
-          :kind="r.kind"
-          :day="day"
-          :compact="compact"
-          :tick="tick"
-          :after="r.after"
-        />
-      </template>
-      <DoneMarks :entries="fill.routine.hidden" />
-    </div>
-  </div>
-  <DoneMarks :entries="fill.hidden" />
+    <DaytimeArt v-if="group.time !== 'other'" :time="group.time" />
+    <TaskRow
+      v-for="row in group.rows"
+      :key="row.key"
+      :task="row.task"
+      :kind="row.kind"
+      :day="day"
+      :compact="compact"
+      :clip="clip"
+      :tick="tick"
+      :after="row.after"
+    />
+  </section>
+  <DayMarks :done="parts.done" :repeats="parts.repeats" />
 </template>

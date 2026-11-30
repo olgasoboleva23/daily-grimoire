@@ -24,12 +24,6 @@ const nav = computed(() => {
   };
 });
 
-// the days with 🔁 entries; the repeats button is lit while all of them are unfolded, and
-// (un)folds them all
-const routineDays = computed(() =>
-  ctx.value.days.filter(d => ctx.value.model.byDay[d].some(e => e.t.isRecurring)));
-const allOpen = computed(() => routineDays.value.every(d => state.unfolded.includes(d)));
-
 const go = date => {
   if (Platform.isMobile) state.picked = date;
   goTo(state, date, ctx.value);
@@ -57,12 +51,7 @@ const switchView = () => {
 
 const showDone = () => { state.showDone = !state.showDone; };
 
-const repeats = () => {
-  const open = !allOpen.value, days = routineDays.value;
-  state.unfolded = open
-    ? [...new Set([...state.unfolded, ...days])]
-    : state.unfolded.filter(d => !days.includes(d));
-};
+const repeats = () => { state.showRepeats = !state.showRepeats; };
 </script>
 
 <template>
@@ -89,8 +78,9 @@ const repeats = () => {
     <UiButton kind="toggle" :on="state.showDone" @click="showDone">✓ done</UiButton>
     <UiButton
       kind="toggle"
-      :on="allOpen"
-      title="unfold / fold every day's 🔁 box"
+      :on="state.showRepeats"
+      :aria-pressed="state.showRepeats"
+      title="show repeating tasks"
       @click="repeats"
     >🔁 repeats</UiButton>
   </div>

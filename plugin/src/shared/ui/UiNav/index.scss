@@ -1,4 +1,4 @@
-/* The app tab's nav (UiNav), block ui-rail: desktop, a short near-white pill with a gold border at the tab's left edge,
+/* The app tab's nav (UiNav), block ui-rail: desktop, a short near-white pill with a gold border in the tab's bottom left corner,
    over the page (it takes no width); opened, it widens and shows the labels. Phone (--phone): the
    bottom bar (in flow, last in the shell), an icon above a small label. The items' own look is
    UiButton's kind rail */
@@ -9,10 +9,9 @@ $pill-radius: 22px;   // the pill's corners: it is tall, not a capsule
 
 .ui-rail {
   position: absolute;
-  top: 50%;
+  bottom: $space-xl;
   left: $space-m;
   z-index: $z-nav;
-  translate: 0 -50%;
   display: flex;
   flex-direction: column;
   gap: $space-s;
@@ -49,7 +48,6 @@ $pill-radius: 22px;   // the pill's corners: it is tall, not a capsule
   // above its label
   &--phone {
     position: static;
-    translate: none;
     flex-direction: row;
     justify-content: space-around;
     gap: 0;

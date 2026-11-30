@@ -2,6 +2,7 @@
 import { computed, inject, provide, ref, watch } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
+import TaskAction from "./TaskAction.vue";
 
 const props = defineProps({ task: { type: Object, required: true } });
 const movingTask = inject("movingTask");
@@ -68,7 +69,6 @@ watch(open, (visible, _, cleanup) => {
 }, { flush: "post" });
 
 function move() {
-  dismiss();
   movingTask.value = props.task;
 }
 
@@ -86,7 +86,12 @@ provide("closeTaskMenu", dismiss);
     @mousedown.left.prevent="$event.currentTarget.focus()"
     @click.stop="open = !open"
     @keydown.esc.stop="close"
-  >⋮</UiButton>
+  >
+    <svg class="ui-task__menu-icon" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="m10 2.7 7.3 7.3-7.3 7.3L2.7 10z" />
+      <path class="ui-task__menu-dot" d="M10 10h.01" />
+    </svg>
+  </UiButton>
   <div
     v-if="open"
     ref="panel"
@@ -96,11 +101,13 @@ provide("closeTaskMenu", dismiss);
     :popover="Platform.isMobile ? undefined : 'manual'"
     @keydown.esc.stop.prevent="dismiss"
   >
-    <UiButton
+    <TaskAction
       :title="moveLabel"
-      :tip="Platform.isMobile ? undefined : 'none'"
-      @click.stop="move"
-    >↪ <small>{{ moveLabel }}</small></UiButton>
+      :label="moveLabel"
+      :immediate="!task.pool"
+      @click.stop
+      @run="move"
+    >↪</TaskAction>
     <slot />
   </div>
 </template>

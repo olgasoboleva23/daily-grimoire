@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="445" height="111" viewBox="0 0 445 111">
+  <defs>
+    <linearGradient id="fade" x2="445" gradientUnits="userSpaceOnUse">
+      <stop stop-color="white" stop-opacity="0"/>
+      <stop offset=".16" stop-color="white" stop-opacity=".1"/>
+      <stop offset=".49" stop-color="white" stop-opacity=".73"/>
+      <stop offset=".68" stop-color="white"/>
+    </linearGradient>
+  </defs>
+  <circle cx="361.5" cy="52.5" r="39.5" fill="white"/>
+  <path
+    fill="url(#fade)"
+    d="M0 86C63 81 115 72 161 63C192 56 207 60 240 65C261 62 288 54 316 48C335 43 345 41 360 41C379 40 402 47 419 48C428 47 438 45 445 45V84A27 27 0 0 1 418 111H0Z"
+  />
+</svg>

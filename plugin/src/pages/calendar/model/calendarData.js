@@ -11,8 +11,8 @@ function progress(entries) {
 
 const ORDER = { open: 0, ghost: 1, done: 2 };
 
-// a one-off's place by time; a 🔁 task keeps its box's groups, so counts as none
-const slot = t => Task.daytimeRank(t.isRecurring ? null : t.daytime);
+const TIMES = ["morning", "evening", "other"];
+const slot = t => Task.daytimeRank(t.daytime);
 
 // a task with #after/id/<id> right under the task with #id/<id> when both are in `list` (after its
 // earlier followers), with .follows set to it; the rest in their order
@@ -125,19 +125,39 @@ export class CalendarData {
   }
 
   dayProgress(day) { return progress(this.byDay[day]); }
-
-  // a day's entries by where they go: rows (not 🔁), the 🔁 box (all of them for its n/m pill;
-  // routineRows listed in it) and the done ones `shown` hides, counted as ✓N: under the day, and
-  // the 🔁 ones inside the box
-  dayParts(d, shown) {
-    const all = chain(this.byDay[d]), routine = all.filter(e => e.t.isRecurring);
+  dayLoad(day) {
+    const es = this.byDay[day];
 
     return {
-      rows: all.filter(e => shown[e.kind] && !routine.includes(e)),
-      routine, routineRows: routine.filter(e => shown[e.kind]),
-      hidden: all.filter(e => !shown[e.kind] && e.kind === "done" && !routine.includes(e)),
-      routineHidden: routine.filter(e => !shown[e.kind] && e.kind === "done"),
+      done: es.filter(e => e.kind === "done").length,
+      total: es.length,
+      stars: es.reduce((s, e) => s + e.t.hpStars, 0),
     };
+  }
+
+  // Each entry hidden by both filters counts once, under repeats.
+  hiddenBy(entry, shown) {
+    if (!shown.repeats && entry.t.isRecurring) return "repeats";
+    if (!shown.done && entry.kind === "done") return "done";
+    return null;
+  }
+
+  dayParts(d, shown) {
+    const parts = { groups: [], repeats: [], done: [] }, visible = [];
+    const grouped = { morning: [], evening: [], other: [] };
+
+    for (const entry of this.byDay[d]) {
+      const hidden = this.hiddenBy(entry, shown);
+
+      if (hidden) parts[hidden].push(entry);
+      else visible.push({ ...entry });
+    }
+
+    for (const entry of chain(visible)) grouped[(entry.follows ?? entry).t.dayGroup].push(entry);
+
+    parts.groups = TIMES.filter(time => grouped[time].length)
+      .map(time => ({ time, rows: grouped[time] }));
+    return parts;
   }
 
   // the place of a task's area in the areas' order, unknown areas last

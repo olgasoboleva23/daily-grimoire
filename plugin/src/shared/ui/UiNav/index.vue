@@ -1,7 +1,7 @@
 <!-- The app tab's nav (block ui-rail): a UiButton kind rail per item ({ key, icon, text }),
-     the current one on; a click says which (go(key, event)). Desktop: a short pill at the left edge
-     over the page, opened by hover or focus (labels shown), shut by a click until the pointer
-     leaves; phone: the bottom bar, an icon above a small label -->
+     the current one on; a click says which (go(key, event)). Desktop: a short pill in the
+     bottom left corner over the page, opened by hover or focus (labels shown), shut by a click
+     until the pointer leaves; phone: the bottom bar, an icon above a small label -->
 <script setup>
 import { ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";

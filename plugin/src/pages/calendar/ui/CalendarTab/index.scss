@@ -1,7 +1,44 @@
 @use "context";
 /* ── Calendar (week / month) ── */
 
+@use "sass:string";
 @use "mixins" as *;
+
+$medal: 64px;
+$cut: 16px;
+$cut-focus: 30px;
+
+@function octagon($c) {
+  $far: calc(100% - #{$c});
+
+  @return string.unquote("polygon(#{$c} 0, #{$far} 0, 100% #{$c}, 100% #{$far}, #{$far} 100%, #{$c} 100%, 0 #{$far}, 0 #{$c})");
+}
+
+@mixin octagon-card($c, $line) {
+  isolation: isolate;
+  border: none;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+
+  &::before, &::after {
+    content: "";
+    position: absolute;
+    z-index: $z-under;
+    width: auto;
+    height: auto;
+    transform: none;
+    filter: none;
+    pointer-events: none;
+  }
+  &::before { inset: 0; background: $line; clip-path: octagon($c); }
+  &::after {
+    inset: $border-width-m;
+    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+    clip-path: octagon($c - 1px);
+  }
+}
+
 .ui-cal {
   &__top {
     margin-bottom: $space-l;
@@ -33,10 +70,74 @@
   &__balance-none { filter: grayscale(1); opacity: 0.6; font-size: $text-l; }
   &__week {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
     gap: $space-m;
-    align-items: stretch;
+    height: clamp(420px, 100vh - 260px, 820px);
+    padding-top: $medal * 0.5;
+
+    .ui-cal__day {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      @include octagon-card($cut, var(--ui-border));
+    }
+    .ui-cal__day--focus {
+      grid-row: 1 / -1;
+      grid-column: 1;
+      padding-inline: $space-xl;
+      padding-bottom: $space-4xl;
+    }
+    .ui-cal__day-body {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      @include scroll-hint(0.5);
+    }
+    .ui-task__content { display: flex; align-items: center; gap: $space-xs; }
+    .ui-task__name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   }
+  & &__day--focus {
+    @include octagon-card($cut-focus, var(--ui-gold));
+    padding-top: $medal * 0.5 + $space-m;
+    filter: drop-shadow(0 0 10px alpha(--ui-gold, 35%));
+  }
+  &__week &__day--today::after,
+  & &__day--focus#{&}__day--today::after {
+    background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-purple-light));
+  }
+  & &__head--medal {
+    position: absolute;
+    top: -$medal * 0.5;
+    left: 50%;
+    translate: -50% 0;
+    flex-direction: column;
+    width: $medal;
+    height: $medal;
+    margin: 0;
+    border: $border-width-m solid var(--ui-gold);
+    border-radius: $round;
+    background: radial-gradient(circle at 50% 35%, var(--ui-surface), var(--ui-surface-warm) 70%);
+    box-shadow: 0 0 18px alpha(--ui-gold, 30%);
+    line-height: 1.1;
+
+    .ui-cal__ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .ui-cal__ring-fill { stroke: var(--ui-gold-deep); stroke-width: 1.2; }
+    .ui-cal__ring-track { stroke-width: 1.2; }
+  }
+  &__head-day { font-size: $text-s; letter-spacing: 1px; color: var(--ui-gold-deep); }
+  &__head-num { font-family: $font-deco; font-size: $text-4xl; font-weight: 600; color: var(--ui-purple-deep); }
+  &__load {
+    margin-bottom: $space-xs;
+    font-size: $text-s;
+    color: var(--ui-purple-deep);
+    opacity: 0.8;
+
+    .ui-cal__ring { width: 16px; height: 16px; }
+  }
+  &__ring-track { fill: none; stroke: fade(var(--ui-text), 15%); stroke-width: 2.5; }
+  &__ring-fill { fill: none; stroke: var(--ui-blue-deep); stroke-width: 2.5; }
+  &__phone-grid &__day--focus { margin-top: $medal * 0.5; }
   &__day,
   &__cell {
     border-radius: $radius-xl;
@@ -113,6 +214,44 @@
     margin-bottom: $space-xs;
     font-family: $font-deco;
     color: var(--ui-purple-deep);
+  }
+  &__daytime {
+    position: relative;
+    isolation: isolate;
+    border-radius: $radius-m;
+
+    & + & { margin-top: $space-xs; }
+    &[data-time="morning"] { --daytime-wash: var(--ui-morning-wash); }
+    &[data-time="evening"] { --daytime-wash: var(--ui-blue-deep); }
+    &[data-time]:not([data-time="other"]) {
+      background-color: fade(var(--daytime-wash), 26%);
+    }
+    &-art {
+      position: absolute;
+      inset: auto 0 0 auto;
+      z-index: $z-under;
+      width: 54%;
+      height: 100%;
+      max-width: $tap * 2;
+      max-height: $tap * 1.6;
+      opacity: 0.56;
+      pointer-events: none;
+      mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
+    }
+    &-art-glow { fill: var(--ui-blue-deep); opacity: 0.5; }
+    &-art-moon { fill: var(--ui-gold-deep); }
+    &-art-stars { fill: var(--ui-highlight); }
+    &-art-hill { fill: var(--ui-purple-light); opacity: 0.8; }
+    &-art-hill--near { fill: var(--ui-sky-start); opacity: 0.6; }
+    &-art--morning {
+      width: auto;
+      max-width: min(100%, $tap * 6);
+      aspect-ratio: 445 / 111;
+      border-bottom-right-radius: 6% 24%;
+      background: var(--ui-morning-horizon) no-repeat right bottom / contain;
+      mask: var(--ui-morning-horizon-mask) no-repeat right bottom / contain;
+      opacity: 0.94;
+    }
   }
   &__task {
     position: relative;
@@ -255,31 +394,6 @@
     background-size: 250% 100%;
     animation: ui-tick-shimmer 1s ease-in-out 2;
   }
-  /* 🔁 repeats off: the day's routine folded into one dashed translucent box; unfolded, its tasks sit inside it */
-  &__routine {
-    margin: $space-xs 0;
-    border-radius: $radius-xl;
-    border: $border-width-s dashed alpha(--ui-purple-deep, 35%);
-    background: alpha(--ui-surface, 40%);
-    &--open { padding: 0 $space-2xs $space-xs; }
-    &-time {
-      margin: $space-xs 0 1px $space-s;
-      cursor: pointer;
-      font-size: $text-s;
-      color: var(--ui-purple-deep);
-      opacity: 0.7;
-    }
-    &-pill {
-      display: flex;
-      flex-wrap: wrap;
-      gap: $space-2xs $space-l;
-      span { white-space: nowrap; }
-      padding: $space-xs $space-l;
-      font-size: $text-m;
-      color: var(--ui-purple-deep);
-      cursor: pointer;
-    }
-  }
   &__marks {
     padding: $space-2xs $space-xs;
     font-size: $text-s;
@@ -294,4 +408,7 @@
   &__after { margin-right: $space-2xs; color: var(--ui-purple-deep); opacity: 0.6; }   /* ↳ a task after the one above */
   &__zone--plan { font-family: $font-deco; font-size: $text-2xl; text-align: center; }
 }
+
+// Keep white task text readable when the pale crop sits on a dark card.
+#{context.$root}[data-theme]:not([data-theme="winx"]) .ui-cal__daytime-art--morning { opacity: 0.19; }
 @keyframes ui-tick-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }

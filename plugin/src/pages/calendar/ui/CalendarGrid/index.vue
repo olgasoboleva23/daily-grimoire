@@ -34,7 +34,7 @@ const cells = computed(() => {
   const p = layout.value === "phone" ? picked.value : null;
 
   return days.map(d => {
-    const es = model.byDay[d].filter(e => e.kind !== "ghost" && shown[e.kind]);
+    const es = model.byDay[d].filter(e => e.kind !== "ghost" && !model.hiddenBy(e, shown));
 
     return {
       d, num: String(+d.slice(8)),
@@ -68,9 +68,15 @@ function pick(e, d) {
       :cells="cells"
       @pick="pick"
     />
-    <CalendarDay :key="picked" :day="picked" format="dddd D MMMM" />
+    <CalendarDay
+      :key="picked"
+      :day="picked"
+      :focus="layout === 'week'"
+      :ring="layout === 'week'"
+      format="dddd D MMMM"
+    />
   </div>
-  <WeekGrid v-else-if="layout === 'week' && !movingTask" :days="ctx.days" />
+  <WeekGrid v-else-if="layout === 'week' && !movingTask" :days="ctx.days" :today="ctx.today" />
   <DateGrid
     v-else
     :weekdays="weekdays"

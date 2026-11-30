@@ -177,16 +177,16 @@ test("two app tabs keep their own state: one's dashboard date isn't the other's"
   assert.equal(b.view.state.dashboard.date, null);
 });
 
-test("the calendar's state is saved with the layout: unfolded days are, area isn't", async () => {
+test("the calendar saves the repeats setting with the workspace", async () => {
   const { view, leaf, saves, ready } = open();
 
   await ready;
   await leaf.setViewState({ state: { page: "calendar", calendar: {
-    view: "month", tab: "pool", showDone: true, unfolded: ["2026-11-04", "bad"],
+    view: "month", tab: "pool", showDone: true, showRepeats: false,
     date: "2026-12-09",
   } } });
   assert.deepEqual(view.getState().calendar, { date: "2026-12-09", view: "month",
-    showDone: true, tab: "pool", unfolded: ["2026-11-04"], unfoldedDay: null,
+    showDone: true, tab: "pool", showRepeats: false,
     backlogOpen: false });
   await vue.nextTick();
   const before = saves.length;
@@ -194,7 +194,7 @@ test("the calendar's state is saved with the layout: unfolded days are, area isn
   view.state.calendar.picked = "2026-11-06";
   await vue.nextTick();
   assert.equal(saves.length, before);
-  view.state.calendar.unfolded = [...view.state.calendar.unfolded, "2026-11-05"];
+  view.state.calendar.showRepeats = true;
   await vue.nextTick();
   assert.equal(saves.length, before + 1);
 });
