@@ -2,6 +2,5 @@
   "textFontFamily": "JetBrains Mono",
   "interfaceFontFamily": "JetBrains Mono",
   "enabledCssSnippets": [],
-  "theme": "obsidian",
-  "showRibbon": true
+  "theme": "obsidian"
 }
