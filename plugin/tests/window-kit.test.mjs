@@ -342,6 +342,30 @@ test("UiFieldChoice: a button a choice, the chosen lit, a picture instead of the
   assert.equal(el.querySelector(".mod-cta").textContent, "active");
 });
 
+test("UiFieldChoice: preview an image and its filename before selecting it", async () => {
+  const choices = [
+    { label: "sun.webp", value: "sun", img: "app://sun.webp" },
+    { label: "moon.webp", value: "moon", img: "app://moon.webp" },
+  ];
+  const { wrapper, v } = draw('<UiFieldChoice v-model="v.sticker" :choices="choices" preview-images />',
+    { sticker: "sun" }, { choices });
+  const moon = wrapper.get('button[aria-label="moon.webp"]');
+  const preview = wrapper.get(".ui-field-choice__preview");
+  assert.equal(preview.text(), "sun.webp");
+  await moon.trigger("pointerenter");
+  assert.equal(preview.text(), "moon.webp");
+  assert.equal(preview.get("img").attributes("src"), "app://moon.webp");
+  assert.equal(v.sticker, "sun");
+  await moon.trigger("pointerleave");
+  assert.equal(preview.text(), "sun.webp");
+  await moon.trigger("pointerenter");
+  await moon.trigger("click");
+  await moon.trigger("pointerleave");
+  assert.equal(preview.text(), "moon.webp");
+  assert.equal(v.sticker, "moon");
+  wrapper.unmount();
+});
+
 test("UiFieldChoice: dependent choices follow edited variant names and keep the chosen one",
   async () => {
     const { el, v } = draw(`<UiWindow title="t">

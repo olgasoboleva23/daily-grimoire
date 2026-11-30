@@ -3,11 +3,18 @@
      (a URL: a sticker) shows instead of the label. v-model: the chosen value. Its look:
      index.scss -->
 <script setup>
-defineProps({
+import { computed, shallowRef } from "vue";
+
+const props = defineProps({
   modelValue: { type: [String, Number, Boolean], default: null },
   choices: { type: Array, required: true },
+  previewImages: Boolean,
 });
 defineEmits(["update:modelValue"]);
+const hovered = shallowRef(null), focused = shallowRef(null);
+const selected = computed(() => props.choices.find(c => c.value === props.modelValue));
+const preview = computed(() => hovered.value ?? focused.value ?? selected.value);
+const showPreview = computed(() => props.previewImages && props.choices.some(c => c.img));
 </script>
 
 <template>
@@ -16,10 +23,26 @@ defineEmits(["update:modelValue"]);
     :key="i"
     class="ui-field-choice"
     :class="{ 'mod-cta': c.value === modelValue }"
-    :title="c.label"
+    :title="showPreview && c.img ? undefined : c.label"
+    :aria-label="c.img ? c.label : undefined"
+    @pointerenter="showPreview && (hovered = c)"
+    @pointerleave="hovered = null"
+    @focus="showPreview && $event.target.matches(':focus-visible') && (focused = c)"
+    @blur="focused = null"
     @click="$emit('update:modelValue', c.value)"
   >
-    <img v-if="c.img" class="ui-field-choice__img" :src="c.img">
+    <img
+      v-if="c.img"
+      class="ui-field-choice__img"
+      :src="c.img"
+      alt=""
+    >
     <template v-else>{{ c.label }}</template>
   </button>
+  <div v-if="showPreview" class="ui-field-choice__preview ui-row ui-gap-l" aria-hidden="true">
+    <template v-if="preview?.img">
+      <img :src="preview.img" alt="">
+      <span>{{ preview.label }}</span>
+    </template>
+  </div>
 </template>

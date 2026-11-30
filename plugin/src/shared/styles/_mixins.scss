@@ -42,14 +42,13 @@ $border-width-xl: 3px;
 $border: $border-width-s solid var(--ui-border);
 
 // what sits over what (low to high): under -1 < base 0 < over 1 < raised 2 < scroll 3
-// < busy 6 < sticker 20 < nav 30 < drawer 31
+// < busy 6 < nav 30 < drawer 31
 $z-under: -1;     // the leaf's photo, below its content
 $z-base: 0;       // a new stacking context; the card's wings behind its content
 $z-over: 1;       // content over its own decoration (a card's, a day's, Missed's)
 $z-raised: 2;     // the drop zones over a day's tasks, the pomodoro's time, the grid's stars
 $z-scroll: 3;     // the scroll arrows over the cards
 $z-busy: 6;       // the ✦ busy pill over everything on the page
-$z-sticker: 20;   // a hovered sticker, over its neighbours
 $z-nav: 30;       // the app tab's nav pill / bar, over its page
 $z-drawer: 31;    // the Other drawer, over the nav
 

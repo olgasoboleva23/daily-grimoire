@@ -137,12 +137,6 @@
   }
   /* stickers from ![[...]] in the task text */
   &__sticker { height: 24px; width: auto; vertical-align: middle; }
-  /* hover: the sticker grows to its full 84px over the card */
-  &__sticker {
-    position: relative; transition: transform $fast;
-    &:hover { z-index: $z-sticker; transform: scale(3.5); border-radius: $radius-s; box-shadow: 0 2px 10px black(35%); }
-  }
-  &__task:has(.ui-cal__sticker:hover) { overflow: visible; }
   /* backlog area headings: pills like the Kanban's group headings */
   &__group {
     width: fit-content;
@@ -178,10 +172,7 @@
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: $space-s;
     .ui-cal {
-      &__sticker {
-        height: 14px;
-        &:hover { transform: scale(6); }
-      }
+      &__sticker { height: 14px; }
       &__zone { font-size: $text-m; }
     }
   }
@@ -206,10 +197,7 @@
   }
   &__cell &__task {
     padding: 1px $space-2xs; border: none; font-size: $text-s;
-    .ui-task__content {
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-      &:has(.ui-cal__sticker:hover) { overflow: visible; }
-    }
+    .ui-task__content { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &:is(:hover, :focus-within) { z-index: $z-over; }
   }
   &__num { font-size: $text-m; font-weight: 600; color: var(--ui-purple-deep); }

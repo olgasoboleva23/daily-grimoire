@@ -1,7 +1,7 @@
 <!-- Collects task fields for the native Tasks dialog or for a Pool item. -->
 <script setup>
 import { computed, reactive } from "vue";
-import { Notice } from "obsidian";
+import { Notice, Platform } from "obsidian";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
@@ -75,7 +75,11 @@ function submit() {
       <UiFieldChoice v-model="v.daytime" :choices="times" />
     </UiField>
     <UiField name="Sticker">
-      <UiFieldChoice v-model="v.sticker" :choices="stickers" />
+      <UiFieldChoice
+        v-model="v.sticker"
+        :choices="stickers"
+        :preview-images="!Platform.isMobile"
+      />
     </UiField>
     <template v-if="variants">
       <UiField name="Variants · in order">

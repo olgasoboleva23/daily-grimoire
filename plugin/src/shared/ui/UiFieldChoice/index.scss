@@ -1,4 +1,12 @@
 /* A window's choice (UiFieldChoice), block ui-field-choice on each button: a picture's height */
 .ui-field-choice {
   &__img { height: 24px; }
+  &__preview {
+    // Keep the choices under the pointer when the modal centers itself.
+    flex-basis: 100%;
+    min-width: 0;
+    height: 84px;
+    img { width: 84px; max-width: 50%; height: 100%; object-fit: contain; }
+    span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
 }
