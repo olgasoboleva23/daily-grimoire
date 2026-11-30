@@ -57,7 +57,10 @@ export function undoLines(path, at, added, before, around = null) {
     if (done) return false;
     let changed = false;
     await edit(path, c => {
-      const lines = c.split("\n");
+      // Removing the only line of a note without a trailing newline leaves zero neighbours.
+      const emptyNote = c === "" && !added.length && around &&
+        around.above === undefined && around.below === undefined;
+      const lines = emptyNote ? [] : c.split("\n");
       // the nearest place to `at` that fits
       const p = around
         ? [...lines.keys(), lines.length]
@@ -67,7 +70,8 @@ export function undoLines(path, at, added, before, around = null) {
 
       if (p === undefined) return c;
       changed = true;
-      lines.splice(p, added.length, before);
+      if (before === null) lines.splice(p, added.length);
+      else lines.splice(p, added.length, before);
       return lines.join("\n");
     });
     done = changed;

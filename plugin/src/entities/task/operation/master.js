@@ -2,11 +2,13 @@
 import { MASTER } from "#/shared/config/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
+import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { editMaster, prependLine, removePrependedLine } from "../model/repository/master.js";
+import { recordsFromDisk } from "../model/repository/tasks.js";
 import * as taskLine from "./taskLine.js";
-import { editTaskLine } from "./changeTaskLine.js";
+import { editTaskLine, writeTask } from "./changeTaskLine.js";
 import { saveTaskRecord } from "./task.js";
 
 // The native task line is prepended only when Master.md exists.
@@ -31,8 +33,16 @@ export const removeUndatedLines = exclusive => editMaster(text => {
   return text.split("\n").filter((_, i) => !remove.has(i)).join("\n");
 });
 
-export const taskFromPool = (t, day, done, today) =>
-  addTask(taskLine.place(taskLine.create(t.id, today), day, done));
+export const taskFromPool = (t, day, done, today) => writeTask(async () => {
+  const all = await recordsFromDisk();
+
+  if (!all) return false;
+  const record = all[t.id];
+
+  if (!record?.pool || !RecordOperations.matches(record, t.rec))
+    return say("task record changed, try again");
+  return addTask(taskLine.place(taskLine.create(t.id, today), day, done));
+});
 
 export async function placeTask(t, day, done, today, api) {
   if (t.isPool) return taskFromPool(t, day, done, today);

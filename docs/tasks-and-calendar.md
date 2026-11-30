@@ -67,6 +67,8 @@ A page of the Daily Grimoire tab: **Calendar** in its pill, or **Daily Grimoire:
 
   ![Ahead](images/calendar-ahead.webp)
 - **On a task:** ⭐ change difficulty, ✏️ edit (the task window, then the Tasks dialog), ⏭ skip a 🔁 task this time, 🗑 delete (click twice). On the phone, tap the checkbox twice to complete. Tap ⋯ for the other actions with their labels. For each task action except Edit, tap the same button again within three seconds to confirm. Edit, menus and navigation open on the first tap.
+- Deleting a task from the calendar removes its line from `Master.md`. Its `tasks.json` record is removed only after the last line with that ID is deleted and neither Pool nor a project stage uses it. All task statuses count, including completed and skipped. **Undo** restores the deleted line and its record together.
+- Deleting from **Pool** removes the whole record if no line in `Master.md` and no project stage uses that ID. If either still uses it, only the Pool flag is cleared. **Undo** returns the task to Pool in both cases.
 - **Stickers:** a task's `sticker` (files in `00 System/Assets/stickers/`); hover to see one big.
 - **Quests** (the dashboard card): today's tasks by life area. The food page has a 🏋 training column: pick one task once under ⚙, ✓ on the days it was done.
 

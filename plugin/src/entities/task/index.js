@@ -18,7 +18,7 @@ export { editTaskLine, changeTaskLine, writeTask } from "./operation/changeTaskL
 export { addTask, appendTaskRecord, removeUndatedLines, placeTask, setDue, taskFromPool,
   toggleTaskLine } from "./operation/master.js";
 
-export { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord, setPool }
+export { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord }
   from "./operation/task.js";
 
 export { taskChoices } from "./ui/taskChoices.js";

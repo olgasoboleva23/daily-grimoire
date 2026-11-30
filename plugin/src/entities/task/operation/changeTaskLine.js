@@ -1,5 +1,6 @@
 // Serialize task line changes, their matching record patches and guarded undo.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { MASTER } from "#/shared/config/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { editLine, serial, undoLines } from "#/shared/vault/index.js";
 import { Task } from "../model/task.js";
@@ -10,11 +11,13 @@ import { saveRecords } from "./task.js";
 // One write at a time, including its queue change and undo; dialogs do not hold the queue.
 export const writeTask = serial();
 
-export const editTaskLine = (t, fn) => writeTask(() => changeTaskLine(t, fn));
+export const editTaskLine = (t, fn, options = {}) =>
+  writeTask(() => changeTaskLine(t, fn, {}, options));
 
 // Keep Tasks' output intact. If the JSON save fails, restore only our unchanged log edit.
 // A modal supplies the original line and record so a concurrent edit wins over the old form.
-export async function changeTaskLine(t, fn, patch = {}, expected = null) {
+export async function changeTaskLine(t, fn, patch = {}, options = {}) {
+  const { expected, isProjectTask } = options;
   const { id, src } = t;
   const all = await recordsFromDisk();
 
@@ -29,7 +32,7 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
   }
 
   const updated = { ...record, ...patch };
-  let before, after, around;
+  let before, after, around, lastCopy = false;
 
   try {
     if (!await editLine(src.path, src.line,
@@ -37,6 +40,11 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
       (line, lines) => {
         before = line;
         after = fn(line, lines);
+        if (isProjectTask && after === null && src.path === MASTER && record && !record.pool) {
+          lastCopy = !Task.itemsFrom(MASTER, lines.join("\n")).some(item =>
+            item.line !== src.line && Task.of(item).id === id);
+        }
+
         around = { above: lines[src.line - 1], below: lines[src.line + 1] };
         const next = new Task(line, null, updated).nextVariantAfter(after,
           lines.filter((_, i) => i !== src.line));
@@ -54,8 +62,12 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
   const added = after === null ? [] : after.split("\n");
   const revert = () => undoLines(src.path, src.line, added, before, around)();
 
+  let removedRecord = false;
+
   try {
-    if (Object.keys(patch).length && !await saveRecords({ [id]: patch }, { [id]: record })) {
+    removedRecord = lastCopy && !await isProjectTask(id);
+    if ((removedRecord || Object.keys(patch).length) &&
+      !await saveRecords({ [id]: removedRecord ? null : patch }, { [id]: record })) {
       await revert();
       return null;
     }
@@ -68,22 +80,24 @@ export async function changeTaskLine(t, fn, patch = {}, expected = null) {
 
   return () => writeTask(async () => {
     if (undone) return false;
-    const queueChanged = "currVariant" in patch;
+    const restoreRecord = removedRecord || "currVariant" in patch;
+    const expectedRecord = removedRecord ? undefined : updated;
 
-    if (queueChanged) {
+    if (restoreRecord) {
       const all = await recordsFromDisk();
 
       if (!all) return false;
-      if (!RecordOperations.matches(all[id], updated)) {
-        say("task changed since completion — undo not applied");
+      if (!RecordOperations.matches(all[id], expectedRecord)) {
+        say("task changed — undo not applied");
         return false;
       }
     }
 
     if (!await revert()) return false;
     try {
-      if (queueChanged && !await saveRecords({ [id]: { currVariant: record?.currVariant } },
-        { [id]: updated })) {
+      const restore = removedRecord ? record : { currVariant: record?.currVariant };
+
+      if (restoreRecord && !await saveRecords({ [id]: restore }, { [id]: expectedRecord })) {
         await undoLines(src.path, src.line, [before], after, around)();
         return false;
       }

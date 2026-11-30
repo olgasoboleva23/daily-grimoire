@@ -10,7 +10,11 @@ class TaskOperations extends RecordOperations {
       return null;
     }
 
-    for (const [id, p] of Object.entries(patch)) all[id] = { ...all[id], ...p };
+    for (const [id, p] of Object.entries(patch)) {
+      if (p === null) delete all[id];
+      else all[id] = { ...all[id], ...p };
+    }
+
     return all;
   });
 
@@ -60,9 +64,7 @@ class TaskOperations extends RecordOperations {
 
   saveTaskRecord = (id, patch, before) =>
     this.saveRecords({ [id]: patch }, { [id]: before });
-
-  setPool = (id, pool) => this.saveRecords({ [id]: { pool } });
 }
 
-export const { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord, setPool } =
+export const { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord } =
   new TaskOperations(records);

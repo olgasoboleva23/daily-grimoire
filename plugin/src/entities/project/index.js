@@ -1,7 +1,7 @@
 // Public entry for project.
 export { projectStore } from "./model/store/project.js";
 
-export { readProject, readStage } from "./model/repository/projects.js";
+export { readProject, readStage, isProjectTask } from "./model/repository/projects.js";
 
 export { Project } from "./model/project.js";
 

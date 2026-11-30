@@ -22,5 +22,5 @@ export async function saveTaskEdit(t, { record, line }, pick, edited) {
   const back = taskLine.fromEditor(edited, id);
 
   patch.name = back.name || new Task(line, t.src, record ?? t.rec).name;
-  await writeTask(() => changeTaskLine(t, () => back.line, patch, { line, record }));
+  await writeTask(() => changeTaskLine(t, () => back.line, patch, { expected: { line, record } }));
 }
