@@ -165,7 +165,7 @@ test("UiWindow: the title reaches the frame; the button greyed until ready, then
   async () => {
     const { wrapper, ctx, v } = draw(`<UiWindow :title="'✦ ' + v.name" submit="Create"
       :ready="!!v.name" @submit="v.sent++" />`, { name: "", sent: 0 });
-    const button = () => wrapper.find(".modal-button-container > button");
+    const button = () => wrapper.find(".ui-window__buttons > button");
 
     assert.equal(ctx.title, "✦ ");
     assert.equal(button().text(), "Create");
@@ -198,7 +198,7 @@ test("UiWindow: busy greys the button and Enter does nothing; no submit: no butt
     const viewer = draw(
       '<UiWindow title="🍲" frame-class="ui-dish-window"><p>soup</p></UiWindow>');
 
-    assert.equal(viewer.el.querySelector(".modal-button-container"), null);
+    assert.equal(viewer.el.querySelector(".ui-window__buttons"), null);
     assert.deepEqual(viewer.ctx.classes, ["ui-dish-window"]);
     viewer.ctx.enter();   // nothing to submit
   });
@@ -225,9 +225,10 @@ test("UiWindow: tabs on top, one pane shown, a hidden pane keeps what was typed"
     assert.equal(el.querySelector("input").value, "plan");
     assert.equal(v.start, "plan");
     // the fields without a tab sit under the panes, the button last
-    assert.deepEqual([...el.children].map(c => c.className), [
-      "ui-window__tabs", "ui-window__pane", "ui-window__pane", "setting-item ui-field",
-      "modal-button-container ui-window__buttons"]);
+    assert.deepEqual([...el.children].map(c => c.className),
+      ["ui-window__body", "ui-window__buttons"]);
+    assert.deepEqual([...el.firstElementChild.children].map(c => c.className),
+      ["ui-window__tabs", "ui-window__pane", "ui-window__pane", "setting-item ui-field"]);
   });
 
 test("UiWindow: the first shown text box has the focus; a textarea, a colour, a hidden pane never",

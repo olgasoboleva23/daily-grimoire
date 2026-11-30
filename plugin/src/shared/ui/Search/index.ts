@@ -23,6 +23,10 @@ export class Search<T> extends SuggestModal<T> {
     this.render = render;
     this.setPlaceholder(placeholder);
   }
+  onOpen() {
+    super.onOpen();
+    this.modalEl.addClass("ui-picker");
+  }
   static pick<T>(
     app: App, placeholder: string,
     find: (query: string) => T[], render: (item: T, el: HTMLElement) => void,

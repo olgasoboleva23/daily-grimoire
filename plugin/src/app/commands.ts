@@ -83,6 +83,10 @@ export function registerCommands(plugin: Plugin) {
 }
 
 class UiMenu extends FuzzySuggestModal<any> {
+  onOpen() {
+    super.onOpen();
+    this.modalEl.addClass("ui-picker");
+  }
   getItems() {
     return (this.app as any).commands.listCommands()
       .filter((c: any) => c.id.startsWith("daily-grimoire:") && c.id !== "daily-grimoire:menu");

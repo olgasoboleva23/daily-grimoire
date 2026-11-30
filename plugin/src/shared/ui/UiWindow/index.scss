@@ -1,0 +1,59 @@
+@use "context";
+@use "mixins" as *;
+
+:is(.modal.ui-window, .prompt.ui-picker) {
+  --background-primary: var(--ui-surface);
+  --background-secondary: var(--ui-sheet);
+  --background-modifier-border: var(--ui-border);
+  --background-modifier-form-field: var(--ui-surface);
+  --background-modifier-border-hover: var(--ui-purple-deep);
+  --background-modifier-border-focus: var(--ui-gold-deep);
+  --background-modifier-hover: var(--ui-pink-light);
+  --text-normal: var(--ui-text);
+  --text-muted: var(--ui-purple-deep);
+  --interactive-normal: var(--ui-surface);
+  --interactive-hover: var(--ui-pink-light);
+  --interactive-accent: var(--ui-purple-deep);
+  --interactive-accent-hover: var(--ui-purple-deep);
+  --text-on-accent: var(--ui-surface);
+  --input-shadow: inset 0 0 0 #{$border-width-s} var(--ui-border);
+  --input-shadow-hover: inset 0 0 0 #{$border-width-s} var(--ui-purple-deep);
+
+  background: var(--ui-sheet); color: var(--ui-text); border: $border;
+}
+
+.modal.ui-window {
+  .modal-title { font-family: $font-deco; color: var(--ui-purple-deep); }
+  .ui-window__buttons {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: $space-m;
+    margin-top: $space-xl; padding-top: $space-l; border-top: $border;
+  }
+}
+
+#{context.$phone} {
+  :is(.modal.ui-window, .prompt.ui-picker) {
+    position: absolute; inset: 0; align-self: stretch; box-sizing: border-box;
+    width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
+    border: 0; border-radius: 0; transform: none;
+    padding: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px)) 0
+      max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+  }
+  .modal.ui-window {
+    display: flex; flex-direction: column; overflow: hidden;
+    .modal-header { flex: none; padding: $space-3xl $tap $space-l $space-3xl; }
+    .modal-close-button {
+      top: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
+      right: 0; width: $tap; height: $tap; z-index: $z-over;
+    }
+    .modal-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; padding: 0; }
+    .ui-window {
+      &__body { flex: 1; overflow: auto; min-height: 0; padding: $space-m $space-3xl; }
+      &__buttons { flex: none; margin: 0; padding: $space-m $space-3xl; background: var(--ui-sheet); }
+      &__submit { flex: 1; min-height: $tap; }
+    }
+  }
+  .prompt.ui-picker {
+    display: flex; flex-direction: column;
+    .prompt-results { flex: 1; min-height: 0; max-height: none; overflow: auto; }
+  }
+}

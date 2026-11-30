@@ -52,6 +52,7 @@ class WindowModal extends Modal {
   }
 
   onOpen() {
+    this.modalEl.addClass("ui-window");
     const context: WindowContext = {
       setTitle: text => this.titleEl.setText(text),
       onEnter: submit => { this.submit = submit; },

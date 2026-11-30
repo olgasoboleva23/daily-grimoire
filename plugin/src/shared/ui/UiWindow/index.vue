@@ -38,19 +38,21 @@ provide("focusFirst", el => {
 </script>
 
 <template>
-  <div v-if="tabs.length" class="ui-window__tabs">
-    <UiTabs v-model="picked" :tabs="tabs.map(t => ({ key: t, text: t }))" />
+  <div class="ui-window__body">
+    <div v-if="tabs.length" class="ui-window__tabs">
+      <UiTabs v-model="picked" :tabs="tabs.map(t => ({ key: t, text: t }))" />
+    </div>
+    <div
+      v-for="t in tabs"
+      :key="t"
+      class="ui-window__pane"
+      :hidden="t !== picked"
+    >
+      <slot :name="`tab:${t}`" />
+    </div>
+    <slot />
   </div>
-  <div
-    v-for="t in tabs"
-    :key="t"
-    class="ui-window__pane"
-    :hidden="t !== picked"
-  >
-    <slot :name="`tab:${t}`" />
-  </div>
-  <slot />
-  <div v-if="submit" class="modal-button-container ui-window__buttons">
+  <div v-if="submit" class="ui-window__buttons">
     <slot name="footer" />
     <button
       class="mod-cta ui-window__submit"
