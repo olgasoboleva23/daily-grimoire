@@ -4,7 +4,7 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 
 const pick = inject("pick");
 const movingTask = inject("movingTask");
-const cancelButton = ref(null), picker = ref(null);
+const cancelButton = ref(null);
 
 onMounted(() => {
   const button = cancelButton.value?.$el;
@@ -21,6 +21,14 @@ onMounted(() => {
     button.parentElement.scrollIntoView({ block: "start" });
 });
 
+function open(e) {
+  try {
+    e.target.showPicker();
+  } catch {
+    return;
+  }
+}
+
 function jump(e) {
   pick.jump(e.target.value);
   e.target.value = "";
@@ -34,15 +42,16 @@ function jump(e) {
       <span class="ui-cal__pick-name">{{ movingTask.text }}</span>
     </span>
     <span class="ui-cal__pick-hint ui-grow">выбери день: 📅 запланировать · ✓ выполнено</span>
-    <UiButton kind="chip" @click="picker.showPicker()">📅 Другая дата…</UiButton>
+    <span class="ui-cal__pick-other">
+      <UiButton kind="chip" tabindex="-1" aria-hidden="true">📅 Другая дата…</UiButton>
+      <input
+        type="date"
+        class="ui-cal__pick-date"
+        aria-label="Другая дата"
+        @click="open"
+        @change="jump"
+      >
+    </span>
     <UiButton ref="cancelButton" kind="chip" @click="pick.cancel">Отмена</UiButton>
-    <input
-      ref="picker"
-      type="date"
-      class="ui-cal__pick-date"
-      tabindex="-1"
-      aria-hidden="true"
-      @change="jump"
-    >
   </div>
 </template>

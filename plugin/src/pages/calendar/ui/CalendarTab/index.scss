@@ -153,6 +153,8 @@ $cut-focus: 30px;
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
     &__day { min-height: 0; }
+    &__day-pick .ui-cal__pick-btns { gap: $space-xl; }
+    & button.ui-cal__pick-btn { min-width: $tap; height: $tap; padding: 0 $space-xl; font-size: $text-3xl; }
     .ui-nav {
       &__title { flex-basis: calc(100% - 2 * (#{$btn-touch} + #{$space-l})); }
       button.ui-btn--nav { width: $btn-touch; height: $btn-touch; }
@@ -199,7 +201,8 @@ $cut-focus: 30px;
     &-mark { font-size: $text-2xl; color: var(--ui-gold-deep); }
     &-name { font-family: $font-deco; font-size: $text-2xl; font-weight: 600; color: var(--ui-purple-deep); }
     &-hint { font-size: $text-l; color: var(--ui-purple-deep); opacity: 0.8; }
-    &-date { position: absolute; right: 0; bottom: 0; width: 0; height: 0; opacity: 0; pointer-events: none; }
+    &-other { position: relative; }
+    &-date { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   }
   & button.ui-cal__pick-btn {
     min-width: 0;
