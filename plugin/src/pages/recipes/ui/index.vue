@@ -91,6 +91,9 @@ const edit = id => act(() => openDishForm(dish(id)));
     </div>
     <UiTable
       v-else-if="rows.length"
+      sticky-header
+      sticky-first-column
+      mobile-cards
       :columns="columns"
       :rows="shown"
       :row-key="r => r.id"

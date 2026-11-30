@@ -1,3 +1,4 @@
+@use "context";
 @use "mixins" as *;
 /* ===== A table (block ui-table): the block in front outweighs Obsidian's table styles
    (.markdown-rendered td: borders, the alternate columns' fill, the cells' size) ===== */
@@ -18,5 +19,45 @@
   /* bordered: a dashed line between the columns too */
   &#{&}--bordered :is(&__head, &__cell) + :is(&__head, &__cell) {
     border-left: $border-width-s dashed fade(var(--ui-gold-deep), 30%);
+  }
+}
+
+.ui-table__viewport {
+  min-width: 0;
+  &--header, &--first { overflow: auto; isolation: isolate; }
+  &--header {
+    max-height: 65dvh;
+    .ui-table__head { position: sticky; top: 0; z-index: $z-raised; background: var(--ui-sheet); }
+  }
+  &--first :is(.ui-table__head, .ui-table__cell):first-child {
+    position: sticky; left: 0; z-index: $z-over; background: var(--ui-sheet);
+  }
+  &--header#{&}--first .ui-table__head:first-child { z-index: $z-scroll; }
+}
+
+#{context.$phone} .ui-table__viewport--cards {
+  max-height: none; overflow: visible;
+  .ui-table {
+    display: block;
+    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    tbody { display: grid; gap: $space-m; }
+    &__row {
+      display: grid; gap: $space-s; padding: $space-l;
+      border: $border; border-radius: $radius-m; background-color: var(--ui-sheet);
+    }
+    .ui-table__cell {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: $space-m;
+      align-items: baseline; min-width: 0; padding: 0; text-align: start; overflow-wrap: anywhere;
+      position: static; border: 0; background: none;
+      > * { grid-column: 2; }
+      &::before { content: attr(data-label); font-size: $text-m; color: var(--ui-purple-deep); }
+      &:first-child, &[data-label=""] {
+        display: block;
+        &::before { content: none; }
+      }
+      &[data-label=""] button { min-width: $tap; min-height: $tap; }
+      &:first-child { font-weight: 600; }
+      &:empty, &:has(> span:only-child:empty) { display: none; }
+    }
   }
 }

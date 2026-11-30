@@ -11,6 +11,9 @@ defineProps({
   rows: { type: Array, required: true },
   rowKey: { type: Function, default: (row, i) => i },
   rowClass: { type: Function, default: () => null },
+  stickyHeader: Boolean,
+  stickyFirstColumn: Boolean,
+  mobileCards: Boolean,
   bordered: { type: Boolean, default: false },   // a line between the columns
 });
 const cls = (part, col) =>
@@ -18,36 +21,46 @@ const cls = (part, col) =>
 </script>
 
 <template>
-  <table :class="['ui-table', { 'ui-table--bordered': bordered }]">
-    <thead>
-      <tr>
-        <th
-          v-for="col in columns"
-          :key="col.key"
-          v-tip="col.tip"
-          :class="cls('head', col)"
-        >{{ col.label }}</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr
-        v-for="(row, i) in rows"
-        :key="rowKey(row, i)"
-        :class="['ui-table__row', rowClass(row)]"
-      >
-        <td
-          v-for="col in columns"
-          :key="col.key"
-          :class="cls('cell', col)"
+  <div
+    class="ui-table__viewport"
+    :class="{
+      'ui-table__viewport--header': stickyHeader,
+      'ui-table__viewport--first': stickyFirstColumn,
+      'ui-table__viewport--cards': mobileCards,
+    }"
+  >
+    <table :class="['ui-table', { 'ui-table--bordered': bordered }]">
+      <thead>
+        <tr>
+          <th
+            v-for="col in columns"
+            :key="col.key"
+            v-tip="col.tip"
+            :class="cls('head', col)"
+          >{{ col.label }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr
+          v-for="(row, i) in rows"
+          :key="rowKey(row, i)"
+          :class="['ui-table__row', rowClass(row)]"
         >
-          <slot
-            name="cell"
-            :row="row"
-            :col="col"
-            :i="i"
-          >{{ row[col.key] }}</slot>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+          <td
+            v-for="col in columns"
+            :key="col.key"
+            :class="cls('cell', col)"
+            :data-label="mobileCards ? (col.mobileLabel ?? col.label) : undefined"
+          >
+            <slot
+              name="cell"
+              :row="row"
+              :col="col"
+              :i="i"
+            >{{ row[col.key] }}</slot>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
 </template>

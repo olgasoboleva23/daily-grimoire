@@ -32,7 +32,7 @@
   }
 
   /* the grid: a UiTable; the table in front outweighs its own cell rules */
-  &__grid { overflow-x: auto; padding: $space-xs $space-s; border-radius: $radius-m; background: alpha(--ui-surface, 40%); }
+  &__grid { margin: $space-xs $space-s; border-radius: $radius-m; background: alpha(--ui-surface, 40%); }
   .ui-table .ui-meds {
     &__date { white-space: nowrap; }
     &__note { font-size: $text-m; color: alpha(--ui-purple-deep, 65%); }

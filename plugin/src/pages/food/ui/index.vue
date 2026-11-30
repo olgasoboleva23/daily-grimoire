@@ -69,15 +69,15 @@ const columns = computed(() => [
   { key: "label", label: "День", class: "ui-food__day" },
   { key: "items", label: "Еда", class: "ui-food__items" },
   ...d.value.marks.map(m => ({
-    key: `mark:${m.tag}`, label: m.icon, align: "center", tip: m.name, tag: m.tag,
+    key: `mark:${m.tag}`, label: m.icon, align: "center", tip: m.name, mobileLabel: m.name, tag: m.tag,
   })),
   ...d.value.journals.map((j, i) => ({
     key: `journal:${i}`, label: j.lag ? `${j.name} +${j.lag}д` : j.name, align: "center", i,
     tip: j.lag ? `уровень через ${j.lag} дн. после еды` : "уровень в тот же день",
   })),
   ...(training.value
-    ? [{ key: "trained", label: "🏋", align: "center", tip: training.value.name }] : []),
-  { key: "courses", label: "💊", align: "center", tip: "курс лекарств в этот день" },
+    ? [{ key: "trained", label: "🏋", align: "center", mobileLabel: training.value.name, tip: training.value.name }] : []),
+  { key: "courses", label: "💊", align: "center", mobileLabel: "Лекарства", tip: "курс лекарств в этот день" },
   { key: "note", label: "Заметка", class: "ui-food__note" },
 ]);
 
@@ -113,72 +113,74 @@ const act = async (write) => {
       </UiButton>
       <UiButton kind="text" title="the marks" @click="act(editMarks)">⚙</UiButton>
     </div>
-    <div class="ui-food__grid">
-      <UiTable
-        :columns="columns"
-        :rows="rows"
-        bordered
-        :row-key="r => r.date"
-        :row-class="r => (r.when ? `ui-food__row--${r.when}` : null)"
-      >
-        <template #cell="{ row, col }">
-          <template v-if="col.key === 'label'">{{ row.label }}</template>
-          <div v-else-if="col.key === 'items'" class="ui-flex ui-wrap ui-gap-xs">
-            <span v-for="(f, n) in row.items" :key="n" class="ui-food__item">
-              <span
-                v-if="f.kind === 'dish'"
-                v-tip="'open the dish'"
-                class="ui-food__item-name"
-                @click="openDish(f.id)"
-              >🍲 {{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
-              <span
-                v-else
-                v-tip="'edit the product'"
-                class="ui-food__item-name"
-                @click="act(() => editEaten(f.id))"
-              >{{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
-              <span class="ui-food__off" @click="act(() => removeEaten(row.date, n))">×</span>
-            </span>
-            <UiButton
-              kind="add"
-              title="add what was eaten"
-              @click="act(() => addEaten(row.date))"
-            >＋</UiButton>
-          </div>
-          <span v-else-if="col.tag" class="ui-food__count">{{ row.counts[col.tag] || "" }}</span>
-          <span
-            v-else-if="col.key.startsWith('journal:') && row.journals[col.i].level !== null"
-            v-tip="row.journals[col.i].reasons.join(', ')"
-            class="ui-food__level"
-          >{{ row.journals[col.i].level }}</span>
-          <span v-else-if="col.key === 'trained'" class="ui-food__trained">
-            {{ row.trained ? "✓" : "" }}
+    <UiTable
+      class="ui-food__grid"
+      sticky-header
+      sticky-first-column
+      mobile-cards
+      :columns="columns"
+      :rows="rows"
+      bordered
+      :row-key="r => r.date"
+      :row-class="r => (r.when ? `ui-food__row--${r.when}` : null)"
+    >
+      <template #cell="{ row, col }">
+        <template v-if="col.key === 'label'">{{ row.label }}</template>
+        <div v-else-if="col.key === 'items'" class="ui-flex ui-wrap ui-gap-xs">
+          <span v-for="(f, n) in row.items" :key="n" class="ui-food__item">
+            <span
+              v-if="f.kind === 'dish'"
+              v-tip="'open the dish'"
+              class="ui-food__item-name"
+              @click="openDish(f.id)"
+            >🍲 {{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
+            <span
+              v-else
+              v-tip="'edit the product'"
+              class="ui-food__item-name"
+              @click="act(() => editEaten(f.id))"
+            >{{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
+            <span class="ui-food__off" @click="act(() => removeEaten(row.date, n))">×</span>
           </span>
-          <template v-else-if="col.key === 'courses'">
-            <span v-for="c in row.courses" :key="c.id" class="ui-row ui-gap-xs">
-              <UiButton
-                kind="text"
-                title="open medication"
-                class="ui-food__course"
-                @click="openMeds"
-              >💊</UiButton>
-              <span
-                v-for="m in c.meds"
-                :key="m.code"
-                v-tip="m.taken ? m.name : `${m.name}: не принято`"
-                :class="['ui-food__med', { 'ui-food__med--not': !m.taken }]"
-              >{{ m.code }}</span>
-            </span>
-          </template>
-          <UiInput
-            v-else-if="col.key === 'note'"
-            kind="inline"
-            :model-value="row.note"
-            placeholder="…"
-            @change="act(() => setFoodNote(row.date, $event.target.value))"
-          />
+          <UiButton
+            kind="add"
+            title="add what was eaten"
+            @click="act(() => addEaten(row.date))"
+          >＋</UiButton>
+        </div>
+        <span v-else-if="col.tag" class="ui-food__count">{{ row.counts[col.tag] || "" }}</span>
+        <span
+          v-else-if="col.key.startsWith('journal:') && row.journals[col.i].level !== null"
+          v-tip="row.journals[col.i].reasons.join(', ')"
+          class="ui-food__level"
+        >{{ row.journals[col.i].level }}</span>
+        <span v-else-if="col.key === 'trained'" class="ui-food__trained">
+          {{ row.trained ? "✓" : "" }}
+        </span>
+        <template v-else-if="col.key === 'courses'">
+          <span v-for="c in row.courses" :key="c.id" class="ui-row ui-gap-xs">
+            <UiButton
+              kind="text"
+              title="open medication"
+              class="ui-food__course"
+              @click="openMeds"
+            >💊</UiButton>
+            <span
+              v-for="m in c.meds"
+              :key="m.code"
+              v-tip="m.taken ? m.name : `${m.name}: не принято`"
+              :class="['ui-food__med', { 'ui-food__med--not': !m.taken }]"
+            >{{ m.code }}</span>
+          </span>
         </template>
-      </UiTable>
-    </div>
+        <UiInput
+          v-else-if="col.key === 'note'"
+          kind="inline"
+          :model-value="row.note"
+          placeholder="…"
+          @change="act(() => setFoodNote(row.date, $event.target.value))"
+        />
+      </template>
+    </UiTable>
   </div>
 </template>

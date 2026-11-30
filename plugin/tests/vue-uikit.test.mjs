@@ -111,10 +111,23 @@ test("UiTable: the columns' heads and classes, a row per item named by row-class
   });
 
   draws(mount(ui.UiTable, { props: { columns: [{ key: "a", label: "A" }], rows: [], bordered: true } }),
-    '<table class="ui-table ui-table--bordered"><thead><tr><th class="ui-table__head">A</th></tr></thead><tbody></tbody></table>');
-  draws(w, '<table class="ui-table"><thead><tr><th class="ui-table__head x-name" aria-label="the medicine" data-tip="ui-tooltip">Код</th><th class="ui-table__head ui-table__head--center">N</th></tr></thead>'
+    '<div class="ui-table__viewport"><table class="ui-table ui-table--bordered"><thead><tr><th class="ui-table__head">A</th></tr></thead><tbody></tbody></table></div>');
+  draws(w, '<div class="ui-table__viewport"><table class="ui-table"><thead><tr><th class="ui-table__head x-name" aria-label="the medicine" data-tip="ui-tooltip">Код</th><th class="ui-table__head ui-table__head--center">N</th></tr></thead>'
     + '<tbody><tr class="ui-table__row x-past"><td class="ui-table__cell x-name">АЕ</td><td class="ui-table__cell ui-table__cell--center"><b>10</b></td></tr>'
-    + '<tr class="ui-table__row x-today"><td class="ui-table__cell x-name">МА</td><td class="ui-table__cell ui-table__cell--center"><b>20</b></td></tr></tbody></table>');
+    + '<tr class="ui-table__row x-today"><td class="ui-table__cell x-name">МА</td><td class="ui-table__cell ui-table__cell--center"><b>20</b></td></tr></tbody></table></div>');
+});
+
+test("UiTable pins either heading independently and keeps column labels on mobile cards", async () => {
+  const columns = [{ key: "day", label: "День" }, { key: "count", label: "🍞", mobileLabel: "Хлеб" }];
+  const w = mount(ui.UiTable, { props: { columns, rows: [{ day: "Пн", count: 2 }], stickyHeader: true } });
+  const pinned = () => w.classes().filter(c => c.endsWith("--header") || c.endsWith("--first"));
+  assert.deepEqual(pinned(), ["ui-table__viewport--header"]);
+  await w.setProps({ stickyHeader: false, stickyFirstColumn: true });
+  assert.deepEqual(pinned(), ["ui-table__viewport--first"]);
+  await w.setProps({ stickyHeader: true, mobileCards: true });
+  assert.deepEqual(pinned(), ["ui-table__viewport--header", "ui-table__viewport--first"]);
+  assert.deepEqual(w.findAll("td").map(c => [c.attributes("data-label"), c.text()]),
+    [["День", "Пн"], ["Хлеб", "2"]]);
 });
 
 test("Search.pickGrouped: a header over each group's first row, the name and its note; a new one has neither", async () => {

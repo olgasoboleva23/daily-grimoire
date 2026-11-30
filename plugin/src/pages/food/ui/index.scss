@@ -1,3 +1,4 @@
+@use "context";
 @use "mixins" as *;
 /* ===== The food journal (block ui-food): inside its card; the grid is a UiTable ===== */
 .ui-food {
@@ -5,7 +6,7 @@
 
   &__head { margin-bottom: $space-l; }
   &__week { font-family: $font-deco; font-size: $text-xl; color: var(--ui-purple-deep); }
-  &__grid { overflow-x: auto; padding: $space-xs $space-s; border-radius: $radius-m; background: alpha(--ui-surface, 40%); }
+  &__grid { margin: $space-xs $space-s; border-radius: $radius-m; background: alpha(--ui-surface, 40%); }
   .ui-table .ui-food {
     &__day { white-space: nowrap; }
     &__items { min-width: 12em; }
@@ -30,4 +31,8 @@
     &--not { opacity: 0.35; }   /* no ✅ that day */
   }
   &__level { font-weight: 600; color: var(--ui-pink-deep); }
+  #{context.$phone} & {
+    &__item { max-width: 100%; white-space: normal; }
+    &__item-name { min-width: 0; overflow-wrap: anywhere; }
+  }
 }

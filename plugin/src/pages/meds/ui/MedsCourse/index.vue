@@ -119,32 +119,33 @@ const note = (r, el) => {
           </div>
         </div>
       </div>
-      <div class="ui-meds__grid">
-        <UiTable
-          :columns="columns"
-          :rows="sheet.rows"
-          :row-key="r => r.date"
-          :row-class="r => `ui-meds__row--${r.when}`"
-        >
-          <template #cell="{ row, col }">
-            <template v-if="col.key === 'label'">{{ row.label }}</template>
-            <UiInput
-              v-else-if="col.key === 'note'"
-              kind="inline"
-              class="ui-meds__note-input"
-              :model-value="row.note"
-              placeholder="…"
-              @change="note(row, $event.target)"
-            />
-            <UiCheckbox
-              v-else-if="row.marks[col.col]"
-              class="ui-meds__tick"
-              :mark="row.marks[col.col]"
-              @tick="toggle(row, col.col)"
-            />
-          </template>
-        </UiTable>
-      </div>
+      <UiTable
+        class="ui-meds__grid"
+        sticky-header
+        sticky-first-column
+        :columns="columns"
+        :rows="sheet.rows"
+        :row-key="r => r.date"
+        :row-class="r => `ui-meds__row--${r.when}`"
+      >
+        <template #cell="{ row, col }">
+          <template v-if="col.key === 'label'">{{ row.label }}</template>
+          <UiInput
+            v-else-if="col.key === 'note'"
+            kind="inline"
+            class="ui-meds__note-input"
+            :model-value="row.note"
+            placeholder="…"
+            @change="note(row, $event.target)"
+          />
+          <UiCheckbox
+            v-else-if="row.marks[col.col]"
+            class="ui-meds__tick"
+            :mark="row.marks[col.col]"
+            @tick="toggle(row, col.col)"
+          />
+        </template>
+      </UiTable>
       <div class="ui-meds__legend ui-center ui-wrap ui-gap-xl">
         <span v-for="[code, name] in codes" :key="code"><b>{{ code }}</b> {{ name }}</span>
         <span v-for="t in times" :key="t">{{ t }}</span>
