@@ -270,10 +270,20 @@ test("a follower can stay after either member of an alternating pair", () => {
   }
 });
 
-test("an undated open one-off in a project is not in backlog; a dated one is still on its day", () => {
+test("bottom tabs list independent tasks while the calendar dates still include project tasks", () => {
   const plan = task(" ", "plan launch"), draft = task(" ", "draft memo [due:: 2026-10-30]");
-  const m = new CalendarData({ tasks: [plan, draft, task(" ", "buy tape")], poolLines: [], days: weekOf(TODAY),
-    today: TODAY, inProject: new Set([plan.id, draft.id]) });
+  const next = task(" ", "launch [due:: 2026-11-10]");
+  const routine = task(" ", "review [repeat:: every week] [due:: 2026-10-30]");
+  const pool = poolItem("plan launch");
+  const m = new CalendarData({
+    tasks: [plan, draft, next, routine, task(" ", "buy tape"),
+      task(" ", "concert [due:: 2026-11-10]"), task(" ", "walk [repeat:: every day]")],
+    poolLines: [pool, poolItem("cook")], days: weekOf(TODAY), today: TODAY,
+    inProject: new Set([plan.id, draft.id, next.id, routine.id]),
+  });
   assert.deepEqual(texts(m.backlog), ["buy tape"]);
-  assert.deepEqual(m.byDay["2026-10-30"].map(e => e.t.text), ["draft memo"]);
+  assert.deepEqual(texts(m.ahead[0].items), ["concert"]);
+  assert.deepEqual(texts(m.regulars), ["walk"]);
+  assert.deepEqual(texts(m.pool), ["cook"]);
+  assert.deepEqual(m.byDay["2026-10-30"].map(e => e.t.text), ["draft memo", "review"]);
 });

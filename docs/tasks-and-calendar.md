@@ -62,6 +62,7 @@ A page of the Daily Grimoire tab: **Calendar** in its pill, or **Daily Grimoire:
 - **Desktop month.** Choose **↪** (Перенести) on the task, then click the 📅 part of a day to schedule it or ✓ to complete it that day. You can switch months while choosing. **Отмена** or Esc cancels.
 - **Missed?** lists open tasks whose day has passed: ✓ done that day, or ☀️ move to today.
 - On desktop and mobile, select the **Missed?** heading to review overdue tasks. Its badge shows the task count. On the phone, **No date**, **Regulars** and **Pool** start with their categories folded. Tap a category to see the tasks counted in its heading. **Show all** in **No date** expands the available list beyond the first eight tasks.
+- Tasks belonging to a project stage appear only in the bottom **Projects** tab, when the project is set to appear there. Scheduled project tasks still appear on their calendar dates regardless of that setting.
 - **Bottom tabs:** **No date** (open one-off tasks without a date, not a project's), **Ahead** (dated tasks after this week and the birthdays, a card per month), **Regulars** (🔁 tasks), **Projects** ("Projects · N": the open tasks of projects, grouped by project and stage; a Done project with open tasks still shows), **Pool** (tasks to pick when it's time, the records with `pool: true`: drag one onto a day to make a line).
 
   ![Ahead](images/calendar-ahead.webp)

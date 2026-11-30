@@ -64,6 +64,7 @@ export class CalendarData {
     this.byDay = Object.fromEntries(days.map(d => [d, []]));
     const sunday = addDays(today, 7 - weekday(today));
     const backlog = [], ahead = [], last = days.at(-1);
+    const outsideProjects = t => !inProject.has(t.id);
 
     for (const t of tasks) {
       if (t.isDone) {
@@ -74,10 +75,10 @@ export class CalendarData {
       if (!t.isOpen) continue;   // skipped, in progress etc.
       const d = t.date;
 
-      if (!d) { if (!t.isRecurring && !inProject.has(t.id)) backlog.push(t); continue; }
+      if (!d) { if (!t.isRecurring && outsideProjects(t)) backlog.push(t); continue; }
 
       if (d >= today) this.byDay[d]?.push({ t, kind: "open" });
-      if ((!t.isRecurring || t.isBirthday) && d > sunday) ahead.push(t);
+      if ((!t.isRecurring || t.isBirthday) && d > sunday && outsideProjects(t)) ahead.push(t);
       for (const g of t.repeatRule?.datesBetween(d, last) ?? [])
         if (g > today) this.byDay[g]?.push({ t, kind: "ghost" });
     }
@@ -105,9 +106,9 @@ export class CalendarData {
     this.backlog = backlog.sort((a, b) =>
       this.rank(a) - this.rank(b)
       || (a.created ?? "9").localeCompare(b.created ?? "9"));
-    this.pool = [...poolLines].sort((a, b) =>
+    this.pool = poolLines.filter(outsideProjects).sort((a, b) =>
       this.rank(a) - this.rank(b) || this.lastDone(a).localeCompare(this.lastDone(b)));
-    const regulars = tasks.filter(t => t.isOpen && t.isRecurring);
+    const regulars = tasks.filter(t => t.isOpen && t.isRecurring && outsideProjects(t));
 
     this.regulars = this.sortRegulars(regulars);
   }
