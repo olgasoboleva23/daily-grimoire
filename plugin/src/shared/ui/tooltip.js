@@ -7,6 +7,19 @@ import { displayTooltip, setTooltip } from "obsidian";
 
 const shadows = new WeakMap();
 
+function labelIsClipped(el) {
+  const row = el.parentElement;
+  const box = row.getBoundingClientRect(), label = el.getBoundingClientRect();
+
+  if (label.right > box.right || label.left < box.left) return true;
+  if (row.scrollWidth <= row.clientWidth) return false;
+
+  // A trailing sticker can push the ellipsis onto the last letters of an otherwise fitting name.
+  const ctx = el.ownerDocument.createElement("canvas").getContext("2d");
+  ctx.font = el.ownerDocument.defaultView.getComputedStyle(row).font;
+  return label.right > box.right - ctx.measureText("…").width;
+}
+
 const tip = (el, { value, arg, modifiers }) => {
   const { text, pink = modifiers.pink, placement = arg ?? "top" } =
     typeof value === "object" && value ? value : { text: value };
@@ -17,7 +30,8 @@ const tip = (el, { value, arg, modifiers }) => {
 
   const options = { classes, placement };
 
-  setTooltip(el, text ?? "", { ...options, delay: 100 });
+  // A clipped inline label is checked on hover against its parent's current width.
+  if (!modifiers.clipped) setTooltip(el, text ?? "", { ...options, delay: 100 });
   const existing = shadows.get(el);
 
   if (existing) {
@@ -26,7 +40,7 @@ const tip = (el, { value, arg, modifiers }) => {
     return;
   }
 
-  if (!el.getRootNode().host) return;
+  if (!modifiers.clipped && !el.getRootNode().host) return;
 
   // setTooltip delegates hover to body, where a shadow child is retargeted to its host.
   const win = el.ownerDocument.defaultView;
@@ -37,24 +51,32 @@ const tip = (el, { value, arg, modifiers }) => {
     state.shown = null;
   };
 
+  const hoverTarget = modifiers.clipped ? el.parentElement : el;
+  const enter = modifiers.clipped ? "pointerover" : "pointerenter";
+  const leave = modifiers.clipped ? "pointerout" : "pointerleave";
   const show = event => {
+    if (modifiers.clipped && event.target.hasAttribute("aria-label")) return;
     if (event.pointerType === "touch") return;
     hide();
     state.timer = win.setTimeout(() => {
       if (!state.text || !el.isConnected) return;
-      displayTooltip(el, state.text, { ...state.options, classes: [...state.options.classes] });
+      if (modifiers.clipped && !labelIsClipped(el)) return;
+
+      displayTooltip(hoverTarget, state.text, {
+        ...state.options, classes: [...state.options.classes],
+      });
       state.shown = el.ownerDocument.querySelector(".tooltip.ui-tooltip");
     }, 100);
   };
 
-  el.addEventListener("pointerenter", show);
-  el.addEventListener("pointerleave", hide);
-  el.addEventListener("pointerdown", hide);
+  hoverTarget.addEventListener(enter, show);
+  hoverTarget.addEventListener(leave, hide);
+  hoverTarget.addEventListener("pointerdown", hide);
   shadows.set(el, Object.assign(state, { hide, dispose: () => {
     hide();
-    el.removeEventListener("pointerenter", show);
-    el.removeEventListener("pointerleave", hide);
-    el.removeEventListener("pointerdown", hide);
+    hoverTarget.removeEventListener(enter, show);
+    hoverTarget.removeEventListener(leave, hide);
+    hoverTarget.removeEventListener("pointerdown", hide);
     shadows.delete(el);
   } }));
 };

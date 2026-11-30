@@ -9,15 +9,11 @@ import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
 import { dm } from "#/shared/lib/dates.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
-import { ASSETS, SOUNDS } from "#/shared/config/index.js";
-import { useDragSource } from "../drag.js";
+import { SOUNDS } from "#/shared/config/index.js";
 
 const view = inject("calendar");
 const ctx = computed(() => view.ctx);
-const sounds = {
-  done: new AudioEngine(`${SOUNDS}/snd_pickup_gem02.wav`),
-  today: new AudioEngine(`${ASSETS}/star.wav`),
-};
+const doneSound = new AudioEngine(`${SOUNDS}/snd_pickup_gem02.wav`);
 const gone = reactive(new Set());   // rows taken off until the new data comes
 watch(ctx, () => gone.clear());
 const rows = computed(() => {
@@ -25,28 +21,24 @@ const rows = computed(() => {
 
   if (!days.includes(today)) return [];
   return missed.map(t => {
-    const task = view.info(t), day = t.date, key = () => task.key;
+    const task = view.info(t), day = t.date;
 
     return {
       t, task, day, shortDay: dm(day),
       repeats: t.isRecurring ? "🔁 " : "", done: !!TASKS,
-      drag: useDragSource(view, key),
     };
 
   }).filter(r => !gone.has(r.task.key));
 });
 
-function act(r, sound, write) {
+function doneOnItsDay(r) {
   const t = view.task(r.task.key);
 
   if (!t) return;
   gone.add(r.task.key);
-  sound.play({ gain: 0.25 });
-  return write(t);
+  doneSound.play({ gain: 0.25 });
+  return view.actions.doneOnItsDay(t);
 }
-
-const doneOnItsDay = r => act(r, sounds.done, t => view.actions.doneOnItsDay(t));
-const toToday = r => act(r, sounds.today, t => view.actions.toToday(t));
 </script>
 
 <template>
@@ -63,9 +55,6 @@ const toToday = r => act(r, sounds.today, t => view.actions.toToday(t));
       class="ui-missed__row ui-row ui-gap-s"
       :style="{ '--area': r.task.color ?? undefined }"
       :data-area="r.task.area ?? undefined"
-      :draggable="!Platform.isMobile && view.ctx.view === 'week'"
-      @dragstart="r.drag.start"
-      @dragend="r.drag.end"
     >
       <TaskAction
         v-if="Platform.isMobile && r.done"
@@ -79,25 +68,15 @@ const toToday = r => act(r, sounds.today, t => view.actions.toToday(t));
         {{ r.repeats }}<TaskText :task="r.task" />
       </span>
       <em class="ui-missed__date">{{ r.shortDay }}</em>
-      <TaskMenu>
+      <UiButton
+        v-if="!Platform.isMobile && r.done"
+        :title="`done on ${r.day}`"
+        tip="pink"
+        @click="doneOnItsDay(r)"
+      >✓</UiButton>
+      <TaskMenu :task="r.task">
         <TaskButtons :task="r.task" @gone="gone.add(r.task.key)" />
-        <TaskAction
-          v-if="Platform.isMobile"
-          title="move to today"
-          label="To today"
-          class="ui-task__btns-today"
-          @run="toToday(r)"
-        >☀️</TaskAction>
       </TaskMenu>
-      <template v-if="!Platform.isMobile">
-        <UiButton
-          v-if="r.done"
-          :title="`done on ${r.day}`"
-          tip="pink"
-          @click="doneOnItsDay(r)"
-        >✓</UiButton>
-        <UiButton title="move to today" tip="pink" @click="toToday(r)">☀️</UiButton>
-      </template>
     </div>
   </UiFoldablePanel>
 </template>

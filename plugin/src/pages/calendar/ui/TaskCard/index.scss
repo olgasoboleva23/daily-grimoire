@@ -7,7 +7,6 @@
   padding: $space-m;
   border-bottom: $border-width-s dashed fade(var(--ui-gold-deep), 35%);
   color: var(--ui-text);
-  cursor: grab;
   transition: background $fast ease;
 
   &:last-child { border-bottom: none; }
@@ -18,35 +17,57 @@
   &__meta { margin-top: $space-2xs; font-size: $text-s; color: fade(var(--ui-purple-deep), 75%); }
 }
 
-$fade: 18px;   // the buttons' background fades in over this much of the text
-/* round buttons on a task: ⏭ ✏️ 🗑 */
-.ui-cal .ui-task__btns {
-  display: flex;
-  gap: $space-xs;
-}
 #{context.$desktop} {
-    .ui-cal {
-      .ui-task__btns {
-        position: absolute;
-        right: $space-xs;
-        top: 50%;
-        translate: 0 -50%;
-        padding-left: $fade;   /* the fade in from the text */
-        background: linear-gradient(90deg, transparent, var(--ui-pink-light) $fade);
-        border-radius: $pill;
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity $fast ease;
+  .ui-cal {
+    :is(.ui-cal__task, .ui-task-card):has(> .ui-task__menu) {
+      padding-inline-end: $btn-s + 2 * $space-xs;
+      > .ui-task__menu { position: absolute; right: $space-xs; top: 0; }
+    }
+    button.ui-task__menu {
+      width: $btn-s;
+      flex-shrink: 0;
+      &[aria-expanded="true"] { color: var(--ui-highlight); }
+    }
+    .ui-task__actions {
+      position: fixed;
+      inset: auto;
+      display: flex;
+      flex-direction: column;
+      box-sizing: border-box;
+      width: max-content;
+      margin: 0;
+      padding: $space-xs;
+      overflow-y: auto;
+      border: $border;
+      border-radius: $radius-m;
+      background: var(--ui-surface);
+      color: var(--ui-text);
+
+      &[data-above] { flex-direction: column-reverse; }
+      > button.ui-btn {
+        display: grid;
+        grid-template-columns: $btn-s minmax(0, 1fr);
+        align-items: center;
+        gap: $space-xs;
+        flex: none;
+        width: auto;
+        height: auto;
+        padding: $space-s;
+        border: none;
+        border-radius: $radius-s;
+        background: transparent;
+        box-shadow: none;
+        text-align: left;
+        small { text-align: left; }
+        &:is(:hover, :focus-visible) { transform: none; background: var(--ui-sky); }
+        &.ui-del--armed { color: var(--ui-on-accent); background: var(--ui-danger); }
       }
     }
-    :is(.ui-task-card, .ui-cal__task, .ui-missed__row):is(:hover, :focus-within) .ui-task__btns {
-      opacity: 1;
-      pointer-events: auto;
-    }
+  }
 }
 #{context.$mobile} {
   .ui-cal {
-    :is(.ui-cal__task--open, .ui-missed__row, .ui-task-card) {
+    :is(.ui-cal__task:has(> .ui-task__menu), .ui-missed__row, .ui-task-card) {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: center;
@@ -99,7 +120,7 @@ $fade: 18px;   // the buttons' background fades in over this much of the text
         small { font-size: $text-s; line-height: 1.15; }
         &.ui-task__primary { background: var(--ui-pink-deep); }
         &.ui-task__btns-edit { background: var(--ui-blue-deep); }
-        &:is(.ui-task__btns-skip, .ui-task__btns-today) {
+        &.ui-task__btns-skip {
           background: var(--ui-gold);
           color: var(--ui-on-gold);
         }

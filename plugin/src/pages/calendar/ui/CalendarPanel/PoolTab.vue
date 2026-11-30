@@ -1,5 +1,4 @@
-<!-- Pool: by area, the longest since last done first (never done at the top); +📅 adds a copy
-     to today -->
+<!-- Pool: by area, the longest since last done first (never done at the top). -->
 <script setup>
 import { computed, inject } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";

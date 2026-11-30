@@ -5,7 +5,6 @@ import TaskMenu from "../TaskMenu.vue";
 import { computed, inject, ref } from "vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
-import { useDragSource } from "../drag.js";
 
 const POOL_EDIT = "edit pool task";
 const props = defineProps({
@@ -19,7 +18,6 @@ const added = ref(false), adding = ref(false);
 const editTitle = computed(() => props.task.pool ? POOL_EDIT : undefined);
 const pickDate = () => picker.value.showPicker();
 const key = () => props.task.key;
-const drag = useDragSource(view, key);
 
 async function addOn(t, day) {
   if (adding.value) return;
@@ -36,12 +34,6 @@ function pickedDate(e) {
 
   e.target.value = "";
   if (day && task) return addOn(task, day);
-}
-
-function addToday() {
-  const t = view.task(key());
-
-  if (t) return addOn(t, view.ctx.today);
 }
 
 function complete() {
@@ -61,10 +53,7 @@ function complete() {
       '--area': task.color ?? undefined,
     }"
     :data-area="task.area ?? undefined"
-    :draggable="!Platform.isMobile && view.ctx.view === 'week'"
     @animationend.self="added = false"
-    @dragstart="drag.start"
-    @dragend="drag.end"
   >
     <TaskAction
       v-if="Platform.isMobile && !task.pool && view.ctx.TASKS"
@@ -78,26 +67,21 @@ function complete() {
       <slot name="text"><TaskText :task="task" /></slot>
     </div>
     <div class="ui-task-card__meta ui-task__content"><slot name="meta">{{ meta }}</slot></div>
-    <TaskMenu>
+    <TaskMenu :task="task">
       <template v-if="task.pool">
-        <TaskAction
-          label="Today"
-          title="add to today"
-          class="ui-task__primary"
-          @run="addToday"
-        >+📅</TaskAction>
         <TaskAction label="Pick date" title="Pick a date…" @run="pickDate">📅…</TaskAction>
-        <input
-          ref="picker"
-          type="date"
-          class="ui-task-card__date"
-          tabindex="-1"
-          aria-hidden="true"
-          @change="pickedDate"
-        >
       </template>
       <slot name="extra" />
       <TaskButtons :task="task" :edit-title="editTitle" @gone="gone = true" />
     </TaskMenu>
+    <input
+      v-if="task.pool"
+      ref="picker"
+      type="date"
+      class="ui-task-card__date"
+      tabindex="-1"
+      aria-hidden="true"
+      @change="pickedDate"
+    >
   </div>
 </template>

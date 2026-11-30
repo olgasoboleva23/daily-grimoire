@@ -1,5 +1,5 @@
 // Actions exposed by the calendar's task rows and drag zones.
-import { placeTask, reorderTasks, setDue, taskFromPool } from "#/entities/task/index.js";
+import { placeTask, reorderTasks, taskFromPool } from "#/entities/task/index.js";
 import { tick, skipTask, completeOnItsDay } from "#/features/complete-task/index.js";
 import { togglePause, unplanTask } from "./plan.js";
 import { deleteTask } from "#/features/edit-task/index.js";
@@ -16,7 +16,6 @@ export function makeActions(ctx) {
     pauseOrResume: t => togglePause(t, today),
     fromPool: (t, day, done) => taskFromPool(t, day, done, today),
     place: (t, day, done) => placeTask(t, day, done, today, TASKS),
-    toToday: t => setDue(t, today),
     reorder: (t, to, after, day) => reorderTasks(ctx.model.openOn(day), t, to, after),
     remove: deleteTask,
   };

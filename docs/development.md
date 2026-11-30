@@ -94,7 +94,7 @@ when the date, the view or a filter changes, or when a task file does (`shared/v
 it's saved; the calendar needs no Dataview); the parts (`CalendarHeader`,
 `CalendarMissed`, `CalendarGrid`, `CalendarPanel`) and the tasks (`TaskRow`, `TaskCard`…) are `.vue` files.
 An element's task is its `:key` (the id, `t12`) and the props of its component; the drag
-(`pages/calendar/ui/drag.js`: a row and a zone set their own listeners) is desktop-only. On phones, TaskMenu opens the actions for a row. TaskAction uses UiConfirmButton for the three-second confirmation.
+(`pages/calendar/ui/drag.js`: open rows handle sorting within a day) is desktop-only. On phones, TaskMenu opens the actions for a row. TaskAction uses UiConfirmButton for the three-second confirmation.
 
 
 ## Product name and stable identifiers

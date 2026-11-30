@@ -42,10 +42,8 @@ $wing: 40px;   // the corner wings' size
     border-radius: $radius-m;
     font-size: $text-l;
     color: var(--ui-text);
-    cursor: grab;
   }
   &__date { font-size: $text-s; font-style: normal; color: fade(var(--ui-purple-deep), 65%); }
-  &__row > .ui-task__actions { display: flex; gap: $space-s; }
   #{context.$desktop} & {
     .ui-foldable-panel {
       &__toggle {
@@ -55,7 +53,6 @@ $wing: 40px;   // the corner wings' size
       }
       &__chevron { margin-inline-start: 0; }
     }
-    /* The task buttons float over the end of the text on hover. */
-    &__row .ui-task__btns { right: 104px; }
+
   }
 }

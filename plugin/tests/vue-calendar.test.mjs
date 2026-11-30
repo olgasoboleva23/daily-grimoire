@@ -176,54 +176,40 @@ const fire = (el, type, init = {}) =>
   el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), init));
 const row = (el, text) => [...el.querySelectorAll(".ui-cal__task--open")].find(r => r.textContent.includes(text));
 const card = (el, text) => [...el.querySelectorAll(".ui-task-card")].find(r => r.textContent.includes(text));
-test("a row dragged onto a day's 📅 zone is planned there, onto a past day's ✓ zone: done that day, onto the panel: no date", async () => {
+test("a weekday click schedules or completes the chosen task; cancelling restores the week", async () => {
   const { el, placed } = mount();
-  const walk = row(el, "walk"), days = [...el.querySelectorAll(".ui-cal__day")];
-  fire(walk, "dragstart");
-  await new Promise(r => setTimeout(r));   // the zones show a tick later (drag.js)
-  assert.ok(el.querySelector(".ui-cal").classList.contains("ui-cal--dragging"));
-  assert.ok(days[2].classList.contains("ui-cal__day--source"));   // its own day
-  const plan = days[3].querySelector(".ui-cal__zone--plan");
-  fire(plan, "dragover");
+  for (const [action, done] of [["Запланировать", false], ["Выполнено", true]]) {
+    await chooseMove(row(el, "walk"));
+    const target = button(el, `${action} · 2026-11-03`);
+    target.click(); target.click();
+    await vue.nextTick();
+    assert.deepEqual(placed.at(-1), ["walk", "2026-11-03", done]);
+    assert.equal(row(el, "walk").getAttribute("draggable"), "true");
+  }
+  await chooseMove(row(el, "walk"));
+  const cancel = el.querySelector('span[role="status"] + button');
+  assert.equal(document.activeElement, cancel);
+  cancel.click();
   await vue.nextTick();
-  assert.ok(plan.classList.contains("ui-cal__zone--over"));
-  fire(plan, "drop");
-  await vue.nextTick();
-  assert.deepEqual(placed, [["walk", "2026-11-05", false]]);
-  assert.ok(!plan.classList.contains("ui-cal__zone--over"));
-  fire(walk, "dragend");
-  await vue.nextTick();
-  assert.ok(!el.querySelector(".ui-cal--dragging"));
-  assert.ok(!days[2].classList.contains("ui-cal__day--source"));
-  fire(walk, "dragstart");
-  fire(days[1].querySelector(".ui-cal__zone--done"), "drop");
-  fire(walk, "dragend");
-  fire(walk, "dragstart");
-  fire(el.querySelector(".ui-cal__backlog"), "drop");
-  assert.deepEqual(placed.slice(1), [["walk", "2026-11-03", true], ["walk", null, false]]);
+  assert.ok(row(el, "walk"));
+  assert.equal(placed.length, 2);
 });
 
-test("the week fan previews the task and places it on the sector date, completed only on its outer arc", async () => {
+test("moving a lower-panel task scrolls the page to seven days; only past days and today allow completion", async () => {
   const { el, placed } = mount();
-  const source = card(el, "plan trip");
-  for (const done of [false, true]) {
-    let preview;
-    const dataTransfer = { setData() {}, setDragImage(image) { preview = image; } };
-    fire(source, "dragstart", { clientX: 200, clientY: 180, dataTransfer });
-    assert.equal(preview.textContent, "plan trip");
-    await new Promise(resolve => setTimeout(resolve));
-    const sectors = el.querySelectorAll(".ui-day-fan__day");
-    assert.equal(sectors.length, 7);
-    assert.equal(sectors[3].querySelector(".ui-day-fan__done"), null); // tomorrow
-    const target = sectors[1].querySelector(done ? ".ui-day-fan__done" : ".ui-day-fan__sector");
-    fire(target, "dragover");
-    await vue.nextTick();
-    assert.ok(done ? target.classList.contains("ui-day-fan__done--over") : sectors[1].querySelector(".ui-day-fan__ring"));
-    fire(target, "drop"); fire(target, "drop");
-    fire(source, "dragend");
-    await vue.nextTick();
+  el.classList.add("ui-view__page");
+  el.scrollTop = 600;
+  await chooseMove(card(el, "plan trip"));
+  assert.equal(el.scrollTop, 0);
+  const dates = [...el.querySelectorAll("[data-part=grid] [data-day]")];
+  assert.equal(dates.length, 7);
+  for (const cell of dates) {
+    const d = cell.dataset.day;
+    assert.ok(button(cell, `Запланировать · ${d}`));
+    assert.equal(!!button(cell, `Выполнено · ${d}`), d <= TODAY);
   }
-  assert.deepEqual(placed, [["plan trip", "2026-11-03", false], ["plan trip", "2026-11-03", true]]);
+  button(dates[1], "Выполнено · 2026-11-03").click();
+  assert.deepEqual(placed, [["plan trip", "2026-11-03", true]]);
 });
 
 test("in the desktop month, Move picks the planned or completed half of a day; Cancel exits without placing", async () => {
@@ -232,15 +218,12 @@ test("in the desktop month, Move picks the planned or completed half of a day; C
   for (const [source, day, action] of [
     [walk, "2026-11-10", "Запланировать"], [trip, "2026-11-03", "Выполнено"],
   ]) {
-    source.querySelector('button[aria-label="Перенести"]').click();
-    await vue.nextTick();
+    await chooseMove(source);
     el.querySelector(`button[aria-label="${action} · ${day}"]`).click();
     await vue.nextTick();
     assert.equal(st.view, "month");
   }
-  const move = row(el, "walk").querySelector('button[aria-label="Перенести"]');
-  move.click();
-  await vue.nextTick();
+  await chooseMove(row(el, "walk"));
   el.querySelector('span[role="status"] + button').click();
   await vue.nextTick();
   assert.ok(row(el, "walk"));
@@ -280,10 +263,32 @@ async function expandGroup(root, selector) {
   assert.equal(toggle.getAttribute("aria-expanded"), "true");
   return toggle;
 }
-async function menu(root) {
-  button(root, "Task actions").click();
+async function chooseMove(root) {
+  await menu(root);
+  button(root, "Перенести на день…").click();
+  await vue.nextTick();
   await vue.nextTick();
 }
+
+async function menu(root) {
+  button(root, "Действия с задачей").click();
+  await vue.nextTick();
+}
+
+test("phone uses the week and month cells to place the selected task", async t => {
+  phone(t);
+  for (const view of ["week", "month"]) {
+    const { el, placed } = mount({ view });
+    await chooseMove(row(el, "walk"));
+    const picker = el.querySelector(".ui-cal__month--moving");
+    const date = "2026-11-03";
+    const label = `Выполнено · ${date}`;
+    fire(picker.querySelector(`[aria-label="${label}"]`), "click");
+    await vue.nextTick();
+    assert.deepEqual(placed, [["walk", date, true]]);
+    assert.ok(row(el, "walk"));
+  }
+});
 
 test("phone week picks one day, counts its tasks and steps from the selected weekday", async t => {
   phone(t);
@@ -369,9 +374,13 @@ test("phone: Regulars count includes paused tasks, menu confirms pause, resume, 
     pause.click();
     assert.equal(calls.at(-1), name);
   }
+  await vue.nextTick();
+  await menu(card(el, "read"));
   const del = button(card(el, "read"), "delete task");
   del.click(); assert.equal(calls.length, 2);
   del.click(); assert.equal(calls.at(-1), "delete read");
+  await vue.nextTick();
+  await menu(card(el, "stretch"));
   const skip = button(card(el, "stretch"), "skip this time");
   skip.click(); assert.equal(calls.length, 3);
   skip.click(); assert.equal(calls.at(-1), "skip stretch");
@@ -383,18 +392,13 @@ test("phone: pool creates an open copy and Missed completes on the original date
     tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "move chore [due:: 2026-11-01]")],
     poolLines: [Task.of({ id: "t900", pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
   });
-  const added = [], completed = [], today = [];
+  const added = [], completed = [];
   view.actions.fromPool = (t, day, done) => added.push([t.text, day, done]);
   view.actions.doneOnItsDay = t => completed.push([t.text, t.date]);
-  view.actions.toToday = t => today.push(t.text);
   const group = await expandGroup(el, ".ui-cal__group");
   assert.equal(group.querySelector(".ui-foldable-panel__count").textContent, "1");
   const pool = card(el, "pool chore");
   await menu(pool);
-  const add = button(pool, "add to today");
-  add.click(); assert.deepEqual(added, []);
-  add.click(); assert.deepEqual(added, [["pool chore", TODAY, false]]);
-  await vue.nextTick();
   const picker = pool.querySelector('input[type="date"]');
   let opened = 0;
   picker.showPicker = () => { opened++; };
@@ -406,15 +410,12 @@ test("phone: pool creates an open copy and Missed completes on the original date
   assert.deepEqual(added.at(-1), ["pool chore", "2026-11-05", false]);
   const header = await expandGroup(el, ".ui-missed > .ui-foldable-panel__head button");
   assert.equal(header.querySelector(".ui-foldable-panel__count").textContent, "2");
-  const [late, move] = el.querySelectorAll(".ui-missed__row");
+  const [late] = el.querySelectorAll(".ui-missed__row");
   const done = button(late, "done on 2026-11-02");
   done.click(); assert.deepEqual(completed, []);
   done.click(); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
-  await menu(move);
+  await vue.nextTick();
   assert.equal(header.querySelector(".ui-foldable-panel__count").textContent, "1");
-  const toToday = button(move, "move to today");
-  toToday.click(); assert.deepEqual(today, []);
-  toToday.click(); assert.deepEqual(today, ["move chore"]);
 });
 
 test("desktop Missed starts folded and counts the same tasks it reveals", async () => {
@@ -429,11 +430,11 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
   await vue.nextTick();
   const rows = el.querySelectorAll(".ui-missed__row");
   assert.equal(rows.length, 2);
-  const moved = [];
-  view.actions.toToday = t => moved.push(t.text);
-  button(rows[0], "move to today").click();
+  const completed = [];
+  view.actions.doneOnItsDay = t => completed.push(t.text);
+  button(rows[0], "done on 2026-11-02").click();
   await vue.nextTick();
-  assert.deepEqual(moved, ["late chore"]);
+  assert.deepEqual(completed, ["late chore"]);
   assert.equal(header.querySelector(".ui-foldable-panel__count").textContent, "1");
 });
 

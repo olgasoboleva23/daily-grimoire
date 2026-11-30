@@ -8,6 +8,7 @@ import { computed } from "vue";
 const props = defineProps({
   task: { type: Object, required: true },
   withIcon: { type: Boolean, default: false },
+  tipIfClipped: Boolean,
 });
 const text = computed(() =>
   Task.daytimeMark(props.task.daytime) + (props.withIcon ? props.task.label : props.task.text));
@@ -20,7 +21,8 @@ const text = computed(() =>
     class="tag"
     :data-difficulty="task.difficulty"
   />
-  {{ text }}
+  <span v-if="tipIfClipped" v-tip.clipped="task.label">{{ text }}</span>
+  <template v-else>{{ ` ${text} ` }}</template>
   <img
     v-if="task.sticker"
     class="ui-cal__sticker"

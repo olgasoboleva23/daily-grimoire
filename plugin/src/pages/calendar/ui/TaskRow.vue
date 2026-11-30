@@ -1,13 +1,11 @@
 <script setup>
 import { Platform } from "obsidian";
 import TaskAction from "./TaskAction.vue";
-import MonthMoveButton from "./MonthMoveButton.vue";
 import TaskMenu from "./TaskMenu.vue";
-import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject, ref } from "vue";
 import { TaskText } from "#/entities/task/index.js";
 import TaskButtons from "./TaskButtons.vue";
-import { useDragSource, useReorder } from "./drag.js";
+import { clearDrag, useReorder } from "./drag.js";
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -21,11 +19,10 @@ const view = inject("calendar");
 const ticking = ref(false), done = ref(false), gone = ref(false), input = ref(null);
 const box = computed(() => !props.compact && props.tick && props.kind !== "ghost");
 const live = computed(() => !props.compact && props.kind === "open");
-const drags = computed(() =>
-  !Platform.isMobile && view.ctx.view === "week" && props.kind !== "ghost");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
-const drag = useDragSource(view, key, () => props.day);
+const drags = computed(() => !Platform.isMobile && view.ctx.view === "week" && live.value
+  && !props.after);
 const onto = useReorder(view, key, () => props.kind === "open" ? props.day : null);
 
 // ticked: written 2 s later (unticked in time: nothing); the wait is the tab's (view.waits), so a
@@ -50,7 +47,6 @@ function onTick(e) {
 <template>
   <div
     v-if="!gone"
-    v-tip="compact ? task.label : null"
     :class="[
       'ui-cal__task',
       `ui-cal__task--${kind}`,
@@ -63,8 +59,8 @@ function onTick(e) {
     :data-area="task.area"
     :data-goal="task.goal || null"
     :draggable="drags ? 'true' : null"
-    @dragstart="drag.start"
-    @dragend="drag.end"
+    @dragstart="drags ? onto.start($event) : $event.preventDefault()"
+    @dragend="clearDrag(view)"
     @dragover="onto.over"
     @dragleave="onto.leave"
     @drop="onto.drop"
@@ -98,13 +94,10 @@ function onTick(e) {
           :disabled="done"
           @change="onTick"
         >
-      </template>{{ repeat }}<TaskText :task="task" />
+      </template>{{ repeat }}<TaskText :task="task" :tip-if-clipped="compact" />
     </div>
-    <TaskMenu v-if="live && !done">
-      <TaskButtons :task="task" @gone="gone = true" />
-    </TaskMenu>
-    <TaskMenu v-else-if="!Platform.isMobile && view.ctx.view === 'month' && kind !== 'ghost'">
-      <MonthMoveButton :task="task" />
+    <TaskMenu v-if="kind !== 'ghost'" :task="task">
+      <TaskButtons v-if="kind === 'open' && !done" :task="task" @gone="gone = true" />
     </TaskMenu>
   </div>
 </template>

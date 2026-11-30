@@ -24,6 +24,8 @@ const draws = (vue, html) => assert.equal(vue.element.outerHTML.replace(/<!--[^]
 test("UiButton: kinds, on, title, extra classes", () => {
   draws(mount(ui.UiButton, { props: { title: "delete task" }, slots: { default: "🗑" } }),
     '<button class="ui-btn ui-btn--round" aria-label="delete task" data-tip="ui-tooltip">🗑</button>');
+  draws(mount(ui.UiButton, { props: { title: "edit task", tip: "none" }, slots: { default: "Edit" } }),
+    '<button class="ui-btn ui-btn--round" aria-label="edit task">Edit</button>');
   // on a blue place (Missed, today): the pink tooltip
   draws(mount(ui.UiButton, { props: { title: "move to today", tip: "pink" }, slots: { default: "☀️" } }),
     '<button class="ui-btn ui-btn--round" aria-label="move to today" data-tip="ui-tooltip ui-tooltip--pink">☀️</button>');

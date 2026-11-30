@@ -41,7 +41,6 @@
 @use "nav";
 @use "busy";
 @use "../../pages/calendar/ui/CalendarTab";
-@use "../../pages/calendar/ui/DayDropFan";
 @use "../../pages/calendar/ui/CalendarMissed";
 @use "../../pages/dashboard/ui" as dashboard;
 // was injected by the widget itself, after everything else: last

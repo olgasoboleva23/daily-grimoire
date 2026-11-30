@@ -62,11 +62,8 @@
       box-shadow: inset 0 0 0 $border-width-s fade(var(--ui-border), 65%);
     }
   }
-  /* while dragging, today and past days split into ✓ done / ⏳ plan halves */
+  /* Month click targets inside the selected destination cell. */
   &__zones { display: none; position: absolute; inset: 0; z-index: $z-raised; gap: $space-xs; padding: $space-xs; }
-  :is(&__day--source, &__cell--source) :is(&__zone--plan, &__zones:not(:has(.ui-cal__zone--done))) {
-    display: none;
-  }
   &__task--drop-before { box-shadow: 0 -2px 0 var(--ui-gold-deep); }
   &__task--drop-after { box-shadow: 0 2px 0 var(--ui-gold-deep); }
   &__zone {
@@ -77,7 +74,6 @@
     color: var(--ui-purple-deep);
     transition: background $fast ease, box-shadow $fast ease;
 
-    &--over { border-style: solid; border-color: var(--ui-gold-deep); background: var(--ui-surface-done); box-shadow: 0 0 12px alpha(--ui-gold, 90%); }
   }
   &__drag-preview {
     position: fixed;
@@ -93,21 +89,6 @@
     span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   }
   &__drag-source { outline: $border-width-s solid var(--ui-highlight); }
-  &--dragging {
-    position: relative;
-    .ui-cal__zones {
-      display: flex;
-      flex-direction: column;
-      opacity: 0;
-      &:has(.ui-cal__zone--over) { opacity: 1; }
-    }
-    /* the dragged task's own day: no 📅 (it's on it already), ✓ a strip at the bottom, its tasks
-       open to a drop (drag.js: before / after one of its group, the line shows where) */
-    :is(.ui-cal__day--source, .ui-cal__cell--source) {
-      padding-bottom: $tap + $space-s;
-      .ui-cal__zones { top: auto; height: $tap; }
-    }
-  }
   &__backlog {
     margin-top: $space-2xl;
     padding: $space-m $space-l;
@@ -116,7 +97,6 @@
     background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
     transition: box-shadow $fast ease;
 
-    &--over { border-color: var(--ui-gold-deep); box-shadow: 0 0 14px alpha(--ui-gold, 90%); }
     button.ui-cal__more { margin-top: $space-s; padding: $space-2xs $space-xl; border-radius: $pill; border: $border; background: alpha(--ui-surface, 75%); color: var(--ui-purple-deep); font-size: $text-m; cursor: pointer; }
     // WebKit can keep the tallest open card's column height after it folds.
     &-grid:not(:has(> .ui-foldable-panel)) { columns: 260px; column-gap: $space-xl; }
@@ -191,7 +171,7 @@
   /* today's column gets the card's fairy wings in two corners */
   &__day--today {
     @include wings(30px, 3px);
-    > :not(.ui-cal__zones) { position: relative; z-index: $z-over; }
+    > * { position: relative; z-index: $z-over; }
   }
   &__month {
     display: grid;
@@ -205,8 +185,7 @@
       &__zone { font-size: $text-m; }
     }
   }
-  &--month {
-    :is(.ui-task-card, .ui-missed__row) { cursor: auto; }
+  &__month--moving {
     .ui-cal {
       &__zones { display: flex; flex-direction: column; top: 1.25em; }
       &__zones button.ui-btn--text {

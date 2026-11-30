@@ -1,7 +1,6 @@
 <script setup>
-import { Platform } from "obsidian";
-import MonthMoveButton from "./MonthMoveButton.vue";
 import TaskAction from "./TaskAction.vue";
+import { Platform } from "obsidian";
 import { inject } from "vue";
 import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
 import { editTask } from "#/features/edit-task/index.js";
@@ -14,6 +13,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["gone"]);
 const view = inject("calendar");
+const close = inject("closeTaskMenu", null);
 const edit = () => {
   const t = view.task(props.task.key);
 
@@ -41,12 +41,12 @@ async function remove() {
 
   if (!t) return;
   emit("gone");
+  close?.();
   await view.actions.remove(t);
 }
 </script>
 
 <template>
-  <MonthMoveButton v-if="!Platform.isMobile && view.ctx.view === 'month'" :task="task" />
   <TaskAction
     v-if="task.canSkip"
     label="Skip"
@@ -55,7 +55,7 @@ async function remove() {
     @run="skip"
   >⏭</TaskAction>
   <TaskAction
-    v-if="Platform.isMobile && task.canUnplan"
+    v-if="task.canUnplan"
     label="No date"
     class="ui-task__btns-unplan"
     title="remove date"
@@ -71,7 +71,8 @@ async function remove() {
     <span class="ui-pencil">✏️</span>
   </TaskAction>
   <UiDeleteButton
-    :label="Platform.isMobile ? 'Delete' : undefined"
+    :tip="Platform.isMobile ? undefined : 'none'"
+    label="Delete"
     title="delete task"
     class="ui-task__btns-del"
     @delete="remove"

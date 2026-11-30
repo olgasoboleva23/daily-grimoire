@@ -19,6 +19,14 @@ const info = over => ({ key: "k7", area: "body", difficulty: "medium", text: "wa
 const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {}, view: "week" } } } };
 const html = (C, props, bindings = global) => mount(C, { props, global: bindings }).html({ raw: true }).replace(/<!--[^]*?-->/g, "");
 
+async function openActions(component, props, bindings = global) {
+  const wrapper = mount(component, { props, global: bindings });
+  await wrapper.get(".ui-task__menu").trigger("click");
+  const actions = wrapper.get('[role="group"]').html();
+  wrapper.unmount();
+  return actions;
+}
+
 test("TaskText: stars (none without a difficulty), the text, the sticker", () => {
   assert.equal(mount({ components: { TaskText }, template: "<div><TaskText :task='t' /></div>", data: () => ({ t: info() }) })
     .element.innerHTML.replace(/<!--[^]*?-->/g, ""),
@@ -33,32 +41,60 @@ test("TaskText: 🌅 / 🌙 before a one-off's label", () => {
   assert.equal(t(null), "🌺 walk <fast>");
 });
 
-test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons for an open one", () => {
+test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons for an open one", async () => {
   const open = html(TaskRow, { task: info({ canSkip: true }), kind: "open", tick: true });
   assert.match(open, /^<div class="ui-cal__task ui-cal__task--open"[^>]* data-area="body"[^>]* draggable="true">/);
   assert.match(open, /<input type="checkbox" class="task-list-item-checkbox" aria-label="done">/);
-  assert.match(open, /<button class="ui-btn ui-btn--round ui-task__btns-skip" aria-label="skip this time" data-tip="ui-tooltip">⏭<\/button>/);
+  assert.match(await openActions(TaskRow, { task: info({ canSkip: true }), kind: "open" }), /aria-label="skip this time"/);
   const ghost = html(TaskRow, { task: info(), kind: "ghost", tick: true });
   assert.match(ghost, /^<div class="ui-cal__task ui-cal__task--ghost"[^>]* data-area="body"><div class="ui-task__content">🔁 <span class="tag"/);
   assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable/);
-  const month = html(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
-    { provide: { monthMove: null, calendar: { ctx: { TASKS: {}, view: "month" } } } });
-  assert.match(month, / aria-label="🌺 walk <fast>"/);   // the tooltip; the DOM writes "<" as it is in an attribute
-  assert.match(month, /aria-label="Перенести"/);
+  const month = await openActions(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
+    { provide: { movingTask: null, calendar: { ctx: { TASKS: {}, view: "month" } } } });
+  assert.match(month, /aria-label="Перенести на день…"/);
   const after = html(TaskRow, { task: info(), kind: "open", tick: true, after: true });
-  assert.match(after, /draggable="true"><div class="ui-task__content"><span class="ui-cal__after">↳<\/span><input type="checkbox"/);
+  assert.match(after, /<div class="ui-task__content"><span class="ui-cal__after">↳<\/span><input type="checkbox"/);
   // a goal's task: its row says so (the tick plays the goal's sound)
   assert.match(html(TaskRow, { task: info({ goal: true }), kind: "open", tick: true }), /^<div class="ui-cal__task ui-cal__task--open"[^>]* data-area="body" data-goal="true"/);
 });
 
-test("TaskCard: a panel card, its meta line, its buttons (a pool item: add to today, edit, delete)", () => {
+test("TaskCard: a panel card, its meta line, its buttons (a pool item: pick a date, edit, delete)", async () => {
   const card = html(TaskCard, { task: info({ canSkip: true }), meta: "waiting 3 d" });
-  assert.match(card, /^<div class="ui-task-card"[^>]* data-area="body"[^>]* draggable="true"><div class="ui-task-card__text ui-task__content"><span class="tag"/);
-  assert.match(card, /<div class="ui-task-card__meta ui-task__content">waiting 3 d<\/div><div class="ui-task__btns ui-task__actions">/);
-  const pool = html(TaskCard, { task: info({ pool: true }), meta: "never done" });
+  assert.match(card, /<div class="ui-task-card__text ui-task__content"><span class="tag"/);
+  assert.match(card, /<div class="ui-task-card__meta ui-task__content">waiting 3 d<\/div>/);
+  assert.match(card, /aria-label="Действия с задачей"/);
+  const pool = await openActions(TaskCard, { task: info({ pool: true }), meta: "never done" });
+  assert.match(pool, /aria-label="Добавить на день…"/);
   assert.match(pool, /aria-label="edit pool task"/);
-  assert.match(pool, /aria-label="add to today"/);
+  assert.match(pool, /aria-label="Pick a date…"/);
   assert.doesNotMatch(pool, /skip this time/);
+});
+
+test("a compact task shows its full name when its text or the ellipsis cuts the name short", async t => {
+  const w = mount(TaskRow, {
+    props: { task: info(), kind: "open", compact: true }, attachTo: document.body,
+    global: { provide: { movingTask: null, calendar: { ctx: { view: "month" } } } },
+  });
+  const content = w.get(".ui-task__content");
+  const label = content.get("span:not(.tag)");
+  let width = 60;
+  Object.defineProperty(content.element, "clientWidth", { get: () => width });
+  Object.defineProperty(content.element, "scrollWidth", { get: () => Math.max(width, 100) });
+  t.mock.method(window.HTMLCanvasElement.prototype, "getContext", () => ({
+    measureText: () => ({ width: 8 }),
+  }));
+  content.element.getBoundingClientRect = () => ({ left: 0, right: width });
+  label.element.getBoundingClientRect = () => ({ left: 10, right: 80, top: 0, height: 14 });
+  try {
+    const title = "🌺 walk <fast>";
+    for (const [available, expected] of [[60, title], [85, title], [90, null], [110, null]]) {
+      width = available;
+      await content.trigger("pointerover");
+      await new Promise(resolve => setTimeout(resolve, 120));
+      assert.equal(document.querySelector(".tooltip")?.textContent ?? null, expected);
+      await content.trigger("pointerout");
+    }
+  } finally { w.unmount(); }
 });
 
 test("the calendar pencil opens Edit task, then passes the named line to Tasks", async () => {
@@ -88,12 +124,13 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
   });
 
   try {
+    await row.get(".ui-task__menu").trigger("click");
     await row.get(".ui-task__btns-edit").trigger("click");
     await flushPromises();
     assert.equal(windows.all.length, 1);
     const [w] = windows.all;
     assert.equal(w.title, "✦ Edit task");
-    const sticker = w.wrapper.get('button[title="leaf.webp"]');
+    const sticker = w.wrapper.get('button[aria-label="leaf.webp"]');
     assert.equal(sticker.get("img").attributes("src"), "app://x/leaf.webp");
     await sticker.trigger("click");
     await w.submit();
@@ -119,6 +156,7 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
   });
 
   try {
+    await card.get(".ui-task__menu").trigger("click");
     await card.get('[aria-label="edit pool task"]').trigger("click");
     await flushPromises();
     assert.equal(windows.all.length, 1);

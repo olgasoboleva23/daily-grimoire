@@ -6,7 +6,7 @@ import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import CalendarDay from "../CalendarDay.vue";
 import WeekGrid from "./WeekGrid.vue";
-import MonthGrid from "./MonthGrid.vue";
+import DateGrid from "./DateGrid.vue";
 import PhoneWeek from "./PhoneWeek.vue";
 import PhoneMonth from "./PhoneMonth.vue";
 import { dateFor, pickedDay } from "../../lib/tabState.js";
@@ -15,6 +15,7 @@ const EMPTY = [".ui-cal__num", ".ui-cal__marks", ".ui-cal__marks *", ".ui-cal__d
   ".ui-cal__dots *"].join(", ");
 const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
 const view = inject("calendar");
+const movingTask = inject("movingTask");
 const ctx = computed(() => view.ctx);
 const state = view.state;
 const phone = Platform.isMobile;
@@ -24,7 +25,7 @@ const picked = computed(() => pickedDay(state, ctx.value));
 
 const weekdays = computed(() =>
   ctx.value.days.slice(0, 7)
-    .map(d => window.moment(d).format(layout.value === "phone" ? "dd" : "ddd")));
+    .map(d => window.moment(d).format(phone ? "dd" : "ddd")));
 
 // a month's cell: today, the phone's picked day, a day of another month; on the phone a dot per
 // task (open pink, done gold), 3 at most and "+N"
@@ -37,7 +38,8 @@ const cells = computed(() => {
 
     return {
       d, num: String(+d.slice(8)),
-      today: d === today, picked: d === p, outside: !sameMonth(d, base),
+      today: d === today, picked: d === p,
+      outside: ctx.value.view === "month" && !sameMonth(d, base),
       dots: es.slice(0, 3).map((e, i) => ({ i, kind: e.kind })),
       more: es.length > 3 ? `+${es.length - 3}` : null,
     };
@@ -53,16 +55,26 @@ function pick(e, d) {
 </script>
 
 <template>
-  <div v-if="phone" class="ui-cal__phone-grid" data-part="grid">
+  <div v-if="phone && !movingTask" class="ui-cal__phone-grid" data-part="grid">
     <PhoneWeek
       v-if="layout === 'week'"
       :days="ctx.days"
       :picked="picked"
       @pick="state.picked = $event"
     />
-    <PhoneMonth v-else :weekdays="weekdays" :cells="cells" @pick="pick" />
+    <PhoneMonth
+      v-else
+      :weekdays="weekdays"
+      :cells="cells"
+      @pick="pick"
+    />
     <CalendarDay :key="picked" :day="picked" format="dddd D MMMM" />
   </div>
-  <WeekGrid v-else-if="layout === 'week'" :days="ctx.days" />
-  <MonthGrid v-else :weekdays="weekdays" :cells="cells" @pick="pick" />
+  <WeekGrid v-else-if="layout === 'week' && !movingTask" :days="ctx.days" />
+  <DateGrid
+    v-else
+    :weekdays="weekdays"
+    :cells="cells"
+    @pick="pick"
+  />
 </template>
