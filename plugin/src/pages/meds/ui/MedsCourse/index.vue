@@ -11,7 +11,7 @@ import { computed, reactive } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
-import UiInput from "#/shared/ui/UiInput/index.vue";
+import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import { markDose, openEditCourse, setDayNote } from "#/entities/course/index.js";
 import * as meds from "../../lib/meds.js";
@@ -130,7 +130,7 @@ const note = (r, el) => {
       >
         <template #cell="{ row, col }">
           <template v-if="col.key === 'label'">{{ row.label }}</template>
-          <UiInput
+          <UiFieldText
             v-else-if="col.key === 'note'"
             kind="inline"
             class="ui-meds__note-input"

@@ -52,10 +52,10 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
 - The parts in `plugin/src/shared/ui/` are reusable: `UiButton` with a kind (`round`, `nav`, `pill`, `chip`,
   `toggle`, `text`) and its tooltip (`title`; `tip="pink"` on a blue place), `UiCard`, `UiChart` (a Charts
   plugin chart, destroyed with it), `UiTable` (columns with a key, label, align, class and tip; rows; a cell
-  slot; a row's key and class), `UiInput` (a text field: `field`, or `inline` in a table's row), `UiCheckbox`
+  slot; a row's key and class), `UiFieldText` (a text field: `field`, or `inline` in a table's row), `UiCheckbox`
   (a box with a mark ☐ / ✅ / ❌ and its sound; `static` for a legend), `UiEmpty` / `UiMissing` /
   `UiFailed`, `UiNoteLink`, `UiGroupHeader`, `UiAddForm`.
-- `UiTable` pins the column headings with `sticky-header` and the first column with `sticky-first-column`. Either works alone. With `mobile-cards`, a phone shows each row as a card with the first cell as its title and the column labels beside its values. Set a column’s `mobileLabel` when its heading is an icon. The same cell slot supplies the controls in both layouts. Use `<UiInput kind="inline" v-model="row.note" />` for text that wraps to the cell width and grows with its contents. In a window's `UiFieldList` table, a text `UiFieldText` wraps automatically.
+- `UiTable` pins the column headings with `sticky-header` and the first column with `sticky-first-column`. Either works alone. With `mobile-cards`, a phone shows each row as a card with the first cell as its title and the column labels beside its values. Set a column’s `mobileLabel` when its heading is an icon. The same cell slot supplies the controls in both layouts. Use `<UiFieldText kind="inline" v-model="row.note" />` for text that wraps to the cell width and grows with its contents. In a window's `UiFieldList` table, a text `UiFieldText` wraps automatically.
 
   ```vue
   <UiTable :columns="columns" :rows="days" sticky-header sticky-first-column />

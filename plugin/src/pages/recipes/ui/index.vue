@@ -9,7 +9,7 @@ import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
-import UiInput from "#/shared/ui/UiInput/index.vue";
+import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import { settingsStore } from "#/shared/config/index.js";
@@ -67,9 +67,10 @@ const edit = id => act(() => openDishForm(dish(id)));
 <template>
   <div class="ui-recipes">
     <div class="ui-recipes__head ui-row ui-gap-m">
-      <UiInput
+      <UiFieldText
         v-if="rows.length"
         v-model="query"
+        kind="field"
         class="ui-recipes__search ui-grow"
         placeholder="dish or ingredient…"
       />

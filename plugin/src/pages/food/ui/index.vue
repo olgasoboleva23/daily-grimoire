@@ -28,7 +28,7 @@ import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
 import { Keymap } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import UiInput from "#/shared/ui/UiInput/index.vue";
+import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
@@ -173,7 +173,7 @@ const act = async (write) => {
             >{{ m.code }}</span>
           </span>
         </template>
-        <UiInput
+        <UiFieldText
           v-else-if="col.key === 'note'"
           kind="inline"
           :model-value="row.note"
