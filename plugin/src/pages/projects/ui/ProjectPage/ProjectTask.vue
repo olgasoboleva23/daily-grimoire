@@ -2,7 +2,9 @@
      calendar's TaskText, and on an open one ✏️ (the task window) and 📅 (a menu: today, tomorrow,
      a date from the row's hidden date field) -->
 <script setup>
+import { PendingTask } from "#/entities/task/index.js";
 import { computed, ref } from "vue";
+import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { Menu } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
@@ -11,7 +13,7 @@ import { app, tasksApi } from "#/shared/host/index.js";
 import { settingsStore } from "#/shared/config/index.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { editTask } from "#/features/edit-task/index.js";
-import { tick } from "#/features/complete-task/index.js";
+import { deferTick } from "#/features/complete-task/index.js";
 
 const props = defineProps({
   entry: { type: Object, required: true },   // stageTasks': { id, t, done }
@@ -20,12 +22,16 @@ const info = computed(() => props.entry.t.info(settingsStore, app));
 const canTick = computed(() => !!tasksApi());
 const picker = ref(null);
 
+async function schedule(t, day) {
+  undoNotice(`📅 ${day}`, t.text, await setDue(t, day));
+}
+
 function dateMenu(e) {
   const t = props.entry.t, today = todayYmd();
 
   new Menu()
-    .addItem(i => i.setTitle("Today").onClick(() => setDue(t, today)))
-    .addItem(i => i.setTitle("Tomorrow").onClick(() => setDue(t, addDays(today, 1))))
+    .addItem(i => i.setTitle("Today").onClick(() => schedule(t, today)))
+    .addItem(i => i.setTitle("Tomorrow").onClick(() => schedule(t, addDays(today, 1))))
     .addItem(i => i.setTitle("Pick a date…").onClick(() => picker.value.showPicker()))
     .showAtMouseEvent(e);
 }
@@ -36,22 +42,24 @@ function dateMenu(e) {
     class="ui-project__task ui-row ui-gap-s"
     :style="{ '--area': info.color ?? undefined }"
   >
-    <UiCheckbox v-if="entry.done" mark="✅" static />
-    <UiCheckbox v-else :static="!canTick" @tick="tick(entry.t)" />
-    <span class="ui-project__task-text ui-grow"><TaskText :task="info" /></span>
-    <template v-if="!entry.done">
-      <UiButton title="edit" @click="editTask(entry.t)">
-        <span class="ui-pencil">✏️</span>
-      </UiButton>
-      <UiButton title="to the calendar" @click="dateMenu">📅</UiButton>
-      <input
-        ref="picker"
-        type="date"
-        class="ui-project__date"
-        tabindex="-1"
-        aria-hidden="true"
-        @change="e => e.target.value && setDue(entry.t, e.target.value)"
-      >
-    </template>
+    <PendingTask :task-key="entry.t.sourceKey">
+      <UiCheckbox v-if="entry.done" mark="✅" static />
+      <UiCheckbox v-else :static="!canTick" @tick="deferTick(entry.t)" />
+      <span class="ui-project__task-text ui-grow"><TaskText :task="info" /></span>
+      <template v-if="!entry.done">
+        <UiButton title="edit" @click="editTask(entry.t)">
+          <span class="ui-pencil">✏️</span>
+        </UiButton>
+        <UiButton title="to the calendar" @click="dateMenu">📅</UiButton>
+        <input
+          ref="picker"
+          type="date"
+          class="ui-project__date"
+          tabindex="-1"
+          aria-hidden="true"
+          @change="e => e.target.value && schedule(entry.t, e.target.value)"
+        >
+      </template>
+    </PendingTask>
   </div>
 </template>

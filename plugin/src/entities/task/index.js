@@ -20,7 +20,7 @@ export { archiveTask, restoreTask } from "./operation/archive.js";
 export { addTask, appendTaskRecord, removeUndatedLines, placeTask, setDue, taskFromPool,
   toggleTaskLine } from "./operation/master.js";
 
-export { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord }
+export { moveAreas, restoreAreas, reorderTasks, previousTaskFields, saveRecords, saveTaskRecord }
   from "./operation/task.js";
 
 export { taskChoices } from "./ui/taskChoices.js";
@@ -32,3 +32,7 @@ export { default as TaskWindow } from "./ui/TaskWindow/index.vue";
 export { pickTask } from "./ui/pickTask.js";
 
 export { openTaskWindow } from "./ui/TaskWindow/open.js";
+
+export { cancelPendingTaskActions, deferTaskAction, pendingTasks } from "./ui/pending.js";
+
+export { default as PendingTask } from "./ui/PendingTask.vue";

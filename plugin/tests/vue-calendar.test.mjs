@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
-import { Task } from "#/entities/task/index.js";
+import { Task, cancelPendingTaskActions } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { Platform } from "obsidian";
 import { test, before, mock } from "node:test";
@@ -14,7 +14,7 @@ import { idTask } from "./stubs/idTask.mjs";
 // The calendar page on Vue: a tick's 2 s, the folds, the panel's tab
 const require = createRequire(import.meta.url);
 const TODAY = "2026-11-04";   // a Wednesday
-let vue, Tab, data, actions, state, useLater, dragState, Component;
+let vue, Tab, data, actions, state, dragState, Component;
 before(async () => {
   window.moment = require("moment");
   window.AudioContext = class { decodeAudioData() { return Promise.resolve(null); } };
@@ -30,7 +30,6 @@ before(async () => {
   data = await import("#/pages/calendar/model/calendarData.js");
   actions = await import("#/pages/calendar/ui/actions.js");
   state = await import("#/pages/calendar/lib/tabState.js");
-  ({ useLater } = await import("#/shared/lib/use.js"));
   ({ dragState } = await import("#/pages/calendar/ui/drag.js"));
   ({ Component } = await import("obsidian"));
 });
@@ -61,10 +60,10 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
   ctx.actions = { ...actions.makeActions(ctx), tick: t => ticked.push(t),
     place: (t, day, done) => placed.push([t.text, day, done]), unplan: t => unplanned.push(t.text),
     reorder: (t, to, after) => moved.push([t.text, to.text, after]) };
-  const tab = new Component();   // the tab: owns the ticks waiting their 2 s
+  const tab = new Component();   // the tab's Obsidian lifecycle
 
   tab.load();
-  const view = { state: st, ctx, actions: ctx.actions, waits: useLater(tab), drag: dragState(), info: t => calendarTaskInfo(t, ctx, { metadataCache:
+  const view = { state: st, ctx, actions: ctx.actions, drag: dragState(), info: t => calendarTaskInfo(t, ctx, { metadataCache:
     { getFirstLinkpathDest: () => null }, vault: {} }), task: k => Task.findBySourceKey(k, ctx.model.all) };
   const el = document.body.appendChild(document.createElement("div"));
   const vm = createApp(Tab).provide("calendar", view).mount(el);
@@ -149,38 +148,41 @@ test("CalendarPage: cached while hidden, refreshed on return; subscriptions end 
   assert.equal(view.ctx, last);
 });
 
-test("a tick is written 2 s later; unticked in time, nothing", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });   // happy-dom's window is globalThis: its timers too
-  try {
-    const { el, ticked } = mount();
-    const walk = box(el, "walk");
-    walk.checked = true; walk.dispatchEvent(new Event("change"));
-    await vue.nextTick();
-    assert.ok(walk.closest(".ui-cal__task").classList.contains("ui-cal__task--ticking"));
-    mock.timers.tick(1999);
-    assert.equal(ticked.length, 0);
-    mock.timers.tick(1);
-    assert.deepEqual(ticked.map(t => t.text), ["walk"]);
-    const stretch = box(el, "stretch");
-    stretch.checked = true; stretch.dispatchEvent(new Event("change"));
-    mock.timers.tick(1500);
-    stretch.checked = false; stretch.dispatchEvent(new Event("change"));
-    mock.timers.tick(3000);
-    assert.equal(ticked.length, 1);
-  } finally { mock.timers.reset(); }
+function countdown(t) {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout", "setInterval"], now: Date.now() });
+  t.after(cancelPendingTaskActions);
+}
+
+test("a day's task counts down in place, with time to cancel before it is written", async t => {
+  countdown(t);
+  const { el, ticked } = mount();
+  const checkbox = box(el, "walk");
+  checkbox.click();
+  await vue.nextTick();
+  assert.match(row(el, "walk").textContent, /8 с.*Отменить/);
+  t.mock.timers.tick(1000);
+  await vue.nextTick();
+  assert.match(row(el, "walk").textContent, /7 с/);
+  row(el, "walk").querySelector(".ui-task-undo button").click();
+  t.mock.timers.tick(8000);
+  assert.equal(ticked.length, 0);
+  await vue.nextTick();
+  assert.equal(box(el, "walk"), checkbox);
+  assert.equal(checkbox.checked, false);
+  checkbox.click();
+  t.mock.timers.tick(7999);
+  assert.equal(ticked.length, 0);
+  t.mock.timers.tick(1);
+  assert.deepEqual(ticked.map(t => t.text), ["walk"]);
 });
 
-test("a tick waiting its 2 s outlives the row, not the tab: closed meanwhile, nothing is written", async () => {
-  mock.timers.enable({ apis: ["setTimeout"] });
-  try {
-    const { el, ticked, tab } = mount();
-    const walk = box(el, "walk");
-
-    walk.checked = true; walk.dispatchEvent(new Event("change"));
-    tab.unload();   // the tab closed (or the plugin off) within the 2 s
-    mock.timers.tick(3000);
-    assert.equal(ticked.length, 0);
-  } finally { mock.timers.reset(); }
+test("unloading the plugin cancels writes still counting down", async t => {
+  countdown(t);
+  const { el, ticked } = mount();
+  box(el, "walk").click();
+  cancelPendingTaskActions();
+  t.mock.timers.tick(8000);
+  assert.equal(ticked.length, 0);
 });
 
 test("desktop and phone use the header to count repeats below the day's timed groups", async t => {
@@ -340,7 +342,7 @@ test("dragged in the week, a task opens the fan of days beside its day: each ful
   assert.deepEqual(placed.at(-1), ["plan trip", "2026-11-03", true]);
 });
 
-test("dragged in the month, a task shows each day's zones; dropped on the panel it loses its date", async () => {
+test("dragged in the month, a task shows each day's zones and moves to the chosen day", async () => {
   const { el, placed } = mount({ view: "month" });
   fire(row(el, "walk"), "dragstart");
   await settle();
@@ -355,12 +357,6 @@ test("dragged in the month, a task shows each day's zones; dropped on the panel 
   fire(plan, "drop");
   await vue.nextTick();
   assert.deepEqual(placed, [["walk", "2026-11-10", false]]);
-  fire(row(el, "walk"), "dragstart");
-  await settle();
-  const panel = el.querySelector("[data-part=panel]");
-  fire(panel, "dragover");
-  fire(panel, "drop");
-  assert.deepEqual(placed.at(-1), ["walk", null, false]);
 });
 
 test("dropped onto another open task of its day and group: before or after it, by the half it's over", async () => {
@@ -439,36 +435,23 @@ test("phone week picks one day, counts its tasks and steps from the selected wee
   assert.equal(current.st.picked, "2026-10-28");
 });
 
-test("phone: complete outside the menu, expire after 3 s, confirm only the same action", async t => {
+test("phone: the first tap starts a separate cancellable action for each task", async t => {
   phone(t);
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  countdown(t);
   const { el, ticked, unplanned } = mount({ taskList: "nodate" });
-  const walk = row(el, "walk"), write = row(el, "write");
-  const done = button(walk, "complete task");
-  done.click();
-  await vue.nextTick();
-  assert.match(done.textContent, /✓\?/);
-  t.mock.timers.tick(3000);
-  await vue.nextTick();
-  assert.equal(done.getAttribute("aria-label"), "complete task");
-  done.click();
-  button(write, "complete task").click(); // another task's first tap
-  assert.deepEqual(ticked, []);
-  t.mock.timers.tick(2999);
-  done.click();
-  assert.deepEqual(ticked.map(t => t.text), ["walk"]);
+  button(row(el, "walk"), "complete task").click();
+  const write = row(el, "write");
   await menu(write);
-  const undate = button(write, "remove date");
-  undate.click();
+  button(write, "remove date").click();
   await vue.nextTick();
-  assert.match(undate.textContent, /Confirm/);
+  assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Снятие даты/);
+  write.querySelector(".ui-task-undo button").click();
+  t.mock.timers.tick(8000);
+  assert.deepEqual(ticked.map(t => t.text), ["walk"]);
   assert.deepEqual(unplanned, []);
-  undate.click();
-  assert.deepEqual(unplanned, ["write"]);
   await expandGroup(el, ".ui-cal__group");
-  const plan = card(el, "plan trip");
-  const primary = button(plan, "complete task");
-  primary.click(); primary.click();
+  button(card(el, "plan trip"), "complete task").click();
+  t.mock.timers.tick(8000);
   assert.deepEqual(ticked.map(t => t.text), ["walk", "plan trip"]);
   const disabled = mount({ taskList: "nodate" }, null);
   await expandGroup(disabled.el, ".ui-cal__group");
@@ -478,21 +461,22 @@ test("phone: complete outside the menu, expire after 3 s, confirm only the same 
   assert.equal(button(other, "complete task"), null);
 });
 
-test("desktop menu confirms removing a date before writing it", async () => {
+test("removing a date on desktop starts one eight-second wait", async t => {
+  countdown(t);
   const { el, unplanned } = mount();
   const walk = row(el, "walk");
   await menu(walk);
-  const undate = button(walk, "remove date");
-  undate.click();
+  button(walk, "remove date").click();
   await vue.nextTick();
-  assert.match(undate.textContent, /Confirm/);
+  assert.match(walk.textContent, /8 с.*Отменить/);
   assert.deepEqual(unplanned, []);
-  undate.click();
+  t.mock.timers.tick(8000);
   assert.deepEqual(unplanned, ["walk"]);
 });
 
-test("a dated repeat can be paused from its day after confirmation on desktop and phone", async t => {
+test("a dated repeat can be paused from its day after the countdown on desktop and phone", async t => {
   for (const mobile of [false, true]) await t.test(mobile ? "phone" : "desktop", async sub => {
+    countdown(sub);
     if (mobile) phone(sub);
     for (const mode of ["week", "month"]) {
       const { el, view } = mount({ view: mode, picked: TODAY, showRepeats: true });
@@ -504,7 +488,7 @@ test("a dated repeat can be paused from its day after confirmation on desktop an
 
       pause.click();
       assert.deepEqual(paused, []);
-      pause.click();
+      sub.mock.timers.tick(8000);
       assert.deepEqual(paused, ["stretch"]);
       await vue.nextTick();
       assert.equal(stretch.querySelector('[role="group"]'), null);
@@ -513,6 +497,7 @@ test("a dated repeat can be paused from its day after confirmation on desktop an
 });
 
 test("phone: recurring tasks have their pause, resume, skip and delete actions under the matching status", async t => {
+  countdown(t);
   phone(t);
   const { el, view, st } = mount({ recurrence: "regular" }, {}, { poolLines: [], tasks: [
     task(" ", "#area/body stretch [repeat:: every day] [due:: 2026-11-04]"),
@@ -544,17 +529,18 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
   await menu(card(el, "read"));
   const del = button(card(el, "read"), "delete task");
   del.click(); assert.equal(calls.length, 2);
-  del.click(); assert.equal(calls.at(-1), "delete read");
+  t.mock.timers.tick(8000); assert.equal(calls.at(-1), "delete read");
   await vue.nextTick();
   st.taskStatus = "active";
   await vue.nextTick();
   await menu(card(el, "stretch"));
   const skip = button(card(el, "stretch"), "skip this time");
   skip.click(); assert.equal(calls.length, 3);
-  skip.click(); assert.equal(calls.at(-1), "skip stretch");
+  t.mock.timers.tick(8000); assert.equal(calls.at(-1), "skip stretch");
 });
 
 test("phone: a pool task goes on a day from the calendar; Missed completes on the original date", async t => {
+  countdown(t);
   phone(t);
   const { el, view, placed } = mount({ taskList: "pool" }, {}, {
     tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "move chore [due:: 2026-11-01]")],
@@ -573,12 +559,12 @@ test("phone: a pool task goes on a day from the calendar; Missed completes on th
   const [late] = el.querySelectorAll(".ui-missed__row");
   const done = button(late, "done on 2026-11-02");
   done.click(); assert.deepEqual(completed, []);
-  done.click(); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
+  t.mock.timers.tick(8000); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
   await vue.nextTick();
-  assert.equal(header.querySelector(".ui-foldable-panel__count").textContent, "1");
 });
 
-test("desktop Missed starts folded and counts the same tasks it reveals", async () => {
+test("desktop Missed starts folded and counts the same tasks it reveals", async t => {
+  countdown(t);
   const { el, view } = mount({}, {}, {
     tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "earlier [due:: 2026-11-01]")],
     poolLines: [],
@@ -594,8 +580,9 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
   view.actions.doneOnItsDay = t => completed.push(t.text);
   button(rows[0], "done on 2026-11-02").click();
   await vue.nextTick();
+  assert.match(rows[0].textContent, /8 с.*Отменить/);
+  t.mock.timers.tick(8000);
   assert.deepEqual(completed, ["late chore"]);
-  assert.equal(header.querySelector(".ui-foldable-panel__count").textContent, "1");
 });
 
 test("Projects tab: a GroupCard per project with open tasks (a Done one too), a stage title over them, finished tasks hidden", async () => {

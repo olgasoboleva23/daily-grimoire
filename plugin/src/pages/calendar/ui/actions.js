@@ -1,6 +1,6 @@
 // Actions exposed by the calendar's task rows and drag zones.
 import { reorderTasks } from "#/entities/task/index.js";
-import { tick, skipTask, completeOnItsDay } from "#/features/complete-task/index.js";
+import { tickTask, skipTask, doneOnItsDay } from "#/features/complete-task/index.js";
 import { archive, restore } from "./archive.js";
 import { placeOn, togglePause, unplanTask } from "./plan.js";
 import { deleteTask } from "#/features/edit-task/index.js";
@@ -12,11 +12,11 @@ export function makeActions(ctx) {
     canSkip: t => !!TASKS && t.canSkip,
     archive,
     restore: (t, pick) => restore(t, pick, today),
-    tick,
+    tick: tickTask,
     skip: t => skipTask(t, today, TASKS),
-    doneOnItsDay: t => completeOnItsDay(t, today, TASKS),
+    doneOnItsDay: t => doneOnItsDay(t, today, TASKS),
     unplan: unplanTask,
-    pauseOrResume: t => togglePause(t, today),
+    pauseOrResume: (t, withUndo) => togglePause(t, today, withUndo),
     place: (t, day, done) => placeOn(t, day, done, today, TASKS),
     reorder: (t, to, after, day) => reorderTasks(ctx.model.openOn(day), t, to, after),
     remove: deleteTask,

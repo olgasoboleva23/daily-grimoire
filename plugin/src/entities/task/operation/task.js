@@ -68,3 +68,8 @@ class TaskOperations extends RecordOperations {
 
 export const { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord } =
   new TaskOperations(records);
+
+
+// A record write merges fields. Explicit undefined removes keys introduced by the forward patch.
+export const previousTaskFields = (before, patch) => before
+  ? Object.fromEntries(Object.keys(patch).map(key => [key, before[key]])) : null;

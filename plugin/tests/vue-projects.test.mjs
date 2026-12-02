@@ -229,6 +229,10 @@ test("+ task reuses an existing task's picks and attaches the saved ID to the st
     button(stages(el)[1], "+ task").click();
     await until(() => saved().stages[1].tasks.includes("t9"));
     assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8", "t9"]);
+    await Notice.last.querySelector("button").onclick();
+    assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8"]);
+    assert.equal(JSON.parse(files[RECORDS]).t9, undefined);
+    assert.ok(!files[MASTER].includes("t9"));
     assert.deepEqual(saved().stages[0].tasks, ["t1", "t2", "t3"]);
   } finally { Search.pickGrouped = pick; }
 });
@@ -265,6 +269,10 @@ test("+ task opens New task for a new name and needs difficulty and area", async
     assert.deepEqual(native, ["- [ ] Harvest [created:: 2026-11-12]"]);
     assert.equal(JSON.parse(files[RECORDS]).t9.name, "Harvest");
     assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8", "t9"]);
+    await Notice.last.querySelector("button").onclick();
+    assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8"]);
+    assert.equal(JSON.parse(files[RECORDS]).t9, undefined);
+    assert.ok(!files[MASTER].includes("t9"));
   } finally { windows.restore(); }
 });
 

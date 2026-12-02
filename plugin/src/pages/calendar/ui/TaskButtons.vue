@@ -1,8 +1,7 @@
 <script setup>
 import TaskAction from "./TaskAction.vue";
-import { Platform } from "obsidian";
 import { inject } from "vue";
-import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
+import { deferTaskAction } from "#/entities/task/index.js";
 import { editTask } from "#/features/edit-task/index.js";
 
 const props = defineProps({
@@ -12,50 +11,17 @@ const props = defineProps({
     type: String, default: "edit: difficulty, area, time, sticker, then text and dates",
   },
 });
-const emit = defineEmits(["gone"]);
 const view = inject("calendar");
-const close = inject("closeTaskMenu", null);
 const edit = () => {
   const t = view.task(props.task.key);
 
   if (t) return editTask(t);
 };
 
-const skip = () => {
+function later(label, action) {
   const t = view.task(props.task.key);
 
-  if (!t) return;
-  emit("gone");
-  view.actions.skip(t);
-};
-
-const pause = () => {
-  const t = view.task(props.task.key);
-
-  if (t?.isOpen && t.isRecurring && !t.isPaused) return view.actions.pauseOrResume(t);
-};
-
-const unplan = () => {
-  const t = view.task(props.task.key);
-
-  if (!t) return;
-  emit("gone");
-  view.actions.unplan(t);
-};
-
-function archive() {
-  const t = view.task(props.task.key);
-
-  if (t) return view.actions.archive(t);
-}
-
-async function remove() {
-  const t = view.task(props.task.key);
-
-  if (!t) return;
-  emit("gone");
-  close?.();
-  await view.actions.remove(t);
+  if (t) deferTaskAction(props.task.key, `${t.text} · ${label}`, () => action(t));
 }
 </script>
 
@@ -65,20 +31,23 @@ async function remove() {
     label="Skip"
     class="ui-task__btns-skip"
     title="skip this time"
-    @run="skip"
+    immediate
+    @run="later('Пропуск', view.actions.skip)"
   >⏭</TaskAction>
   <TaskAction
     v-if="canPause"
     label="На паузу"
     title="Поставить повторяющуюся задачу на паузу"
-    @run="pause"
+    immediate
+    @run="later('Пауза', view.actions.pauseOrResume)"
   >⏸</TaskAction>
   <TaskAction
     v-if="task.canUnplan"
     label="No date"
     class="ui-task__btns-unplan"
     title="remove date"
-    @run="unplan"
+    immediate
+    @run="later('Снятие даты', view.actions.unplan)"
   >↩</TaskAction>
   <TaskAction
     label="Edit"
@@ -93,13 +62,14 @@ async function remove() {
     v-if="task.canArchive"
     label="В архив всю задачу"
     title="В архив всю задачу"
-    @run="archive"
+    immediate
+    @run="later('В архив', view.actions.archive)"
   >🗃</TaskAction>
-  <UiDeleteButton
-    :tip="Platform.isMobile ? undefined : 'none'"
+  <TaskAction
     label="Delete"
+    immediate
     title="delete task"
     class="ui-task__btns-del"
-    @delete="remove"
-  />
+    @run="later('Удаление', view.actions.remove)"
+  >🗑</TaskAction>
 </template>

@@ -2,6 +2,7 @@
 import { computed, inject } from "vue";
 import { TaskText } from "#/entities/task/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
+import { PendingTask } from "#/entities/task/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { ruleText } from "../../lib/calendar.js";
 import TaskAction from "../TaskAction.vue";
@@ -27,7 +28,7 @@ const pause = () => {
 
   if (!t) return;
   flipped.add(info.value.key);
-  view.actions.pauseOrResume(t);
+  view.actions.pauseOrResume(t, true);
 };
 </script>
 
@@ -38,8 +39,10 @@ const pause = () => {
     :data-area="info.area"
     :style="{ '--area': info.color }"
   >
-    <div class="ui-task-card__text ui-task__content ui-grow"><TaskText :task="info" /></div>
-    <UiButton kind="chip" @click="view.actions.restore(task, pick)">Вернуть из архива</UiButton>
+    <PendingTask :task-key="info.key">
+      <div class="ui-task-card__text ui-task__content ui-grow"><TaskText :task="info" /></div>
+      <UiButton kind="chip" @click="view.actions.restore(task, pick)">Вернуть из архива</UiButton>
+    </PendingTask>
   </div>
   <TaskCard v-else-if="task.isRecurring" :task="info" :paused="paused">
     <template v-if="task.variants.length" #text>

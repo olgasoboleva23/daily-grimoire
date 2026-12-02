@@ -3,10 +3,10 @@ import UiIcon from "#/shared/ui/UiIcon.vue";
 import { Platform } from "obsidian";
 import TaskMenu from "../TaskMenu.vue";
 import TaskAction from "../TaskAction.vue";
-import { computed, inject, reactive, watch } from "vue";
+import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
-import { TaskText } from "#/entities/task/index.js";
+import { TaskText, PendingTask, pendingTasks, deferTaskAction } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
 import { useDragSource } from "../drag.js";
 import { dm } from "#/shared/lib/dates.js";
@@ -16,8 +16,6 @@ import { SOUNDS } from "#/shared/config/index.js";
 const view = inject("calendar");
 const ctx = computed(() => view.ctx);
 const doneSound = new AudioEngine(`${SOUNDS}/snd_pickup_gem02.wav`);
-const gone = reactive(new Set());   // rows taken off until the new data comes
-watch(ctx, () => gone.clear());
 const rows = computed(() => {
   const { days, today, model: { missed }, TASKS } = ctx.value;
 
@@ -30,16 +28,17 @@ const rows = computed(() => {
       repeats: t.isRecurring ? "🔁 " : "", done: !!TASKS,
     };
 
-  }).filter(r => !gone.has(r.task.key));
+  });
 });
 
 function doneOnItsDay(r) {
   const t = view.task(r.task.key);
 
   if (!t) return;
-  gone.add(r.task.key);
-  doneSound.play({ gain: 0.25 });
-  return view.actions.doneOnItsDay(t);
+  deferTaskAction(r.task.key, `${t.text} · Выполнение за ${r.shortDay}`, () => {
+    doneSound.play({ gain: 0.25 });
+    return view.actions.doneOnItsDay(t);
+  });
 }
 </script>
 
@@ -57,31 +56,34 @@ function doneOnItsDay(r) {
       class="ui-missed__row ui-row ui-gap-s"
       :style="{ '--area': r.task.color ?? undefined }"
       :data-area="r.task.area ?? undefined"
-      :draggable="!Platform.isMobile"
+      :draggable="!Platform.isMobile && !pendingTasks.has(r.task.key)"
       @dragstart="r.drag.start"
       @dragend="r.drag.end"
     >
-      <TaskAction
-        v-if="Platform.isMobile && r.done"
-        :title="`done on ${r.day}`"
-        label="Done"
-        class="ui-task__primary"
-        check
-        @run="doneOnItsDay(r)"
-      />
-      <span class="ui-missed__text ui-grow ui-task__content">
-        {{ r.repeats }}<TaskText :task="r.task" />
-      </span>
-      <em class="ui-missed__date">{{ r.shortDay }}</em>
-      <UiButton
-        v-if="!Platform.isMobile && r.done"
-        :title="`done on ${r.day}`"
-        tip="pink"
-        @click="doneOnItsDay(r)"
-      ><UiIcon name="done" /></UiButton>
-      <TaskMenu :task="r.task">
-        <TaskButtons :task="r.task" :can-pause="r.task.canPause" @gone="gone.add(r.task.key)" />
-      </TaskMenu>
+      <PendingTask :task-key="r.task.key">
+        <TaskAction
+          v-if="Platform.isMobile && r.done"
+          :title="`done on ${r.day}`"
+          label="Done"
+          class="ui-task__primary"
+          check
+          immediate
+          @run="doneOnItsDay(r)"
+        />
+        <span class="ui-missed__text ui-grow ui-task__content">
+          {{ r.repeats }}<TaskText :task="r.task" />
+        </span>
+        <em class="ui-missed__date">{{ r.shortDay }}</em>
+        <UiButton
+          v-if="!Platform.isMobile && r.done"
+          :title="`done on ${r.day}`"
+          tip="pink"
+          @click="doneOnItsDay(r)"
+        ><UiIcon name="done" /></UiButton>
+        <TaskMenu :task="r.task">
+          <TaskButtons :task="r.task" :can-pause="r.task.canPause" />
+        </TaskMenu>
+      </PendingTask>
     </div>
   </UiFoldablePanel>
 </template>

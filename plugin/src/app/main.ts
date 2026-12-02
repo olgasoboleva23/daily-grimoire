@@ -1,6 +1,7 @@
 import { Platform, Plugin } from "obsidian";
 import { UI_VIEW, UiView } from "./tab/view.ts";
 import { openUi, setApp } from "#/shared/host/index.js";
+import { cancelPendingTaskActions } from "#/entities/task/index.js";
 import { registerCommands } from "./commands.ts";
 import { useNotify } from "./notify.js";
 import { installSounds } from "#/shared/lib/sounds.js";
@@ -14,6 +15,7 @@ import { vaultSync } from "#/shared/vault/index.js";
 export default class UiPlugin extends Plugin {
   async onload() {
     setApp(this.app);
+    this.register(cancelPendingTaskActions);
     vaultSync.start(this);
     useTheme(this);
     installSounds(this);

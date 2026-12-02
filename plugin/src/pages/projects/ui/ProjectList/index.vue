@@ -3,6 +3,7 @@
      progress (none without tasks) and next task (the first open one of the first stage not
      complete), its box ticks it; a click elsewhere on the card opens the project -->
 <script setup>
+import { PendingTask } from "#/entities/task/index.js";
 import { projectStore, Stage, openNewProject } from "#/entities/project/index.js";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -14,7 +15,7 @@ import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import PromptsWindow from "../PromptsWindow/index.vue";
 import { app, tasksApi } from "#/shared/host/index.js";
-import { tick } from "#/features/complete-task/index.js";
+import { deferTick } from "#/features/complete-task/index.js";
 import { FILTERS } from "../../lib/tabState.js";
 import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
@@ -77,8 +78,10 @@ const tabs = computed(() => FILTERS.map(f => ({
         <div v-if="p.description" class="ui-projects__description">{{ p.description }}</div>
         <UiProgress v-if="p.total" :value="p.done" :max="p.total" />
         <div v-if="p.next" class="ui-projects__next ui-row ui-gap-s" @click.stop>
-          <UiCheckbox :static="!tasksApi()" @tick="tick(p.next.t)" />
-          <span class="ui-projects__next-text">{{ p.next.text }}</span>
+          <PendingTask :task-key="p.next.t.sourceKey">
+            <UiCheckbox :static="!tasksApi()" @tick="deferTick(p.next.t)" />
+            <span class="ui-projects__next-text">{{ p.next.text }}</span>
+          </PendingTask>
         </div>
       </UiCard>
     </div>

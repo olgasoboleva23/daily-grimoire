@@ -8,9 +8,12 @@ export async function unplanTask(t) {
   taskNotice("↩ no date", t.text, await unplan(t));
 }
 
-export async function togglePause(t, today) {
+export async function togglePause(t, today, withUndo) {
   const mark = t.isPaused ? "▶" : "⏸";
-  taskNotice(mark, t.text, await pauseOrResume(t, today));
+  const saved = await pauseOrResume(t, today);
+
+  if (withUndo) undoNotice(mark, t.text, saved);
+  else taskNotice(mark, t.text, saved);
 }
 
 export async function placeOn(t, day, done, today, api) {

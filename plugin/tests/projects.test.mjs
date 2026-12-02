@@ -60,7 +60,9 @@ test("addTaskToStage lists the ID once and refuses a missing ID or changed stage
   await createProject({ name: "Garden" });
   await addStage("p1", "A");
   assert.equal(await addTaskToStage("p1", 0, "A", "t7"), true);
-  assert.equal(await addTaskToStage("p1", 0, "A", "t7"), true);
+  let added;
+  assert.equal(await addTaskToStage("p1", 0, "A", "t7", revert => { added = revert; }), true);
+  assert.equal(added, undefined); // The original stage link belongs to the earlier action.
   assert.deepEqual(json(files).p1.stages[0].tasks, ["t7"]);
 
   const before = files[PROJECTS];

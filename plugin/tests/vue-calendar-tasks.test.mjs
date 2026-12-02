@@ -170,7 +170,8 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
   } finally { windows.restore(); card.unmount(); }
 });
 
-test("archiving from a day confirms the whole task; choosing a restore date leaves it archived until the date is picked", async () => {
+test("archiving from a day waits before writing; choosing a restore date leaves it archived until the date is picked", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
   const { taskStore } = await import("#/entities/task/index.js");
@@ -194,12 +195,13 @@ test("archiving from a day confirms the whole task; choosing a restore date leav
     const action = row.get('[aria-label="В архив всю задачу"]');
     await action.trigger("click");
     assert.equal(files[MASTER], line + "\n" + history);
-    await action.trigger("click");
+    t.mock.timers.tick(8000);
     await flushPromises();
     setTaskRecords(JSON.parse(files[TASK_RECORDS]));
     const [archived] = taskStore.archived;
     assert.equal(archived.id, "t1");
     assert.equal(files[MASTER].trim(), history);
+    t.mock.timers.reset();
 
     let selectDay;
     const pick = { startRestore: (_, callback) => { selectDay = callback; } };
@@ -214,7 +216,10 @@ test("archiving from a day confirms the whole task; choosing a restore date leav
     await pending;
     assert.equal(files[MASTER].trim(), history);
     assert.ok(JSON.parse(files[TASK_RECORDS]).t1.archived);
+    t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
     await selectDay("2026-12-11");
+    t.mock.timers.tick(8000);
+    await flushPromises();
     assert.match(files[MASTER], /\[repeat:: every week\].*\[due:: 2026-12-11\]/);
     assert.ok(files[MASTER].includes(history));
   } finally { windows.restore(); row.unmount(); }

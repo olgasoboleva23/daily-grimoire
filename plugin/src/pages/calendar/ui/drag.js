@@ -59,7 +59,7 @@ export function useDragSource(view, key, day = () => null) {
   };
 }
 
-export function useDropZone(view, day = () => null) {
+export function useDropZone(view, day) {
   const zone = reactive({ over: false });
 
   zone.enter = e => {

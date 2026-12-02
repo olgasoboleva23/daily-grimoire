@@ -31,6 +31,7 @@
 @use "../../widgets/weight/ui" as weight;
 @use "../../widgets/savings/ui" as savings;
 @use "../../pages/calendar/ui/TaskCard";
+@use "../../entities/task/ui/pending";
 @use "../../shared/ui/UiButton";
 @use "../../shared/ui/UiFoldablePanel";
 @use "../../shared/ui/UiDeleteButton";

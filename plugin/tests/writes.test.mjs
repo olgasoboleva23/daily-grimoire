@@ -180,9 +180,12 @@ test("editing a task: the picks and the new name go to its record, its dates to 
   const files = vault({ [MASTER]: "- [ ] t1 [due:: 2026-11-03]\n" }, { t1: rec });
   const item = taskStore.tasks[0];
   const read = await readTaskEdit(item);
-  await saveTaskEdit(item, read, PICK, "- [ ] walk far [due:: 2026-11-05]");
+  const undo = await saveTaskEdit(item, read, PICK, "- [ ] walk far [due:: 2026-11-05]");
   assert.deepEqual(json(files).t1, { ...rec, ...{ difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" }, name: "walk far" });
   assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-05]\n");
+  await undo();
+  assert.deepEqual(json(files).t1, rec);
+  assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-03]\n");
 });
 
 test("pool membership on an existing task preserves its scheduled and completed occurrences", async () => {
@@ -262,9 +265,15 @@ test("a new task: a new name gets a new id, a past name its old one; the line go
   assert.equal(files[MASTER], "- [ ] t5 [created:: 2026-11-02] [due:: 2026-11-06]\n- [ ] t4 [due:: 2026-11-03]\n");
   assert.deepEqual(json(files).t5, { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", goal: null, sticker: "a.webp", after: null });
   setTaskRecords(json(files));
-  assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk  [created:: 2026-11-02]", "t4"), "t4");
+  const beforeWalk = files[MASTER];
+  let undo;
+  assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk  [created:: 2026-11-02]", "t4",
+    revert => { undo = revert; }), "t4");
   assert.match(files[MASTER], /^- \[ \] t4 \[created:: 2026-11-02\]\n/);
   assert.equal(Object.keys(json(files)).length, 2);
+  await undo();
+  assert.equal(files[MASTER], beforeWalk);
+  assert.deepEqual(json(files).t4, { name: "walk", goal: null });
 });
 
 test("a past task picked, its words changed in the Tasks dialog: a new task, the past one keeps its name", async () => {
@@ -291,8 +300,14 @@ test("a new task to the pool: a record with pool: true, no line", async () => {
 
 test("a pool item dropped on a day: its id in a new open line", async () => {
   const files = vault({ [MASTER]: "- [ ] t9\n" }, { t1: { name: "water herbs", pool: true } });
-  await makeActions({ today: "2026-11-02" }).place(taskStore.pool[0], "2026-11-04", false);
-  assert.equal(files[MASTER], "- [ ] t1 [created:: 2026-11-02] [due:: 2026-11-04]\n- [ ] t9\n");
+  const parts = notices();
+  try {
+    await makeActions({ today: "2026-11-02" }).place(taskStore.pool[0], "2026-11-04", false);
+    assert.equal(files[MASTER], "- [ ] t1 [created:: 2026-11-02] [due:: 2026-11-04]\n- [ ] t9\n");
+    await parts[1].onclick();
+    assert.equal(files[MASTER], "- [ ] t9\n");
+    assert.equal(json(files).t1.pool, true);
+  } finally { delete globalThis.document; }
 });
 
 test("a purchase's price is independent of digits in the reward name", async () => {
@@ -456,7 +471,6 @@ test("deleting a Pool-only task removes its record and protects against stale pl
 });
 
 test("Missed? completes on its own day; Undo restores the original recurring task", async () => {
-  const parts = notices();
   try {
     const seen = [], day = "2026-11-01";
     const before = `- [ ] t1 [repeat:: every day] [due:: ${day}]\n`;
@@ -467,12 +481,10 @@ test("Missed? completes on its own day; Undo restores the original recurring tas
       return line.replace("2026-11-01", "2026-11-03") + "\n"
         + line.replace("[ ]", "[x]") + " [completion:: 2026-11-02]";
     } };
-    await makeActions({ today: "2026-11-02", TASKS }).doneOnItsDay(t);
+    const undo = await makeActions({ today: "2026-11-02", TASKS }).doneOnItsDay(t);
     assert.deepEqual(seen, [MASTER]);
     assert.ok(files[MASTER].includes(`[completion:: ${day}]`));
-    const button = parts.find(part => part.textContent === "Undo");
-    assert.ok(button);
-    await button.onclick();
+    await undo();
     assert.equal(files[MASTER], before);
   } finally { delete globalThis.document; }
 });

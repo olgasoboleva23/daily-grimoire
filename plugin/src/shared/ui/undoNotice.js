@@ -27,6 +27,20 @@ export function undoNotice(mark, label, undo) {
   const button = frag.appendChild(document.createElement("button"));
 
   button.textContent = "Undo";
-  button.onclick = undo;
+  button.onclick = async () => {
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      const result = await undo();
+
+      if (result === false) button.disabled = false;
+      return result;
+    } catch (error) {
+      new Notice(String(error));
+      button.disabled = false;
+      throw error;
+    }
+  };
+
   new Notice(frag, 8000);
 }

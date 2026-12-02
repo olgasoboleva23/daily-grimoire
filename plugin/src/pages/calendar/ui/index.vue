@@ -2,7 +2,7 @@
 import { say } from "#/shared/ui/notice.js";
 import { projectStore } from "#/entities/project/index.js";
 import { onActivated, provide, ref, shallowRef, watch } from "vue";
-import { useLater, useNewDay, useRedraw } from "#/shared/lib/use.js";
+import { useNewDay, useRedraw } from "#/shared/lib/use.js";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
 import { Task, taskStore } from "#/entities/task/index.js";
@@ -31,7 +31,7 @@ owner.register(watch([
 useNewDay(owner, redraw);
 onActivated(catchUp);
 const view = {
-  state, waits: useLater(owner), drag: dragState(),
+  state, drag: dragState(),
   get ctx() { return data.value; },
   get actions() { return data.value.actions; },
   info: t => calendarTaskInfo(t, data.value, app),

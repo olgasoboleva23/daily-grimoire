@@ -1,13 +1,14 @@
 <!-- Quests: the tab's day, what is left of its plan (open tasks due that day), then what was done
      that day; a box ticks a task through the Tasks plugin, a done one's box takes it back -->
 <script setup>
+import { PendingTask } from "#/entities/task/index.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import { loadQuests } from "../lib/quests.js";
 import { settingsStore } from "#/shared/config/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
-import { tick } from "#/features/complete-task/index.js";
+import { deferTick } from "#/features/complete-task/index.js";
 </script>
 
 <template>
@@ -29,12 +30,14 @@ import { tick } from "#/features/complete-task/index.js";
         class="ui-quests__row ui-row ui-gap-s"
         :class="r.done && 'ui-quests__row--done'"
       >
-        <UiCheckbox
-          :mark="r.done ? '✅' : '☐'"
-          size="s"
-          @tick="tick(r.t)"
-        />
-        <span class="ui-quests__label">{{ r.label }}</span>
+        <PendingTask :task-key="r.t.sourceKey">
+          <UiCheckbox
+            :mark="r.done ? '✅' : '☐'"
+            size="s"
+            @tick="deferTick(r.t)"
+          />
+          <span class="ui-quests__label">{{ r.label }}</span>
+        </PendingTask>
       </div>
     </div>
   </UiWidget>

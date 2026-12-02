@@ -9,7 +9,7 @@ import UiCard from "#/shared/ui/UiCard/index.vue";
 import { askValue, openWindow } from "#/shared/ui/Window/index.ts";
 import { newTask } from "#/features/new-task/index.js";
 import DeleteStageWindow from "../DeleteStageWindow/index.vue";
-import { addTaskToStage, readStage, renameStage } from "#/entities/project/index.js";
+import { readStage, renameStage } from "#/entities/project/index.js";
 import ProjectTask from "./ProjectTask.vue";
 
 const props = defineProps({
@@ -41,9 +41,7 @@ async function remove() {
 
 async function addTask() {
   const { project, index, stage: { name } } = props;
-  const id = await newTask();
-
-  if (id) await addTaskToStage(project, index, name, id);
+  await newTask({ project, index, name });
 }
 </script>
 

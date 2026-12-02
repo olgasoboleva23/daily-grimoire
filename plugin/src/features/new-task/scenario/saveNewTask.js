@@ -1,4 +1,5 @@
 // Create a task record and its native line together, with stale checks and rollback.
+import { undoCreation } from "./undoCreation.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import { MASTER } from "#/shared/config/index.js";
@@ -17,12 +18,13 @@ import {
 // two saves at once never get one id.
 export const saveNewTask = (...args) => writeTask(() => saveNew(...args));
 
-async function saveNew(name, pick, result, oldId = null) {
+async function saveNew(name, pick, result, oldId = null, onSaved) {
   const parsed = await recordsFromDisk();
 
   if (!parsed) return;
   const records = new Map(Object.entries(parsed));
-  const tasks = Task.itemsFrom(MASTER, await masterText());
+  const text = await masterText();
+  const tasks = Task.itemsFrom(MASTER, text);
   const final = taskLine.fromEditor(result, "t0").name || name;
   const same = id => !records.get(id)?.archived &&
     Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
@@ -41,7 +43,17 @@ async function saveNew(name, pick, result, oldId = null) {
   const checked = taskContract.variants(record.variants ?? [], record.currVariant);
 
   if (!checked.valid) return void new Notice(checked.problem);
-  if (pick.pool) return await saveTaskRecord(id, patch, records.get(id)) && id;
+  const saved = (line) => {
+    if (onSaved) {
+      const lines = text.split("\n");
+      const previous = tasks.filter(item => Task.of(item).id === id).map(item => lines[item.line]);
+      onSaved(undoCreation(id, records.get(id), patch, line, previous));
+    }
+
+    return id;
+  };
+
+  if (pick.pool) return await saveTaskRecord(id, patch, records.get(id)) && saved(null);
   let variant;
 
   try {
@@ -53,5 +65,5 @@ async function saveNew(name, pick, result, oldId = null) {
   }
 
   if (variant !== null) patch.currVariant = variant;
-  return appendTaskRecord(back.line, id, patch, records.get(id));
+  return await appendTaskRecord(back.line, id, patch, records.get(id)) && saved(back.line);
 }

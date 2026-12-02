@@ -9,10 +9,8 @@ import ProjectsTab from "./ProjectsTab.vue";
 import { taskStore } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
 import { SHOWN, panelProjects } from "../../lib/calendar.js";
-import { useDropZone } from "../drag.js";
 
 const view = inject("calendar"), state = view.state;
-const zone = useDropZone(view);
 const model = computed(() => view.ctx.everything ?? view.ctx.model);
 const lists = computed(() => model.value.panelLists(state, taskStore.archived));
 const projects = computed(() => {
@@ -44,13 +42,7 @@ watch(() => view.ctx.settingsStore.areas, areas => {
 </script>
 
 <template>
-  <div
-    :class="['ui-cal__backlog ui-board-backlog', { 'ui-cal__backlog--over': zone.over }]"
-    data-part="panel"
-    @dragover="zone.enter"
-    @dragleave="zone.leave"
-    @drop="zone.drop"
-  >
+  <div class="ui-cal__backlog ui-board-backlog" data-part="panel">
     <PanelTabs :lists="lists" :projects="projects" />
     <div class="ui-cal__backlog-grid">
       <ProjectsTab v-if="state.tab === 'projects'" :projects="projects" />

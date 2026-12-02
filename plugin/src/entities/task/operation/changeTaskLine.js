@@ -6,7 +6,7 @@ import { editLine, serial, undoLines } from "#/shared/vault/index.js";
 import { Task } from "../model/task.js";
 import { VariantProblem } from "../model/variant.js";
 import { recordsFromDisk } from "../model/repository/tasks.js";
-import { saveRecords } from "./task.js";
+import { previousTaskFields, saveRecords } from "./task.js";
 
 // One write at a time, including its queue change and undo; dialogs do not hold the queue.
 export const writeTask = serial();
@@ -88,7 +88,7 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
 
   return () => writeTask(async () => {
     if (undone) return false;
-    const restoreRecord = removedRecord || "currVariant" in patch;
+    const restoreRecord = removedRecord || Object.keys(patch).length > 0;
     const expectedRecord = removedRecord ? undefined : updated;
 
     if (restoreRecord || new Task(before).isOpen) {
@@ -104,7 +104,7 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
 
     if (!await revert()) return false;
     try {
-      const restore = removedRecord ? record : { currVariant: record?.currVariant };
+      const restore = removedRecord ? record : previousTaskFields(record, patch);
 
       if (restoreRecord && !await saveRecords({ [id]: restore }, { [id]: expectedRecord })) {
         await undoLines(src.path, src.line, [before], after, around)();

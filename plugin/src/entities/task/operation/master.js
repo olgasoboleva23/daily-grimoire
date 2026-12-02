@@ -1,5 +1,6 @@
 // Schedule, append, toggle and remove native task lines in Master.md.
 import { MASTER } from "#/shared/config/index.js";
+import { undoLines } from "#/shared/vault/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
@@ -41,7 +42,13 @@ export const taskFromPool = (t, day, done, today) => writeTask(async () => {
 
   if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec))
     return say("task record changed, try again");
-  return addTask(taskLine.place(taskLine.create(t.id, today), day, done));
+  const line = taskLine.place(taskLine.create(t.id, today), day, done);
+  let undo;
+  await editMaster(text => {
+    undo = undoLines(MASTER, 0, [line], null, { above: undefined, below: text.split("\n", 1)[0] });
+    return line + "\n" + text;
+  });
+  return undo ? () => writeTask(undo) : say(`${MASTER} not found — task not saved`);
 });
 
 export async function placeTask(t, day, done, today, api) {

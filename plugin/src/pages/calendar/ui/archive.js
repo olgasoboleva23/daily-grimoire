@@ -1,5 +1,5 @@
 // Closing the window or date picker leaves the task in the archive.
-import { archiveTask, restoreTask } from "#/entities/task/index.js";
+import { archiveTask, restoreTask, deferTaskAction } from "#/entities/task/index.js";
 import { taskNotice } from "#/shared/ui/undoNotice.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import RestoreTaskWindow from "./RestoreTaskWindow/index.vue";
@@ -13,10 +13,9 @@ export async function restore(task, pick, today) {
 
   if (!choice) return;
 
-  async function finish(date) {
-    const saved = await restoreTask(task, date);
-    taskNotice("Возвращено из архива ·", task.name, saved);
-    return saved;
+  function finish(date) {
+    deferTaskAction(task.sourceKey, `${task.name} · Возврат из архива`,
+      () => restoreTask(task, date));
   }
 
   if (choice === "later") return finish(null);

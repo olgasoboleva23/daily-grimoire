@@ -77,9 +77,10 @@ class ProjectOperations extends RecordOperations {
       return all;
     }));
 
-  addTaskToStage = async (key, index, stageName, id) => {
+  addTaskToStage = async (key, index, stageName, id, onLinked) => {
     if (!id) return false;
-    return this.repository.update(key, p => {
+    let linkedStage;
+    const saved = await this.repository.update(key, p => {
       const stage = p.stages?.[index];
 
       if (!stage || stage.name !== stageName) {
@@ -87,12 +88,30 @@ class ProjectOperations extends RecordOperations {
         return null;
       }
 
+      if (stage.tasks.includes(id)) return p;
+      linkedStage = stage;
       return {
         ...p,
-        stages: p.stages.map((st, i) => i !== index || st.tasks.includes(id) ? st
-          : { ...st, tasks: [...st.tasks, id] }),
+        stages: p.stages.map((st, i) => i === index ? { ...st, tasks: [...st.tasks, id] } : st),
       };
     });
+
+    if (saved && linkedStage && onLinked) {
+      // Identify this exact stage; an existing link never belongs to this creation's Undo.
+      const setLink = present => this.repository.update(key, p => {
+        const at = linkedStage.id ? p.stages?.findIndex(s => s.id === linkedStage.id) : index;
+        const stage = p.stages?.[at];
+
+        if (!stage || (!linkedStage.id && stage.name !== stageName)) return null;
+        if (stage.tasks.includes(id) === present) return null;
+        const tasks = present ? [...stage.tasks, id] : stage.tasks.filter(t => t !== id);
+
+        return { ...p, stages: p.stages.map((st, i) => i === at ? { ...st, tasks } : st) };
+      });
+      onLinked(setLink);
+    }
+
+    return saved;
   };
 
   removeProjectRecord = async (key, before) => {
