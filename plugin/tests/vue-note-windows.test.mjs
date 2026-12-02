@@ -31,7 +31,7 @@ const button = w => w.wrapper.find(".ui-window__submit");
 const greyed = w => button(w).element.disabled;
 const choices = (w, n) => w.wrapper.findAll(".ui-field")[n].findAll(".ui-field-choice");
 const lit = (w, n) => choices(w, n).filter(c => c.classes("mod-cta")).map(c => c.text());
-const inputs = w => w.wrapper.findAll("input");
+const inputs = w => w.wrapper.findAll("input, textarea.ui-field-text__input");
 
 test("New watch item: Title, Type, Status (to watch lit), Rating 1–10; needs a type", async () => {
   const { files } = vault();

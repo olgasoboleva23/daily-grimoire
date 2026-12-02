@@ -117,7 +117,7 @@ test("Weight: ＋ after the journal's pill makes a new journal in its window and
     assert.equal(local["ui-journal"], undefined);   // closed: nothing picked
     await w.find(".ui-weight__new").trigger("click");
     const again = await windows.next();
-    const [title, reason] = again.wrapper.findAll("input");
+    const [title, reason] = again.wrapper.findAll(".ui-field-text__input");
 
     await title.setValue("Живот");
     await reason.setValue("🥛 молоко");

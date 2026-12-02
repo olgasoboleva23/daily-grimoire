@@ -477,7 +477,14 @@ test("UiFieldList: a table is a line of names, then a line a group; + adds one, 
     assert.deepEqual([...head.children].map(c => c.textContent), ["Name", "Colour", "Apply", ""]);
     assert.equal(head.children[2].title, "move its tasks");
     assert.deepEqual(classes(group.children), [cell, narrow, narrow, narrow]);
-    assert.equal(group.querySelector("input[type=text]").value, "Body");
+    const name = group.querySelector("textarea.ui-field-text__input");
+    assert.equal(name.value, "Body");
+    assert.equal(name.getAttribute("rows"), "1");
+    name.value = "Длинное название\n при вставке";
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    assert.equal(v.areas[0].name, "Длинное название при вставке");
+    name.value = "Body";
+    name.dispatchEvent(new Event("input", { bubbles: true }));
     assert.equal(lines().length, 2);
     el.querySelector(".ui-field-list__more button").click();   // + adds a group's line
     await vue.nextTick();

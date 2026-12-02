@@ -1,6 +1,6 @@
 @use "mixins" as *;
 /* ===== A text field (block ui-input); the tag in front outweighs Obsidian's input styles ===== */
-input.ui-input {
+:is(input, textarea).ui-input {
   color: var(--ui-text);
   box-shadow: none;
   /* the field: a finger's height on the pink paper */
@@ -24,4 +24,9 @@ input.ui-input {
     &::placeholder { color: alpha(--ui-purple-deep, 30%); }
     &:focus { outline: none; border-bottom: $border-width-s solid var(--ui-gold-deep); }
   }
+}
+
+textarea.ui-input--inline {
+  display: block; width: 100%; height: auto; field-sizing: content;
+  overflow: hidden; overflow-wrap: anywhere; resize: none;
 }

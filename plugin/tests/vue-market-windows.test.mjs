@@ -117,7 +117,7 @@ test("✦ Marks: a table of Icon and Name; Save needs both in every line; new ta
     assert.deepEqual(names(w), ["Marks"]);
     assert.deepEqual(w.wrapper.findAll(".ui-field-list__line--head .ui-field-list__cell")
       .map(c => c.text()), ["Icon", "Name", ""]);
-    const inputs = () => w.wrapper.findAll("input");
+    const inputs = () => w.wrapper.findAll("textarea.ui-field-text__input");
 
     assert.deepEqual(inputs().map(i => [i.attributes("placeholder"), i.element.value]),
       [["🍫", "🍫"], ["какао", "cocoa"], ["🍫", "🥛"], ["какао", "milk"]]);

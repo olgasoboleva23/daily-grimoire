@@ -29,7 +29,9 @@ export const WINDOW = "uiWindow";
 
 // Enter in a window: its submit, even with nothing focused; in a textarea, a new line
 export function enterKey(e: Pick<KeyboardEvent, "target" | "preventDefault">, submit?: () => void) {
-  if ((e.target as HTMLElement | null)?.tagName === "TEXTAREA") return;
+  const target = e.target as HTMLElement | null;
+
+  if (target?.tagName === "TEXTAREA" && !target.classList.contains("ui-field-text__input")) return;
   e.preventDefault();
   submit?.();
 }

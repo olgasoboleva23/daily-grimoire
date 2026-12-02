@@ -61,7 +61,7 @@ test("the food page: the week, a row a day: what was eaten with its marks, the m
   assert.ok(mon.find(".ui-food__med").classes().includes("ui-food__med--not"));   // no ✅ that day
   assert.ok(!rows[1].find(".ui-food__med").classes().includes("ui-food__med--not"));
   assert.equal(rows[2].find(".ui-food__course").exists(), false);   // the course is over
-  assert.equal(mon.find(".ui-food__note input").element.value, "сыпь");
+  assert.equal(mon.find(".ui-food__note textarea").element.value, "сыпь");
   assert.ok(rows[2].classes().includes("ui-food__row--today"));
 });
 
@@ -75,7 +75,7 @@ test("the food page: ‹ › step a week; × takes an eaten one off; a note type
   await w.find(".ui-food__next").trigger("click");
   await w.findAll(".ui-table__row")[0].findAll(".ui-food__off")[1].trigger("click"); await tick();
   assert.deepEqual(day("2026-11-02"), { eaten: ["m1", "d1"], note: "сыпь" });
-  const input = w.findAll(".ui-table__row")[1].find(".ui-food__note input");
+  const input = w.findAll(".ui-table__row")[1].find(".ui-food__note textarea");
 
   input.element.value = "ок";
   await input.trigger("change"); await tick();

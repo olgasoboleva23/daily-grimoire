@@ -108,7 +108,7 @@ async function cart(button, answer = l => l) {
     const rows = w.wrapper.findAll(".ui-field-list__line:not(.ui-field-list__line--head)");
     const read = r => ({ on: r.find("input[type=checkbox]").element.checked,
       name: r.find(".ui-field__label").text(),
-      amount: r.find("input:not([type=checkbox])").element.value });
+      amount: r.find("textarea.ui-field-text__input").element.value });
     const shown = [w.title, { dish: w.wrapper.find(".ui-field__label").text(),
       lines: rows.map(read) }];
 
@@ -118,7 +118,7 @@ async function cart(button, answer = l => l) {
         const { on, amount } = answer(read(r));
 
         await r.find("input[type=checkbox]").setValue(on);
-        await r.find("input:not([type=checkbox])").setValue(amount);
+        await r.find("textarea.ui-field-text__input").setValue(amount);
       }
       await w.submit();
     }
@@ -315,12 +315,12 @@ test("⚙ Settings saves recipe tabs by key and name, including an empty list", 
     await w.wrapper.get('button[data-tab="Recipes"]').trigger("click");
     const pane = w.wrapper.get(".ui-window__pane:not([hidden])");
     assert.equal(pane.get(".setting-item-name").text(), "Dish types");
-    assert.deepEqual(pane.findAll("input").map(i => i.element.value), ["main", "Mains"]);
-    await pane.get('input[placeholder="Soups"]').setValue("");
+    assert.deepEqual(pane.findAll(".ui-field-text__input").map(i => i.element.value), ["main", "Mains"]);
+    await pane.get('textarea[placeholder="Soups"]').setValue("");
     await w.submit();
     assert.match(Notice.last, /each dish type needs a key and a name/);
     assert.equal(written[CONFIG], undefined);
-    await pane.get('input[placeholder="Soups"]').setValue("Main dishes");
+    await pane.get('textarea[placeholder="Soups"]').setValue("Main dishes");
     await w.submit();
     assert.deepEqual(await saving, { moved: 0 });
     assert.deepEqual(JSON.parse(written[CONFIG]).dishTypes, [

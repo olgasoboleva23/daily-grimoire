@@ -56,7 +56,7 @@ test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save 
   assert.equal(w.wrapper.find("input").element.value, "Stew");
   assert.equal(w.wrapper.find("input").attributes("placeholder"), "Dish name");
   assert.equal(lines(w).length, 1);
-  assert.equal(lines(w)[0].find("input").attributes("placeholder"), "500 г");
+  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "500 г");
   assert.deepEqual(picks(w, 0).map(p => p.text()), ["Choose…", "Choose…"]);
   assert.deepEqual(choices(w).map(c => c.text()), ["—", "Soups", "Mains"]);
   assert.deepEqual(lit(w), ["—"]);
@@ -86,7 +86,7 @@ test("Edit dish: its lines (Or «a + b»), its type lit; a chosen product opens 
 
   assert.equal(w.title, "Edit dish");
   assert.deepEqual(picks(w, 0).map(p => p.text()), ["oats", "cocoa + milk"]);
-  assert.equal(lines(w)[0].find("input").element.value, "1 cup");
+  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").element.value, "1 cup");
   assert.deepEqual(lit(w), ["Mains"]);
 
   await picks(w, 0)[0].trigger("click");
@@ -134,14 +134,14 @@ test("Or: «Instead of …», a table of Product and Amount; OK gives the lines 
     assert.deepEqual(names(alt), ["Products"]);
     assert.deepEqual(head(alt), ["Product", "Amount", ""]);
     assert.deepEqual(picks(alt, 0).map(p => p.text()), ["cocoa"]);
-    assert.equal(lines(alt)[0].find("input").element.value, "2 tsp");
+    assert.equal(lines(alt)[0].find("textarea.ui-field-text__input").element.value, "2 tsp");
     assert.equal(alt.wrapper.find(".ui-window__submit").text(), "OK");
 
     await alt.wrapper.find(".ui-field-list__more button").trigger("click");
     await alt.wrapper.find(".ui-field-list__more button").trigger("click");
     t.mock.method(Search, "pick", async (_app, _title, find) => find("").find(p => p.id === "m2"));
     await picks(alt, 1)[0].trigger("click"); await new Promise(r => setTimeout(r));
-    await lines(alt)[1].find("input").setValue(" 1 glass ");
+    await lines(alt)[1].find("textarea.ui-field-text__input").setValue(" 1 glass ");
     await alt.submit();   // the third line has no product: dropped
 
     assert.equal(picks(w, 0)[1].text(), "cocoa + milk");
@@ -177,14 +177,14 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
   assert.deepEqual(head(w), ["Buy", "Product", "Amount"]);
   assert.equal(w.wrapper.find(".ui-field-list__more").exists(), false);
   assert.deepEqual(lines(w).map(l => [l.find("input[type=checkbox]").element.checked,
-    l.find(".ui-field__label").text(), l.find("input:not([type=checkbox])").element.value]),
+    l.find(".ui-field__label").text(), l.find("textarea.ui-field-text__input").element.value]),
   [[true, "oats", "1 cup"], [false, "↳ cocoa", "2 tsp"], [true, "milk", ""]]);
-  assert.equal(lines(w)[0].find("input:not([type=checkbox])").attributes("placeholder"), "500 г");
+  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "500 г");
   assert.equal(w.wrapper.find(".ui-window__submit").text(), "Add");
 
   await lines(w)[1].find("input[type=checkbox]").setValue(true);
   await lines(w)[2].find("input[type=checkbox]").setValue(false);
-  await lines(w)[0].find("input:not([type=checkbox])").setValue("2 cups");
+  await lines(w)[0].find("textarea.ui-field-text__input").setValue("2 cups");
   await w.submit();
 
   assert.deepEqual(await running, { added: 2, joined: 0 });

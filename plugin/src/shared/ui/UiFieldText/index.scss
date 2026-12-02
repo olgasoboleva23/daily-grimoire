@@ -3,3 +3,8 @@
 .ui-field-text {
   &__textarea { width: 100%; }
 }
+
+textarea.ui-field-text__input {
+  display: block; box-sizing: border-box; height: auto; field-sizing: content;
+  overflow: hidden; overflow-wrap: anywhere; resize: none;
+}

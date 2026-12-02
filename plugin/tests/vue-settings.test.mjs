@@ -51,10 +51,10 @@ test("Settings command shows five tabs, requires numbers and keeps invalid value
 
       await tabs[2].trigger("click");
       const base = pane().findAll(".ui-field-list__line").find(row =>
-        row.findAll('input[placeholder="body"]').some(i => i.element.value === "base"));
+        row.findAll('textarea[placeholder="body"]').some(i => i.element.value === "base"));
       assert.equal(base.get('input[type="color"]').element.value, "#4fb59a");
       assert.equal(base.get('input[aria-label="Apply"]').element.checked, true);
-      await base.get('input[placeholder="body"]').setValue("home");
+      await base.get('textarea[placeholder="body"]').setValue("home");
 
       await tabs[3].trigger("click");
       const first = pane().get('input[placeholder="100"]');

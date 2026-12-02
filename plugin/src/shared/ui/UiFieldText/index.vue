@@ -4,6 +4,7 @@
      the focus (UiWindow), a textarea and a colour never. Its look: index.scss -->
 <script setup>
 import { computed, inject, onMounted, ref } from "vue";
+import { vSoftWrap } from "../softWrap.js";
 
 const props = defineProps({
   modelValue: { type: [String, Number], default: null },
@@ -17,6 +18,7 @@ const model = computed({
   set: v => emit("update:modelValue", props.type === "number" ? (v === "" ? null : Number(v)) : v),
 });
 const field = ref(null);
+const inCell = inject("inField", null) === "cell";
 const focusFirst = inject("focusFirst", () => {});
 
 onMounted(() => { if (field.value) focusFirst(field.value); });
@@ -36,6 +38,16 @@ onMounted(() => { if (field.value) focusFirst(field.value); });
     type="color"
     :placeholder="placeholder"
   >
+  <textarea
+    v-else-if="type === 'text' && inCell"
+    ref="field"
+    v-model.trim="model"
+    v-soft-wrap="model"
+    class="ui-field-text__input"
+    rows="1"
+    :placeholder="placeholder"
+    :readonly="readonly"
+  />
   <input
     v-else
     ref="field"
