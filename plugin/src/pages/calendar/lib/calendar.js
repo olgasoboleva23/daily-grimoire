@@ -3,8 +3,13 @@ import { Project, Stage } from "#/entities/project/index.js";
 
 export const SHOWN = 8;   // No date: the first 8 until "show all"
 
-export function openProjects(projects, tasks) {
+export function panelProjects(projects, tasks) {
   const index = Stage.index(tasks);
+
+  // A stage can own a Pool or archive record even when it has no open Master line.
+  for (const t of tasks)
+    if (!index.has(t.id) && (t.isPool || t.isArchived))
+      index.set(t.id, { id: t.id, t, done: false });
 
   return [...projects].filter(([, p]) => new Project(p).inCalendar).map(([key, p]) => {
     const stages = (p.stages ?? [])
@@ -39,7 +44,9 @@ export function calendarTaskInfo(t, ctx, app) {
     const canSkip = ctx.actions.canSkip(t);
 
     ctx.infos.set(t, { ...t.info(ctx.settingsStore, app),
-      canSkip, canUnplan: !!t.date && !canSkip });
+      canArchive: !!t.id && !!t.rec && !t.isArchived && (t.isOpen || t.isPool),
+      archived: t.isArchived,
+      canSkip, canPause: t.isOpen && t.isRecurring && !!t.date, canUnplan: !!t.date && !canSkip });
   }
 
   return ctx.infos.get(t);

@@ -3,6 +3,7 @@ import { inject, onMounted, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
 const pick = inject("pick");
+const view = inject("calendar");
 const movingTask = inject("movingTask");
 const cancelButton = ref(null);
 
@@ -41,11 +42,18 @@ function jump(e) {
       <span class="ui-cal__pick-mark" aria-hidden="true">↪</span>
       <span class="ui-cal__pick-name">{{ movingTask.text }}</span>
     </span>
-    <span class="ui-cal__pick-hint ui-grow">выбери день: 📅 запланировать · ✓ выполнено</span>
+    <span v-if="pick.restoring.value" class="ui-cal__pick-hint ui-grow">
+      Восстановить задачу на сегодня или на будущий день
+    </span>
+    <span v-else class="ui-cal__pick-hint ui-grow">
+      Выбери день. Сегодня или позже — 📅 запланировать,
+      в прошлом — ✓ отметить выполненной
+    </span>
     <span class="ui-cal__pick-other">
       <UiButton kind="chip" tabindex="-1" aria-hidden="true">📅 Другая дата…</UiButton>
       <input
         type="date"
+        :min="pick.restoring.value ? view.ctx.today : undefined"
         class="ui-cal__pick-date"
         aria-label="Другая дата"
         @click="open"

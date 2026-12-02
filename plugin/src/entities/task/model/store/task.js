@@ -8,7 +8,7 @@ import { records } from "../repository/tasks.js";
 class TaskStore extends Store {
   constructor({ repository }) {
     super({
-      state: { masterItems: [], records: new Map(), pool: [] },
+      state: { masterItems: [], records: new Map(), pool: [], archived: [] },
       getters: {
         tasks: ({ masterItems, records }) => Task.occurrences(masterItems, records),
         ready: () => vaultSync.ready.value,

@@ -59,7 +59,7 @@ export function useDragSource(view, key, day = () => null) {
   };
 }
 
-export function useDropZone(view, day = () => null, done = false) {
+export function useDropZone(view, day = () => null) {
   const zone = reactive({ over: false });
 
   zone.enter = e => {
@@ -73,10 +73,11 @@ export function useDropZone(view, day = () => null, done = false) {
   zone.drop = e => {
     zone.over = false;
     if (!view.drag.task) return;
-    const t = take(view, e);
+    const t = take(view, e), date = day();
+    const done = !!date && date < view.ctx.today;
 
     void (done ? gem : move).play({ gain: 0.25 });
-    return view.actions.place(t, day(), done);
+    return view.actions.place(t, date, done);
   };
 
   return zone;

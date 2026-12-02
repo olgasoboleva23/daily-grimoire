@@ -31,9 +31,18 @@ export class Task extends LineItem {
       const line = lineOf(item);
 
       return new Task(line, item, records.get(Task.idOf(line)) ?? null);
-    });
+    }).filter(task => !(task.isOpen && task.isArchived));
   }
 
+  static fromArchive(id, rec, path) {
+    const lines = rec.archived;
+    const line = lines.find(copy => new Task(copy).isRecurring) ?? lines[0];
+
+    return new Task(line ?? `- ${id}`, { id, path, pool: !line && !!rec.pool,
+      status: "archived" }, rec);
+  }
+
+  get isArchived() { return Array.isArray(this.rec?.archived); }
   get isPool() { return !!this.src?.pool; }
   get isSkipped()  { return this.status === "-"; }
   get area()       { return this.rec?.area ?? null; }   // "body"

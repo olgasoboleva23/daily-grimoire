@@ -18,7 +18,9 @@ const marks = computed(() => [["✓", props.done], ["🔁", props.repeats]]
 <template>
   <div v-if="marks.length" class="ui-cal__marks ui-flex ui-gap-m">
     <span v-for="mark in marks" :key="mark.symbol" v-tip="mark.title">
-      {{ mark.symbol }}{{ mark.count }}
+      <span :class="{ 'ui-done-mark': mark.symbol === '✓' }">{{ mark.symbol }}</span>{{
+        mark.count
+      }}
     </span>
   </div>
 </template>

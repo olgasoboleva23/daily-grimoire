@@ -1,11 +1,11 @@
 <!-- Desktop month cells: a day's number, its load and its tasks; while a task is picked, 📅 and
-     ✓ for each day; while one is dragged, each day's drop zones. -->
+     ✓ mark each day's action; dragging reveals its drop target. -->
 <script setup>
 import { computed, inject } from "vue";
 import DayFill from "../DayFill.vue";
 import DayRing from "../DayRing.vue";
 import DayZones from "../DayZones.vue";
-import PickButtons from "../PickButtons.vue";
+import PickDay from "../PickDay.vue";
 
 defineProps({ weekdays: { type: Array, required: true }, cells: { type: Array, required: true } });
 defineEmits(["pick"]);
@@ -28,7 +28,7 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
         'ui-cal__cell--target': c.d === pick.target.value,
       }]"
       :data-day="c.d"
-      @click="!movingTask && $emit('pick', $event, c.d)"
+      @click="$emit('pick', $event, c.d)"
     >
       <div class="ui-cal__cell-head ui-row ui-gap-xs">
         <div class="ui-cal__num">{{ c.num }}</div>
@@ -36,9 +36,11 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
           <DayRing :done="c.load.done" :total="c.load.total" />
           <span>{{ c.load.done }}/{{ c.load.total }} · ★{{ c.load.stars }}</span>
         </div>
-        <PickButtons v-if="movingTask" :day="c.d" />
+        <PickDay v-if="movingTask" :day="c.d" />
       </div>
-      <DayFill :day="c.d" compact />
+      <div :inert="!!movingTask">
+        <DayFill :day="c.d" compact />
+      </div>
       <DayZones v-if="zones" :day="c.d" />
     </div>
   </div>

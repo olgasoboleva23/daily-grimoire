@@ -169,3 +169,83 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
     assert.equal(JSON.parse(files[TASK_RECORDS]).t1.name, "Feed herbs");
   } finally { windows.restore(); card.unmount(); }
 });
+
+test("archiving from a day confirms the whole task; choosing a restore date leaves it archived until the date is picked", async () => {
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const { flushPromises } = await import("@vue/test-utils");
+  const { taskStore } = await import("#/entities/task/index.js");
+  const { makeActions } = await import("#/pages/calendar/ui/actions.js");
+  const line = "- [ ] t1 [repeat:: every week] [due:: 2026-12-04]";
+  const history = "- [x] t1 [completion:: 2026-11-27]";
+  const records = { t1: { name: "Тренировка", area: "body" } };
+  const { files } = vault({ [MASTER]: line + "\n" + history, [TASK_RECORDS]: JSON.stringify(records) });
+  setMaster(files[MASTER]);
+  setTaskRecords(records);
+  const task = taskStore.tasks[0], ctx = { TASKS: null, today: "2026-12-02" };
+  const actions = makeActions(ctx);
+  const calendar = { task: () => task, ctx, actions };
+  const windows = testWindows();
+  const row = mount(TaskRow, {
+    props: { task: info({ canArchive: true }), kind: "open" }, global: { provide: { calendar } },
+  });
+
+  try {
+    await row.get(".ui-task__menu").trigger("click");
+    const action = row.get('[aria-label="В архив всю задачу"]');
+    await action.trigger("click");
+    assert.equal(files[MASTER], line + "\n" + history);
+    await action.trigger("click");
+    await flushPromises();
+    setTaskRecords(JSON.parse(files[TASK_RECORDS]));
+    const [archived] = taskStore.archived;
+    assert.equal(archived.id, "t1");
+    assert.equal(files[MASTER].trim(), history);
+
+    let selectDay;
+    const pick = { startRestore: (_, callback) => { selectDay = callback; } };
+    const closed = actions.restore(archived, pick);
+    await (await windows.next()).close();
+    await closed;
+    assert.equal(selectDay, undefined);
+    const pending = actions.restore(archived, pick);
+    const dialog = await windows.next();
+    assert.equal(dialog.title, "Вернуть из архива");
+    await dialog.submit();
+    await pending;
+    assert.equal(files[MASTER].trim(), history);
+    assert.ok(JSON.parse(files[TASK_RECORDS]).t1.archived);
+    await selectDay("2026-12-11");
+    assert.match(files[MASTER], /\[repeat:: every week\].*\[due:: 2026-12-11\]/);
+    assert.ok(files[MASTER].includes(history));
+  } finally { windows.restore(); row.unmount(); }
+});
+
+test("restore shows the previous dates of real copies and returns a date or null for each", async () => {
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const { openWindow } = await import("#/shared/ui/Window/index.ts");
+  const RestoreWindow = (await import("#/pages/calendar/ui/RestoreTaskWindow/index.vue")).default;
+  const windows = testWindows();
+  const props = { today: "2026-12-02", task: { name: "Тренировка", rec: { archived: [
+    "- [ ] t1 [due:: 2026-12-01]", "- [ ] t1 [scheduled:: 2026-12-05]",
+  ] } } };
+  try {
+    for (const later of [true, false]) {
+      const result = openWindow(RestoreWindow, props);
+      const w = await windows.next();
+      assert.match(w.wrapper.text(), /Копия 1.*2026-12-01.*Копия 2.*2026-12-05/);
+      await w.submit();
+      const dates = w.wrapper.findAll("input[type=date]");
+      assert.equal(dates.length, 2);
+      await dates[1].setValue("2026-11-29");
+      assert.ok(w.wrapper.get(".ui-window__submit").element.disabled);
+      await dates[1].setValue("2026-12-07");
+      if (later) {
+        await w.wrapper.get(".ui-window__buttons .ui-btn").trigger("click");
+        assert.equal(await result, "later");
+      } else {
+        await w.submit();
+        assert.deepEqual(await result, [null, "2026-12-07"]);
+      }
+    }
+  } finally { windows.restore(); }
+});

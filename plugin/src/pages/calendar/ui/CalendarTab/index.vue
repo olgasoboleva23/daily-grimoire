@@ -16,26 +16,39 @@ const view = inject("calendar");
 const ctx = computed(() => view.ctx);
 const state = view.state;
 const movingTask = shallowRef(null), target = shallowRef(null);
+const restore = shallowRef(null);
 let back = null;
 
 const pick = {
   target,
   start(task) {
-    back = { view: state.view, date: state.date };
+    back ??= { view: state.view, date: state.date, picked: state.picked };
+    restore.value = null;
+    target.value = null;
     state.view = "month";
     movingTask.value = task;
   },
+  startRestore(task, onDate) {
+    pick.start(task);
+    restore.value = onDate;
+  },
+  restoring: computed(() => !!restore.value),
   cancel() {
+    restore.value = null;
     movingTask.value = null;
     target.value = null;
     if (back) Object.assign(state, back);
     back = null;
   },
-  place(day, done) {
-    const moving = movingTask.value;
+  place(day) {
+    const moving = movingTask.value, onDate = restore.value;
+    const done = day < view.ctx.today;
+
+    if (!moving || (onDate && done)) return;
 
     pick.cancel();
-    const task = moving && view.task(moving.key);
+    if (onDate) return onDate(day);
+    const task = view.task(moving.key);
 
     if (!task) return;
     const sound = done ? "snd_pickup_gem01.wav" : "snd_scroll_menu.wav";
@@ -44,7 +57,7 @@ const pick = {
     return view.actions.place(task, day, done);
   },
   jump(date) {
-    if (!date) return;
+    if (!date || (restore.value && date < view.ctx.today)) return;
     target.value = date;
     state.date = dateFor(date, "month", view.ctx.today);
   },
@@ -55,6 +68,7 @@ provide("pick", pick);
 watch(() => view.ctx, () => clearDrag(view));
 watch(() => view.ctx.view, v => {
   if (v === "month") return;
+  restore.value = null;
   movingTask.value = null;
   target.value = null;
   back = null;

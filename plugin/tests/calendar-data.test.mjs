@@ -175,18 +175,20 @@ test("a day's groups mix one-off and recurring tasks; hidden entries go to one c
   assert.deepEqual(names(m.dayParts("2026-10-27", { repeats: true, done: false }).done), ["yoga"]);
 });
 
-test("Ahead: open dated tasks after this week, by month; in a month by date, then area; no 🔁 but birthdays", () => {
+test("Ahead: open dates after this week, ordered by date and area, including recurring tasks", () => {
   const m = data([   // today Wed 28.10, the week ends Sun 01.11
     task(" ", "#area/body walk [due:: 2026-11-01]"),               // this week: the calendar shows it
     task(" ", "#area/mind book [due:: 2026-12-03]"),
     task(" ", "#area/body dentist [due:: 2026-12-03]"),
     task(" ", "#area/body tea [due:: 2026-12-01]"),
     task(" ", "#area/body visa [due:: 2027-02-01]"),
-    task(" ", "#area/body gym [repeat:: every month] [due:: 2026-12-01]"),  // a regular: in Regulars
+    task(" ", "#area/body gym [repeat:: every month] [due:: 2026-12-01]"),  // a real next date
     task(" ", "#area/occasions Bo [repeat:: every year] [due:: 2026-12-02]"),
     task("x", "#area/body done [completion:: 2026-10-27] [due:: 2026-12-05]"),
   ]);
-  assert.deepEqual(m.ahead.map(g => [g.month, texts(g.items)]), [["2026-12", ["tea", "Bo", "dentist", "book"]], ["2027-02", ["visa"]]]);
+  assert.deepEqual(texts(m.ahead), ["tea", "gym", "Bo", "dentist", "book", "visa"]);
+  const filtered = m.panelLists({ taskStatus: "active", recurrence: "regular", taskArea: "body" }, []);
+  assert.deepEqual(texts(filtered.ahead), ["gym"]);
 });
 
 test("a day's parts: a task whose record has after: <id> stands right under the task with that id the same day, in its time group", () => {
@@ -216,7 +218,7 @@ test("calendarTaskInfo: what a part shows of a task — its key, area, text, lab
   };
   const ctx = { infos: new Map(), settingsStore: { areaIcons: { "body": "🌺" }, areaColors: { body: "#e8609a" } }, actions: { canSkip: () => true } };
   const i = calendarTaskInfo(t, ctx, app);
-  assert.deepEqual({ ...i, key: typeof i.key }, { key: "string", area: "body", color: "#e8609a", difficulty: "easy", goal: false, text: "stretch", pool: false, label: "🌺 stretch", sticker: "app://Assets/fist.webp", canSkip: true, canUnplan: false, daytime: null });
+  assert.deepEqual({ ...i, key: typeof i.key }, { key: "string", area: "body", color: "#e8609a", difficulty: "easy", goal: false, text: "stretch", pool: false, label: "🌺 stretch", sticker: "app://Assets/fist.webp", canArchive: true, archived: false, canSkip: true, canPause: true, canUnplan: false, daytime: null });
   assert.equal(calendarTaskInfo(t, ctx, app), i);   // the same object again, no new lookups
   assert.equal(lookups, 1);
 });
@@ -300,7 +302,7 @@ test("bottom tabs list independent tasks while the calendar dates still include 
     inProject: new Set([plan.id, draft.id, next.id, routine.id]),
   });
   assert.deepEqual(texts(m.backlog), ["buy tape"]);
-  assert.deepEqual(texts(m.ahead[0].items), ["concert"]);
+  assert.deepEqual(texts(m.ahead), ["concert"]);
   assert.deepEqual(texts(m.regulars), ["walk"]);
   assert.deepEqual(texts(m.pool), ["cook"]);
   assert.deepEqual(m.byDay["2026-10-30"].map(e => e.t.text), ["draft memo", "review"]);

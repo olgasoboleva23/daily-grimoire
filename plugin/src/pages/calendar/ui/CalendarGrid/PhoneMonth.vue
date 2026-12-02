@@ -1,5 +1,10 @@
 <!-- The phone month emits a pick when a date is tapped. -->
 <script setup>
+import { inject } from "vue";
+import PickDay from "../PickDay.vue";
+
+const movingTask = inject("movingTask");
+const pick = inject("pick");
 
 defineProps({
   weekdays: { type: Array, required: true },
@@ -18,6 +23,7 @@ defineEmits(["pick"]);
         'ui-cal__cell--today': c.today,
         'ui-cal__cell--picked': c.picked,
         'ui-cal__cell--outside': c.outside,
+        'ui-cal__cell--target': c.d === pick.target.value,
       }]"
       :data-day="c.d"
       @click="$emit('pick', $event, c.d)"
@@ -31,6 +37,7 @@ defineEmits(["pick"]);
         />
         <span v-if="c.more" class="ui-cal__dots-more">{{ c.more }}</span>
       </div>
+      <PickDay v-if="movingTask" :day="c.d" />
     </div>
   </div>
 </template>

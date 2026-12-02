@@ -39,7 +39,7 @@ export const taskFromPool = (t, day, done, today) => writeTask(async () => {
   if (!all) return false;
   const record = all[t.id];
 
-  if (!record?.pool || !RecordOperations.matches(record, t.rec))
+  if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec))
     return say("task record changed, try again");
   return addTask(taskLine.place(taskLine.create(t.id, today), day, done));
 });

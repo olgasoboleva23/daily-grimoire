@@ -24,7 +24,8 @@ async function saveNew(name, pick, result, oldId = null) {
   const records = new Map(Object.entries(parsed));
   const tasks = Task.itemsFrom(MASTER, await masterText());
   const final = taskLine.fromEditor(result, "t0").name || name;
-  const same = id => Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
+  const same = id => !records.get(id)?.archived &&
+    Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
   const old = same(oldId) ? oldId : [...records.keys()].find(same) ?? null;
   const id = old ?? Task.newId(records, tasks);
   const back = taskLine.fromEditor(result, id);

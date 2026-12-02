@@ -16,7 +16,7 @@ export async function deleteTaskLine(t) {
     if (!all) return false;
     const record = all[id];
 
-    if (!record?.pool || !RecordOperations.matches(record, t.rec)) {
+    if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec)) {
       say("task record changed, try again");
       return false;
     }

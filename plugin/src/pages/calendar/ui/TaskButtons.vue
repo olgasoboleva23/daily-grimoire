@@ -7,6 +7,7 @@ import { editTask } from "#/features/edit-task/index.js";
 
 const props = defineProps({
   task: { type: Object, required: true },
+  canPause: Boolean,
   editTitle: {
     type: String, default: "edit: difficulty, area, time, sticker, then text and dates",
   },
@@ -28,6 +29,12 @@ const skip = () => {
   view.actions.skip(t);
 };
 
+const pause = () => {
+  const t = view.task(props.task.key);
+
+  if (t?.isOpen && t.isRecurring && !t.isPaused) return view.actions.pauseOrResume(t);
+};
+
 const unplan = () => {
   const t = view.task(props.task.key);
 
@@ -35,6 +42,12 @@ const unplan = () => {
   emit("gone");
   view.actions.unplan(t);
 };
+
+function archive() {
+  const t = view.task(props.task.key);
+
+  if (t) return view.actions.archive(t);
+}
 
 async function remove() {
   const t = view.task(props.task.key);
@@ -55,6 +68,12 @@ async function remove() {
     @run="skip"
   >⏭</TaskAction>
   <TaskAction
+    v-if="canPause"
+    label="На паузу"
+    title="Поставить повторяющуюся задачу на паузу"
+    @run="pause"
+  >⏸</TaskAction>
+  <TaskAction
     v-if="task.canUnplan"
     label="No date"
     class="ui-task__btns-unplan"
@@ -70,6 +89,12 @@ async function remove() {
   >
     <span class="ui-pencil">✏️</span>
   </TaskAction>
+  <TaskAction
+    v-if="task.canArchive"
+    label="В архив всю задачу"
+    title="В архив всю задачу"
+    @run="archive"
+  >🗃</TaskAction>
   <UiDeleteButton
     :tip="Platform.isMobile ? undefined : 'none'"
     label="Delete"

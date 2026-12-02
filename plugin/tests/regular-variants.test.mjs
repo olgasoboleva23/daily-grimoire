@@ -1,3 +1,4 @@
+import { DEFAULT } from "#/pages/calendar/lib/tabState.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
@@ -6,7 +7,7 @@ import { vault } from "./stubs/vault.mjs";
 import { Task } from "#/entities/task/index.js";
 import { MASTER, TASK_RECORDS } from "#/shared/config/index.js";
 
-let mount, reactive, shallowReactive, nextTick, Regulars, CalendarData, calendarTaskInfo;
+let mount, reactive, shallowReactive, nextTick, Panel, CalendarData, calendarTaskInfo;
 const DAY = "2026-11-13";
 const records = {
   t1: { name: "Training", variants: ["Core", "Arms"], goal: "workout", difficulty: "medium", area: "body" },
@@ -16,26 +17,27 @@ const line = () => `- [ ] t1 [repeat:: every week on Monday, Wednesday, Friday w
 before(async () => {
   ({ mount } = await import("@vue/test-utils"));
   ({ reactive, shallowReactive, nextTick } = await import("vue"));
-  Regulars = (await import("#/pages/calendar/ui/CalendarPanel/RegularsTab.vue")).default;
+  Panel = (await import("#/pages/calendar/ui/CalendarPanel/index.vue")).default;
   ({ calendarTaskInfo } = await import("#/pages/calendar/lib/calendar.js"));
   ({ CalendarData } = await import("#/pages/calendar/model/calendarData.js"));
 });
 
 function draw(active = "Core", recs = records, paused = false) {
   const info = vault();
-  const settingsStore = { areaIcons: { body: "🌺" }, areaMap: { body: "Body" }, areaColors: {} };
+  const settingsStore = { areas: [], areaIcons: { body: "🌺" }, areaMap: { body: "Body" }, areaColors: {} };
   const context = (id, all, pause) => {
     const task = { status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all.t1, currVariant: id }, path: MASTER, line: 0 };
     return { today: DAY, TASKS: {}, settingsStore, areas: new CalendarAreaGrouping(settingsStore), infos: new Map(), records: new Map(Object.entries(all)),
       model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "t1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
       actions: { canSkip: () => !pause } };
   };
-  const view = shallowReactive({ ctx: context(active, recs, paused), drag: {},
+  const state = reactive({ ...DEFAULT, recurrence: "regular" });
+  const view = shallowReactive({ state, ctx: context(active, recs, paused), drag: {},
     actions: {}, task: () => null,
     info(t) { return calendarTaskInfo(t, view.ctx, info.app); },
   });
-  const w = mount(Regulars, { global: { provide: { calendar: view, flipped: reactive(new Set()) } } });
-  return { w, update: (id, all = recs, pause = false) => { view.ctx = context(id, all, pause); } };
+  const w = mount(Panel, { global: { provide: { calendar: view, pick: {} } } });
+  return { w, update: (id, all = recs, pause = false) => { state.taskStatus = pause ? "paused" : "active"; view.ctx = context(id, all, pause); } };
 }
 
 test("Regulars shows one task, its variants, the upcoming name and common history", async () => {

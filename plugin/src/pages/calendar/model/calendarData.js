@@ -46,9 +46,7 @@ const doneText = h => `done ${h.count}× · last ${dm(h.last)}`;
 //            the longest since last done (never done first)
 //   regulars open 🔁 tasks (an undated one is paused) but dated birthdays (a yearly rule, in Ahead):
 //            by area, dated before paused, the longest overdue, then the longest since last done
-//   ahead    open dated tasks (no 🔁, but birthdays) after today's week, by month:
-//            [{ month: "2026-12", items }]; in a month by date, then area (the old Kanban's month /
-//            year / future columns)
+//   ahead    open tasks with a real date after today's week, by date, then area
 //   all      every task and pool item: what a row's key is looked up in
 // and the meta lines of the bottom panel's cards.
 export class CalendarData {
@@ -60,6 +58,7 @@ export class CalendarData {
    */
   constructor({ tasks, poolLines, days, today, areaOrder = [], inProject = new Set() }) {
     this.today = today;
+    this.inProject = inProject;
     this.areaOrder = areaOrder;
     this.byDay = Object.fromEntries(days.map(d => [d, []]));
     const sunday = addDays(today, 7 - weekday(today));
@@ -78,20 +77,12 @@ export class CalendarData {
       if (!d) { if (!t.isRecurring && outsideProjects(t)) backlog.push(t); continue; }
 
       if (d >= today) this.byDay[d]?.push({ t, kind: "open" });
-      if ((!t.isRecurring || t.isBirthday) && d > sunday && outsideProjects(t)) ahead.push(t);
+      if (d > sunday && outsideProjects(t)) ahead.push(t);
       for (const g of t.repeatRule?.datesBetween(d, last) ?? [])
         if (g > today) this.byDay[g]?.push({ t, kind: "ghost" });
     }
 
-    ahead.sort((a, b) => a.date.localeCompare(b.date)
-      || this.rank(a) - this.rank(b));
-    this.ahead = [];
-    for (const t of ahead) {
-      const month = t.date.slice(0, 7);
-
-      if (this.ahead.at(-1)?.month !== month) this.ahead.push({ month, items: [] });
-      this.ahead.at(-1).items.push(t);
-    }
+    this.ahead = ahead.sort((a, b) => a.date.localeCompare(b.date) || this.rank(a) - this.rank(b));
 
     for (const d of days) this.byDay[d].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
       || slot(a.t) - slot(b.t)
@@ -111,6 +102,40 @@ export class CalendarData {
     const regulars = tasks.filter(t => t.isOpen && t.isRecurring && outsideProjects(t));
 
     this.regulars = this.sortRegulars(regulars);
+    const regularSet = new Set(this.regulars);
+    const others = tasks.filter(t => t.isOpen && outsideProjects(t) && !regularSet.has(t));
+
+    this.independent = [...this.regulars, ...others, ...this.pool]
+      .sort((a, b) => this.rank(a) - this.rank(b));
+  }
+
+  panelLists(filters, archived) {
+    const matches = t => this.matchesPanelFilters(t, filters);
+
+    if (filters.taskStatus === "archived") {
+      const all = archived.filter(t => !this.inProject.has(t.id) && matches(t))
+        .sort((a, b) => this.rank(a) - this.rank(b));
+
+      return {
+        all, nodate: all.filter(t => !t.rec.pool), ahead: [], pool: all.filter(t => t.rec.pool),
+      };
+    }
+
+    const noDate = filters.taskStatus === "paused" ? this.regulars : this.backlog;
+
+    return {
+      all: this.independent.filter(matches),
+      nodate: noDate.filter(matches),
+      ahead: this.ahead.filter(matches),
+      pool: this.pool.filter(matches),
+    };
+  }
+
+  matchesPanelFilters(t, { taskStatus, recurrence, taskArea }) {
+    return (!taskArea || t.area === taskArea)
+      && (recurrence === "any" || t.isRecurring === (recurrence === "regular"))
+      && (taskStatus === "archived" ? t.isArchived
+        : !t.isArchived && (t.isPool || t.isOpen) && t.isPaused === (taskStatus === "paused"));
   }
 
   // The task group that the calendar passes to a reorder operation.

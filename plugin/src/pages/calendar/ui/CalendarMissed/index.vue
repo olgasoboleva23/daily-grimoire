@@ -79,7 +79,7 @@ function doneOnItsDay(r) {
         @click="doneOnItsDay(r)"
       >✓</UiButton>
       <TaskMenu :task="r.task">
-        <TaskButtons :task="r.task" @gone="gone.add(r.task.key)" />
+        <TaskButtons :task="r.task" :can-pause="r.task.canPause" @gone="gone.add(r.task.key)" />
       </TaskMenu>
     </div>
   </UiFoldablePanel>

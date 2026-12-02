@@ -4,13 +4,17 @@ import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { setApp } from "#/shared/host/index.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
-import { Task, addTask, saveRecords, taskStore } from "#/entities/task/index.js";
+import {
+  Task, addTask, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, taskStore,
+} from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
 import { makeActions } from "#/pages/calendar/ui/actions.js";
 import { PROJECTS } from "#/shared/config/index.js";
 import { deleteTaskLine } from "#/features/edit-task/scenario/deleteTask.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
+import { app } from "#/shared/host/index.js";
+import { Stage } from "#/entities/project/index.js";
 
 const MASTER = "00 System/Data/Tasks/Master.md", RECORDS = "00 System/Data/Tasks/tasks.json", BUY = "00 System/Data/purchases.json";
 const later = () => new Promise(r => setTimeout(r, 5));
@@ -62,6 +66,97 @@ test("a new task goes to the top of Master.md; none is made when Master.md is mi
 });
 
 const json = (files) => JSON.parse(files[RECORDS]);
+
+test("archive parks all open copies by ID, preserves history and restores each copy on its own date", async () => {
+  const copies = [
+    "- [ ] t1 [created:: 2026-10-01] [scheduled:: 2026-12-05]",
+    "- [ ] t1 [repeat:: every week on Monday when done] [start:: 2026-12-01] [due:: 2026-12-07]",
+  ];
+  const history = "- [x] t1 [completion:: 2026-12-01]\n- [-] t1 [cancelled:: 2026-12-02]\n- [ ] t11";
+  const records = { t1: { name: "Walk", pool: true, area: "body", variants: ["park", "town"], currVariant: "town" } };
+  const files = vault({ [MASTER]: [...copies, history].join("\n") }, records);
+  const active = taskStore.tasks[1], pool = taskStore.pool[0];
+  assert.equal(await archiveTask(active), true);
+  assert.deepEqual(json(files).t1, { ...records.t1, archived: copies });
+  assert.equal(files[MASTER], history);
+  setTaskRecords(json(files));
+  // Master and tasks.json can be delivered in either order by vaultSync.
+  assert.deepEqual(taskStore.tasks.map(t => t.status), ["x", "-", " "]);
+  assert.deepEqual([...Stage.index(taskStore.tasks).keys()], ["t11"]);
+  assert.equal(taskStore.pool.length, 0);
+  const [archived] = taskStore.archived;
+  assert.equal(taskStore.archived.length, 1);
+  assert.equal(archived.rule, "every week on Monday when done");
+  assert.equal(await taskFromPool(pool, "2026-12-08", false, "2026-12-02"), false);
+  assert.equal(await restoreTask(archived, ["2026-12-08", null]), true);
+  assert.equal(files[MASTER], [
+    "- [ ] t1 [created:: 2026-10-01] [due:: 2026-12-08]",
+    "- [ ] t1 [repeat:: every week on Monday when done]", history,
+  ].join("\n"));
+  assert.deepEqual(json(files), records);
+  assert.equal(await restoreTask(archived, null), false);
+});
+
+test("restore later returns every copy undated and keeps the recurring copy paused", async () => {
+  const lines = [
+    "- [ ] t3 [created:: 2026-11-01] [due:: 2026-12-05]",
+    "- [ ] t3 [repeat:: every week] [scheduled:: 2026-12-06]",
+    "- [ ] t3 [due:: 2026-12-09]",
+  ];
+  const files = vault({ [MASTER]: lines.join("\n") }, { t3: { name: "Study" } });
+  assert.equal(await archiveTask(taskStore.tasks[0]), true);
+  setTaskRecords(json(files));
+  assert.equal(await restoreTask(taskStore.archived[0], null), true);
+  setTaskRecords(json(files));
+  setMaster(files[MASTER]);
+  assert.deepEqual(taskStore.tasks.map(t => [t.id, t.created, t.isPaused, t.date]), [
+    ["t3", "2026-11-01", false, null], ["t3", null, true, null], ["t3", null, false, null],
+  ]);
+});
+
+test("restoring a Pool-only task for later needs no native line; a chosen day adds one copy", async () => {
+  const record = { name: "Rest", pool: true };
+  for (const day of [null, "2026-12-21"]) {
+    const files = vault(day ? { [MASTER]: "# Tasks" } : {}, { t4: record });
+    assert.equal(await archiveTask(taskStore.pool[0]), true);
+    setTaskRecords(json(files));
+    assert.equal(await restoreTask(taskStore.archived[0], day), true);
+    assert.deepEqual(json(files).t4, record);
+    assert.equal(files[MASTER], day ? "- [ ] t4 [created:: 2026-11-02] [due:: 2026-12-21]\n# Tasks" : undefined);
+  }
+});
+
+test("archived history supports deletion without losing its record and rejects reopening from a stale control", async () => {
+  const record = { name: "Rest", archived: ["- [ ] t4"] };
+  const files = vault({ [MASTER]: "- [x] t4 [completion:: 2026-11-02]" }, { t4: record });
+  const done = taskStore.tasks[0];
+  assert.equal(await editTaskLine(done, line => line.replace("[x]", "[ ]")), null);
+  assert.equal(files[MASTER], done.line);
+  assert.equal(await deleteTaskLine(done), true);
+  assert.deepEqual(json(files).t4, record);
+});
+
+test("archive and restore keep both files consistent when the second write fails", async () => {
+  const line = "- [ ] t1 [repeat:: every day] [due:: 2026-12-04]";
+  const record = { name: "Walk" };
+  const files = vault({ [MASTER]: line }, { t1: record });
+  const process = app.vault.process;
+  const failOn = path => { app.vault.process = (file, fn) => {
+    if (file.path === path) throw new Error("disk full");
+    return process(file, fn);
+  }; };
+  failOn(MASTER);
+  await assert.rejects(archiveTask(taskStore.tasks[0]), /disk full/);
+  assert.deepEqual(json(files).t1, record);
+  assert.equal(files[MASTER], line);
+  app.vault.process = process;
+  assert.equal(await archiveTask(taskStore.tasks[0]), true);
+  setTaskRecords(json(files));
+  failOn(RECORDS);
+  await assert.rejects(restoreTask(taskStore.archived[0], null), /disk full/);
+  assert.deepEqual(json(files).t1.archived, [line]);
+  assert.equal(files[MASTER], "");
+});
 
 test("saveRecords merges a patch into a record, a missing file is made", async () => {
   const files = vault({});
@@ -375,8 +470,9 @@ test("Missed? completes on its own day; Undo restores the original recurring tas
     await makeActions({ today: "2026-11-02", TASKS }).doneOnItsDay(t);
     assert.deepEqual(seen, [MASTER]);
     assert.ok(files[MASTER].includes(`[completion:: ${day}]`));
-    assert.equal(parts[1].textContent, "Undo");
-    await parts[1].onclick();
+    const button = parts.find(part => part.textContent === "Undo");
+    assert.ok(button);
+    await button.onclick();
     assert.equal(files[MASTER], before);
   } finally { delete globalThis.document; }
 });

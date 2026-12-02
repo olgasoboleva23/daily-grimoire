@@ -32,7 +32,7 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
   }
 
   const updated = { ...record, ...patch };
-  let before, after, around, lastCopy = false;
+  let before, after, around, lastCopy = false, archivedOpen = false;
 
   try {
     if (!await editLine(src.path, src.line,
@@ -40,7 +40,11 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
       (line, lines) => {
         before = line;
         after = fn(line, lines);
-        if (isProjectTask && after === null && src.path === MASTER && record && !record.pool) {
+        archivedOpen = record?.archived && (t.isOpen ||
+          after?.split("\n").some(copy => new Task(copy).isOpen));
+        if (archivedOpen) return line;
+        if (isProjectTask && after === null && src.path === MASTER && record &&
+          !record.pool && !record.archived) {
           lastCopy = !Task.itemsFrom(MASTER, lines.join("\n")).some(item =>
             item.line !== src.line && Task.of(item).id === id);
         }
@@ -53,6 +57,10 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
         Object.assign(updated, patch);
         return after;
       })) return null;
+    if (archivedOpen) {
+      say("Restore the archived task first");
+      return null;
+    }
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
     say(error.message);
@@ -83,11 +91,12 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
     const restoreRecord = removedRecord || "currVariant" in patch;
     const expectedRecord = removedRecord ? undefined : updated;
 
-    if (restoreRecord) {
+    if (restoreRecord || new Task(before).isOpen) {
       const all = await recordsFromDisk();
 
       if (!all) return false;
-      if (!RecordOperations.matches(all[id], expectedRecord)) {
+      if ((new Task(before).isOpen && all[id]?.archived) ||
+        (restoreRecord && !RecordOperations.matches(all[id], expectedRecord))) {
         say("task changed — undo not applied");
         return false;
       }

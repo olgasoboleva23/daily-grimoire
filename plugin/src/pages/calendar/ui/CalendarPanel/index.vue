@@ -1,39 +1,46 @@
-<!-- The bottom panel: No date | Ahead | Regulars | Pool | Projects, one card per area (Ahead: per
-     month, Projects: per project);
-     a drop here takes the date off. It shows the tab and the backlog's cut, so switching them
-     redraws only it -->
 <script setup>
 import { computed, inject, provide, reactive, watch } from "vue";
+import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import PanelTabs from "./PanelTabs.vue";
-import NoDateTab from "./NoDateTab.vue";
+import GroupCard from "./GroupCard.vue";
+import PanelTask from "./PanelTask.vue";
 import AheadTab from "./AheadTab.vue";
 import ProjectsTab from "./ProjectsTab.vue";
-import PoolTab from "./PoolTab.vue";
-import RegularsTab from "./RegularsTab.vue";
 import { taskStore } from "#/entities/task/index.js";
 import { projectStore } from "#/entities/project/index.js";
-import { SHOWN, openProjects } from "../../lib/calendar.js";
+import { SHOWN, panelProjects } from "../../lib/calendar.js";
 import { useDropZone } from "../drag.js";
 
-const view = inject("calendar");
-const state = view.state;
+const view = inject("calendar"), state = view.state;
 const zone = useDropZone(view);
-const projects = computed(() => openProjects(projectStore.projects ?? [], taskStore.tasks));
+const model = computed(() => view.ctx.everything ?? view.ctx.model);
+const lists = computed(() => model.value.panelLists(state, taskStore.archived));
+const projects = computed(() => {
+  const archived = state.taskStatus === "archived";
+  const source = archived ? taskStore.archived : [...taskStore.tasks, ...taskStore.pool];
+  const tasks = source.filter(t => model.value.matchesPanelFilters(t, state));
 
-// Regulars' ⏸ / ▶ shown at once, until the new data comes: here, so a tab switch meanwhile keeps it
+  return panelProjects(projectStore.projects ?? [], tasks);
+});
+const tasks = computed(() => lists.value[state.taskList]);
+const limited = computed(() => state.taskList === "nodate" && tasks.value.length > SHOWN);
+const groups = computed(() => {
+  const items = limited.value && !state.backlogOpen ? tasks.value.slice(0, SHOWN) : tasks.value;
+
+  return view.ctx.areas.group(items, t => t);
+});
+const meta = t => {
+  if (t.isPool) return model.value.poolMeta(t);
+  if (t.isRecurring || t.isArchived) return "";
+  return t.date ? `📅 ${t.date}` : model.value.backlogMeta(t);
+};
+
 const flipped = reactive(new Set());
 watch(() => view.ctx, () => flipped.clear());
 provide("flipped", flipped);
-
-// No date's "show all N" / "show less", under its cards
-const more = computed(() => {
-  const n = view.ctx.model.backlog.length;
-
-  if (state.tab !== "nodate" || n <= SHOWN) return null;
-  return state.backlogOpen ? "show less" : `show all ${n}`;
-});
-
-const toggleMore = () => { state.backlogOpen = !state.backlogOpen; };
+watch(() => view.ctx.settingsStore.areas, areas => {
+  if (state.taskArea && !areas.some(a => a.key === state.taskArea)) state.taskArea = null;
+}, { immediate: true });
 </script>
 
 <template>
@@ -44,14 +51,31 @@ const toggleMore = () => { state.backlogOpen = !state.backlogOpen; };
     @dragleave="zone.leave"
     @drop="zone.drop"
   >
-    <PanelTabs :projects="projects" />
+    <PanelTabs :lists="lists" :projects="projects" />
     <div class="ui-cal__backlog-grid">
-      <NoDateTab v-if="state.tab === 'nodate'" />
-      <AheadTab v-else-if="state.tab === 'ahead'" />
-      <PoolTab v-else-if="state.tab === 'pool'" />
-      <ProjectsTab v-else-if="state.tab === 'projects'" :projects="projects" />
-      <RegularsTab v-else />
+      <ProjectsTab v-if="state.tab === 'projects'" :projects="projects" />
+      <UiEmpty v-else-if="!tasks.length" text="Нет задач с такими фильтрами" />
+      <AheadTab v-else-if="state.taskList === 'ahead'" :items="tasks" />
+      <template v-else>
+        <GroupCard
+          v-for="g in groups"
+          :key="g.key"
+          :title="g.title"
+          :fold-count="g.cards.length"
+        >
+          <PanelTask
+            v-for="t in g.cards"
+            :key="t.sourceKey"
+            :task="t"
+            :meta="meta(t)"
+          />
+        </GroupCard>
+      </template>
     </div>
-    <button v-if="more" class="ui-cal__more" @click="toggleMore">{{ more }}</button>
+    <button
+      v-if="state.tab === 'tasks' && limited"
+      class="ui-cal__more"
+      @click="state.backlogOpen = !state.backlogOpen"
+    >{{ state.backlogOpen ? "show less" : `show all ${tasks.length}` }}</button>
   </div>
 </template>

@@ -15,6 +15,8 @@ export { masterText, readTaskLine } from "./model/repository/master.js";
 
 export { editTaskLine, changeTaskLine, writeTask } from "./operation/changeTaskLine.js";
 
+export { archiveTask, restoreTask } from "./operation/archive.js";
+
 export { addTask, appendTaskRecord, removeUndatedLines, placeTask, setDue, taskFromPool,
   toggleTaskLine } from "./operation/master.js";
 

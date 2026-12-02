@@ -75,7 +75,9 @@ const repeats = () => { state.showRepeats = !state.showRepeats; };
       :title="`switch to the ${nav.other} view`"
       @click="switchView"
     >{{ nav.v }}</UiButton>
-    <UiButton kind="toggle" :on="state.showDone" @click="showDone">✓ done</UiButton>
+    <UiButton kind="toggle" :on="state.showDone" @click="showDone">
+      ✓ done
+    </UiButton>
     <UiButton
       kind="toggle"
       :on="state.showRepeats"

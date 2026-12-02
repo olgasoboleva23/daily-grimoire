@@ -5,12 +5,18 @@ import { DEFAULT, readState, baseDate, shownDays, dateFor } from "#/pages/calend
 test("no or broken saved state gives the defaults", () => {
   assert.deepEqual(readState(undefined), DEFAULT);
   assert.deepEqual(readState({ view: "year", tab: "x", date: "soon", showDone: "yes", showRepeats: "no" }), DEFAULT);
-  assert.deepEqual(DEFAULT, { date: null, view: "week", showDone: false, showRepeats: true, tab: "nodate", backlogOpen: false });
+  assert.deepEqual(DEFAULT, { date: null, view: "week", showDone: false, showRepeats: true, tab: "tasks", taskList: "all", taskStatus: "active", recurrence: "any", taskArea: null, backlogOpen: false });
 });
 
 test("a saved state comes back whole, with the repeats setting", () => {
-  const s = { date: "2026-10-05", view: "month", showDone: true, showRepeats: false, tab: "pool", backlogOpen: true };
+  const s = { ...DEFAULT, date: "2026-10-05", view: "month", showDone: true, showRepeats: false, taskList: "pool", taskStatus: "archived", recurrence: "once", taskArea: "body", backlogOpen: true };
   assert.deepEqual(readState(s), s);
+});
+
+test("saved panel tabs reopen with their task list or recurrence filter", () => {
+  for (const key of ["nodate", "ahead", "pool"])
+    assert.deepEqual(readState({ tab: key }), { ...DEFAULT, taskList: key });
+  assert.deepEqual(readState({ tab: "regulars" }), { ...DEFAULT, recurrence: "regular" });
 });
 
 test("no date follows today", () => {

@@ -8,7 +8,7 @@ export function taskChoices(tasks, records, areaOrder) {
   const done = Task.historyOf(tasks.filter(t => t.id && t.isDone));
   const rank = area => areaOrder.indexOf(area) >>> 0;
 
-  return [...records].map(([id, r]) => ({
+  return [...records].filter(([, record]) => !record.archived).map(([id, r]) => ({
     id, name: r.name ?? id, area: r.area ?? null,
     picks: new Task("", null, r).picks,
     done: done.get(id)?.count ?? 0, last: done.get(id)?.last || null,

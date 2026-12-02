@@ -153,8 +153,6 @@ $cut-focus: 30px;
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
     &__day { min-height: 0; }
-    &__day-pick .ui-cal__pick-btns { gap: $space-xl; }
-    & button.ui-cal__pick-btn { min-width: $tap; height: $tap; padding: 0 $space-xl; font-size: $text-3xl; }
     .ui-nav {
       &__title { flex-basis: calc(100% - 2 * (#{$btn-touch} + #{$space-l})); }
       button.ui-btn--nav { width: $btn-touch; height: $btn-touch; }
@@ -165,18 +163,12 @@ $cut-focus: 30px;
       box-shadow: inset 0 0 0 $border-width-s fade(var(--ui-border), 65%);
     }
   }
-  &__zones {
-    position: absolute;
-    inset: 0;
-    z-index: $z-raised;
-    display: flex;
-    flex-direction: column;
-    gap: $space-xs;
-    padding: $space-xs;
-  }
   &__task--drop-before { box-shadow: 0 -2px 0 var(--ui-gold-deep); }
   &__task--drop-after { box-shadow: 0 2px 0 var(--ui-gold-deep); }
   &__zone {
+    position: absolute;
+    inset: 0;
+    z-index: $z-raised;
     border: $border-width-s dashed var(--ui-border);
     border-radius: $radius-m;
     background: alpha(--ui-surface-warm, 55%);
@@ -184,7 +176,6 @@ $cut-focus: 30px;
     color: var(--ui-purple-deep);
     transition: background $fast ease, box-shadow $fast ease;
 
-    &--done { flex: 0 0 auto; padding: $space-2xs; }
     &--over { border-color: var(--ui-highlight); background: alpha(--ui-surface-warm, 85%); box-shadow: 0 0 8px var(--ui-highlight); }
   }
   &__backlog--over { box-shadow: 0 0 0 $border-width-m var(--ui-highlight); }
@@ -205,20 +196,15 @@ $cut-focus: 30px;
     &-date { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   }
   & button.ui-cal__pick-btn {
+    position: static;
     min-width: 0;
     height: auto;
-    padding: 0 $space-s;
-    border: $border-width-s solid var(--ui-gold);
-    border-radius: $pill;
-    background: alpha(--ui-surface, 85%);
-    font-size: $text-l;
-    animation: ui-pick-glow 1.8s ease-in-out infinite;
-    transition: transform $fast ease;
+    padding: 0 $space-2xs;
 
-    &:is(:hover, :focus-visible) { transform: scale(1.2); animation: none; box-shadow: 0 0 12px var(--ui-gold); }
-    @media (prefers-reduced-motion: reduce) { animation: none; box-shadow: 0 0 8px alpha(--ui-gold, 70%); }
+    &::after { content: ""; position: absolute; inset: 0; z-index: $z-raised; border-radius: $radius-xl; }
+    &:enabled:is(:hover, :focus-visible)::after { box-shadow: inset 0 0 0 $border-width-m var(--ui-highlight); }
   }
-  &__day-pick { margin-bottom: $space-xs; }
+  &__cell:has(.ui-cal__pick-btn:disabled) { opacity: 0.45; cursor: default; }
   &__cell-head {
     .ui-cal__load {
       justify-content: flex-start;
@@ -452,8 +438,4 @@ $cut-focus: 30px;
 
 // Keep white task text readable when the pale crop sits on a dark card.
 #{context.$root}[data-theme]:not([data-theme="winx"]) .ui-cal__daytime-art--morning { opacity: 0.19; }
-@keyframes ui-pick-glow {
-  0%, 100% { box-shadow: 0 0 3px alpha(--ui-gold, 40%); }
-  50% { box-shadow: 0 0 12px alpha(--ui-gold, 95%); }
-}
 @keyframes ui-tick-shimmer { from { background-position: 100% 0; } to { background-position: -50% 0; } }

@@ -36,7 +36,8 @@ const view = {
   get actions() { return data.value.actions; },
   info: t => calendarTaskInfo(t, data.value, app),
   task(key) {
-    const t = data.value.model && Task.findBySourceKey(key, data.value.model.all);
+    const model = data.value.everything ?? data.value.model;
+    const t = model && Task.findBySourceKey(key, model.all);
 
     if (!t) say("task changed, try again");
     return t;

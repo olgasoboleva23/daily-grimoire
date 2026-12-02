@@ -1,25 +1,20 @@
-// Week fan geometry: scheduling sectors and a completion band at the rim, just beside the
-// pointer for a day's task (its day's rows stay free), around it for a task without a day.
+// Week fan geometry: seven days beside the pointer for a dated task, around it for an undated one.
 function point(radius, degrees) {
   const radians = degrees * Math.PI / 180;
 
   return [radius * Math.cos(radians), radius * Math.sin(radians)];
 }
 
-const inner = 55, schedule = 138, outer = 174;
+const inner = 55, outer = 174;
 const aside = 70;
 
 export const fanSize = 360;
 
-const sector = (inner, outer) => [
+export const sectorPath = [
   `M ${point(inner, -15)} L ${point(outer, -15)}`,
   `A ${outer} ${outer} 0 0 1 ${point(outer, 15)} L ${point(inner, 15)}`,
   `A ${inner} ${inner} 0 0 0 ${point(inner, -15)} Z`,
 ].join(" ");
-
-export const sectorPath = sector(inner, schedule);
-
-export const donePath = sector(schedule, outer);
 
 function besidePointer(x, left, right, scale) {
   const toRight = right - x >= (outer + aside) * scale || right - x >= x - left;

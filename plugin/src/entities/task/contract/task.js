@@ -2,6 +2,8 @@
 import * as schema from "./task.yaml";
 import { check, fail, ok } from "#/shared/lib/check.js";
 
+export const archive = lines => check(schema.archive, lines);
+
 export const variantNames = text => text.split("\n").map(s => s.trim()).filter(Boolean);
 
 export function variants(names, currVariant) {

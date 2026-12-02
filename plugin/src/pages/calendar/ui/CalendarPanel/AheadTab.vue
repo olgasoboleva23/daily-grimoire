@@ -1,43 +1,43 @@
-<!-- Ahead: after this week, a card per month, the tasks under their dates (a date heading over
-     each day's first) -->
+<!-- One card per month, with a date heading over each day's first task. -->
 <script setup>
 import { computed, inject } from "vue";
-import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import GroupCard from "./GroupCard.vue";
-import TaskCard from "../TaskCard/index.vue";
+import PanelTask from "./PanelTask.vue";
 import { diffDays } from "#/shared/lib/dates.js";
 
-const M = d => window.moment(d);
+const props = defineProps({ items: { type: Array, required: true } });
 const view = inject("calendar");
-
 const months = computed(() => {
-  const { model, today, areas } = view.ctx;
+  const groups = [];
+  const { today, areas } = view.ctx;
 
-  return model.ahead.map(({ month, items }) => {
-    const year = month.startsWith(today.slice(0, 4)) ? "MMMM" : "MMMM YYYY";
-    const title = M(month + "-01").format(year);
+  for (const t of props.items) {
+    const month = t.date.slice(0, 7);
 
-    return {
-      key: month, title: `${title} · ${items.length}`,
-      cards: items.map((t, i) => ({
-        task: view.info(t),
-        date: i && items[i - 1].date === t.date
-          ? null
-          : `📅 ${M(t.date).format("D MMM · ddd")}`,
-        meta: `${t.isBirthday ? "🎂 Birthday" : areas.title(t.area)}`
-          + ` · in ${diffDays(t.date, today)} d`,
-      })),
-    };
-  });
+    if (groups.at(-1)?.key !== month) {
+      const format = month.startsWith(today.slice(0, 4)) ? "MMMM" : "MMMM YYYY";
+      groups.push({ key: month, title: window.moment(t.date).format(format), cards: [] });
+    }
+
+    const cards = groups.at(-1).cards;
+    const day = cards.at(-1)?.task.date === t.date
+      ? null : window.moment(t.date).format("D MMM · ddd");
+    const area = t.isBirthday ? "🎂 Birthday" : areas.title(t.area);
+
+    cards.push({
+      task: t, date: day && `📅 ${day}`, meta: `${area} · in ${diffDays(t.date, today)} d`,
+    });
+  }
+
+  return groups;
 });
 </script>
 
 <template>
-  <UiEmpty v-if="!months.length" />
-  <GroupCard v-for="g in months" :key="g.key" :title="g.title">
-    <template v-for="c in g.cards" :key="c.task.key">
+  <GroupCard v-for="g in months" :key="g.key" :title="`${g.title} · ${g.cards.length}`">
+    <template v-for="c in g.cards" :key="c.task.sourceKey">
       <div v-if="c.date" class="ui-cal__date">{{ c.date }}</div>
-      <TaskCard :task="c.task" :meta="c.meta" />
+      <PanelTask :task="c.task" :meta="c.meta" />
     </template>
   </GroupCard>
 </template>

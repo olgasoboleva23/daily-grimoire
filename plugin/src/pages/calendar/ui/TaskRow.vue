@@ -101,8 +101,13 @@ function onTick(e) {
         hide-daytime
       />
     </div>
-    <TaskMenu v-if="kind !== 'ghost'" :task="task">
-      <TaskButtons v-if="kind === 'open' && !done" :task="task" @gone="gone = true" />
+    <TaskMenu v-if="kind !== 'ghost' && !task.archived" :task="task">
+      <TaskButtons
+        v-if="kind === 'open' && !done"
+        :task="task"
+        :can-pause="task.canPause"
+        @gone="gone = true"
+      />
     </TaskMenu>
   </div>
 </template>

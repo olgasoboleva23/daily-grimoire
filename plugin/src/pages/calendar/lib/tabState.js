@@ -4,11 +4,11 @@ import { monthGrid, weekOf } from "#/shared/lib/dates.js";
 // the one picked.
 
 export const DEFAULT = Object.freeze({
-  date: null, view: "week", showDone: false, showRepeats: true, tab: "nodate",
-  backlogOpen: false,
+  date: null, view: "week", showDone: false, showRepeats: true, tab: "tasks",
+  taskList: "all", taskStatus: "active", recurrence: "any", taskArea: null, backlogOpen: false,
 });
 
-const TABS = ["nodate", "ahead", "regulars", "pool", "projects"];
+const LISTS = ["all", "nodate", "ahead", "pool"];
 
 // what's saved with the layout; the rest of the tab's state is not
 export const SAVED = Object.keys(DEFAULT);
@@ -25,7 +25,14 @@ export function readState(saved) {
     date: pick(s.date, v => typeof v === "string" && DATE.test(v), null),
     view: pick(s.view, v => v === "week" || v === "month", "week"),
     showDone: pick(s.showDone, bool, false),
-    tab: pick(s.tab, v => TABS.includes(v), "nodate"),
+    tab: s.tab === "projects" ? "projects" : "tasks",
+    // TODO: after support for pre-filter workspace layouts ends, remove the old list
+    // and regulars tab fallbacks together with their migration test.
+    taskList: pick(s.taskList ?? s.tab, v => LISTS.includes(v), "all"),
+    taskStatus: pick(s.taskStatus, v => ["active", "paused", "archived"].includes(v), "active"),
+    recurrence: pick(s.recurrence, v => ["any", "regular", "once"].includes(v),
+      s.tab === "regulars" ? "regular" : "any"),
+    taskArea: pick(s.taskArea, v => typeof v === "string" && v.length > 0, null),
     showRepeats: pick(s.showRepeats, bool, DEFAULT.showRepeats),
     backlogOpen: pick(s.backlogOpen, bool, false),
   };

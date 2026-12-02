@@ -4,14 +4,22 @@ import { TASK_RECORDS } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
 import { Collection } from "#/shared/vault/index.js";
 import { Task } from "../task.js";
+import { archive } from "../../contract/task.js";
 
 class TaskRepository extends Collection {
   tasksFrom(json) {
     const records = new Map(Object.entries(this.recordsFrom(json) ?? {}));
-    const pool = [...records].filter(([, rec]) => rec.pool)
-      .map(([id, rec]) => Task.of({ id, pool: true, rec, path: this.path }));
+    const pool = [], archived = [];
 
-    return { records, pool };
+    for (const [id, rec] of records) {
+      if ("archived" in rec) {
+        if (!archive(rec.archived).valid || rec.archived.some(line => Task.idOf(line) !== id))
+          throw new TypeError(`Invalid archived copies for ${id}`);
+        archived.push(Task.fromArchive(id, rec, this.path));
+      } else if (rec.pool) pool.push(Task.of({ id, pool: true, rec, path: this.path }));
+    }
+
+    return { records, pool, archived };
   }
 
   // tasks.json parsed ({} when missing); null and a notice when it isn't valid JSON

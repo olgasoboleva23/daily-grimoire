@@ -17,6 +17,7 @@ const EMPTY = [".ui-cal__num", ".ui-cal__marks", ".ui-cal__marks *", ".ui-cal__d
 const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
 const view = inject("calendar");
 const movingTask = inject("movingTask");
+const picker = inject("pick");
 const ctx = computed(() => view.ctx);
 const state = view.state;
 const phone = Platform.isMobile;
@@ -49,6 +50,7 @@ const cells = computed(() => {
 });
 
 function pick(e, d) {
+  if (movingTask.value) return picker.place(d);
   if (!(e.target === e.currentTarget || e.target.matches(EMPTY))) return;
   if (phone) { state.picked = d; return; }
 
@@ -60,7 +62,7 @@ function pick(e, d) {
   <PickBar v-if="movingTask" />
   <div v-if="phone" class="ui-cal__phone-grid" data-part="grid">
     <PhoneWeek
-      v-if="layout === 'week'"
+      v-if="layout === 'week' && !movingTask"
       :days="ctx.days"
       :picked="picked"
       @pick="state.picked = $event"
@@ -72,6 +74,7 @@ function pick(e, d) {
       @pick="pick"
     />
     <CalendarDay
+      v-if="!movingTask"
       :key="picked"
       :day="picked"
       :focus="layout === 'week'"
