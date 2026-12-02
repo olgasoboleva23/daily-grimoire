@@ -1,4 +1,5 @@
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { Platform } from "obsidian";
 import TaskMenu from "../TaskMenu.vue";
 import TaskAction from "../TaskAction.vue";
@@ -77,7 +78,7 @@ function doneOnItsDay(r) {
         :title="`done on ${r.day}`"
         tip="pink"
         @click="doneOnItsDay(r)"
-      >✓</UiButton>
+      ><UiIcon name="done" /></UiButton>
       <TaskMenu :task="r.task">
         <TaskButtons :task="r.task" :can-pause="r.task.canPause" @gone="gone.add(r.task.key)" />
       </TaskMenu>

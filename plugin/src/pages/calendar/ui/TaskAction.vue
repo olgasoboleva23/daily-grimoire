@@ -1,4 +1,5 @@
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
@@ -32,7 +33,7 @@ function run() {
     @confirm="run"
   >
     <template #default="{ armed }">
-      <template v-if="armed">✓?</template>
+      <template v-if="armed"><UiIcon name="done" />?</template>
       <UiCheckbox v-else-if="check" static />
       <slot v-else />
       <small v-if="!check || armed">{{ armed ? "Confirm" : label }}</small>

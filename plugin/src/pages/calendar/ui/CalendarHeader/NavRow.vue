@@ -1,6 +1,7 @@
 <!-- the navigation: ‹ the shown week or month ›, today (when it isn't shown), week / month,
      ✓ done, 🔁 repeats -->
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -76,7 +77,7 @@ const repeats = () => { state.showRepeats = !state.showRepeats; };
       @click="switchView"
     >{{ nav.v }}</UiButton>
     <UiButton kind="toggle" :on="state.showDone" @click="showDone">
-      ✓ done
+      <UiIcon name="done" /> done
     </UiButton>
     <UiButton
       kind="toggle"

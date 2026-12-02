@@ -24,6 +24,7 @@ export async function loadFood() {
 </script>
 
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
 import { Keymap } from "obsidian";
@@ -155,7 +156,7 @@ const act = async (write) => {
           class="ui-food__level"
         >{{ row.journals[col.i].level }}</span>
         <span v-else-if="col.key === 'trained'" class="ui-food__trained">
-          {{ row.trained ? "✓" : "" }}
+          <UiIcon v-if="row.trained" name="done" />
         </span>
         <template v-else-if="col.key === 'courses'">
           <span v-for="c in row.courses" :key="c.id" class="ui-row ui-gap-xs">

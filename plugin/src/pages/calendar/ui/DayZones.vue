@@ -1,4 +1,5 @@
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { useDropZone } from "./drag.js";
 
@@ -20,7 +21,7 @@ const zone = useDropZone(view, () => props.day);
     @dragleave="zone.leave"
     @drop="zone.drop"
   >
-    <span v-if="done">✓</span>
+    <UiIcon v-if="done" name="done" />
     <template v-else>📅</template>
     {{ date }}
   </div>

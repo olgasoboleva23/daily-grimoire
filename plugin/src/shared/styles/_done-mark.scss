@@ -1,0 +1,12 @@
+// The filled quill check used by the plugin's controls and status marks.
+$mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M1.65 9.35 C2.2 8.15 3.8 7.75 5.05 8.5 C6.68 9.48 7.55 11.72 8.2 13.6 C10.55 10.7 14.1 6.5 18.45 3.34 Q18.92 3.05 18.65 3.56 C14.9 7.77 11.85 12 8.78 16.29 Q8.12 17.23 7.19 16.44 C5.75 15.16 4.8 13.37 3.7 11.93 C2.87 10.86 2.19 10.42 1.57 10.22 Q1.3 10.04 1.65 9.35 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+
+.ui-done-mark {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  vertical-align: -0.125em;
+  background: currentcolor;
+  mask: $mask;
+}

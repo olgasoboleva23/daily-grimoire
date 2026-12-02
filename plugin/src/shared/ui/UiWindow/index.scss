@@ -1,4 +1,5 @@
 @use "context";
+@use "done-mark";
 @use "mixins" as *;
 
 :is(.modal.ui-window, .prompt.ui-picker) {
@@ -23,6 +24,7 @@
 }
 
 .modal.ui-window {
+  input[type="checkbox"]:checked::after { mask: done-mark.$mask; }
   .modal-title { font-family: $font-deco; color: var(--ui-purple-deep); }
   .ui-window__buttons {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: $space-m;

@@ -24,6 +24,7 @@ async function loadSavings({ app }) {
 </script>
 
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
@@ -79,7 +80,9 @@ async function done(path) {
         </div>
         <div v-if="j.due" class="ui-jar__due ui-row ui-between ui-gap-m">
           <span>{{ j.due.when }}: <b class="ui-jar__due-sum">put in {{ j.due.sum }}</b></span>
-          <UiButton kind="pill" @click="done(j.path)">✓ done</UiButton>
+          <UiButton kind="pill" @click="done(j.path)">
+            <UiIcon name="done" /> done
+          </UiButton>
         </div>
         <div class="ui-jar__next ui-text-center">next payday: {{ j.next }}</div>
       </div>

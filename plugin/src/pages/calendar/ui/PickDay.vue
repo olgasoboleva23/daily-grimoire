@@ -1,4 +1,5 @@
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
@@ -20,7 +21,7 @@ const title = computed(() => {
     :disabled="pick.restoring.value && done"
     @click.stop="pick.place(day)"
   >
-    <span v-if="done && !pick.restoring.value">✓</span>
+    <UiIcon v-if="done && !pick.restoring.value" name="done" />
     <template v-else-if="!done">📅</template>
   </UiButton>
 </template>

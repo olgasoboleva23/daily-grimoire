@@ -1,4 +1,5 @@
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { inject, onMounted, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
@@ -47,7 +48,7 @@ function jump(e) {
     </span>
     <span v-else class="ui-cal__pick-hint ui-grow">
       Выбери день. Сегодня или позже — 📅 запланировать,
-      в прошлом — ✓ отметить выполненной
+      в прошлом — <UiIcon name="done" /> отметить выполненной
     </span>
     <span class="ui-cal__pick-other">
       <UiButton kind="chip" tabindex="-1" aria-hidden="true">📅 Другая дата…</UiButton>

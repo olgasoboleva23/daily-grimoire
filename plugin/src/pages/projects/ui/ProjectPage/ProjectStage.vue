@@ -2,6 +2,7 @@
      folded; the fold is this card's own, not saved), ✏️ rename and 🗑️ delete (its tasks stay
      tasks), its task rows and + task (the New task window, then the id onto this stage) -->
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
@@ -55,7 +56,9 @@ async function addTask() {
       <span class="ui-project__stage-num">{{ String(index + 1).padStart(2, "0") }}</span>
       <span class="ui-project__stage-name ui-grow">{{ stage.name }}</span>
       <span class="ui-project__stage-count">{{ done }}/{{ total }}</span>
-      <span v-if="complete" class="ui-project__stage-done">✓</span>
+      <span v-if="complete" class="ui-project__stage-done">
+        <UiIcon name="done" />
+      </span>
       <UiButton title="rename" @click="rename">
         <span class="ui-pencil">✏️</span>
       </UiButton>

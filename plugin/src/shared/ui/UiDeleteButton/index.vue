@@ -2,6 +2,7 @@
      (✓?, red, its tip «Click again to delete»), the second one emits `delete`; left alone, it
      goes back to 🗑. title: its tip at rest. A task's and a market line's 🗑 -->
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import UiConfirmButton from "../UiConfirmButton.vue";
 
 defineProps({ title: { type: String, default: "delete" }, label: { type: String, default: null } });
@@ -17,7 +18,8 @@ defineEmits(["delete"]);
     @confirm="$emit('delete')"
   >
     <template #default="{ armed }">
-      <template v-if="armed">✓?</template><template v-else>🗑</template>
+      <template v-if="armed"><UiIcon name="done" />?</template>
+      <template v-else>🗑</template>
       <small v-if="label">{{ armed ? "Confirm" : label }}</small>
     </template>
   </UiConfirmButton>

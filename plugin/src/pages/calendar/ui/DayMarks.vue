@@ -1,5 +1,6 @@
 <!-- ✓N / 🔁N: hidden tasks, with their names in the tooltip. -->
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject } from "vue";
 
@@ -18,7 +19,7 @@ const marks = computed(() => [["✓", props.done], ["🔁", props.repeats]]
 <template>
   <div v-if="marks.length" class="ui-cal__marks ui-flex ui-gap-m">
     <span v-for="mark in marks" :key="mark.symbol" v-tip="mark.title">
-      <span :class="{ 'ui-done-mark': mark.symbol === '✓' }">{{ mark.symbol }}</span>{{
+      <UiIcon v-if="mark.symbol === '✓'" name="done" /><span v-else>{{ mark.symbol }}</span>{{
         mark.count
       }}
     </span>

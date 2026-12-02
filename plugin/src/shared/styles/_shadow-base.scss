@@ -1,4 +1,5 @@
 @use "mixins" as *;
+@use "done-mark";
 
 // Obsidian's element rules cannot enter the tab. Keep the small baseline our UI kit relies on.
 *, *::before, *::after { box-sizing: border-box; }
@@ -58,7 +59,7 @@ input[type="checkbox"] {
       position: absolute;
       inset: (-$border-width-s);
       background: var(--checkbox-marker-color);
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1 5l3 3 7-7' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 52% 52% / 65% no-repeat;
+      mask: done-mark.$mask;
     }
   }
 }

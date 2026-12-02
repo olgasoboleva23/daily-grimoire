@@ -54,7 +54,7 @@
   &__item:hover button#{&}__del, &__item--open button#{&}__del { display: inline-flex; }
 
   /* the bought button's tick (a UiButton add, jump): its own soft glow at rest */
-  &__tick { width: 30px; height: 19.5px; filter: drop-shadow(0 0 1.5px var(--ui-highlight)); }
+  &__tick { width: 16px; height: 16px; color: var(--ui-on-accent); filter: drop-shadow(0 0 1.5px var(--ui-highlight)); }
 
   /* bought: strike, sparkle burst over the button, slide away */
   &__item--bought {

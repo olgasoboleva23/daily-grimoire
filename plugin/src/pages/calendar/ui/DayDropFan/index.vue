@@ -1,4 +1,5 @@
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { useDropZone } from "../drag.js";
 import { fanSize, sectorPath } from "../dayFan.js";
@@ -55,7 +56,7 @@ const days = computed(() => {
           width="18"
           height="18"
         >
-          <span v-if="d.done">✓</span>
+          <UiIcon v-if="d.done" name="done" />
           <span v-else>📅</span>
         </foreignObject>
       </g>

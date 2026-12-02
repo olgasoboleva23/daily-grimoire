@@ -5,6 +5,7 @@
      the name, several a ⚖ count, each «dish — amount» in its tooltip and, on the tap, listed
      under the name -->
 <script setup>
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject, reactive, ref, watch } from "vue";
 import { Keymap } from "obsidian";
 import { openUi } from "#/shared/host/index.js";
@@ -123,16 +124,7 @@ watch(overview, ({ groups }) => {
               title="bought"
               @click="buy(r)"
             >
-              <svg class="ui-market__tick" viewBox="0 0 40 26" aria-hidden="true">
-                <path
-                  d="M14 13.5l4 4 8-8.5"
-                  fill="none"
-                  stroke="#fff"
-                  stroke-width="2.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
+              <UiIcon name="done" class="ui-market__tick" aria-hidden="true" />
             </UiButton>
           </div>
         </template>

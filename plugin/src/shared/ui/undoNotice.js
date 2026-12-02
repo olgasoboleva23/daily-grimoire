@@ -1,7 +1,18 @@
 // Short task feedback, with Undo for actions that support it.
 import { Notice } from "obsidian";
 
-const message = (mark, label) => `${mark} ${label.slice(0, 40)}`;
+function message(mark, label, suffix = "") {
+  const text = `${mark} ${label.slice(0, 40)}${suffix}`;
+
+  if (!mark.startsWith("✓")) return text;
+  const fragment = document.createDocumentFragment();
+  const icon = fragment.appendChild(document.createElement("span"));
+
+  icon.className = "ui-done-mark";
+  icon.textContent = "✓";
+  fragment.append(text.slice(1));
+  return fragment;
+}
 
 export function taskNotice(mark, label, saved) {
   if (saved) new Notice(message(mark, label));
@@ -12,7 +23,7 @@ export function undoNotice(mark, label, undo) {
   if (!undo) return;
   const frag = document.createDocumentFragment();
 
-  frag.append(`${message(mark, label)}  `);
+  frag.append(message(mark, label, "  "));
   const button = frag.appendChild(document.createElement("button"));
 
   button.textContent = "Undo";

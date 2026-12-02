@@ -21,6 +21,7 @@
     text-align: center;
     color: var(--ui-text);
     line-height: 1;
+    .ui-done-mark { display: block; width: 100%; height: 100%; }
   }
   &__done { fill: var(--ui-surface-warm); }
   &__disc { fill: var(--ui-surface); stroke: var(--ui-border); }
