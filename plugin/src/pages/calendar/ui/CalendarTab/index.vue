@@ -5,7 +5,10 @@ import { computed, inject, onDeactivated, provide, shallowRef, watch } from "vue
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
 import { clearDrag } from "../drag.js";
-import { dateFor } from "../../lib/tabState.js";
+import { Platform } from "obsidian";
+import UiButton from "#/shared/ui/UiButton/index.vue";
+import { dayLabel } from "#/shared/lib/dates.js";
+import { dateFor, pickedDay } from "../../lib/tabState.js";
 import CalendarHeader from "../CalendarHeader/index.vue";
 import CalendarMissed from "../CalendarMissed/index.vue";
 import CalendarGrid from "../CalendarGrid/index.vue";
@@ -17,10 +20,21 @@ const ctx = computed(() => view.ctx);
 const state = view.state;
 const movingTask = shallowRef(null), target = shallowRef(null);
 const restore = shallowRef(null);
+const previewDay = computed(() =>
+  Platform.isMobile && movingTask.value && !restore.value && ctx.value.days
+    ? pickedDay(state, ctx.value) : null);
+const applyLabel = computed(() => {
+  const day = previewDay.value;
+
+  if (!day) return "";
+  if (day === ctx.value.today) return "Запланировать на сегодня";
+  if (day < ctx.value.today) return `Отметить выполненной за ${dayLabel(day)}`;
+  return `Запланировать на ${dayLabel(day)}`;
+});
 let back = null;
 
 const pick = {
-  target,
+  target, previewDay,
   start(task) {
     back ??= { view: state.view, date: state.date, picked: state.picked };
     restore.value = null;
@@ -40,6 +54,11 @@ const pick = {
     if (back) Object.assign(state, back);
     back = null;
   },
+  choose(day) {
+    if (!previewDay.value) return pick.place(day);
+    state.picked = day;
+    target.value = null;
+  },
   place(day) {
     const moving = movingTask.value, onDate = restore.value;
     const done = day < view.ctx.today;
@@ -58,6 +77,7 @@ const pick = {
   },
   jump(date) {
     if (!date || (restore.value && date < view.ctx.today)) return;
+    if (previewDay.value) state.picked = date;
     target.value = date;
     state.date = dateFor(date, "month", view.ctx.today);
   },
@@ -88,5 +108,17 @@ onDeactivated(() => { clearDrag(view); pick.cancel(); });
     <CalendarGrid />
     <CalendarPanel />
     <DayDropFan v-if="view.drag.active && view.drag.fan" />
+  </div>
+  <div
+    v-if="previewDay"
+    class="ui-cal__pick-actions ui-menu__rail ui-rail ui-rail--phone"
+    role="group"
+    aria-label="Перенос задачи"
+    @keydown.esc="pick.cancel"
+  >
+    <UiButton kind="chip" @click="pick.cancel">Отмена</UiButton>
+    <UiButton kind="chip" class="ui-grow" @click="pick.place(previewDay)">
+      {{ applyLabel }}
+    </UiButton>
   </div>
 </template>

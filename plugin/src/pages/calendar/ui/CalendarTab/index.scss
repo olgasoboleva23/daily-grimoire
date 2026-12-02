@@ -153,6 +153,8 @@ $cut-focus: 30px;
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
     &__day { min-height: 0; }
+    .ui-cal__day-body > .ui-cal__pick-preview { visibility: visible; }
+
     .ui-nav {
       &__title { flex-basis: calc(100% - 2 * (#{$btn-touch} + #{$space-l})); }
       button.ui-btn--nav { width: $btn-touch; height: $btn-touch; }
@@ -439,3 +441,8 @@ $cut-focus: 30px;
 
 // Keep white task text readable when the pale crop sits on a dark card.
 #{context.$root}[data-theme]:not([data-theme="winx"]) .ui-cal__daytime-art--morning { opacity: 0.19; }
+
+.ui-cal__pick-actions {
+  gap: $space-s;
+  button.ui-btn { height: auto; min-height: $tap; white-space: normal; }
+}

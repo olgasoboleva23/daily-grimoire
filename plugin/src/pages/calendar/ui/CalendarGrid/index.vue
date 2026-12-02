@@ -5,6 +5,7 @@
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import CalendarDay from "../CalendarDay.vue";
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import PickBar from "../PickBar.vue";
 import WeekGrid from "./WeekGrid.vue";
 import DateGrid from "./DateGrid.vue";
@@ -50,7 +51,7 @@ const cells = computed(() => {
 });
 
 function pick(e, d) {
-  if (movingTask.value) return picker.place(d);
+  if (movingTask.value) return picker.choose(d);
   if (!(e.target === e.currentTarget || e.target.matches(EMPTY))) return;
   if (phone) { state.picked = d; return; }
 
@@ -74,13 +75,20 @@ function pick(e, d) {
       @pick="pick"
     />
     <CalendarDay
-      v-if="!movingTask"
+      v-if="!movingTask || picker.previewDay.value"
       :key="picked"
       :day="picked"
       :focus="layout === 'week'"
       :ring="layout === 'week'"
       format="dddd D MMMM"
-    />
+    >
+      <div v-if="picker.previewDay.value" class="ui-cal__task ui-cal__pick-preview">
+        <template v-if="picked < ctx.today">
+          <UiIcon name="done" /> <s>{{ movingTask.text }}</s>
+        </template>
+        <template v-else>{{ movingTask.text }}</template>
+      </div>
+    </CalendarDay>
   </div>
   <WeekGrid v-else-if="layout === 'week' && !movingTask" :days="ctx.days" :today="ctx.today" />
   <DateGrid

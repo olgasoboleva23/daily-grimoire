@@ -38,6 +38,7 @@ const part = f => window.moment(props.day).format(f);
     </div>
     <div class="ui-cal__day-body">
       <DayFill :day="day" :clip="clip" />
+      <slot />
     </div>
   </div>
 </template>

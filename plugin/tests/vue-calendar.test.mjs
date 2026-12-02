@@ -410,16 +410,43 @@ async function menu(root) {
   await vue.nextTick();
 }
 
-test("phone: tapping the month date places the task immediately", async t => {
+test("phone: compare days without writing, then apply the visible day or cancel", async t => {
   phone(t);
   const { el, placed, st } = mount();
-  await chooseMove(row(el, "walk"));
-  assert.equal(st.view, "month");
-  const day = el.querySelector(`[data-day="${TODAY}"]`);
-  day.querySelector(".ui-cal__dots").click();
-  await vue.nextTick();
-  assert.deepEqual(placed, [["walk", TODAY, false]]);
-  assert.equal(st.view, "week");
+  for (const [chosen, label, done] of [
+    ["2026-11-03", "Отметить выполненной за 3 ноя, вт", true],
+    [TODAY, "Запланировать на сегодня", false],
+    ["2026-11-06", "Запланировать на 6 ноя, пт", false],
+    [null, null, false],
+  ]) {
+    const previous = placed.length;
+    await chooseMove(row(el, "walk"));
+    const choose = async day => {
+      button(el, `Посмотреть дела · ${day}`).click();
+      await vue.nextTick();
+    };
+    await choose("2026-11-03");
+    const preview = () => el.querySelector(".ui-cal__day .ui-cal__pick-preview");
+    assert.equal(preview().querySelector("s").textContent, "walk");
+    await choose(TODAY);
+    assert.ok(row(el.querySelector(".ui-cal__day"), "write"));
+    assert.equal(preview().textContent.trim(), "walk");
+    assert.equal(preview().querySelector("s"), null);
+    if (chosen) {
+      await choose(chosen);
+      const apply = el.querySelector(".ui-cal__pick-actions button:last-child");
+      assert.equal(apply.textContent.trim(), label);
+      assert.equal(placed.length, previous);
+      apply.click();
+      assert.deepEqual(placed.at(-1), ["walk", chosen, done]);
+    } else {
+      cancelButton(el).click();
+      assert.equal(placed.length, previous);
+    }
+    await vue.nextTick();
+    assert.equal(st.view, "week");
+    assert.equal(st.picked, null);
+  }
 });
 
 test("phone week picks one day, counts its tasks and steps from the selected weekday", async t => {
@@ -558,6 +585,9 @@ test("phone: a pool task goes on a day from the calendar; Missed completes on th
   assert.equal(group.querySelector(".ui-foldable-panel__count").textContent, "1");
   await chooseMove(card(el, "pool chore"));
   el.querySelector(`[data-day="${TODAY}"]`).click();
+  await vue.nextTick();
+  assert.deepEqual(placed, []);
+  el.querySelector(".ui-cal__pick-actions button:last-child").click();
   await vue.nextTick();
   assert.deepEqual(placed, [["pool chore", TODAY, false]]);
   const header = await expandGroup(el, ".ui-missed > .ui-foldable-panel__head button");

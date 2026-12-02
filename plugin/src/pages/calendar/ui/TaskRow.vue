@@ -17,7 +17,11 @@ const props = defineProps({
   clip: Boolean,
 });
 const view = inject("calendar");
-const box = computed(() => !props.compact && props.tick && props.kind !== "ghost");
+const pick = inject("pick", null);
+const movingTask = inject("movingTask", null);
+const previewing = computed(() => !!pick?.previewDay?.value);
+const box = computed(() =>
+  !previewing.value && !props.compact && props.tick && props.kind !== "ghost");
 const live = computed(() => !props.compact && props.kind === "open");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
@@ -35,6 +39,7 @@ function onTick() {
 
 <template>
   <div
+    v-if="!previewing || kind !== 'open' || task.key !== movingTask?.key"
     :class="[
       'ui-cal__task',
       `ui-cal__task--${kind}`,
@@ -87,7 +92,7 @@ function onTick() {
           hide-daytime
         />
       </div>
-      <TaskMenu v-if="kind !== 'ghost' && !task.archived" :task="task">
+      <TaskMenu v-if="kind !== 'ghost' && !task.archived && !previewing" :task="task">
         <TaskButtons
           v-if="kind === 'open'"
           :task="task"

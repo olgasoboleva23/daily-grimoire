@@ -6,21 +6,23 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 const pick = inject("pick");
 const view = inject("calendar");
 const movingTask = inject("movingTask");
-const cancelButton = ref(null);
+const bar = ref(null), cancelButton = ref(null);
 
 onMounted(() => {
-  const button = cancelButton.value?.$el;
+  const button = cancelButton.value?.$el ?? bar.value;
 
   if (!button) return;
   button.focus({ preventScroll: true });
   const page = button.closest(".ui-view__page");
 
   if (!page) return;
-  page.scrollTop = 0;
+  const scroll = pick.previewDay.value ? button.closest(".ui-cal") : page;
+
+  scroll.scrollTop = 0;
   const firstDay = page.querySelector("[data-part=grid] [data-day]");
 
   if (firstDay && firstDay.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom)
-    button.parentElement.scrollIntoView({ block: "start" });
+    bar.value.scrollIntoView({ block: "start" });
 });
 
 function open(e) {
@@ -38,13 +40,16 @@ function jump(e) {
 </script>
 
 <template>
-  <div class="ui-cal__pick ui-row ui-wrap ui-gap-l">
+  <div ref="bar" tabindex="-1" class="ui-cal__pick ui-row ui-wrap ui-gap-l">
     <span class="ui-cal__pick-task ui-row ui-gap-s" role="status">
       <span class="ui-cal__pick-mark" aria-hidden="true">↪</span>
       <span class="ui-cal__pick-name">{{ movingTask.text }}</span>
     </span>
     <span v-if="pick.restoring.value" class="ui-cal__pick-hint ui-grow">
       Восстановить задачу на сегодня или на будущий день
+    </span>
+    <span v-else-if="pick.previewDay.value" class="ui-cal__pick-hint ui-grow">
+      Выбери день, посмотри дела и нажми кнопку внизу.
     </span>
     <span v-else class="ui-cal__pick-hint ui-grow">
       Выбери день. Сегодня или позже — 📅 запланировать,
@@ -61,6 +66,11 @@ function jump(e) {
         @change="jump"
       >
     </span>
-    <UiButton ref="cancelButton" kind="chip" @click="pick.cancel">Отмена</UiButton>
+    <UiButton
+      v-if="!pick.previewDay.value"
+      ref="cancelButton"
+      kind="chip"
+      @click="pick.cancel"
+    >Отмена</UiButton>
   </div>
 </template>
