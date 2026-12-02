@@ -19,8 +19,10 @@ export class Collection {
     return json === null ? null : parse(storedRecords, json);
   }
 
+  all = () => readJson(this.path, {});
+
   get = async id => {
-    const all = await readJson(this.path, {});
+    const all = await this.all();
 
     return Object.hasOwn(all, id) ? all[id] : null;
   };
