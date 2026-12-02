@@ -190,6 +190,14 @@ $cut-focus: 30px;
 
     &-mark { font-size: $text-2xl; color: var(--ui-gold-deep); }
     &-name { font-family: $font-deco; font-size: $text-2xl; font-weight: 600; color: var(--ui-purple-deep); }
+    &-preview {
+      visibility: hidden;
+      overflow-wrap: anywhere;
+      outline: $border-width-s dashed var(--ui-highlight);
+      outline-offset: -1px;
+      border-radius: $radius-s;
+      pointer-events: none;
+    }
     &-hint { font-size: $text-l; color: var(--ui-purple-deep); opacity: 0.8; }
     &-other { position: relative; }
     &-date { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -360,6 +368,7 @@ $cut-focus: 30px;
     cursor: pointer;
 
     &--outside { opacity: 0.5; }
+    &:is(:hover, :has(.ui-cal__pick-btn:focus-visible)) > .ui-cal__pick-preview { visibility: visible; }
   }
   &__cell &__task {
     padding: 1px $space-2xs; border: none; font-size: $text-s;

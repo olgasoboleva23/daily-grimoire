@@ -287,7 +287,13 @@ test("in the month, picking returns to the month; each cell shows its load", asy
     assert.equal(cell.querySelector(".ui-cal__load").textContent.trim(), `${done}/${total} · ★${stars}`);
   }
   await chooseMove(row(el, "walk"));
-  button(el, "Запланировать · 2026-11-10").click();
+  for (const day of ["2026-11-03", TODAY, "2026-11-10"]) {
+    const preview = el.querySelector(`[data-day="${day}"] .ui-cal__pick-preview`);
+    assert.ok(preview.textContent.includes("walk"));
+    assert.equal(!!preview.querySelector("s"), day < TODAY);
+    assert.equal(!!preview.querySelector(".ui-done-mark"), day < TODAY);
+  }
+  el.querySelector('[data-day="2026-11-10"]').click();
   await vue.nextTick();
   assert.equal(st.view, "month");
   assert.deepEqual(placed, [["walk", "2026-11-10", false]]);

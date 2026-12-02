@@ -2,6 +2,7 @@
      ✓ mark each day's action; dragging reveals its drop target. -->
 <script setup>
 import { computed, inject } from "vue";
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import DayFill from "../DayFill.vue";
 import DayRing from "../DayRing.vue";
 import DayZones from "../DayZones.vue";
@@ -40,6 +41,16 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
       </div>
       <div :inert="!!movingTask">
         <DayFill :day="c.d" compact />
+      </div>
+      <div
+        v-if="movingTask && !pick.restoring.value"
+        class="ui-cal__task ui-cal__pick-preview"
+        aria-hidden="true"
+      >
+        <template v-if="c.d < view.ctx.today">
+          <UiIcon name="done" /> <s>{{ movingTask.text }}</s>
+        </template>
+        <template v-else>{{ movingTask.text }}</template>
       </div>
       <DayZones v-if="zones" :day="c.d" />
     </div>
