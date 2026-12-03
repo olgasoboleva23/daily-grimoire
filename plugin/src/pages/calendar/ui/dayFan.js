@@ -22,15 +22,14 @@ function besidePointer(x, left, right, scale) {
   return toRight ? { x: x + aside * scale, facing: 0 } : { x: x - aside * scale, facing: 180 };
 }
 
-export function dayFanLayout(source, clientX, clientY) {
-  const calendar = source.closest(".ui-cal").getBoundingClientRect();
-  const pane = source.closest(".ui-view__page")?.getBoundingClientRect() ?? calendar;
-  const win = source.ownerDocument.defaultView;
+export function dayFanLayout(view, inDay, clientX, clientY) {
+  const calendar = view.calendarEl.value.getBoundingClientRect();
+  const pane = view.page.getBoundingClientRect();
+  const win = view.calendarEl.value.ownerDocument.defaultView;
   const left = Math.max(0, pane.left), right = Math.min(win.innerWidth, pane.right);
   const top = Math.max(0, pane.top), bottom = Math.min(win.innerHeight, pane.bottom);
   const scale = Math.max(0, Math.min(1, (right - left) / fanSize, (bottom - top) / fanSize));
   const room = fanSize / 2 * scale;
-  const inDay = !!source.closest(".ui-cal__day");
   let x = clientX ?? calendar.left, facing;
   const y = clientY ?? calendar.top;
 

@@ -103,12 +103,12 @@ export function installSounds(plugin) {
   const flower = new AudioEngine(`${SOUNDS}/snd_pickup_dragon_flower.wav`);
   // capture phase: the checkbox already shows its new state, before Tasks re-renders it
   plugin.registerDomEvent(document, "click", e => {
-    const box = e.composedPath()[0]?.closest?.("input.task-list-item-checkbox");
+    const box = e.composedPath()[0];
 
-    if (!box) return;
+    if (box?.tagName !== "INPUT" || !box.classList.contains("task-list-item-checkbox")) return;
     // unticked: the same gem, slowed down
     if (!box.checked) return gems[0].play({ rate: 0.6, gain: 0.2 });
-    const goal = !!box.closest("[data-goal]");   // a calendar row of a goal's task
-    (goal ? flower : gems[Math.floor(Math.random() * gems.length)]).play({ gain: 0.25 });
+    const sound = box.dataset.goal ? flower : gems[Math.floor(Math.random() * gems.length)];
+    sound.play({ gain: 0.25 });
   }, true);
 }

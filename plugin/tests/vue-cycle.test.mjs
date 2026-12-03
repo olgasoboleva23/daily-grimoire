@@ -3,6 +3,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { CYCLE_JSON } from "#/shared/config/index.js";
+import { ref } from "vue";
 
 let mount, CycleWidget;
 before(async () => {
@@ -75,10 +76,9 @@ test("an open Cycle card follows the period saved in Settings from its loaded jo
   app.workspace.on = () => ({ off() {} });
   HTMLElement.prototype.isShown = () => true;
   const root = document.body.appendChild(document.createElement("div"));
-  root.dataset.date = "2026-11-04";
   cycleStore.log = [{ kind: "start", date: "2026-11-02" }];
   applyConfig({ cycle: { period: 5 } });
-  const card = mount(CycleCard, { attachTo: root });
+  const card = mount(CycleCard, { attachTo: root, global: { provide: { dashboardDate: ref(data.day) } } });
   t.after(() => { card.unmount(); root.remove(); applyConfig(); });
   await flushPromises();
   const label = () => card.get(".ui-cycle__day").attributes("aria-label");

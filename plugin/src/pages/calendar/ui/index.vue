@@ -31,7 +31,8 @@ owner.register(watch([
 useNewDay(owner, redraw);
 onActivated(catchUp);
 const view = {
-  state, drag: dragState(),
+  state, drag: dragState(), calendarEl: shallowRef(null),
+  get page() { return root.value; },
   get ctx() { return data.value; },
   get actions() { return data.value.actions; },
   info: t => calendarTaskInfo(t, data.value, app),

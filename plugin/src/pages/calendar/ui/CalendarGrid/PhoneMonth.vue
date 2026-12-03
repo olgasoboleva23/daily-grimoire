@@ -19,6 +19,7 @@ defineEmits(["pick"]);
     <div
       v-for="c in cells"
       :key="c.d"
+      :ref="c === cells[0] ? pick.setFirstDay : undefined"
       :class="['ui-cal__cell', {
         'ui-cal__cell--today': c.today,
         'ui-cal__cell--picked': c.picked,
@@ -26,7 +27,7 @@ defineEmits(["pick"]);
         'ui-cal__cell--target': c.d === pick.target.value,
       }]"
       :data-day="c.d"
-      @click="$emit('pick', $event, c.d)"
+      @click="$emit('pick', c.d)"
     >
       <div class="ui-cal__num">{{ c.num }}</div>
       <div class="ui-cal__dots">

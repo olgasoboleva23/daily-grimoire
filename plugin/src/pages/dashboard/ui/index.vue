@@ -1,8 +1,7 @@
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, provide, ref } from "vue";
 import { Platform } from "obsidian";
 import { DATA, POMODORO } from "#/shared/config/index.js";
-import { app } from "#/shared/host/index.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
 import { useBusy, useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -27,7 +26,7 @@ const date = computed(() => state.date ?? today.value);
 const go = day => { state.date = day === today.value ? null : day; };
 
 useNewDay(owner, day => { today.value = day; });
-watch(date, () => app.workspace.trigger("ui:date"), { flush: "post" });
+provide("dashboardDate", date);
 useBusy(owner, path => path !== POMODORO && path.startsWith(`${DATA}/`),
   () => root.value, "ui-dash--busy");
 const drawn = () => root.value.classList.remove("ui-dash--busy");

@@ -25,21 +25,27 @@ test("LevelToday counts XP through the selected day and health as of today", () 
 });
 
 test("Life Areas totals four weeks through the selected date and reads the applied chart colors", async () => {
-  let chart;
-  window.renderChart = async config => { chart = config; return { destroy() {} }; };
+  let chart, borderColor, pink = "#f4a6c8";
+  window.renderChart = async (config, box) => {
+    chart = config;
+    const canvas = box.appendChild(document.createElement("canvas"));
+    canvas.style.setProperty("--ui-pink-deep", pink);
+    borderColor = config.data.datasets[0].borderColor({ chart: { canvas } });
+    return { destroy() {} };
+  };
   setTaskRecords({ t1: { difficulty: "medium", area: "body" } });
   setMaster(["2026-10-05", "2026-10-06", day, "2026-11-03"]
     .map(d => `- [x] t1 [completion:: ${d}]`).join("\n"));
-  const w = mount(LifeAreasCard, { props: { day } });
+  const w = mount(LifeAreasCard, { attachTo: document.body, props: { day } });
   try {
     await nextTick();
     assert.equal(w.get(".ui-areas__caption").text(), "last 4 weeks");
     assert.equal(chart.data.datasets[0].data[chart.data.labels.indexOf("Vitality")], 20);
-    document.body.style.setProperty("--ui-pink-deep", "#123456");
+    pink = "#123456";
     applyConfig({ theme: "gothic" });
     await nextTick();
-    assert.equal(chart.data.datasets[0].borderColor, "rgba(18, 52, 86, 1)");
-  } finally { w.unmount(); applyConfig(); document.body.style.removeProperty("--ui-pink-deep"); }
+    assert.equal(borderColor, "rgba(18, 52, 86, 1)");
+  } finally { w.unmount(); applyConfig(); }
 });
 
 test("Life Areas retries its radar after Charts becomes available", async t => {

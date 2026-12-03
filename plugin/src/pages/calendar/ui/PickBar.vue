@@ -13,13 +13,13 @@ onMounted(() => {
 
   if (!button) return;
   button.focus({ preventScroll: true });
-  const page = button.closest(".ui-view__page");
+  const page = view.page;
 
   if (!page) return;
-  const scroll = pick.previewDay.value ? button.closest(".ui-cal") : page;
+  const scroll = pick.previewDay.value ? view.calendarEl.value : page;
 
   scroll.scrollTop = 0;
-  const firstDay = page.querySelector("[data-part=grid] [data-day]");
+  const firstDay = pick.firstDay;
 
   if (firstDay && firstDay.getBoundingClientRect().bottom > page.getBoundingClientRect().bottom)
     bar.value.scrollIntoView({ block: "start" });

@@ -47,8 +47,7 @@ test("task sounds recognise a checkbox across the shadow boundary and in native 
   const owner = new Component(), host = document.body.appendChild(document.createElement("div"));
   const root = host.attachShadow({ mode: "open" });
   const native = document.body.appendChild(document.createElement("input"));
-  const row = root.appendChild(document.createElement("div")); row.dataset.goal = "training";
-  const box = row.appendChild(document.createElement("input"));
+  const box = root.appendChild(document.createElement("input")); box.dataset.goal = "true";
   for (const el of [native, box]) { el.type = "checkbox"; el.className = "task-list-item-checkbox"; }
   try {
     owner.load(); installSounds(owner);

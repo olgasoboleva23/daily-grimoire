@@ -1,6 +1,10 @@
 <!-- a card: a title and a body slot; the button slot: one next to the title;
      each `meta` word becomes a modifier (ui-card--scroll, ui-card--hero) -->
 <script setup>
+import { ref } from "vue";
+
+const body = ref(null);
+defineExpose({ body });
 defineProps({
   title: { type: String, default: "" },
   meta: { type: Array, default: () => [] },
@@ -33,6 +37,6 @@ defineProps({
       <div class="ui-card__title-inner">{{ title }}</div>
       <slot name="button" />
     </div>
-    <div :class="['ui-card__body', bodyClass]"><slot /></div>
+    <div ref="body" :class="['ui-card__body', bodyClass]"><slot /></div>
   </div>
 </template>

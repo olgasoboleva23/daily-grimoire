@@ -22,19 +22,25 @@ function take(view, e) {
   return task;
 }
 
-function previewTask(view, task, row, transfer) {
+function previewTask(view, task, transfer) {
   if (!transfer) return;
-  const info = view.info(task), doc = row.ownerDocument;
+  const calendar = view.calendarEl.value;
+  const info = view.info(task), doc = calendar.ownerDocument;
   const preview = doc.createElement("div");
   preview.className = "ui-cal__drag-preview ui-row ui-gap-s";
   if (info.color) preview.style.setProperty("--area", info.color);
-  const sticker = row.querySelector(".ui-cal__sticker");
+  if (info.sticker) {
+    const sticker = doc.createElement("img");
+    sticker.src = info.sticker;
+    sticker.alt = "";
+    sticker.className = "ui-cal__sticker";
+    preview.append(sticker);
+  }
 
-  if (sticker) preview.append(sticker.cloneNode());
   const label = doc.createElement("span");
   label.textContent = info.text;
   preview.append(label);
-  row.closest(".ui-cal").append(preview);
+  calendar.append(preview);
   transfer.setData("text/plain", "");
   transfer.setDragImage(preview, -12, -12);
   window.setTimeout(() => preview.remove());
@@ -44,15 +50,15 @@ export function useDragSource(view, key, day = () => null) {
   const { drag } = view;
 
   return {
-    start(e) {
+    start(e, inDay = false) {
       const task = !Platform.isMobile && e.target === e.currentTarget && view.task(key());
 
       if (!task) return e.preventDefault();
       const fan = view.ctx.view === "week"
-        ? markRaw(dayFanLayout(e.currentTarget, e.clientX, e.clientY)) : null;
+        ? markRaw(dayFanLayout(view, inDay, e.clientX, e.clientY)) : null;
 
       Object.assign(drag, { task, day: day(), fan, active: false });
-      previewTask(view, task, e.currentTarget, e.dataTransfer);
+      previewTask(view, task, e.dataTransfer);
       window.setTimeout(() => { if (drag.task === task) drag.active = true; });
     },
     end: () => clearDrag(view),

@@ -49,9 +49,8 @@ function onTick() {
       '--area': task.color ?? undefined,
     }"
     :data-area="task.area"
-    :data-goal="task.goal || null"
     :draggable="drags ? 'true' : null"
-    @dragstart="drags ? source.start($event) : $event.preventDefault()"
+    @dragstart="drags ? source.start($event, !compact) : $event.preventDefault()"
     @dragend="source.end"
     @dragover="onto.over"
     @dragleave="onto.leave"
@@ -84,6 +83,7 @@ function onTick() {
             type="checkbox"
             class="task-list-item-checkbox"
             aria-label="done"
+            :data-goal="task.goal || null"
             @click.prevent="onTick"
           >
         </template>{{ repeat }}<TaskText

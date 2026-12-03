@@ -8,7 +8,7 @@ import { Platform } from "obsidian";
 import { test, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { setApp } from "#/shared/host/index.js";
+import { app, setApp } from "#/shared/host/index.js";
 import { idTask } from "./stubs/idTask.mjs";
 
 // The calendar page on Vue: a tick's 2 s, the folds, the panel's tab
@@ -38,7 +38,7 @@ let n = 0;
 // the store's tasks, from a readable spec (idTask)
 const task = (status, spec) => Task.of({ status, ...idTask(spec), path: "00 System/Data/Tasks/Master.md", line: n++ });
 const TASKS = () => { n = 0; return [
-  task(" ", "#area/body walk [due:: 2026-11-04]"),
+  task(" ", "#area/body walk ![[leaf.webp]] [due:: 2026-11-04]"),
   task(" ", "#area/body #time/morning stretch [repeat:: every day] [due:: 2026-11-04]"),
   task(" ", "#area/base plan trip"),
   task(" ", "#area/mind read [repeat:: every week on Friday] [due:: 2026-11-06]"),
@@ -63,9 +63,10 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
   const tab = new Component();   // the tab's Obsidian lifecycle
 
   tab.load();
-  const view = { state: st, ctx, actions: ctx.actions, drag: dragState(), info: t => calendarTaskInfo(t, ctx, { metadataCache:
-    { getFirstLinkpathDest: () => null }, vault: {} }), task: k => Task.findBySourceKey(k, ctx.model.all) };
+  const view = { state: st, ctx, actions: ctx.actions, drag: dragState(), calendarEl: vue.shallowRef(null),
+    info: t => calendarTaskInfo(t, ctx, app), task: k => Task.findBySourceKey(k, ctx.model.all) };
   const el = document.body.appendChild(document.createElement("div"));
+  view.page = el;
   const vm = createApp(Tab).provide("calendar", view).mount(el);
   return { el, st, ticked, placed, moved, unplanned, tab, view, pick: vm.$.provides.pick };
 }
@@ -235,6 +236,15 @@ const fire = (el, type, init = {}) =>
 const row = (el, text) => [...el.querySelectorAll(".ui-cal__task--open")].find(r => r.textContent.includes(text));
 const card = (el, text) => [...el.querySelectorAll(".ui-task-card")].find(r => r.textContent.includes(text));
 const cancelButton = el => [...el.querySelectorAll("button")].find(b => b.textContent.trim() === "Отмена");
+test("in the desktop month, a task keeps the month open and a hidden-task count opens its week", () => {
+  const { el, st } = mount({ view: "month", showRepeats: false });
+  const cell = el.querySelector(`[data-day="${TODAY}"]`);
+  row(cell, "walk").querySelector(".ui-task__name").click();
+  assert.equal(st.view, "month");
+  cell.querySelector(".ui-cal__marks span").click();
+  assert.equal(st.view, "week");
+});
+
 test("«В календарь» selects a day from its date or workload and returns to the week", async () => {
   const { el, st, placed } = mount();
   for (const [day, selector, done] of [[TODAY, ".ui-cal__num", false], ["2026-11-03", ".ui-cal__load", true]]) {
@@ -256,12 +266,17 @@ test("«В календарь» selects a day from its date or workload and retu
   assert.equal(placed.length, 2);
 });
 
-test("picking: 📅 on today and later, ✓ on earlier dates; the date field opens that month", async () => {
-  const { el, placed, st } = mount();
-  el.classList.add("ui-view__page");
+test("picking: 📅 on today and later, ✓ on earlier dates; the date field opens that month", async t => {
+  const { el, placed, st, view } = mount();
+  const rect = HTMLElement.prototype.getBoundingClientRect;
+  t.mock.method(HTMLElement.prototype, "getBoundingClientRect", function () {
+    return this.dataset.day === view.ctx.days[0] ? { bottom: 900 } : rect.call(this);
+  });
+  const scroll = t.mock.method(HTMLElement.prototype, "scrollIntoView", () => {});
   el.scrollTop = 600;
   await chooseMove(card(el, "plan trip"));
   assert.equal(el.scrollTop, 0);
+  assert.equal(scroll.mock.calls.at(-1).this, el.querySelector(".ui-cal__pick"));
   const dates = [...el.querySelectorAll("[data-part=grid] [data-day]")];
   assert.ok(dates.length >= 7);
   for (const cell of dates) {
@@ -323,8 +338,15 @@ test("restoring chooses today or later; cancelling leaves the task in the archiv
 const settle = async () => { await new Promise(r => setTimeout(r)); await vue.nextTick(); };
 test("dragged in the week, a task opens the fan of days beside its day: each full sector takes its date’s action", async () => {
   const { el, placed } = mount();
-  fire(row(el, "walk"), "dragstart");
+  let preview;
+  fire(row(el, "walk"), "dragstart", { dataTransfer: {
+    setData() {}, setDragImage(image) { preview = image; },
+  } });
+  assert.equal(preview.parentNode, el.querySelector(".ui-cal"));
+  assert.equal(preview.textContent, "walk");
+  assert.equal(preview.querySelector("img").getAttribute("src"), "leaf.webp");
   await settle();
+  assert.equal(preview.isConnected, false);
   const fan = el.querySelector(".ui-day-fan");
   const days = [...fan.querySelectorAll("[data-day]")];
   assert.equal(days.length, 7);
@@ -400,7 +422,9 @@ async function expandGroup(root, selector) {
 }
 async function chooseMove(root) {
   await menu(root);
-  button(root, "В календарь").click();
+  const move = button(root, "В календарь");
+  if (!Platform.isMobile) assert.equal(document.activeElement, move);
+  move.click();
   await vue.nextTick();
   await vue.nextTick();
 }

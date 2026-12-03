@@ -13,8 +13,6 @@ import PhoneWeek from "./PhoneWeek.vue";
 import PhoneMonth from "./PhoneMonth.vue";
 import { dateFor, pickedDay } from "../../lib/tabState.js";
 
-const EMPTY = [".ui-cal__num", ".ui-cal__marks", ".ui-cal__marks *", ".ui-cal__dots",
-  ".ui-cal__dots *", ".ui-cal__cell-head", ".ui-cal__load", ".ui-cal__load *"].join(", ");
 const sameMonth = (a, b) => a.slice(0, 7) === b.slice(0, 7);
 const view = inject("calendar");
 const movingTask = inject("movingTask");
@@ -50,9 +48,8 @@ const cells = computed(() => {
   });
 });
 
-function pick(e, d) {
+function pick(d) {
   if (movingTask.value) return picker.choose(d);
-  if (!(e.target === e.currentTarget || e.target.matches(EMPTY))) return;
   if (phone) { state.picked = d; return; }
 
   Object.assign(state, { date: dateFor(d, "week", ctx.value.today), view: "week" });

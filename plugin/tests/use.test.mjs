@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { useRedraw, useNewDay, useBusy, useDataviewChanges, useFileChanges, useWhenIndexed, useTabDate } from "#/shared/lib/use.js";
+import { useRedraw, useNewDay, useBusy, useDataviewChanges, useFileChanges, useWhenIndexed } from "#/shared/lib/use.js";
 import { openNote, setApp } from "#/shared/host/index.js";
 
 // a component that keeps what it's given: DOM listeners by type, workspace / vault events by name, intervals
@@ -83,14 +83,6 @@ test("useWhenIndexed: now when Dataview's index is ready (or Dataview is off), e
   setApp({ plugins: { plugins: {} } });
   useWhenIndexed(component(), () => n++);
   assert.equal(n, 3);
-});
-
-test("useTabDate: the dashboard's date change reaches a block inside a dated tab only", () => {
-  let dated = false; const el = { closest: () => dated ? {} : null }, c = component(); let n = 0;
-  useTabDate(c, el, () => n++);
-  c.events["ui:date"][0]();
-  dated = true; c.events["ui:date"][0]();
-  assert.equal(n, 1);
 });
 
 // the notes the vault knows: a short link finds its full path, as Obsidian's link resolution does

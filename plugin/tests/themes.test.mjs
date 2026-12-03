@@ -87,16 +87,17 @@ test("each theme defines the palette in Winx only and ships its AVIF and heading
   }
 });
 
-test("chart colors come from the Winx container instead of Obsidian's palette", () => {
-  const root = document.createElement("div");
-  root.className = "workspace-leaf-content"; root.dataset.type = "ui-app";
-  root.style.setProperty("--ui-pink-deep", "#f4a6c8");
-  document.body.style.setProperty("--ui-pink-deep", "#d878a8");
-  document.body.append(root);
-  assert.equal(chartColor("--ui-pink-deep", 0.3), "rgba(244, 166, 200, 0.3)");
-  root.style.setProperty("--ui-pink-deep", "#a3201f");
-  assert.equal(chartColor("--ui-pink-deep"), "rgba(163, 32, 31, 1)");
-  root.remove(); document.body.style.removeProperty("--ui-pink-deep");
+test("two charts resolve a palette token on their own canvas", t => {
+  const chart = color => {
+    const canvas = document.body.appendChild(document.createElement("canvas"));
+    canvas.style.setProperty("--ui-pink-deep", color);
+    t.after(() => canvas.remove());
+    return { canvas };
+  };
+  const first = chart("#f4a6c8"), second = chart("#a3201f");
+  const pink = chartColor("--ui-pink-deep", 0.3);
+  assert.equal(pink({ chart: first }), "rgba(244, 166, 200, 0.3)");
+  assert.equal(pink({ chart: second }), "rgba(163, 32, 31, 0.3)");
 });
 
 test("theme XP names follow the same custom thresholds and survive settings round trips", () => {

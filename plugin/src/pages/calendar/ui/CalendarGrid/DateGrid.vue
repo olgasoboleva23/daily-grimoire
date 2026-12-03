@@ -22,6 +22,7 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
     <div
       v-for="c in cells"
       :key="c.d"
+      :ref="c === cells[0] ? pick.setFirstDay : undefined"
       :class="['ui-cal__cell', {
         'ui-cal__cell--today': c.today,
         'ui-cal__cell--picked': c.picked,
@@ -29,9 +30,9 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
         'ui-cal__cell--target': c.d === pick.target.value,
       }]"
       :data-day="c.d"
-      @click="$emit('pick', $event, c.d)"
+      @click="(movingTask || $event.target === $event.currentTarget) && $emit('pick', c.d)"
     >
-      <div class="ui-cal__cell-head ui-row ui-gap-xs">
+      <div class="ui-cal__cell-head ui-row ui-gap-xs" @click="!movingTask && $emit('pick', c.d)">
         <div class="ui-cal__num">{{ c.num }}</div>
         <div class="ui-cal__load ui-row ui-gap-2xs ui-grow">
           <DayRing :done="c.load.done" :total="c.load.total" />
@@ -40,7 +41,7 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
         <PickDay v-if="movingTask" :day="c.d" />
       </div>
       <div :inert="!!movingTask">
-        <DayFill :day="c.d" compact />
+        <DayFill :day="c.d" compact @pick="!movingTask && $emit('pick', $event)" />
       </div>
       <div
         v-if="movingTask && !pick.restoring.value"

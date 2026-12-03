@@ -5,11 +5,11 @@ const heights = new WeakMap();
 
 <script setup>
 import {
-  nextTick, onMounted, onActivated, onErrorCaptured, provide, reactive, ref, watch,
+  inject, nextTick, onMounted, onActivated, onErrorCaptured, provide, reactive, ref, watch,
 } from "vue";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
 import {
-  useDataviewChanges, useFileChanges, useRedraw, useTabDate, useWhenIndexed,
+  useDataviewChanges, useFileChanges, useRedraw, useWhenIndexed,
 } from "#/shared/lib/use.js";
 import { app, blockDv } from "#/shared/host/index.js";
 import UiCard from "#/shared/ui/UiCard/index.vue";
@@ -26,6 +26,7 @@ const props = defineProps({
   card: { type: Object, default: null },
 });
 const root = ref(null), owner = useObsidian(), state = reactive({ data: null, error: null });
+const dashboardDate = inject("dashboardDate", null);
 const sourcePath = props.note;
 const kept = heights.get(props.load)?.get(sourcePath);
 const el = () => root.value?.$el ?? root.value;
@@ -40,16 +41,16 @@ async function refresh() {
   const n = ++runs;
 
   try {
+    const day = dashboardDate?.value;
     const data = await props.load({
-      get day() { return el().closest("[data-date]")?.dataset.date; },
-      get dv() { return blockDv(sourcePath, el()); }, app, sourcePath,
+      day, get dv() { return blockDv(sourcePath, day); }, app, sourcePath,
     });
 
     if (gone || n !== runs) return;
     Object.assign(state, { data, error: null });
     await nextTick();
     if (gone || n !== runs) return;
-    const body = el().querySelector(".ui-card__body") ?? el();
+    const body = root.value.body ?? el();
 
     if (!heights.has(props.load)) heights.set(props.load, new Map());
     heights.get(props.load).set(sourcePath, body.offsetHeight);
@@ -81,7 +82,7 @@ onMounted(() => {
   if (dataview?.length)
     useDataviewChanges(owner, redraw, { watched: path => dataview.includes(path) });
 
-  useTabDate(owner, el(), retry);
+  if (dashboardDate) owner.register(watch(dashboardDate, retry));
   if (dataview) useWhenIndexed(owner, retry); else retry();
 });
 defineExpose({ state, refresh });

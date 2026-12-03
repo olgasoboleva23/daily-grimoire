@@ -11,6 +11,7 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   clip: Boolean,
 });
+defineEmits(["pick"]);
 const view = inject("calendar");
 const parts = computed(() => view.ctx.model.dayParts(props.day, view.ctx.shown));
 const groups = computed(() => parts.value.groups.map(({ time, rows }) => ({
@@ -45,5 +46,5 @@ const tick = computed(() => !!view.ctx.TASKS);
       :after="row.after"
     />
   </section>
-  <DayMarks :done="parts.done" :repeats="parts.repeats" />
+  <DayMarks :done="parts.done" :repeats="parts.repeats" @click="$emit('pick', day)" />
 </template>

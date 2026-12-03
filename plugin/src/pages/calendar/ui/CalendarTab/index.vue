@@ -35,6 +35,8 @@ let back = null;
 
 const pick = {
   target, previewDay,
+  firstDay: null,
+  setFirstDay(el) { pick.firstDay = el; },
   start(task) {
     back ??= { view: state.view, date: state.date, picked: state.picked };
     restore.value = null;
@@ -100,6 +102,7 @@ onDeactivated(() => { clearDrag(view); pick.cancel(); });
   <template v-if="ctx.say">{{ ctx.say }}</template>
   <div
     v-else
+    :ref="view.calendarEl"
     :class="['ui-cal', `ui-cal--${ctx.view}`, { 'ui-cal--dragging': view.drag.active }]"
     @keydown.esc="movingTask && pick.cancel()"
   >

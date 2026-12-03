@@ -6,11 +6,10 @@ import { setApp } from "#/shared/host/index.js";
 
 const require = createRequire(import.meta.url);
 let vue, mount, Dashboard, DashboardDate, todayYmd;
-const triggered = [];
 before(async () => {
   window.moment = require("moment");
   setApp({ loadLocalStorage: () => null, vault: { on: () => ({}) }, workspace: {
-    on: () => ({}), trigger: name => triggered.push(name),
+    on: () => ({}),
   } });
   window.renderChart = async () => ({ destroy() {} });
   vue = await import("vue");
@@ -26,7 +25,7 @@ function page() {
   return { state, wrapper };
 }
 
-test("dashboard date: today saves null; the new date is in the DOM before widgets reload", async () => {
+test("dashboard date: choosing today restores the default date for its cards", async () => {
   const { state, wrapper } = page();
   assert.equal(wrapper.attributes("data-date"), "2026-11-10");
   assert.ok(wrapper.find(".ui-dash__date input").exists());
@@ -34,7 +33,7 @@ test("dashboard date: today saves null; the new date is in the DOM before widget
   await vue.nextTick();
   assert.equal(state.date, null);
   assert.equal(wrapper.attributes("data-date"), todayYmd());
-  assert.deepEqual(triggered, ["ui:date"]);
+  assert.equal(wrapper.getComponent(DashboardDate).props("date"), todayYmd());
   wrapper.unmount();
 });
 

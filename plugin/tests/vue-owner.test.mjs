@@ -15,7 +15,8 @@ const bus = events();
 before(async () => {
   // Obsidian's own: shown unless it or a parent is marked hidden here, or has no box (display: contents)
   HTMLElement.prototype.isShown = function () { return !this.closest("[data-hidden]") && this.style.display !== "contents"; };
-  setApp({ workspace: bus, metadataCache: bus, vault: bus, plugins: { plugins: { dataview: { api: { index: { initialized: true } } } } } });
+  const api = { index: { initialized: true }, page: () => ({ date: "note date" }), date: day => day };
+  setApp({ workspace: bus, metadataCache: bus, vault: bus, plugins: { plugins: { dataview: { api } } } });
   const { Component } = await import("obsidian");
   const { useVueApp } = await import("#/shared/lib/vueApp.ts");
   const { default: Widget } = await import("#/shared/ui/UiWidget.vue");
@@ -25,12 +26,12 @@ before(async () => {
     get state() { return this.widget.state; }
     refresh() { return this.widget.refresh(); }
     onload() {
-      const { view, button, ...props } = this.definition;
+      const { view, button, provide, ...props } = this.definition;
       this.mounted = useVueApp(this, this.el, defineComponent({
         setup: () => () => h(Widget, { ...props, ref: w => { if (w) this.widget = w; } }, {
           default: state => h(view, { state }), button: button && (() => h(button)),
         }),
-      }));
+      }), { provide });
     }
   };
   ({ defineComponent, h, nextTick } = await import("vue"));
@@ -52,6 +53,27 @@ const mount = (opts, el = document.body.appendChild(document.createElement("div"
   return { host, el };
 };
 const settle = async () => { for (let i = 0; i < 3; i++) await nextTick(); };
+
+test("widgets follow their own dashboard's date and keep the note date outside the dashboard", async t => {
+  const { ref } = await import("vue");
+  const first = ref("2026-11-01"), second = ref("2026-11-02");
+  const widget = dashboardDate => {
+    const seen = [];
+    const load = ({ day, dv }) => {
+      seen.push([day, dv.current().date]);
+      return { n: seen.length };
+    };
+    const { host } = mount({ load, provide: dashboardDate ? { dashboardDate } : {} });
+    t.after(() => host.unload());
+    return seen;
+  };
+  const a = widget(first), b = widget(second), standalone = widget();
+  first.value = "2026-11-03";
+  await settle();
+  assert.deepEqual(a, [["2026-11-01", "2026-11-01"], ["2026-11-03", "2026-11-03"]]);
+  assert.deepEqual(b, [["2026-11-02", "2026-11-02"]]);
+  assert.deepEqual(standalone, [[undefined, "note date"]]);
+});
 
 test("a load overtaken by a newer one doesn't put its old data in", async () => {
   const s = slow(), { host, el } = mount({ load: s.load });

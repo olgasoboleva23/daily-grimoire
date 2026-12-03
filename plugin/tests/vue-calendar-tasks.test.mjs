@@ -54,8 +54,8 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   assert.match(month, /aria-label="В календарь"/);
   const after = html(TaskRow, { task: info(), kind: "open", tick: true, after: true });
   assert.match(after, /<div class="ui-task__content"><span class="ui-cal__after">↳<\/span><input type="checkbox"/);
-  // a goal's task: its row says so (the tick plays the goal's sound)
-  assert.match(html(TaskRow, { task: info({ goal: true }), kind: "open", tick: true }), /^<div class="ui-cal__task ui-cal__task--open"[^>]* data-area="body" data-goal="true"/);
+  // ticking a goal's checkbox plays the goal's sound
+  assert.match(html(TaskRow, { task: info({ goal: true }), kind: "open", tick: true }), /<input type="checkbox"[^>]* data-goal="true"/);
 });
 
 test("TaskCard: a panel card, its meta line, its buttons (a pool item: pick a date, edit, delete)", async () => {

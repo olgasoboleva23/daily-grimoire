@@ -5,19 +5,17 @@ export const dataview = () => app.plugins.plugins.dataview?.api;
 
 export const tasksApi = () => app.plugins.plugins["obsidian-tasks-plugin"]?.apiV1;
 
-// Dataview for a block in `sourcePath`, drawn in `el`: pages / page from that note, and current():
-// the note with the date of the tab it's drawn in (the dashboard's data-date) over the note's; null
-// while Dataview is off
-export function blockDv(sourcePath, el) {
+// Dataview reads links relative to the widget's note. A dashboard supplies its selected date.
+export function blockDv(sourcePath, day) {
   const api = dataview();
 
   return api && {
     pages: q => api.pages(q, sourcePath),
     page: p => api.page(p, sourcePath),
     current: () => {
-      const page = api.page(sourcePath), date = el.closest("[data-date]")?.dataset.date;
+      const page = api.page(sourcePath);
 
-      return date ? { ...page, date: api.date(date) } : page;
+      return day ? { ...page, date: api.date(day) } : page;
     },
     date: d => api.date(d),
     api,

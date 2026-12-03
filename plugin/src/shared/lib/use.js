@@ -88,7 +88,3 @@ export function useWhenIndexed(c, fn) {
   let done = false;
   useIndexReady(c, () => { if (!done) { done = true; fn(); } });
 }
-
-// fn() when the dashboard tab's date changes, for a block `el` drawn in a dated tab
-export const useTabDate = (c, el, fn) =>
-  c.registerEvent(c.app.workspace.on("ui:date", () => el.closest("[data-date]") && fn()));

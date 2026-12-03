@@ -5,8 +5,10 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import TaskAction from "./TaskAction.vue";
 
 const props = defineProps({ task: { type: Object, required: true } });
+const view = inject("calendar");
 const pick = inject("pick", null);
 const open = ref(false), trigger = ref(null), panel = ref(null);
+const moveButton = ref(null);
 
 function close() {
   open.value = false;
@@ -28,7 +30,7 @@ function positionMenu() {
 
   if (!menu || !button) return;
   const win = button.ownerDocument.defaultView;
-  const pane = button.closest(".ui-view__page")?.getBoundingClientRect();
+  const pane = view.page?.getBoundingClientRect();
   const rect = button.getBoundingClientRect();
   const left = Math.max(0, pane?.left ?? 0), top = Math.max(0, pane?.top ?? 0);
   const right = Math.min(win.innerWidth, pane?.right ?? win.innerWidth);
@@ -63,7 +65,7 @@ watch(open, (visible, _, cleanup) => {
       root.removeEventListener("scroll", positionMenu, true);
       win.removeEventListener("resize", positionMenu);
     });
-    panel.value.querySelector("button")?.focus({ preventScroll: true });
+    moveButton.value.$el.focus({ preventScroll: true });
   }
 }, { flush: "post" });
 
@@ -101,6 +103,7 @@ provide("closeTaskMenu", dismiss);
     @keydown.esc.stop.prevent="dismiss"
   >
     <TaskAction
+      ref="moveButton"
       title="В календарь"
       label="В календарь"
       immediate
