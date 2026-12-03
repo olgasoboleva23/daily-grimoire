@@ -4,11 +4,13 @@ import { say } from "#/shared/ui/notice.js";
 
 const wholeRecord = record => record;
 
+/** @template {import("../vault/collection.js").Collection} Repository */
 export class RecordOperations {
   say = say;
   missingRecordMessage = "that record is gone";
   changedRecordMessage = "that record changed";
 
+  /** @param {Repository} repository */
   constructor(repository, editorFields = wholeRecord) {
     this.repository = repository;
     this.editorFields = editorFields;
@@ -20,6 +22,13 @@ export class RecordOperations {
     return JSON.stringify(fields(current)) === expected;
   }
 
+  /**
+   * @template T, R
+   * @template [Rejected=never]
+   * @param {import("./check.js").CheckResult<T>} result
+   * @param {(value: T) => R} write
+   * @param {Rejected | false} [rejected]
+   */
   apply(result, write, rejected = false) {
     if (result.valid) return write(result.value);
     this.say(result.problem);

@@ -12,7 +12,9 @@ defineProps({
 });
 defineEmits(["submit"]);
 // a number field gives a number
-const value = defineModel({ type: [String, Number], default: "" });
+const value = defineModel({
+  type: /** @type {import("vue").PropType<string | number>} */ ([String, Number]), default: "",
+});
 </script>
 
 <template>

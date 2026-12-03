@@ -1,10 +1,22 @@
 // Contract results keep the first problem and its path for the caller.
 import cloneDeep from "lodash/cloneDeep.js";
 
+/** @template T @param {T} value @returns {{ valid: true, value: T }} */
 export const ok = value => ({ valid: true, value });
 
+/** @param {string} problem @returns {{ valid: false, problem: string }} */
 export const fail = problem => ({ valid: false, problem });
 
+/** @template T @typedef {import("ajv").ValidateFunction<T> & { normalizes?: boolean }} Validator */
+/** @template T @typedef {ReturnType<typeof ok<T>> | ReturnType<typeof fail>} CheckResult */
+
+/**
+ * @template T
+ * @param {Validator<T>} validator
+ * @param {unknown} input
+ * @param {string} [message]
+ * @returns {CheckResult<T>}
+ */
 export function check(validator, input, message = undefined) {
   if (validator.normalizes) {
     // A parent lets Ajv transform a standalone string as well as fields of a form.
@@ -24,6 +36,7 @@ export function check(validator, input, message = undefined) {
   return fail(path.length ? `${path.join(".")}: ${problem}` : problem);
 }
 
+/** @template T @param {Validator<T>} validator @param {unknown} input @param {string} [source] */
 export function parse(validator, input, source = "") {
   const result = check(validator, input);
 

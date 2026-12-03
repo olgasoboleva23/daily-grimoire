@@ -4,6 +4,7 @@
      A level saves the day at once, a reason too (once there's a level). The mode, the typed weight
      and the picks live here; WeightMode and BodyLogMode draw them. -->
 <script setup>
+// @ts-check
 import { computed, ref, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
@@ -18,7 +19,10 @@ import { useCycleStore } from "#/entities/cycle/index.js";
 import { WeightOverview } from "../model/weightOverview.js";
 
 const props = defineProps({
-  journals: { type: Array, required: true },
+  journals: {
+    type: /** @type {import("vue").PropType<ConstructorParameters<typeof WeightOverview>[1]>} */
+      (Array), required: true,
+  },
   day: { type: String, required: true },
   today: { type: String, required: true },
 });
@@ -34,7 +38,7 @@ const picked = ref(app.loadLocalStorage("ui-journal"));
 const log = computed(() => logs.value.find(l => l.path === picked.value) ?? logs.value[0]);
 const logging = computed(() => mode.value === "log" && !!log.value);
 
-const kg = ref("");
+const kg = ref(/** @type {string | number} */ (""));
 // cleared once saved, unless more was typed while it wrote
 const save = async () => {
   const typed = kg.value;
@@ -43,26 +47,32 @@ const save = async () => {
 };
 
 // a journal picked: shown, and remembered on this device
+/** @param {string} path */
 const pick = path => {
   picked.value = path;
   app.saveLocalStorage("ui-journal", path);
   mode.value = "log";
 };
 
+/** @param {Event} event */
+const pickSelected = event => pick(/** @type {HTMLSelectElement} */ (event.currentTarget).value);
+
 // ＋ a new journal in its window: shown once the card loads it
 const newJournal = async () => {
-  const file = await openWindow(NewJournalWindow);
+  const file = /** @type {import("obsidian").TFile | null} */ (await openWindow(NewJournalWindow));
 
   if (file) pick(file.path);
 };
 
 // 🗑 a journal: asked first, then into the trash (Obsidian's, as set: recoverable)
+/** @param {{ path: string, name: string }} journal */
 const deleteJournal = async ({ path, name }) => {
   if (await confirm(`✦ Delete the journal «${name}»?`)) await trashJournal(path);
 };
 
 // Reload the picks when the journal, selected day or saved entry changes.
-const level = ref(null), reasons = ref([]);
+const level = ref(/** @type {number | null} */ (null));
+const reasons = ref(/** @type {string[]} */ ([]));
 
 const shown = () => log.value
   && `${log.value.path}|${log.value.day}|${JSON.stringify(log.value.now)}`;
@@ -101,7 +111,7 @@ const saveLog = () =>
       v-if="logging && logs.length > 1"
       class="ui-weight__journal"
       :value="log.path"
-      @change="pick($event.target.value)"
+      @change="pickSelected"
     >
       <option v-for="l in logs" :key="l.path" :value="l.path">{{ l.name }}</option>
     </select>

@@ -1,14 +1,21 @@
 <!-- the weight: the last value and the change vs a week ago, a field for today (v-model: what's
      typed; @save), the 30-day line, ✦ list -->
 <script setup>
+// @ts-check
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
-defineProps({ weight: { type: Object, required: true } });
+/** @typedef {import("../model/weightOverview.js").WeightOverview["weight"]} WeightSummary */
+/** @typedef {Extract<WeightSummary, { missing: false }>} LoadedWeight */
+defineProps({
+  weight: { type: /** @type {import("vue").PropType<LoadedWeight>} */ (Object), required: true },
+});
 defineEmits(["save"]);
-const kg = defineModel({ type: [String, Number], default: "" });
+const kg = defineModel({
+  type: /** @type {import("vue").PropType<string | number>} */ ([String, Number]), default: "",
+});
 
 const INPUT = {
   name: "kg", type: "number", step: "0.1", inputmode: "decimal", placeholder: "today, kg",

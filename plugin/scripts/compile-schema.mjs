@@ -46,7 +46,7 @@ export async function compileSchema(path, { types = false } = {}) {
     Object.assign(validators, { entry: "entry", records: "records" });
   }
 
-  if (types && schema.title && !schema.definitions) {
+  if (types && schema.title && (!schema.definitions || schema.$ref)) {
     const { compile } = await import("json-schema-to-typescript");
     const declaration = await compile(schema, schema.title, {
       bannerComment: "// Generated from " + path.split("/").at(-1) + ".",

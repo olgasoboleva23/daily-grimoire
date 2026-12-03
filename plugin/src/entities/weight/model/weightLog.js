@@ -1,7 +1,9 @@
+// @ts-check
 // Measurements in date order, the latest weight and its change since a week earlier.
 import { addDays } from "#/shared/lib/dates.js";
 
 export class WeightLog {
+  /** @param {import("../contract/weight.generated.js").Measurement[]} records */
   constructor(records) {
     this.entries = [...records].sort((a, b) => a.date.localeCompare(b.date));
   }
