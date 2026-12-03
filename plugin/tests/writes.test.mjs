@@ -495,7 +495,7 @@ test("a task placed on a day says where, and Undo puts it back", async () => {
     const before = "- [ ] t1 [due:: 2026-11-02]\n";
     const files = vault({ [MASTER]: before }, { t1: { name: "walk" } });
     await makeActions({ today: "2026-11-02" }).place(taskStore.tasks[0], "2026-11-05", false);
-    assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-05]\n");
+    assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-05]\n- [-] t1 [due:: 2026-11-02] [cancelled:: 2026-11-02]\n");
     assert.equal(parts[0], "↪ 05.11 walk  ");
     await parts[1].onclick();
     assert.equal(files[MASTER], before);

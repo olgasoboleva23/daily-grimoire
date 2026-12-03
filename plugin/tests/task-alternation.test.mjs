@@ -60,6 +60,19 @@ test("Skip, reopening and date edits preserve the queue", async () => {
   assert.equal(new Task(before, null, record).nextVariantAfter(next), null);
 });
 
+test("moving a recurring occurrence keeps only the chosen open date, its queue and guarded Undo", async () => {
+  for (const today of ["2026-11-10", "2026-11-11", "2026-11-12"]) {
+    const v = setup();
+    const actions = makeActions({ today, TASKS: v.api });
+    await actions.place(v.task, "2026-11-13", false);
+    const skipped = before.replace("[ ]", "[-]") + ` [cancelled:: ${today}]`;
+    assert.equal(v.files[MASTER], today < "2026-11-11" ? next : `${next}\n${skipped}`);
+    assert.deepEqual(rec(v), record);
+    await Notice.last.querySelector("button").onclick();
+    assert.equal(v.files[MASTER], before);
+  }
+});
+
 test("Tick preserves native Tasks output and changes the queue; undo restores both once", async () => {
   const v = setup();
   await tick(v.task);

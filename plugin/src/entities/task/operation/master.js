@@ -57,10 +57,11 @@ export async function placeTask(t, day, done, today, api) {
 
   return editTaskLine(t, line => repeat(line)
     ? taskLine.backdateDone(toggleTaskLine(line, t.src.path, api), day, today)
-    : taskLine.place(line, day, done));
+    : taskLine.withMoveHistory(line, taskLine.place(line, day, done), today));
 }
 
-export const setDue = (t, date) => editTaskLine(t, line => taskLine.setDue(line, date));
+export const setDue = (t, date) =>
+  editTaskLine(t, line => taskLine.withMoveHistory(line, taskLine.setDue(line, date)));
 
 export function toggleTaskLine(line, path, api = tasksApi()) {
   return api.executeToggleTaskDoneCommand(line, path);

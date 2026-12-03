@@ -96,7 +96,10 @@ test("a compact task shows its full name when its text or the ellipsis cuts the 
   } finally { w.unmount(); }
 });
 
-test("the calendar pencil opens Edit task, then passes the named line to Tasks", async () => {
+test("the calendar pencil opens Edit task, then passes the named line to Tasks", async t => {
+  const previousMoment = window.moment;
+  window.moment = () => ({ format: () => "2026-11-11" });
+  t.after(() => { window.moment = previousMoment; });
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
   const { taskStore } = await import("#/entities/task/index.js");
@@ -134,7 +137,7 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
     await sticker.trigger("click");
     await w.submit();
     assert.deepEqual(asked, ["- [ ] Walk [due:: 2026-11-11]"]);
-    assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-12]");
+    assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-12]\n- [-] t1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
     const stored = JSON.parse(files[TASK_RECORDS]).t1;
     assert.equal(stored.name, "Walk outside");
     assert.equal(stored.sticker, "leaf.webp");

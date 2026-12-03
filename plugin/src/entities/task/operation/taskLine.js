@@ -1,5 +1,5 @@
 // Build the native task lines used by the Tasks editor and Master.md operations.
-import { addDays } from "#/shared/lib/dates.js";
+import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { ANY, FIELD, withField } from "#/shared/lib/lineItem.js";
 import { Task } from "../model/task.js";
 
@@ -10,6 +10,23 @@ export const create = (text, today) => `- [ ] ${text} [created:: ${today}]`;
 export function setDue(line, date) {
   if (!new Task(line).isOpen) return line;
   return withField(withField(line, "scheduled", null), "due", date || null);
+}
+
+// Keep the old plan only when an open occurrence moves off a day that has already started.
+export function withMoveHistory(line, updated, today) {
+  const before = new Task(line);
+
+  if (!before.isOpen || !before.date || updated.includes("\n")) return updated;
+  const after = new Task(updated);
+
+  if (!after.isOpen || !after.date || after.date === before.date) return updated;
+
+  const movedOn = today ?? todayYmd();
+
+  if (before.date > movedOn) return updated;
+  const skipped = withField(line.replace(/^(\s*- \[) /, "$1-"), "cancelled", movedOn);
+
+  return `${updated}\n${skipped}`;
 }
 
 // Place one copy. The Tasks plugin produces the next copy when completing a recurring task.
