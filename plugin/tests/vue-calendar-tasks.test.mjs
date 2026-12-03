@@ -124,7 +124,7 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
 
   try {
     await row.get(".ui-task__menu").trigger("click");
-    await row.get(".ui-task__btns-edit").trigger("click");
+    await row.get("[aria-label^='edit:']").trigger("click");
     await flushPromises();
     assert.equal(windows.all.length, 1);
     const [w] = windows.all;

@@ -22,7 +22,7 @@ function run() {
   <UiButton
     :title="title"
     :tip="close && !Platform.isMobile ? 'none' : undefined"
-    :kind="check ? 'text' : 'round'"
+    :kind="check || (close && Platform.isMobile) ? 'text' : 'round'"
     @click="run"
   >
     <UiCheckbox v-if="check" static />

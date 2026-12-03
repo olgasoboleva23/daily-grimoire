@@ -29,7 +29,6 @@ function later(label, action) {
   <TaskAction
     v-if="task.canSkip"
     label="Skip"
-    class="ui-task__btns-skip"
     title="skip this time"
     @run="later('Пропуск', view.actions.skip)"
   >⏭</TaskAction>
@@ -42,13 +41,11 @@ function later(label, action) {
   <TaskAction
     v-if="task.canUnplan"
     label="No date"
-    class="ui-task__btns-unplan"
     title="remove date"
     @run="later('Снятие даты', view.actions.unplan)"
   >↩</TaskAction>
   <TaskAction
     label="Edit"
-    class="ui-task__btns-edit"
     :title="editTitle"
     @run="edit"
   >
@@ -63,7 +60,6 @@ function later(label, action) {
   <TaskAction
     label="Delete"
     title="delete task"
-    class="ui-task__btns-del"
     @run="later('Удаление', view.actions.remove)"
   >🗑</TaskAction>
 </template>

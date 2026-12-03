@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, nextTick, watch } from "vue";
+import { computed, inject, nextTick, provide, ref, watch } from "vue";
 import { Platform } from "obsidian";
 import { settingsStore, pages } from "#/shared/config/index.js";
 import PageNavigation from "./PageNavigation/index.vue";
@@ -7,6 +7,8 @@ import Widget from "#/shared/ui/UiWidget.vue";
 import { pageMap } from "../pageMap.js";
 
 const ui = inject("ui"), phone = Platform.isMobile;
+const tabRoot = ref(null);
+provide("tabRoot", tabRoot);
 const page = computed(() => pages[ui.state.page]);
 watch(() => ui.state.page, async () => {
   await nextTick();
@@ -16,6 +18,7 @@ watch(() => ui.state.page, async () => {
 
 <template>
   <div
+    ref="tabRoot"
     :class="['ui-view dashboard', { 'ui-view--phone': phone }]"
     :data-page="ui.state.page"
     :data-theme="settingsStore.theme"

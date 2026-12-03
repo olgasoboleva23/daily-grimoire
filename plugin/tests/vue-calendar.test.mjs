@@ -67,7 +67,7 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
     info: t => calendarTaskInfo(t, ctx, app), task: k => Task.findBySourceKey(k, ctx.model.all) };
   const el = document.body.appendChild(document.createElement("div"));
   view.page = el;
-  const vm = createApp(Tab).provide("calendar", view).mount(el);
+  const vm = createApp(Tab).provide("calendar", view).provide("tabRoot", vue.shallowRef(el)).mount(el);
   return { el, st, ticked, placed, moved, unplanned, tab, view, pick: vm.$.provides.pick };
 }
 const box = (el, text) => [...el.querySelectorAll(".ui-cal__task--open")].find(r => r.textContent.includes(text))
@@ -421,8 +421,8 @@ async function expandGroup(root, selector) {
   return toggle;
 }
 async function chooseMove(root) {
-  await menu(root);
-  const move = button(root, "В календарь");
+  const actions = await menu(root);
+  const move = button(actions, "В календарь");
   if (!Platform.isMobile) assert.equal(document.activeElement, move);
   move.click();
   await vue.nextTick();
@@ -432,6 +432,7 @@ async function chooseMove(root) {
 async function menu(root) {
   button(root, "Действия с задачей").click();
   await vue.nextTick();
+  return Platform.isMobile ? root.closest("[data-v-app]").querySelector('[role="dialog"][aria-label="Действия с задачей"]') : root;
 }
 
 test("phone: compare days without writing, then apply the visible day or cancel", async t => {
@@ -498,8 +499,8 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   const { el, ticked, unplanned } = mount({ taskList: "nodate" });
   button(row(el, "walk"), "complete task").click();
   const write = row(el, "write");
-  await menu(write);
-  button(write, "remove date").click();
+  const actions = await menu(write);
+  button(actions, "remove date").click();
   await vue.nextTick();
   assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Снятие даты/);
   write.querySelector(".ui-task-undo button").click();
@@ -513,8 +514,8 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   const disabled = mount({ taskList: "nodate" }, null);
   await expandGroup(disabled.el, ".ui-cal__group");
   const other = card(disabled.el, "plan trip");
-  await menu(other);
-  assert.ok(button(other, "delete task"));
+  const otherActions = await menu(other);
+  assert.ok(button(otherActions, "delete task"));
   assert.equal(button(other, "complete task"), null);
 });
 
@@ -540,8 +541,8 @@ test("a dated repeat can be paused from its day after the countdown on desktop a
       const paused = [];
       view.actions.pauseOrResume = task => paused.push(task.text);
       const stretch = row(el, "stretch");
-      await menu(stretch);
-      const pause = button(stretch, "Поставить повторяющуюся задачу на паузу");
+      const actions = await menu(stretch);
+      const pause = button(actions, "Поставить повторяющуюся задачу на паузу");
 
       pause.click();
       assert.deepEqual(paused, []);
@@ -574,21 +575,19 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
     st.taskStatus = name === "read" ? "paused" : "active";
     await vue.nextTick();
     const c = card(el, name);
-    await menu(c);
-    const pause = [...c.querySelectorAll("button")].find(b => /^(pause|resume):/.test(b.getAttribute("aria-label")));
+    const actions = await menu(c);
+    const pause = [...actions.querySelectorAll("button")].find(b => /^(pause|resume):/.test(b.getAttribute("aria-label")));
     pause.click();
     assert.deepEqual(calls.at(-1), [name, true]);
   }
   await vue.nextTick();
-  await menu(card(el, "read"));
-  const del = button(card(el, "read"), "delete task");
+  const del = button(await menu(card(el, "read")), "delete task");
   del.click(); assert.equal(calls.length, 2);
   t.mock.timers.tick(8000); assert.equal(calls.at(-1), "delete read");
   await vue.nextTick();
   st.taskStatus = "active";
   await vue.nextTick();
-  await menu(card(el, "stretch"));
-  const skip = button(card(el, "stretch"), "skip this time");
+  const skip = button(await menu(card(el, "stretch")), "skip this time");
   skip.click(); assert.equal(calls.length, 3);
   t.mock.timers.tick(8000); assert.equal(calls.at(-1), "skip stretch");
 });

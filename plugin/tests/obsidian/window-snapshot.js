@@ -63,7 +63,7 @@
 // 6  'New medication course': ['cmd:new-meds']
 //    'Edit medication course': ['tab:meds', 'click:button[aria-label="edit course"]']
 // 7  'New task': ['cmd:new-task', 'type:zz test task', 'modal:.suggestion-item@+ new']
-//    'Edit task': ['tab:calendar', 'click:.ui-cal__task--open .ui-task__menu', 'click:.ui-task__btns-edit']
+//    'Edit task': ['tab:calendar', 'click:.ui-cal__task--open .ui-task__menu', "click:[aria-label^='edit:']"]
 //    'Edit pool task': ['tab:calendar', 'click:[data-tab=pool]', 'click:.ui-task-card .ui-task__menu',
 //      'click:button[aria-label="edit pool task"]']
 // 8  'Settings': ['cmd:settings']   (every tab)

@@ -1,11 +1,14 @@
 <script setup>
-import { inject, provide, ref, watch } from "vue";
+import { inject, onDeactivated, provide, ref, watch } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
+import UiDrawer from "#/shared/ui/UiDrawer/index.vue";
 import TaskAction from "./TaskAction.vue";
 
 const props = defineProps({ task: { type: Object, required: true } });
 const view = inject("calendar");
+const tabRoot = inject("tabRoot", null);
+const mobile = Platform.isMobile;
 const pick = inject("pick", null);
 const open = ref(false), trigger = ref(null), panel = ref(null);
 const moveButton = ref(null);
@@ -22,7 +25,9 @@ function dismiss() {
 function outside(e) {
   const path = e.composedPath();
 
-  if (!path.includes(trigger.value.$el) && !path.includes(panel.value)) close();
+  const menu = mobile ? panel.value.$el : panel.value;
+
+  if (!path.includes(trigger.value.$el) && !path.includes(menu)) close();
 }
 
 function positionMenu() {
@@ -54,25 +59,25 @@ watch(open, (visible, _, cleanup) => {
     doc.removeEventListener("pointerdown", outside, true);
     doc.removeEventListener("focusin", outside, true);
   });
-  if (!Platform.isMobile) {
-    panel.value.showPopover?.();
-    positionMenu();
-    const root = trigger.value.$el.getRootNode();
-    const win = doc.defaultView;
-    root.addEventListener("scroll", positionMenu, true);
-    win.addEventListener("resize", positionMenu);
-    cleanup(() => {
-      root.removeEventListener("scroll", positionMenu, true);
-      win.removeEventListener("resize", positionMenu);
-    });
-    moveButton.value.$el.focus({ preventScroll: true });
-  }
+  if (mobile) return;
+  panel.value.showPopover?.();
+  positionMenu();
+  const root = trigger.value.$el.getRootNode();
+  const win = doc.defaultView;
+  root.addEventListener("scroll", positionMenu, true);
+  win.addEventListener("resize", positionMenu);
+  cleanup(() => {
+    root.removeEventListener("scroll", positionMenu, true);
+    win.removeEventListener("resize", positionMenu);
+  });
+  moveButton.value.$el.focus({ preventScroll: true });
 }, { flush: "post" });
 
 function move() {
   pick?.start(props.task);
 }
 
+onDeactivated(close);
 provide("closeTaskMenu", dismiss);
 </script>
 
@@ -80,11 +85,12 @@ provide("closeTaskMenu", dismiss);
   <UiButton
     ref="trigger"
     title="Действия с задачей"
-    :tip="Platform.isMobile ? undefined : 'none'"
+    :tip="mobile ? undefined : 'none'"
     class="ui-task__menu"
-    :kind="Platform.isMobile ? 'round' : 'text'"
+    :kind="mobile ? 'round' : 'text'"
     :aria-expanded="open"
-    @mousedown.left.prevent="$event.currentTarget.focus()"
+    :aria-haspopup="mobile ? 'dialog' : undefined"
+    @mousedown.left.prevent="$event.currentTarget.focus({ preventScroll: true })"
     @click.stop="open = !open"
     @keydown.esc.stop="close"
   >
@@ -93,22 +99,26 @@ provide("closeTaskMenu", dismiss);
       <path class="ui-task__menu-dot" d="M10 10h.01" />
     </svg>
   </UiButton>
-  <div
-    v-if="open"
-    ref="panel"
-    class="ui-task__btns ui-task__actions"
-    role="group"
-    aria-label="Действия с задачей"
-    :popover="Platform.isMobile ? undefined : 'manual'"
-    @keydown.esc.stop.prevent="dismiss"
-  >
-    <TaskAction
-      ref="moveButton"
-      title="В календарь"
-      label="В календарь"
-      @click.stop
-      @run="move"
-    >📅</TaskAction>
-    <slot />
-  </div>
+  <Teleport v-if="open" :to="tabRoot" :disabled="!mobile">
+    <component
+      :is="mobile ? UiDrawer : 'div'"
+      ref="panel"
+      class="ui-task__actions"
+      :class="{ 'ui-menu__drawer': mobile }"
+      v-bind="mobile
+        ? { side: 'bottom', open, label: 'Действия с задачей' }
+        : { role: 'group', 'aria-label': 'Действия с задачей', popover: 'manual' }"
+      @close="dismiss"
+      @keydown.esc.stop.prevent="!mobile && dismiss()"
+    >
+      <TaskAction
+        ref="moveButton"
+        title="В календарь"
+        label="В календарь"
+        @click.stop
+        @run="move"
+      >📅</TaskAction>
+      <slot />
+    </component>
+  </Teleport>
 </template>
