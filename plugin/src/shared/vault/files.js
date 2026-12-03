@@ -131,9 +131,13 @@ export function serial() {
 // a JSON file (by the adapter: any file, not only notes), parsed; `fallback` when it's missing. A
 // file that isn't JSON throws, so nothing is saved over it (the pomodoro's stats) and the widget
 // says it couldn't draw
-/** @param {string} path @param {any} [fallback] */
-export const readJson = async (path, fallback = null) =>
-  await app.vault.adapter.exists(path) ? JSON.parse(await app.vault.adapter.read(path)) : fallback;
+/** @param {string} path @param {any} [fallback] @param {{ emptyAsMissing?: boolean }} [options] */
+export async function readJson(path, fallback = null, { emptyAsMissing = false } = {}) {
+  if (!await app.vault.adapter.exists(path)) return fallback;
+  const text = await app.vault.adapter.read(path);
+
+  return text === "" && emptyAsMissing ? fallback : JSON.parse(text);
+}
 
 // A linked note must exist in the vault.
 export const isNoteLink = link => !link || (/\.md$/i.test(link) && !!app.vault.getFileByPath(link));

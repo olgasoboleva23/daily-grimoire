@@ -68,18 +68,11 @@ export class RecordOperations {
 
   remove = async (id, check = ok, options = {}) => {
     let problem;
-    const saved = await this.repository.edit(all => {
-      const result = this.checkRecord(Object.hasOwn(all, id) && all[id], check, options);
+    const saved = await this.repository.remove(id, record => {
+      const result = this.checkRecord(record, check, options);
 
-      if (!result.valid) {
-        problem = result.problem;
-        return null;
-      }
-
-      const next = { ...all };
-
-      delete next[id];
-      return next;
+      if (!result.valid) problem = result.problem;
+      return result.valid;
     });
 
     return saved || this.say(problem ?? this.missingRecordMessage);

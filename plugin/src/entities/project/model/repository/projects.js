@@ -1,6 +1,6 @@
 // The projects.json collection and current project / stage snapshots.
 import { PROJECTS } from "#/shared/config/index.js";
-import { Collection, readJson } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/index.js";
 
 class ProjectRepository extends Collection {
   projectsFrom(json) {
@@ -19,7 +19,7 @@ class ProjectRepository extends Collection {
   };
 
   hasTask = async id => {
-    const json = await readJson(this.path, {});
+    const json = await this.all();
 
     if (json === null) throw new TypeError(`Expected projects in ${this.path}`);
     return this.projectsFrom(json).inProject.has(id);

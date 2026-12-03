@@ -10,6 +10,7 @@
     "noEmit": true,
     "lib": ["DOM", "ES2022"],
     "allowImportingTsExtensions": true,
+    "allowArbitraryExtensions": true,
     "paths": { "#/*": ["./src/*"] }
   },
   "include": ["src"]

@@ -63,3 +63,14 @@ test("edit: true when written, false on null", async () => {
   assert.equal(await c.edit(all => ({ ...all, a: {} })), true);
   assert.equal(await c.edit(() => null), false);
 });
+
+test("queued removal checks the latest value and keeps other IDs", async () => {
+  const files = vault({ [P]: '{"p1":{"version":1},"p2":{"version":1}}' });
+  const records = new Collection(P);
+  const update = records.update("p1", () => ({ version: 2 }));
+  const staleRemoval = records.remove("p1", record => record.version === 1);
+
+  assert.deepEqual(await Promise.all([update, staleRemoval]), [true, false]);
+  assert.equal(await records.remove("p1", record => record.version === 2), true);
+  assert.deepEqual(JSON.parse(files[P]), { p2: { version: 1 } });
+});

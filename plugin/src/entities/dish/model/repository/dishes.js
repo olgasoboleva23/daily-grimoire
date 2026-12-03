@@ -5,9 +5,9 @@ import { Collection } from "#/shared/vault/index.js";
 export const dishes = new Collection(DISHES);
 
 export async function readDishes({ includeDeleted = false } = {}) {
-  return Object.entries(await dishes.all())
-    .filter(([, r]) => includeDeleted || !r.deleted)
-    .map(([id, record]) => ({ id, record }));
+  const entries = await dishes.entries(record => includeDeleted || !record.deleted);
+
+  return entries.map(([id, record]) => ({ id, record }));
 }
 
 export async function readDish(id) {

@@ -5,13 +5,13 @@ import { Collection } from "#/shared/vault/index.js";
 
 export const catalog = new Collection(MARKET_RECORDS);
 
+const active = record => !record.deleted;
+
 export const activeItems = records =>
-  Object.fromEntries(Object.entries(records).filter(([, record]) => !record.deleted));
+  Object.fromEntries(Object.entries(records).filter(([, record]) => active(record)));
 
 export async function readItems({ includeDeleted = false } = {}) {
-  const records = await catalog.all();
-
-  return includeDeleted ? records : activeItems(records);
+  return includeDeleted ? catalog.all() : Object.fromEntries(await catalog.entries(active));
 }
 
 export async function readMarketItem(id) {
@@ -21,8 +21,8 @@ export async function readMarketItem(id) {
 }
 
 export async function foodProducts(options) {
-  const records = await readItems(options);
+  const entries = await catalog.entries(options?.includeDeleted ? undefined : active);
 
-  return Object.entries(records).map(([id, raw]) => new Product(raw, id)).filter(p => p.isFood)
+  return entries.map(([id, raw]) => new Product(raw, id)).filter(p => p.isFood)
     .map(p => ({ id: p.id, name: p.name, marks: p.marks, ...(p.deleted && { deleted: true }) }));
 }
