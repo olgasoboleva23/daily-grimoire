@@ -25,7 +25,7 @@ The dashboard and calendar stay mounted when switching pages inside the [Daily G
 
 ## The Daily Grimoire tab
 
-One tab holds all of Daily Grimoire. The ✨ icon on the left or **Daily Grimoire: Open** (Cmd+P) opens it, pinned, or reveals it if it is already open. Inside it are the pages **Dashboard**, **Calendar**, **Projects**, **Finance**, **Shop**, **Supplies**, **Medication**, **Food** and **Recipes**; the tab remembers the page you were on. Every page is a Vue component of the tab.
+One tab holds all of Daily Grimoire. The ✨ icon on the left or **Daily Grimoire: Open** (Cmd+P) opens it, pinned, or reveals it if it is already open. Inside it are the pages **Dashboard**, **Calendar**, **Projects**, **Finance**, **Shop**, **Supplies**, **Medication**, **Food** and **Recipes**; the tab remembers the page you were on. Every page is a Vue component of the tab. On desktop a dish opens in a modal in the current tab. To keep two recipes open, use the navigation to open Recipes in another Daily Grimoire tab and choose a dish in each. When you switch tabs or split them side by side, each keeps its own recipe open. On the phone the modal is full screen.
 
 - **Desktop.** The vertical menu in the bottom-left corner has three buttons, **✦ Dashboard**, **🗓 Calendar** and **⋯ Other**. Hover or move keyboard focus to the menu to see their names. **Other** opens a drawer from the left with the seven remaining pages. Choose a row to switch pages, or its ↗ to open a new tab. **⚙ Settings** is the last row.
 - **Phone.** The same three buttons form the bottom bar. **Other** opens a sheet of page icons and Settings.

@@ -1,5 +1,5 @@
-// The test frame for windows (shared/ui/Window/index.ts): testWindows() puts it in place of Obsidian's
-// Modal, so a test opens a window the way its opener does and answers it. It loads Vue: import it
+// The test frame for windows (shared/ui/Window/index.ts): testWindows() puts it in place of the application
+// frame, so a test opens a window the way its opener does and answers it. It loads Vue: import it
 // after happy-dom is registered (`await import("./stubs/windows.mjs")` in before()).
 //   const windows = testWindows();      // windows.restore() at the end
 //   const running = openSomething();    // the opener, as a button would call it

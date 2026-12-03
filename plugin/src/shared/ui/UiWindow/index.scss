@@ -2,7 +2,7 @@
 @use "done-mark";
 @use "mixins" as *;
 
-:is(.modal.ui-window, .prompt.ui-picker) {
+:is(.ui-window, .prompt.ui-picker) {
   --background-primary: var(--ui-surface);
   --background-secondary: var(--ui-sheet);
   --background-modifier-border: var(--ui-border);
@@ -23,38 +23,68 @@
   background: var(--ui-sheet); color: var(--ui-text); border: $border;
 }
 
-.modal.ui-window {
-  input[type="checkbox"]:checked::after { mask: done-mark.$mask; }
-  .modal-title { font-family: $font-deco; color: var(--ui-purple-deep); }
-  .ui-window__buttons {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: $space-m;
-    margin-top: $space-xl; padding-top: $space-l; border-top: $border;
+.ui-window {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: var(--dialog-width, 540px);
+  max-width: 100%;
+  max-height: 100%;
+  padding: $space-3xl;
+  overflow: hidden;
+  border-radius: $radius-xl;
+  box-shadow: var(--shadow-s);
+  outline: none;
+
+  &__layer {
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-modal, 50);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    padding: $space-4xl;
+    background: var(--background-modifier-cover, #{black(45%)});
+
+    &--tab { position: absolute; z-index: $z-nav - 1; }
   }
+  &__header { @include row; justify-content: space-between; gap: $space-m; }
+  &__title {
+    margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: $font-deco;
+    font-size: $text-3xl; color: var(--ui-purple-deep);
+  }
+  button.ui-window__close {
+    flex: none; width: $tap; height: $tap; padding: 0; border: none;
+    background: transparent; box-shadow: none; color: var(--ui-purple-deep); font-size: $text-4xl;
+  }
+  &__body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  &__buttons {
+    display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end;
+    gap: $space-m; margin-top: $space-xl; padding-top: $space-l; border-top: $border;
+  }
+  input[type="checkbox"]:checked::after { mask: done-mark.$mask; }
 }
 
 #{context.$phone} {
-  :is(.modal.ui-window, .prompt.ui-picker) {
+  .ui-window {
+    width: 100%; height: 100%; max-width: none; max-height: none;
+    margin: 0; padding: 0; border: 0; border-radius: 0;
+    padding-block: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px))
+      max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+    &__layer { padding: 0; bottom: var(--keyboard-height, 0); }
+    &__header { flex: none; padding: 0 $space-m 0 $space-3xl; }
+    &__body { flex: 1; padding: $space-m $space-3xl; }
+    &__buttons { margin: 0; padding: $space-m $space-3xl; }
+    &__submit { flex: 1; min-height: $tap; }
+  }
+  .prompt.ui-picker {
     position: absolute; inset: 0; align-self: stretch; box-sizing: border-box;
     width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
     border: 0; border-radius: 0; transform: none;
     padding: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px)) 0
       max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
-  }
-  .modal.ui-window {
-    display: flex; flex-direction: column; overflow: hidden;
-    .modal-header { flex: none; padding: $space-3xl $tap $space-l $space-3xl; }
-    .modal-close-button {
-      top: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px));
-      right: 0; width: $tap; height: $tap; z-index: $z-over;
-    }
-    .modal-content { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; padding: 0; }
-    .ui-window {
-      &__body { flex: 1; overflow: auto; min-height: 0; padding: $space-m $space-3xl; }
-      &__buttons { flex: none; margin: 0; padding: $space-m $space-3xl; background: var(--ui-sheet); }
-      &__submit { flex: 1; min-height: $tap; }
-    }
-  }
-  .prompt.ui-picker {
     display: flex; flex-direction: column;
     .prompt-results { flex: 1; min-height: 0; max-height: none; overflow: auto; }
   }

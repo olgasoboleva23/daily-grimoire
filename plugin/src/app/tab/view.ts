@@ -1,5 +1,6 @@
 import { ItemView, Keymap, Notice, Platform, type ViewStateResult } from "obsidian";
 import { reactive, watch } from "vue";
+import { closeWindows } from "#/shared/ui/Window/index.ts";
 import { useVueApp } from "#/shared/lib/vueApp.ts";
 import { isStep, readState, saved, withParams } from "../lib/router.js";
 import { APP_NAME, pages, UI_VIEW } from "#/shared/config/index.js";
@@ -37,6 +38,7 @@ export class UiView extends ItemView {
     const next = readState(s);
 
     if (this.mounted) result.history = isStep(this.state, next);
+    if (this.state.page !== next.page) closeWindows(this.contentEl);
     this.state.page = next.page;
     Object.assign(this.state.dashboard, next.dashboard);
     Object.assign(this.state.calendar, next.calendar);
@@ -92,6 +94,7 @@ export class UiView extends ItemView {
   onResize() { this.app.workspace.trigger("ui:page"); }
   async onClose() {
     this.closed = true;
+    closeWindows(this.contentEl);
     this.mounted?.unmount();
     this.mounted = null;
     const root = this.contentEl.shadowRoot;

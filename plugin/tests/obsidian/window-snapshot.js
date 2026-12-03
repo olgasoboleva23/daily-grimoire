@@ -1,6 +1,6 @@
 // Run inside Obsidian (obsidian eval): opens each window the way its opener does, then writes the
-// computed styles of every visible element of the topmost window (`.modal-container .modal`, its
-// ::before / ::after with content too) to OUT as JSON, keyed "<name> <path below .modal>"; a
+// computed styles of every visible element of the topmost window (`.ui-window`, its
+// ::before / ::after with content too) to OUT as JSON, keyed "<name> <path below the window>"; a
 // window with tabs (UiTabs) is recorded once per tab ("<name> [<tab>] <path>"). Then it closes
 // every window it opened with its ×: a closed window resolves null, so nothing is written (it
 // never presses a window's button). Same properties and JSON shape as styles-snapshot.js: two
@@ -83,7 +83,7 @@
   const leaves = app.workspace.getLeavesOfType("ui-app");
   const leaf = leaves.find(l => l.view.containerEl.getClientRects().length) ?? leaves[0];
   const was = leaf?.getViewState();
-  const windows = () => [...document.querySelectorAll(".modal-container")];
+  const windows = () => [...document.querySelectorAll(".ui-window__layer, .modal-container")];
   const top = () => windows().at(-1);
   // the app tab's shadow roots (hosts can nest)
   const roots = () => {
@@ -171,7 +171,7 @@
         for (const s of steps) await step(s);
         for (let i = 0; i < 17 && windows().length <= before; i++) await wait(300);
         if (windows().length <= before) throw new Error("no window opened");
-        const modal = top().querySelector(".modal");
+        const modal = top().querySelector(".ui-window, .modal");
 
         await settle(modal);
         const tabs = [...modal.querySelectorAll(".ui-tabs__tab")];
@@ -187,7 +187,7 @@
       } finally {
         // every window this opener left open, the topmost first: its ×, else Escape (a search)
         for (let i = 0; i < 5 && windows().length > before; i++) {
-          const close = top().querySelector(".modal-close-button");
+          const close = top().querySelector(".ui-window__close, .modal-close-button");
 
           if (close) close.click();
           else document.activeElement.dispatchEvent(new KeyboardEvent("keydown",

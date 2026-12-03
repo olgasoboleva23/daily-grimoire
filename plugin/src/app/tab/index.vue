@@ -51,6 +51,8 @@ watch(() => ui.state.page, async () => {
         </Widget>
       </div>
     </div>
+    <!-- Native Shadow DOM slot: each tab displays its own teleported windows. -->
+    <component :is="'slot'" />
     <div class="ui-view__nav ui-menu"><PageNavigation /></div>
   </div>
 </template>

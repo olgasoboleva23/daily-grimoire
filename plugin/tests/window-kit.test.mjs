@@ -1,4 +1,4 @@
-import { test, before, after } from "node:test";
+import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
 
@@ -6,7 +6,7 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 // stubs/windows.mjs), the shell UiWindow, the fields (UiField, UiFieldText, UiFieldChoice,
 // UiFieldPick, UiFieldList) and the two kit windows (ConfirmWindow, FieldWindow). Today's Form
 // window's cases (tests/form.test.mjs) restated on the pieces: the same markup, the same values.
-let mount, vue, Modal, open, testWindows, kit, confirm, askValue, filled, groupsFilled;
+let mount, vue, open, testWindows, kit, confirm, askValue, filled, groupsFilled;
 
 before(async () => {
   GlobalRegistrator.register();
@@ -14,13 +14,11 @@ before(async () => {
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
   ({ mount } = await import("@vue/test-utils"));
   vue = await import("vue");
-  ({ Modal } = await import("obsidian"));
   open = await import("#/shared/ui/Window/index.ts");
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ confirm } = await import("#/shared/ui/Window/index.ts"));
   ({ askValue } = await import("#/shared/ui/Window/index.ts"));
   ({ filled, groupsFilled } = await import("#/shared/ui/Window/index.ts"));
-  drawModals();
   kit = {
     UiWindow: (await import("#/shared/ui/UiWindow/index.vue")).default,
     UiField: (await import("#/shared/ui/UiField/index.vue")).default,
@@ -50,67 +48,81 @@ const Probe = {
   template: '<button class="probe" @click="$emit(\'done\', name)">{{ name }}</button><textarea />',
 };
 
-// Obsidian's Modal stub drawn as Obsidian does: its elements, open() → onOpen, close() →
-// onClose; the Enter handler its scope gets is kept
-const modals = [];
-let stub;
-const drawModals = () => {
-  stub = { open: Modal.prototype.open, close: Modal.prototype.close };
-  Modal.prototype.open = function () {
-    const el = () => document.createElement("div");
+const activeDialog = () => [...document.querySelectorAll('[role="dialog"]')].at(-1);
+const press = (el, key) => el.dispatchEvent(new KeyboardEvent("keydown", {
+  key, bubbles: true, cancelable: true,
+}));
 
-    Object.assign(this, { titleEl: el(), contentEl: el(), modalEl: el(), keys: {} });
-    this.scope = { register: (mods, key, fn) => { this.keys[key] = fn; } };
-    modals.push(this);
-    this.onOpen();
-  };
-  Modal.prototype.close = function () { this.onClose(); };
-};
+test("openWindow shows the title and frame class, then resolves the form result", async () => {
+  const got = open.openWindow(Probe, { name: "Garden" });
+  await tick();
+  const dialog = activeDialog();
 
-after(() => Object.assign(Modal.prototype, stub));
+  assert.equal(dialog.getAttribute("aria-label"), "✦ Garden");
+  assert.ok(dialog.classList.contains("ui-probe-window"));
+  dialog.querySelector(".probe").click();
+  assert.equal(await got, "Garden");
+  assert.equal(dialog.isConnected, false);
+});
 
-const key = (target, prevented = []) => ({ target, preventDefault: () => prevented.push(1) });
+test("closing a nested window restores focus and keeps the parent open", async () => {
+  const parent = open.openWindow(Probe, { name: "Shed" });
+  await tick();
+  const first = activeDialog(), trigger = first.querySelector(".probe");
+  trigger.focus();
+  const child = open.openWindow(Probe, { name: "Tools" });
+  await tick();
+  press(activeDialog(), "Escape");
+  assert.equal(await child, null);
+  assert.equal(activeDialog(), first);
+  assert.equal(document.activeElement, trigger);
+  first.querySelector('[aria-label="Закрыть"]').click();
+  assert.equal(await parent, null);
+});
 
-test("openWindow: the Obsidian frame draws the window, its title and class, resolves done",
-  async () => {
-    const got = open.openWindow(Probe, { name: "Garden" });
-    const modal = modals.at(-1);
+test("two app tabs keep their own dialogs when switching or closing a tab", async t => {
+  const host = await import("#/shared/host/app.js");
+  const { UI_VIEW } = await import("#/shared/config/index.js");
+  const previous = host.app;
+  const tabs = ["Garden", "Shed"].map(() => ({
+    view: { getViewType: () => UI_VIEW, contentEl: document.body.appendChild(document.createElement("div")) },
+  }));
+  const workspace = { activeLeaf: tabs[0], getActiveViewOfType() { return this.activeLeaf.view; } };
 
-    assert.equal(modal.titleEl.textContent, "✦ Garden");
-    assert.ok(modal.modalEl.classList.contains("ui-probe-window"));
-    modal.contentEl.querySelector(".probe").click();
-    assert.equal(await got, "Garden");
-    assert.equal(modal.contentEl.innerHTML, "");   // closed: the Vue app unmounted
+  host.setApp({ workspace });
+  t.after(() => {
+    open.closeWindows();
+    host.setApp(previous);
+    tabs.forEach(tab => tab.view.contentEl.remove());
   });
 
-test("openWindow: closed any other way (×, Esc) resolves null and unmounts the window",
-  async () => {
-    const got = open.openWindow(Probe, { name: "Shed" });
-    const modal = modals.at(-1);
+  const first = open.openWindow(Probe, { name: "Garden" });
+  workspace.activeLeaf = tabs[1];
+  const second = open.openWindow(Probe, { name: "Shed" });
+  await tick();
+  const [a, b] = tabs.map(tab => tab.view.contentEl.querySelector('[role="dialog"]'));
+  assert.equal(a.getAttribute("aria-label"), "✦ Garden");
+  assert.equal(b.getAttribute("aria-label"), "✦ Shed");
 
-    modal.close();
-    assert.equal(await got, null);
-    assert.equal(modal.contentEl.innerHTML, "");
-  });
+  workspace.activeLeaf = tabs[0];
+  open.closeWindows(tabs[1].view.contentEl);
+  assert.equal(await second, null);
+  assert.ok(a.isConnected);
+  a.querySelector(".probe").click();
+  assert.equal(await first, "Garden");
+});
 
-test("openWindow: Enter calls the window's submit, but a textarea's Enter is a new line",
-  async () => {
-    let answer = "open";
-    const got = open.openWindow(Probe, { name: "Pond" }).then(r => { answer = r; });
-    const modal = modals.at(-1);
-    const prevented = [];
+test("Enter submits the frame and leaves multiline editing to the textarea", async () => {
+  const got = open.openWindow(Probe, { name: "Pond" });
+  await tick();
+  const dialog = activeDialog();
+  assert.equal(press(dialog.querySelector("textarea"), "Enter"), true);
+  assert.equal(activeDialog(), dialog);
+  assert.equal(press(dialog, "Enter"), false);
+  assert.equal(await got, "entered");
+});
 
-    modal.keys.Enter(key(modal.contentEl.querySelector("textarea"), prevented));
-    await tick();
-    assert.equal(answer, "open");
-    assert.deepEqual(prevented, []);
-    modal.keys.Enter(key(document.body, prevented));   // nothing focused
-    await got;
-    assert.equal(answer, "entered");
-    assert.deepEqual(prevented, [1]);
-  });
-
-test("the test frame keeps two windows open and answers them in order; restore puts the Modal back",
+test("the test frame keeps two windows open and answers them in order; restore puts the application frame back",
   async () => {
     const windows = testWindows();
     const first = open.openWindow(Probe, { name: "Beds" });
@@ -135,8 +147,9 @@ test("the test frame keeps two windows open and answers them in order; restore p
     windows.restore();
     assert.equal(windows.all.length, 0);
     open.openWindow(Probe, { name: "Spade" });
-    assert.equal(modals.at(-1).titleEl.textContent, "✦ Spade");
-    modals.at(-1).close();
+    await tick();
+    assert.equal(activeDialog().getAttribute("aria-label"), "✦ Spade");
+    activeDialog().querySelector('[aria-label="Закрыть"]').click();
   });
 
 // a window written in a test: the kit's components, its values `v`; the frame's context faked
