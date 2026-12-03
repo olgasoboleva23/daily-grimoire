@@ -301,6 +301,11 @@ $cut-focus: 30px;
       opacity: 0.94;
     }
   }
+  .ui-task__content > svg[role="img"] {
+    flex: none;
+    vertical-align: text-bottom;
+  }
+
   &__task {
     position: relative;
     padding: $space-xs;
@@ -312,6 +317,10 @@ $cut-focus: 30px;
     &:last-child { border-bottom: none; }
     &[draggable="true"] { cursor: grab; }
     &[draggable="true"]:hover { background: fade(var(--ui-surface), 35%); border-radius: 8px; }
+    &--skipped, &--overdue {
+      color: fade(var(--ui-text), 72%);
+      :is(.tag, .ui-cal__sticker) { opacity: 0.65; }
+    }
     &--ghost   { opacity: 0.5; }
     &--done    { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--ui-gold-deep); }
     .ui-task__content {

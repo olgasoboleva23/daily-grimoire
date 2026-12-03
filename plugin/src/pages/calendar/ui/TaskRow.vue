@@ -1,6 +1,7 @@
 <script setup>
 import { Platform } from "obsidian";
 import TaskAction from "./TaskAction.vue";
+import UiIcon from "#/shared/ui/UiIcon.vue";
 import TaskMenu from "./TaskMenu.vue";
 import { computed, inject } from "vue";
 import { TaskText, PendingTask, pendingTasks, deferTaskAction } from "#/entities/task/index.js";
@@ -20,8 +21,9 @@ const view = inject("calendar");
 const pick = inject("pick", null);
 const movingTask = inject("movingTask", null);
 const previewing = computed(() => !!pick?.previewDay?.value);
+const actionable = computed(() => props.kind === "open" || props.kind === "done");
 const box = computed(() =>
-  !previewing.value && !props.compact && props.tick && props.kind !== "ghost");
+  !previewing.value && !props.compact && props.tick && actionable.value);
 const live = computed(() => !props.compact && props.kind === "open");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
@@ -67,6 +69,7 @@ function onTick() {
       />
       <div class="ui-task__content">
         <span v-if="after" class="ui-cal__after">↳</span>
+        <UiIcon v-if="kind === 'skipped' || kind === 'overdue'" :name="kind" />
         <template v-if="box">
           <input
             v-if="kind === 'done'"
@@ -91,7 +94,7 @@ function onTick() {
           hide-daytime
         />
       </div>
-      <TaskMenu v-if="kind !== 'ghost' && !task.archived && !previewing" :task="task">
+      <TaskMenu v-if="actionable && !task.archived && !previewing" :task="task">
         <TaskButtons
           v-if="kind === 'open'"
           :task="task"

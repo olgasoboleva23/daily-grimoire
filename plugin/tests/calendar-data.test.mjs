@@ -38,6 +38,21 @@ test("days: open on their date, done on their ✅ date, 🔁 repeats faded in th
   assert.deepEqual([...m.skipsBy.keys()], [m.regulars[0].id]);
 });
 
+test("the original planned day counts a missed occurrence both before and after moving it", () => {
+  const done = task("x", "tea [completion:: 2026-10-26]");
+  const old = "[scheduled:: 2026-10-26]";
+  const before = data([done, task(" ", "walk " + old)]);
+  const after = data([done, task("-", "walk " + old + " [cancelled:: 2026-10-28]"),
+    task(" ", "walk [due:: 2026-10-29]")]);
+  for (const model of [before, after]) {
+    assert.deepEqual(model.dayProgress("2026-10-26"), { done: 1, planned: 2 });
+    assert.equal(model.dayProgress(TODAY).planned, 0);
+  }
+  assert.equal(after.dayProgress("2026-10-29").planned, 1);
+  assert.equal(after.openOn("2026-10-26").length, 0);
+  assert.equal(after.missed.length, 0);
+});
+
 test("a day lists open, then repeats, then done", () => {
   const m = data([
     task("x", "tea [completion:: 2026-10-29]"),

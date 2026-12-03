@@ -9,7 +9,7 @@ function progress(entries) {
   };
 }
 
-const ORDER = { open: 0, ghost: 1, done: 2 };
+const ORDER = { open: 0, overdue: 0, ghost: 1, done: 2, skipped: 3 };
 
 const TIMES = ["morning", "evening", "other"];
 const slot = t => Task.daytimeRank(t.daytime);
@@ -36,9 +36,8 @@ const doneText = h => `done ${h.count}× · last ${dm(h.last)}`;
 
 // What the calendar shows, worked out once per draw from the tasks, the pool's records, the shown
 // days, today and the areas' order (keys; unknown areas last):
-//   byDay    day → entries { t, kind: open | ghost | done }: open ones on their date (today and
-//            later; the overdue ones are in missed), done ones on their completion date, a 🔁
-//            task's next repeats faded (future days only)
+//   byDay    open, overdue and skipped on their planned date; done on their completion date;
+//            projected repeats only on future dates
 //   missed   "Missed?": open tasks whose day has passed, the latest first
 //   backlog  No date: open one-offs with no date (not a project's: those are in Projects), by
 //            area, then the longest waiting (created) first
@@ -71,12 +70,14 @@ export class CalendarData {
         continue;
       }
 
-      if (!t.isOpen) continue;   // skipped, in progress etc.
       const d = t.date;
+
+      if (t.isSkipped && d) this.byDay[d]?.push({ t, kind: "skipped" });
+      if (!t.isOpen) continue;
 
       if (!d) { if (!t.isRecurring && outsideProjects(t)) backlog.push(t); continue; }
 
-      if (d >= today) this.byDay[d]?.push({ t, kind: "open" });
+      this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open" });
       if (d > sunday && outsideProjects(t)) ahead.push(t);
       for (const g of t.repeatRule?.datesBetween(d, last) ?? [])
         if (g > today) this.byDay[g]?.push({ t, kind: "ghost" });

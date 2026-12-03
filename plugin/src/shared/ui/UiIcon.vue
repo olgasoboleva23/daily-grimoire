@@ -1,7 +1,30 @@
 <script setup>
-defineProps({ name: { type: String, required: true, validator: name => name === "done" } });
+const labels = { skipped: "Пропущено", overdue: "Просрочено" };
+defineProps({
+  name: {
+    type: String, required: true,
+    validator: name => ["done", "skipped", "overdue"].includes(name),
+  },
+});
 </script>
 
 <template>
   <span v-if="name === 'done'" class="ui-done-mark">✓</span>
+  <svg
+    v-else
+    width="16"
+    height="16"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="#887f93"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    role="img"
+    :aria-label="labels[name]"
+  >
+    <title>{{ labels[name] }}</title>
+    <rect x="2.5" y="2.5" width="19" height="19" rx="4" />
+    <path d="M8 12h8" stroke="#d45656" stroke-width="2.5" />
+  </svg>
 </template>
