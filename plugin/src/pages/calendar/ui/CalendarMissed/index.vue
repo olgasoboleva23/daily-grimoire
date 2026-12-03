@@ -67,7 +67,6 @@ function doneOnItsDay(r) {
           label="Done"
           class="ui-task__primary"
           check
-          immediate
           @run="doneOnItsDay(r)"
         />
         <span class="ui-missed__text ui-grow ui-task__content">

@@ -59,7 +59,6 @@
         text-align: left;
         small { text-align: left; }
         &:is(:hover, :focus-visible) { transform: none; background: var(--ui-sky); }
-        &.ui-del--armed { color: var(--ui-on-accent); background: var(--ui-danger); }
       }
     }
   }

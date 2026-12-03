@@ -44,7 +44,6 @@ function complete() {
         label="Done"
         class="ui-task__primary"
         check
-        immediate
         @run="complete"
       />
       <div class="ui-task-card__text ui-task__content">

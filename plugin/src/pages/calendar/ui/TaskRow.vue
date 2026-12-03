@@ -63,7 +63,6 @@ function onTick() {
         label="Done"
         class="ui-task__primary"
         check
-        immediate
         @run="onTick"
       />
       <div class="ui-task__content">

@@ -567,7 +567,7 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
   group.click();
   await vue.nextTick();
   const calls = [];
-  view.actions.pauseOrResume = t => calls.push(t.text);
+  view.actions.pauseOrResume = (task, withUndo) => calls.push([task.text, withUndo]);
   view.actions.remove = t => calls.push("delete " + t.text);
   view.actions.skip = t => calls.push("skip " + t.text);
   for (const name of ["stretch", "read"]) {
@@ -576,11 +576,8 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
     const c = card(el, name);
     await menu(c);
     const pause = [...c.querySelectorAll("button")].find(b => /^(pause|resume):/.test(b.getAttribute("aria-label")));
-    const before = calls.length;
     pause.click();
-    assert.equal(calls.length, before);
-    pause.click();
-    assert.equal(calls.at(-1), name);
+    assert.deepEqual(calls.at(-1), [name, true]);
   }
   await vue.nextTick();
   await menu(card(el, "read"));

@@ -106,7 +106,6 @@ provide("closeTaskMenu", dismiss);
       ref="moveButton"
       title="В календарь"
       label="В календарь"
-      immediate
       @click.stop
       @run="move"
     >📅</TaskAction>
