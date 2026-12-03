@@ -1,6 +1,8 @@
 # ✨ Daily Grimoire Vault — Obsidian RPG Dashboard
 
-A gamified personal productivity system built in Obsidian with four visual themes: Winx, Winx dark, Gothic and Dragon Age 2. Track tasks, habits, goals and life balance through an RPG-style dashboard and a task calendar.
+A gamified personal productivity system built in Obsidian with five visual themes: Winx, Winx dark, Gothic, Heavenly Delusion and Dragon Age 2. Track tasks, habits, goals and life balance through an RPG-style dashboard and a task calendar.
+
+Screenshots show an earlier release. The [calendar guide](docs/tasks-and-calendar.md) and [dashboard guide](docs/dashboard.md) describe the current layouts and controls.
 
 ![Dashboard](docs/images/dashboard.webp)
 
@@ -31,6 +33,6 @@ To go back: restore `Master (old).md` as `Master.md` (and `Pool (old).md` as `Po
 ## Docs
 
 - [Installation](docs/installation.md) — install, your own vault, keeping it in sync, the phone
-- [Tasks and the calendar](docs/tasks-and-calendar.md) — tasks (an id per task, Daily Grimoire's fields in `tasks.json`), commands, the Daily Grimoire tab with its pages, medication courses (vitamins and medicines: what to take when, ticked day by day)
+- [Tasks, calendar and projects](docs/tasks-and-calendar.md) — create tasks, plan the week, move or archive a task, and manage project stages
 - [Dashboard](docs/dashboard.md) — the cards, XP, shop, market, goals, daily note
 - [Development](docs/development.md) — structure, build, tests

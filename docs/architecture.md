@@ -9,18 +9,25 @@
 
 ## Data in the vault
 
-Paths below are relative to `00 System/Data/`. Each JSON file holds records keyed by ID. Its entity owns reads and writes.
+Paths below are relative to `00 System/Data/`. The files in the table hold records keyed by ID. Their owners handle reads and writes.
 
 | File | Entity | Contents |
 |---|---|---|
+| `Tasks/tasks.json` | task | Names and properties shared by occurrences, including Pool, variant order and archived task state. |
+| `Projects/projects.json` | project | Project details, calendar-list visibility and ordered stages referencing task IDs. |
+| `Projects/notes.json` | Projects page | Project and stage journal entries. |
 | `cycle.json` | cycle | Dated starts and ends. The period length is stored separately in `config.json` under `cycle.period`. |
 | `weight.json` | weight | One measurement per date, in kilograms. |
 | `rewards.json` | shop | Rewards and their current prices in gold. |
 | `purchases.json` | shop | Purchases with the date, name and price at the time of purchase. |
 | `goals.json` | goal | Goals keyed by the same ID used in task records, with weekdays or a weekly target and a reminder time. |
+| `Medication/courses.json` | course | Courses, medicines, daily marks and notes. |
+| `Food/dishes.json` | dish | Recipes and their ingredients. |
+| `Food/log.json` | food-log | Meals and notes keyed by date. |
+| `Market/items.json` | product | Catalog records shared by Market, Recipes and Supplies. |
 | `Market/list.json` | product | Open and completed shopping entries. Each refers to a product in `Market/items.json` and may carry ingredient quantities for recipes. |
 
-`Tasks/Master.md` keeps the Tasks plugin's lines. The bank statement importer writes Markdown in `Finance/Ledger/`. Journals and collection documents are also Markdown.
+`Tasks/Master.md` keeps the Tasks plugin's lines. The bank statement importer writes Markdown in `Finance/Ledger/`. Free journals in `Journals/` and collection documents are also Markdown.
 
 Use an installed plugin's public API for the behavior it owns when it fits the interaction and its cost. Tasks generates the next copy when a task is completed. Its v1 API accepts a task line and path. Winx uses `RepeatRule` for calendar previews and for the date offset when completing in the past. Drawing the calendar does not run completion commands.
 
@@ -34,7 +41,7 @@ A JSON repository owns the path and reads and writes the file. Its reader valida
 
 `useCycleStore()` shares one `log` across Cycle, Weight and Level Today. The Cycle card builds one `CycleLog` from the raw boundaries and uses its sorted periods for the forecast, rows and charts. The Cycle and Level Today cards also use `period` from the current settings. A period change recalculates the forecast from the loaded dates. `entities/cycle/contract/cycle.yaml` generates the file validator and TypeScript declaration at build time. Settings defaults and prompt text live in `shared/config/constants/`. Readers import `settingsStore` and use named fields such as `settingsStore.theme`. Both the save operation and vault changes update that same reactive object so open windows see the new values.
 
-The task store combines occurrences from `Master.md` with the task records and pool from `tasks.json`. Removing either file preserves the data supplied by the other. The project journal store belongs to the Projects page. Pomodoro shares one timer and its reactive display across tabs. Each card keeps its own mini or expanded layout. Tab-specific filters and folds live with their page and are saved in the Obsidian layout.
+The task store combines occurrences from `Master.md` with the task records and pool from `tasks.json`. Removing either file preserves the data supplied by the other. The project journal store belongs to the Projects page. Pomodoro shares one timer and its reactive display across tabs. Each card keeps its own mini or expanded layout. The Obsidian layout stores the calendar view, lower-panel filters and expanded No date list. The phone’s selected day and individual category folds are local to the open tab.
 
 The vault observer owns the Obsidian file listeners. Unloading the plugin removes those listeners and invalidates pending reads. Registered paths resume on the next startup.
 

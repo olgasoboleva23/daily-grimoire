@@ -2,32 +2,36 @@
 
 # 🖥 Dashboard
 
-The dashboard is a page of the [Daily Grimoire tab](#the-daily-grimoire-tab) (below). At the top: the day it shows (‹ › and **today**; no date set means today, and it moves on at midnight), and **✦ Open** for that day's daily note. After a change to the tasks or the data the tab dims with a pink ✦ until the cards have redrawn. Its layout is `plugin/src/pages/dashboard/ui/index.vue`: Vue cards inside the tab’s single Vue application. The dashboard and calendar stay mounted when switching pages; closing the tab disposes both.
+Use the date field or ‹ › at the top of the dashboard to review a day. **today** returns to the current date and follows it past midnight. **✦ Open** (✦ on the phone) opens that day’s daily note. The speaker button controls plugin sounds. A pink ✦ appears while the dashboard refreshes after a data change.
 
-![Dashboard](images/dashboard.webp)
+The dashboard and calendar stay mounted when switching pages inside the [Daily Grimoire tab](#the-daily-grimoire-tab). The dashboard layout lives in `plugin/src/pages/dashboard/ui/index.vue`.
+
+![Dashboard in an earlier release](images/dashboard.webp)
+
+*Dashboard in an earlier release.*
 
 | Card | What it shows |
 |---|---|
-| **Level** | Current level, total XP, progress to the next level |
-| **Pomodoro** | 25/5 min focus timer, session counter; 🧘 switches to a meditation (10 min by default, its own length and music under ⚙: none, Pad, Bells or Harp, a 30 s loop in `00 System/Assets/winx music` that fades out over the last seconds; a chime at its end, its minutes counted apart); a running session keeps the screen on, so the Mac doesn't sleep |
+| **Level** | Level and total XP through the selected date, progress to the next level, today’s health (HP) and cycle-based mana (MP) when available |
+| **Pomodoro** | 25-minute focus sessions and five-minute breaks. 🧘 switches to meditation (10 minutes by default), counted separately. Use ⚙ to change durations or choose silence, Pad, Bells or Harp. The music fades before the final chime. The timer asks the device to keep the screen on while running |
 | **Goals** | Per goal "X of Y this week", Mon–Sun dots, the minimum version |
-| **Life Areas** | Radar chart — XP earned per area this month |
-| **Cycle** | Cycle day, next start forecast, "started today" button |
+| **Life Areas** | Radar chart of XP earned per area in the four weeks ending on the selected date |
+| **Cycle** | Cycle day and next start forecast. Expand the card and choose **days** for past cycles or **stats** for cycle and period lengths. Record a start with **started today** or close an open period with **ended yesterday** |
 | **Weight** | Last 30 days chart, change vs a week ago, a field to log today's weight; the second pill shows a free journal (`00 System/Data/Journals/`, a note each: a level 0–3 a day and its reasons; with more than one, a select under the pills picks it): the level and reasons are shown and saved for the date selected at the top of the dashboard |
-| **XP Today** | XP earned today, level name, streak heatmap |
-| **Quests** | Tasks due today, grouped by life area |
+| **XP Today** | XP earned on the selected day, its activity level, comparison with the seven-day average and a heatmap for the selected month |
+| **Quests** | Open tasks due on the selected day, followed by tasks completed that day. Each group is sorted by time of day, then area and task name |
 | **Celestial Market** | Pending shopping items grouped by category |
 | **Finance** | The month's totals and the savings jars |
 
 ## The Daily Grimoire tab
 
-One tab holds all of Daily Grimoire. The ✨ icon on the left or **Daily Grimoire: Open** (Cmd+P) opens it, pinned, or reveals it if it is already open. Inside it are the pages **Dashboard**, **Calendar**, **Projects**, **Finance**, **Shop**, **Supplies**, **Medication**, **Food** and **Recipes**; the tab remembers the page you were on. Every page is a Vue component of the tab; the notes `Finance`, `Shop` and `Supplies` are only data (or a link target: see Links).
+One tab holds all of Daily Grimoire. The ✨ icon on the left or **Daily Grimoire: Open** (Cmd+P) opens it, pinned, or reveals it if it is already open. Inside it are the pages **Dashboard**, **Calendar**, **Projects**, **Finance**, **Shop**, **Supplies**, **Medication**, **Food** and **Recipes**; the tab remembers the page you were on. Every page is a Vue component of the tab.
 
-- **Desktop:** a floating pill at the top: ✦ Dashboard, 🗓 Calendar, ⋯ Other. The labels show on hover, and the pill collapses after a click. **⋯ Other** opens a drawer from the left with every page, one row each; the ↗ on a row opens that page in a new tab, and **⚙ Settings** (XP, gold, areas, XP Today, the level cost) is the last row.
-- **Phone:** a bottom bar of three (the same three) and a sheet for the rest.
+- **Desktop.** The vertical menu in the bottom-left corner has three buttons, **✦ Dashboard**, **🗓 Calendar** and **⋯ Other**. Hover or move keyboard focus to the menu to see their names. **Other** opens a drawer from the left with the seven remaining pages. Choose a row to switch pages, or its ↗ to open a new tab. **⚙ Settings** is the last row.
+- **Phone.** The same three buttons form the bottom bar. **Other** opens a sheet of page icons and Settings.
 - **A page in a new tab:** Cmd-click a page, or its ↗, opens it in a new Daily Grimoire tab that is not pinned.
 - **Back / Forward** walk the pages you visited in the tab, not the notes.
-- **Links:** a link to an ordinary note opens it in a new tab; a link to the note of a Daily Grimoire page (say `Shop`) switches the page instead.
+- **Links.** Ordinary notes open in a new tab. Links to `02 Areas/Finance.md` and `00 System/Data/Supplies.md` open their Daily Grimoire pages.
 
 **Food** (the food journal): a week, a row a day: what was eaten with its marks, the marks counted, each free journal's level after its lag, 💊 a course on that day, a note; ＋ a fuzzy search of the foods or a new one, ✎ a food, ⚙ the marks.
 
@@ -70,7 +74,7 @@ Gold from tasks buys rewards. Open Shop to see the balance, add a reward with �
 
 ## 🌌 Celestial Market
 
-The Market card shows open entries from `00 System/Data/Market/list.json`. Each entry refers to its product in `Market/items.json`, which supplies its current name and category. Ticking an item dates the purchase and clears it from the open list. Its history and Supplies estimates follow the product ID through a rename. The add/search window also finds catalog items never bought. Adding an already-open product keeps one open entry.
+The Market card shows open entries from `00 System/Data/Market/list.json`. Each entry refers to its product in `Market/items.json`, which supplies its current name and category. Ticking an item dates the purchase and clears it from the open list. Its history and Supplies estimates follow the product ID through a rename. The add/search window also finds catalog items never bought. Adding an already-open product keeps one open entry. Use the pencil on a shopping row to edit the catalog item. The card also links to purchase history and Supplies.
 
 Categories: 🌿 Harvest `#food`, 🌸 Bloom `#care`, 🐾 Familiar `#pet`, 🏰 Sanctuary `#home`, ✨ Vitality `#health`; untagged items land in ✦ Other.
 
@@ -95,4 +99,4 @@ Add or edit a goal on the Goals card. The goal's key connects it to tasks. For e
 
 ## 📝 Daily Note
 
-Notes (free text) and an XP Log. Made by **✦ Open** on the dashboard for the selected day (its layout: `daily` in `plugin/src/entities/doc/model/kind.js`).
+Use **✦ Open** on the dashboard to open or create the selected day’s note. New notes contain a free-text Notes section and an XP Log. The template is `daily` in `plugin/src/entities/doc/contract/kind.js`.

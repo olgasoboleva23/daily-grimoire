@@ -15,7 +15,7 @@ The plugin lives in `plugin/`. Its [architecture](architecture.md) describes the
 │   └── 📁 Data                   — plugin data (paths in plugin/src/shared/config/paths.js)
 │                                   Tasks/ (Master.md: the lines, tasks.json: Daily Grimoire's fields by id), goals.json, Finance/ (Ledger/, rules.json),
 │                                   rewards.json, purchases.json, Market/ (items.json: the catalog, list.json: open entries and purchases),
-│                                   Supplies.md, cycle.json, weight.json, Journals/, Savings/
+│                                   Projects/ (projects.json, notes.json), Food/, Medication/, Supplies.md, cycle.json, weight.json, Journals/, Savings/
 ├── 📁 02 Areas/Personal/Daily Notes — daily notes (the folder set in Obsidian's Daily notes)
 ├── 📁 03 Resources/Collections   — Readlist, Gamelist, Watchlist, Recipes (Obsidian Bases)
 ```
@@ -71,7 +71,7 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
   </UiFoldablePanel>
   ```
 
-- A button with timed confirmation uses UiConfirmButton. For example, the phone calendar’s “Skip” button passes its prompt and uses the scoped slot’s `armed` flag to show “Confirm” on the first press. After the second press it receives `confirm`. UiDeleteButton uses the same timing.
+- A button with timed confirmation uses UiConfirmButton. For example, the phone calendar’s lower-panel “Pause” or “Resume” action passes a prompt through `TaskAction`. Its slot reads `armed` to show “Confirm” and the second press within three seconds emits `confirm`. `UiDeleteButton` uses the same timing. Calendar row completion, skip and delete use the eight-second countdown described below.
 - A hint on hover is the `v-tip` directive (`shared/ui/tooltip.js`), not a component: it asks Obsidian for its tooltip
   (`setTooltip`), which is drawn on the body, so a card's edge or a table's scroll never clips it, and it goes
   on any element (a `th`, a `div`, a button) without a wrapper in the DOM. `v-tip="text"`, `v-tip:bottom`,
@@ -94,13 +94,15 @@ with the layout; the model (`pages/calendar/model/calendarData.js`) is recompute
 when the date, the view or a filter changes, or when a task file does (`shared/vault/vaultSync.js` updates the task store as soon as
 it's saved; the calendar needs no Dataview); the parts (`CalendarHeader`,
 `CalendarMissed`, `CalendarGrid`, `CalendarPanel`) and the tasks (`TaskRow`, `TaskCard`…) are `.vue` files.
-An element's task is its `:key` (the id, `t12`) and the props of its component; the drag
-(`pages/calendar/ui/drag.js`: open rows handle sorting within a day) is desktop-only. On phones, TaskMenu opens the actions for a row. TaskAction uses UiConfirmButton for the three-second confirmation.
+Rows use occurrence keys so two lines for the same task ID can be acted on independently.
+`CalendarGrid/WeekGrid.vue` draws the single desktop week. Desktop dragging in `pages/calendar/ui/drag.js` supports reordering within a group, a seven-date fan in Week, and date targets in Month.
+`TaskMenu.vue` opens the diamond menu on both devices. **В календарь** enters the month picker in `CalendarTab/index.vue`. Desktop commits on a date click. On the phone a tap previews the day and a separate button applies it.
+`entities/task/ui/pending.js` owns the eight-second delay for row actions. `PendingTask.vue` displays the countdown and cancel control wherever the same occurrence is visible.
 
 
 ## Product name and stable identifiers
 
-The plugin is called **Daily Grimoire**. Winx, Winx dark, Gothic and Dragon Age 2 are its visual themes.
+The plugin is called **Daily Grimoire**. Settings offers five visual themes: Winx, Winx dark, Gothic, Heavenly Delusion and Dragon Age 2.
 
 The plugin ID is `daily-grimoire`, the installation folder is `.obsidian/plugins/daily-grimoire/`,
 and Obsidian command IDs start with `daily-grimoire:`. When moving an existing installation, back up

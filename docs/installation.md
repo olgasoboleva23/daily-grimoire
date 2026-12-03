@@ -12,7 +12,7 @@ You need [Node.js](https://nodejs.org) 24 and Obsidian 1.9 or newer.
    npm run build
    mkdir -p ../.obsidian/plugins/daily-grimoire && cp dist/* ../.obsidian/plugins/daily-grimoire/
    ```
-3. **Open the `daily-grimoire` folder as a vault** in Obsidian, trust its plugins (Settings → Community plugins → Turn on). The other plugins (below) are already in `.obsidian/plugins/`.
+3. **Open the `daily-grimoire` folder as a vault** in Obsidian, trust its plugins (Settings → Community plugins → Turn on). The example vault includes Dataview, Tasks, Charts and Meta Bind.
 4. Click ✨ on the left: the Daily Grimoire tab opens, pinned, on the dashboard (the calendar and the other pages are one click away in it).
 
 Without step 2 there is no ✨: the plugin draws every page.
@@ -54,7 +54,9 @@ Or let a GitHub Action do it, if your vault is a git repo: check out this repo n
 
 ## 📱 Phone
 
-The plugin works on the phone (no desktop-only code). It only has to get there: whatever syncs your vault (Obsidian Sync, iCloud, Remotely Save, …) must carry `.obsidian/plugins/daily-grimoire/`, and **Daily Grimoire** must be on in the phone's Community plugins. Tools that skip dot-folders (Remotely Save does) need a visible copy of the config folder that you move into place on the phone; **Daily Grimoire: Update mobile config** (on the phone) does that from an `obsidian-mobile/` folder.
+Enable **Daily Grimoire** in Community plugins on the phone. When your sync tool carries the active Obsidian config folder, include its `plugins/daily-grimoire/` files.
+
+For the visible-folder setup used with Remotely Save, back up both installed plugin folders before an update. Copy the same `main.js`, `styles.css` and `manifest.json` from `plugin/dist/` to both `.obsidian/plugins/daily-grimoire/` and `obsidian-mobile/plugins/daily-grimoire/` in the vault, preserving existing settings and vault data. After syncing, run **Daily Grimoire: Update mobile config** on the phone to copy the visible folder into `.obsidian-mobile/`, then restart Obsidian with that config folder active.
 
 A sync tool can bring deleted or renamed notes back: Remotely Save decides deletions from its memory of the previous sync, and when that memory is missing on one device, a note absent on the other side counts as new and is copied back (on 2026-11-06 it returned 78 old copies of Collections notes renamed the day before). Two guards, no plugin code involved: in Remotely Save's settings set **Protect modification percentage** low (5 %: a sync that would change more than that share of the vault stops and asks) and keep **Delete to** on the system trash; and after a mass rename or delete, sync from the desktop right away, then sync the phone before editing anything there.
 
@@ -71,6 +73,7 @@ A sync tool can bring deleted or renamed notes back: Remotely Save decides delet
 | **Tasks** | 7.23.1 | Task format (set to Dataview), the edit dialog, ticking 🔁 tasks |
 | **Charts** | 3.9.0 | Radar, bar & line charts in widgets |
 | **Meta Bind** | 1.4.9 | `INPUT[slider]` in old daily notes (optional) |
+| **Image Converter** | 1.4.4 integration | Optional for uploading project covers. Enable the plugin and configure a WebP preset to use a local image as a cover. |
 
 ## Upgrading from the old task format
 
