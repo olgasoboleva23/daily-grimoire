@@ -335,15 +335,15 @@ test("a purchase costing 1000 is charged in full", async () => {
   assert.equal(await logPurchase("Gum", 1), false);   // 25 − 1000
 });
 
-test("a drop renumbers ordinary and recurring tasks in the same time group", async () => {
-  const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" }, t3: { name: "c" }, t4: { name: "d" } };
+test("a recurring task with no predecessor on the day can move among one-offs", async () => {
+  const day = "2026-11-02", recs = { t1: { name: "a" }, t2: { name: "b" }, t3: { name: "c" }, t4: { name: "d", after: "t99" } };
   const lines = ["t1", "t2", "t3", "t4 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   const files = vault({ [MASTER]: lines.join("\n") }, recs);
   const tasks = taskStore.tasks;
   const model = new CalendarData({ tasks, poolLines: [], days: [day], today: day, areaOrder: [] });
-  await makeActions({ today: day, model }).reorder(tasks[2], tasks[0], false, day);   // c before a
+  await makeActions({ today: day, model }).reorder(tasks[3], tasks[0], false, day);   // d before a
   assert.deepEqual(Object.fromEntries(Object.entries(json(files)).map(([k, r]) => [k, r.order])),
-    { t1: 1, t2: 2, t3: 0, t4: 3 });
+    { t1: 1, t2: 2, t3: 3, t4: 0 });
 });
 
 test("a drop on a task outside the group does nothing", async () => {

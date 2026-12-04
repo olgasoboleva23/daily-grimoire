@@ -336,7 +336,7 @@ test("restoring chooses today or later; cancelling leaves the task in the archiv
 });
 
 const settle = async () => { await new Promise(r => setTimeout(r)); await vue.nextTick(); };
-test("dragged in the week, a task opens the fan of days beside its day: each full sector takes its date’s action", async () => {
+test("week dragging uses other day cards from the grid and date sectors from the lower panel", async () => {
   const { el, placed } = mount();
   let preview;
   fire(row(el, "walk"), "dragstart", { dataTransfer: {
@@ -347,23 +347,26 @@ test("dragged in the week, a task opens the fan of days beside its day: each ful
   assert.equal(preview.querySelector("img").getAttribute("src"), "leaf.webp");
   await settle();
   assert.equal(preview.isConnected, false);
-  const fan = el.querySelector(".ui-day-fan");
-  const days = [...fan.querySelectorAll("[data-day]")];
+  const cards = [...el.querySelectorAll(".ui-cal__week .ui-cal__day")];
+  assert.equal(cards.length, 7);
+  assert.equal(cards[2].querySelector(".ui-cal__zone"), null); // same-day row reorder is reachable
+  const tomorrow = cards[3].querySelector(".ui-cal__zone--plan");
+  fire(tomorrow, "dragover");
+  fire(tomorrow, "drop");
+  await settle();
+  assert.deepEqual(placed, [["walk", "2026-11-05", false]]);
+  fire(row(el, "walk"), "dragstart");
+  await settle();
+  fire(cards[1].querySelector(".ui-cal__zone--done"), "drop");
+  assert.deepEqual(placed.at(-1), ["walk", "2026-11-03", true]);
+  fire(card(el, "plan trip"), "dragstart");
+  await settle();
+  const days = el.querySelectorAll(".ui-day-fan [data-day]");
   assert.equal(days.length, 7);
   for (const d of days) {
     assert.equal(d.querySelectorAll("path").length, 1);
     assert.equal(d.querySelector("foreignObject").textContent.trim(), d.dataset.day < TODAY ? "✓" : "📅");
-    assert.equal(!!d.querySelector(".ui-day-fan__plan"), d.dataset.day >= TODAY);
-    assert.equal(!!d.querySelector(".ui-day-fan__done"), d.dataset.day < TODAY);
   }
-  const thu = fan.querySelector('[data-day="2026-11-05"] .ui-day-fan__plan');
-  fire(thu, "dragover");
-  fire(thu, "drop");
-  await vue.nextTick();
-  assert.deepEqual(placed, [["walk", "2026-11-05", false]]);
-  assert.equal(el.querySelector(".ui-day-fan"), null);
-  fire(card(el, "plan trip"), "dragstart");
-  await settle();
   const done = el.querySelector('.ui-day-fan [data-day="2026-11-03"] .ui-day-fan__done');
   fire(done, "dragover");
   fire(done, "drop");

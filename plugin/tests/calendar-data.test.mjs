@@ -49,7 +49,7 @@ test("the original planned day counts a missed occurrence both before and after 
     assert.equal(model.dayProgress(TODAY).planned, 0);
   }
   assert.equal(after.dayProgress("2026-10-29").planned, 1);
-  assert.equal(after.openOn("2026-10-26").length, 0);
+  assert.deepEqual(after.byDay["2026-10-26"].map(e => e.kind), ["done", "skipped"]);
   assert.equal(after.missed.length, 0);
 });
 
@@ -256,8 +256,13 @@ test("a day's open task goes before or after another only in its own group and f
   assert.equal(canReorder(a, morning), false);
   assert.equal(canReorder(morning, evening), false);
   assert.equal(canReorder(evening, other), false);
-  assert.equal(canReorder(follower, a), false);
-  assert.equal(canReorder(a, follower), false);
+  const withoutLead = data([a, follower]);
+  assert.deepEqual(withoutLead.reorderTargets(TODAY, follower), [a]);
+  assert.deepEqual(withoutLead.reorderTargets(TODAY, a), [follower]);
+  follower.rec.after = b.id;
+  const withLead = data([a, b, follower]);
+  assert.deepEqual(withLead.reorderTargets(TODAY, follower), []);
+  assert.deepEqual(withLead.reorderTargets(TODAY, a), [b]);
   assert.equal(canReorder(task(" ", "x #time/morning [due:: 2026-10-28]"), task(" ", "y [due:: 2026-10-28]")), false);
   assert.equal(canReorder(a, elsewhere), true);   // another file: the order is not in the line
   assert.equal(canReorder(a, Task.of({ status: " ", text: "x [due:: 2026-10-28]", path: b.src.path, line: 99 })), false);   // no id

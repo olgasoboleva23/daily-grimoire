@@ -34,7 +34,7 @@ function complete() {
     }"
     :data-area="task.area ?? undefined"
     :draggable="!Platform.isMobile && !pendingTasks.has(key())"
-    @dragstart="drag.start"
+    @dragstart="drag.start($event, true)"
     @dragend="drag.end"
   >
     <PendingTask :task-key="task.key">

@@ -112,8 +112,7 @@ export class Task extends LineItem {
 
   canReorder(other) {
     return !!this.id && !!other.id && this.id !== other.id && this.src.parent === other.src.parent
-      && this.dayGroup === other.dayGroup
-      && !this.after && !other.after;
+      && this.dayGroup === other.dayGroup;
   }
 
   get sourceState() { return this.src.pool ? "p" : this.src.status; }

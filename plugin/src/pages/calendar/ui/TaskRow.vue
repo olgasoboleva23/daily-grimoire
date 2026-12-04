@@ -52,7 +52,7 @@ function onTick() {
     }"
     :data-area="task.area"
     :draggable="drags ? 'true' : null"
-    @dragstart="drags ? source.start($event, !compact) : $event.preventDefault()"
+    @dragstart="drags ? source.start($event) : $event.preventDefault()"
     @dragend="source.end"
     @dragover="onto.over"
     @dragleave="onto.leave"

@@ -361,7 +361,7 @@ $cut-focus: 30px;
   /* today's column gets the card's fairy wings in two corners */
   &__day--today {
     @include wings(30px, 3px);
-    > * { position: relative; z-index: $z-over; }
+    > :not(.ui-cal__zone) { position: relative; z-index: $z-over; }
   }
   &__month {
     display: grid;

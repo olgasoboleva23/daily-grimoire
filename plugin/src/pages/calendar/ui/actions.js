@@ -7,6 +7,7 @@ import { deleteTask } from "#/features/edit-task/index.js";
 
 export function makeActions(ctx) {
   const { today, TASKS } = ctx;
+  const reorderTargets = (day, task) => (ctx.everything ?? ctx.model).reorderTargets(day, task);
 
   return {
     canSkip: t => !!TASKS && t.canSkip,
@@ -18,7 +19,8 @@ export function makeActions(ctx) {
     unplan: unplanTask,
     pauseOrResume: (t, withUndo) => togglePause(t, today, withUndo),
     place: (t, day, done) => placeOn(t, day, done, today, TASKS),
-    reorder: (t, to, after, day) => reorderTasks(ctx.model.openOn(day), t, to, after),
+    reorderTargets,
+    reorder: (t, to, after, day) => reorderTasks(reorderTargets(day, t), t, to, after),
     remove: deleteTask,
   };
 }

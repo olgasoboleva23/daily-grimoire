@@ -1,4 +1,4 @@
-// Week fan geometry: seven days beside the pointer for a dated task, around it for an undated one.
+// Week fan geometry: seven days around a task dragged from the lower panel.
 function point(radius, degrees) {
   const radians = degrees * Math.PI / 180;
 
@@ -6,7 +6,6 @@ function point(radius, degrees) {
 }
 
 const inner = 55, outer = 174;
-const aside = 70;
 
 export const fanSize = 360;
 
@@ -16,13 +15,7 @@ export const sectorPath = [
   `A ${inner} ${inner} 0 0 0 ${point(inner, -15)} Z`,
 ].join(" ");
 
-function besidePointer(x, left, right, scale) {
-  const toRight = right - x >= (outer + aside) * scale || right - x >= x - left;
-
-  return toRight ? { x: x + aside * scale, facing: 0 } : { x: x - aside * scale, facing: 180 };
-}
-
-export function dayFanLayout(view, inDay, clientX, clientY) {
+export function dayFanLayout(view, clientX, clientY) {
   const calendar = view.calendarEl.value.getBoundingClientRect();
   const pane = view.page.getBoundingClientRect();
   const win = view.calendarEl.value.ownerDocument.defaultView;
@@ -30,17 +23,13 @@ export function dayFanLayout(view, inDay, clientX, clientY) {
   const top = Math.max(0, pane.top), bottom = Math.min(win.innerHeight, pane.bottom);
   const scale = Math.max(0, Math.min(1, (right - left) / fanSize, (bottom - top) / fanSize));
   const room = fanSize / 2 * scale;
-  let x = clientX ?? calendar.left, facing;
+  const x = clientX ?? calendar.left;
   const y = clientY ?? calendar.top;
 
-  if (inDay) ({ x, facing } = besidePointer(x, left, right, scale));
-  else {
-    const horizontal = x - left < room ? 1 : right - x < room ? -1 : 0;
-    const vertical = y - top < room ? 1 : bottom - y < room ? -1 : 0;
-
-    facing = horizontal ? Math.atan2(vertical, horizontal) * 180 / Math.PI
-      : vertical > 0 ? 90 : -90;
-  }
+  const horizontal = x - left < room ? 1 : right - x < room ? -1 : 0;
+  const vertical = y - top < room ? 1 : bottom - y < room ? -1 : 0;
+  const facing = horizontal ? Math.atan2(vertical, horizontal) * 180 / Math.PI
+    : vertical > 0 ? 90 : -90;
 
   const angles = Array.from({ length: 7 }, (_, i) => facing + (facing > 0 ? 3 - i : i - 3) * 30);
   const rim = Array.from({ length: 15 }, (_, i) => point(outer, facing - 105 + 15 * i));

@@ -95,7 +95,7 @@ when the date, the view or a filter changes, or when a task file does (`shared/v
 it's saved; the calendar needs no Dataview); the parts (`CalendarHeader`,
 `CalendarMissed`, `CalendarGrid`, `CalendarPanel`) and the tasks (`TaskRow`, `TaskCard`…) are `.vue` files.
 Rows use occurrence keys so two lines for the same task ID can be acted on independently.
-`CalendarGrid/WeekGrid.vue` draws the single desktop week. Desktop dragging in `pages/calendar/ui/drag.js` supports reordering within a group, a seven-date fan in Week, and date targets in Month.
+`CalendarGrid/WeekGrid.vue` draws the single desktop week. Desktop dragging in `pages/calendar/ui/drag.js` supports reordering within a group, direct drops onto a different day in Week or Month, and a seven-date fan for tasks dragged from the lower panel in Week.
 `TaskMenu.vue` opens the diamond menu on both devices. **В календарь** enters the month picker in `CalendarTab/index.vue`. Desktop commits on a date click. On the phone a tap previews the day and a separate button applies it.
 `entities/task/ui/pending.js` owns the eight-second delay for row actions. `PendingTask.vue` displays the countdown and cancel control wherever the same occurrence is visible.
 

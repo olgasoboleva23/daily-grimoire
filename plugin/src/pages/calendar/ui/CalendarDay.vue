@@ -40,5 +40,6 @@ const part = f => window.moment(props.day).format(f);
       <DayFill :day="day" :clip="clip" />
       <slot />
     </div>
+    <slot name="drop-target" />
   </div>
 </template>

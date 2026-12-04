@@ -85,10 +85,15 @@ export class CalendarData {
 
     this.ahead = ahead.sort((a, b) => a.date.localeCompare(b.date) || this.rank(a) - this.rank(b));
 
-    for (const d of days) this.byDay[d].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
-      || slot(a.t) - slot(b.t)
-      || (a.t.rec?.order ?? Infinity) - (b.t.rec?.order ?? Infinity)
-      || 0);
+    for (const d of days) {
+      const entries = this.byDay[d].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
+        || slot(a.t) - slot(b.t)
+        || (a.t.rec?.order ?? Infinity) - (b.t.rec?.order ?? Infinity)
+        || 0);
+
+      this.byDay[d] = chain(entries);
+    }
+
     this.doneBy = Task.historyOf(tasks.filter(t => t.isDone && t.doneOn));
     this.skipsBy = Task.historyOf(tasks.filter(t => t.isSkipped));
     this.missed = tasks.filter(t => t.isOverdue(today))
@@ -139,8 +144,13 @@ export class CalendarData {
         : !t.isArchived && (t.isPool || t.isOpen) && t.isPaused === (taskStatus === "paused"));
   }
 
-  // The task group that the calendar passes to a reorder operation.
-  openOn(day) { return this.byDay[day].filter(e => e.kind === "open").map(e => e.t); }
+  // Both drop highlighting and the saved order use the roots of this day's displayed chains.
+  reorderTargets(day, task) {
+    const roots = this.byDay[day].filter(e => e.kind === "open" && !e.follows);
+
+    if (!roots.some(e => e.t.sourceKey === task.sourceKey)) return [];
+    return roots.map(e => e.t).filter(other => task.canReorder(other));
+  }
 
   // the week's balance: for each of `areas` (keys), its tasks on the shown days (open + done; a 🔁
   // task's faded repeats don't count) and how many of them are done
@@ -169,17 +179,15 @@ export class CalendarData {
   }
 
   dayParts(d, shown) {
-    const parts = { groups: [], repeats: [], done: [] }, visible = [];
+    const parts = { groups: [], repeats: [], done: [] };
     const grouped = { morning: [], evening: [], other: [] };
 
     for (const entry of this.byDay[d]) {
       const hidden = this.hiddenBy(entry, shown);
 
       if (hidden) parts[hidden].push(entry);
-      else visible.push({ ...entry });
+      else grouped[(entry.follows ?? entry).t.dayGroup].push(entry);
     }
-
-    for (const entry of chain(visible)) grouped[(entry.follows ?? entry).t.dayGroup].push(entry);
 
     parts.groups = TIMES.filter(time => grouped[time].length)
       .map(time => ({ time, rows: grouped[time] }));

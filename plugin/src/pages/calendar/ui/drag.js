@@ -50,12 +50,12 @@ export function useDragSource(view, key, day = () => null) {
   const { drag } = view;
 
   return {
-    start(e, inDay = false) {
+    start(e, showFan = false) {
       const task = !Platform.isMobile && e.target === e.currentTarget && view.task(key());
 
       if (!task) return e.preventDefault();
-      const fan = view.ctx.view === "week"
-        ? markRaw(dayFanLayout(view, inDay, e.clientX, e.clientY)) : null;
+      const fan = showFan && view.ctx.view === "week"
+        ? markRaw(dayFanLayout(view, e.clientX, e.clientY)) : null;
 
       Object.assign(drag, { task, day: day(), fan, active: false });
       previewTask(view, task, e.dataTransfer);
@@ -96,9 +96,7 @@ export function useReorder(view, key, day) {
   const row = reactive({ mark: null });
   const onto = computed(() => {
     if (!drag.task || !day() || drag.day !== day()) return false;
-    const target = view.task(key());
-
-    return !!target && drag.task.canReorder(target);
+    return view.actions.reorderTargets(day(), drag.task).some(t => t.sourceKey === key());
   });
   const half = e => {
     const r = e.currentTarget.getBoundingClientRect();

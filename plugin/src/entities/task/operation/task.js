@@ -51,8 +51,7 @@ class TaskOperations extends RecordOperations {
     });
   };
 
-  reorderTasks = (group, t, to, after) => {
-    const siblings = group.filter(other => t.canReorder(other));
+  reorderTasks = (siblings, t, to, after) => {
     const target = siblings.indexOf(to);
 
     if (target < 0) return;

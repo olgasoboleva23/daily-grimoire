@@ -10,6 +10,7 @@
   transition: background $fast ease;
 
   &:last-child { border-bottom: none; }
+  &[draggable="true"] { cursor: pointer; }
   &:hover { background: fade(var(--ui-surface), 35%); border-radius: $radius-m; }
   &--paused { opacity: 0.55; }
   &__text { font-size: $text-xl; line-height: 1.35; }
