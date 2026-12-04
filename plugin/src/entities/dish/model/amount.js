@@ -37,6 +37,17 @@ export function inputQuantity(text) {
   return { value, ...(last && { to }), ...(approximate && { approximate: true }) };
 }
 
+export function quantityKind(text) {
+  const amount = inputQuantity(text);
+
+  if (!amount) return "text";
+  return amount.to == null ? "number" : "range";
+}
+
+export function normalizeRange(text) {
+  return text.replace(/\s*[-–—]\s*/gu, "–").replaceAll(".", ",");
+}
+
 function quantityText(amount, factor) {
   const show = value => {
     const fraction = factor === 1 && Object.keys(fractions).find(k => fractions[k] === value);
@@ -51,8 +62,8 @@ function quantityText(amount, factor) {
 }
 
 export function amountFields(amount) {
-  if (amount?.value == null) return { quantity: amount?.text ?? "", unit: "" };
-  return { quantity: quantityText(amount, 1), unit: amount.unit ?? "" };
+  if (amount?.value == null) return { quantity: amount?.text ?? "", unit: "", range: false };
+  return { quantity: quantityText(amount, 1), unit: amount.unit ?? "", range: amount.to != null };
 }
 
 function countedUnit(unit, value) {

@@ -5,10 +5,11 @@
 <script setup>
 import { reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
-import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
+import IngredientRangeSwitch from "../IngredientRangeSwitch.vue";
+import IngredientQuantity from "../IngredientQuantity.vue";
 import IngredientUnit from "../IngredientUnit.vue";
-import { editIngredient, saveIngredient } from "../ingredientFields.js";
+import { completeAmount, editIngredient, saveIngredient } from "../ingredientFields.js";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 
 const props = defineProps({
@@ -21,6 +22,7 @@ const emit = defineEmits(["done"]);
 
 const COLUMNS = [
   { key: "item", name: "Product", wide: true },
+  { key: "range", name: "", narrow: true },
   { key: "amount", name: "Amount", wide: true }, { key: "unit", name: "Unit" },
 ];
 const v = reactive({ alt: props.alt.map(editIngredient) });
@@ -32,14 +34,22 @@ const ok = () => emit("done", v.alt.filter(line => line.item).map(saveIngredient
   <UiWindow
     :title="`Instead of ${item ?? '…'}`"
     submit="OK"
+    :ready="v.alt.every(line => !line.item || completeAmount(line))"
     @submit="ok"
   >
     <UiFieldList v-model="v.alt" name="Products" :columns="COLUMNS">
       <template #item="{ group }">
         <UiFieldPick v-model="group.item" :pick="() => pick(group)" :show="show" />
       </template>
+      <template #range="{ group }">
+        <IngredientRangeSwitch v-model="group.range" v-model:quantity="group.quantity" />
+      </template>
       <template #amount="{ group }">
-        <UiFieldText v-model="group.quantity" placeholder="150–200" />
+        <IngredientQuantity
+          v-model="group.quantity"
+          v-model:range="group.range"
+          v-model:unit="group.unit"
+        />
       </template>
       <template #unit="{ group }">
         <IngredientUnit v-model="group.unit" />

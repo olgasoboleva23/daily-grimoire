@@ -12,8 +12,10 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
+import IngredientRangeSwitch from "../IngredientRangeSwitch.vue";
+import IngredientQuantity from "../IngredientQuantity.vue";
 import IngredientUnit from "../IngredientUnit.vue";
-import { editIngredient, saveIngredient } from "../ingredientFields.js";
+import { completeAmount, editIngredient, saveIngredient } from "../ingredientFields.js";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 import { filled, groupsFilled, useWrite, openWindow } from "#/shared/ui/Window/index.ts";
 import { readMarks } from "#/entities/food-log/index.js";
@@ -33,6 +35,7 @@ const emit = defineEmits(["done"]);
 
 const COLUMNS = [
   { key: "item", name: "Product", wide: true }, { key: "alt", name: "Or", wide: true },
+  { key: "range", name: "", narrow: true },
   { key: "amount", name: "Amount", wide: true }, { key: "unit", name: "Unit" },
 ];
 const TYPES = [{ label: "—", value: "" }, ...props.types];
@@ -46,7 +49,8 @@ const v = reactive({
   type: props.types.some(t => t.value === d.type) ? d.type : "",
   link: d.link ?? "",
 });
-const ready = computed(() => filled(v.name) && groupsFilled(v.ingredients, ["item"]));
+const ready = computed(() => filled(v.name) && groupsFilled(v.ingredients, ["item"])
+  && v.ingredients.every(completeAmount));
 const { busy, run } = useWrite(emit);
 
 const show = id => names.get(id) ?? id;
@@ -106,8 +110,15 @@ const save = () => run(async () => {
       <template #alt="{ group }">
         <UiFieldPick v-model="group.alt" :pick="() => alternatives(group)" :show="showAlt" />
       </template>
+      <template #range="{ group }">
+        <IngredientRangeSwitch v-model="group.range" v-model:quantity="group.quantity" />
+      </template>
       <template #amount="{ group }">
-        <UiFieldText v-model="group.quantity" placeholder="150–200" />
+        <IngredientQuantity
+          v-model="group.quantity"
+          v-model:range="group.range"
+          v-model:unit="group.unit"
+        />
       </template>
       <template #unit="{ group }">
         <IngredientUnit v-model="group.unit" />

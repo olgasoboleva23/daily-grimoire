@@ -7,5 +7,5 @@ export { addDish, editDish, removeDish } from "./operation/dish.js";
 export { readDish, readDishes } from "./model/repository/dishes.js";
 
 export {
-  amountFields, amountUnits, inputQuantity, portionIngredients,
+  amountFields, amountUnits, inputQuantity, normalizeRange, portionIngredients, quantityKind,
 } from "./model/amount.js";

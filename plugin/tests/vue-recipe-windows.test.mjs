@@ -52,7 +52,7 @@ test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save 
 
   assert.equal(w.title, "New dish");
   assert.deepEqual(names(w), ["Name", "Ingredients", "Type", "Note"]);
-  assert.deepEqual(head(w), ["Product", "Or", "Amount", "Unit", ""]);
+  assert.deepEqual(head(w), ["Product", "Or", "", "Amount", "Unit", ""]);
   assert.equal(w.wrapper.find("input").element.value, "Stew");
   assert.equal(w.wrapper.find("input").attributes("placeholder"), "Dish name");
   assert.equal(lines(w).length, 1);
@@ -111,14 +111,20 @@ test("edit quantities and units independently for a product and its alternative"
   const running = openDishForm({ id: "d1" });
   const w = await windows.next();
   const first = lines(w)[0];
+  assert.equal(first.get('[aria-label="Диапазон"]').attributes("aria-checked"), "true");
+  assert.equal(lines(w)[1].get('[role="switch"][aria-label="Диапазон"]').attributes("aria-checked"), "false");
   assert.equal(first.get("textarea").element.value, "150–200");
   assert.equal(first.get("select").element.value, "g");
   assert.equal(first.get('option[value="g"]').text(), "г");
   await first.get("select").setValue("kg");
   await first.get("textarea").setValue("1.5 - 2");
+  assert.equal(first.get("textarea").element.value, "1,5–2");
   await picks(w, 0)[1].trigger("click");
   const alt = await windows.next();
   assert.equal(lines(alt)[0].get("select").element.value, "tsp");
+  await lines(alt)[0].get('[role="switch"][aria-label="Диапазон"]').trigger("click");
+  assert.equal(lines(alt)[0].get("textarea").element.value, "½–");
+  assert.equal(greyed(alt), true);
   await lines(alt)[0].get("textarea").setValue("½–1");
   await lines(alt)[0].get("select").setValue("tbsp");
   await alt.submit();
@@ -159,7 +165,7 @@ test("Or: «Instead of …», a table of Product and Amount; OK gives the lines 
 
     assert.equal(alt.title, "Instead of oats");
     assert.deepEqual(names(alt), ["Products"]);
-    assert.deepEqual(head(alt), ["Product", "Amount", "Unit", ""]);
+    assert.deepEqual(head(alt), ["Product", "", "Amount", "Unit", ""]);
     assert.deepEqual(picks(alt, 0).map(p => p.text()), ["cocoa"]);
     assert.equal(lines(alt)[0].find("textarea.ui-field-text__input").element.value, "2");
     assert.equal(alt.wrapper.find(".ui-window__submit").text(), "OK");
