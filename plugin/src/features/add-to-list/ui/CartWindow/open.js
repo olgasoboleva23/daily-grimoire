@@ -4,9 +4,9 @@ import { portionIngredients } from "#/entities/dish/index.js";
 import { readItems } from "#/entities/product/index.js";
 import CartWindow from "./index.vue";
 
-export async function openCart(dish) {
+export async function openCart(dish, ingredients = portionIngredients(dish.ingredients, 1)) {
   const records = await readItems({ includeDeleted: true });
   const archived = new Set(Object.keys(records).filter(id => records[id].deleted));
 
-  return openWindow(CartWindow, { dish: { name: dish.name, ingredients: portionIngredients(dish.ingredients, 1) }, archived });
+  return openWindow(CartWindow, { dish: { name: dish.name, ingredients }, archived });
 }

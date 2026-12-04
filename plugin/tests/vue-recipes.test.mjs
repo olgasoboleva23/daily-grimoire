@@ -180,6 +180,34 @@ test("the dish window: 🛒 asks too, then puts the dish's products on the list"
   assert.equal(Object.keys(JSON.parse(written[MARKET_LIST])).length, 1);
 });
 
+test("portions scale main and alternative amounts and keep qualified amounts and the saved recipe intact", async t => {
+  const { files: written } = files();
+  written[DISHES] = JSON.stringify({ d1: { ...DISH.d1, ingredients: [
+    { item: "m1", amount: { value: 150, to: 200, unit: "g" }, alt: [{ item: "m3", amount: { value: 0.5, to: 1, unit: "tsp" } }] },
+    { item: "m2", amount: { text: "600 г (1 упаковка)" } },
+  ] } });
+  const before = written[DISHES];
+  const windows = testWindows();
+  t.after(windows.restore);
+  const viewer = await showDish(windows, "d1");
+  const amounts = () => viewer.findAll(".ui-dish__amount").map(el => el.text());
+  const portions = viewer.get('select[aria-label="Порции"]');
+  assert.equal(portions.element.value, "1");
+  await portions.setValue("3");
+  assert.deepEqual(amounts(), ["450–600 г", "1,5–3 ч. л.", "600 г (1 упаковка) · исходное количество"]);
+  await portions.setValue("4");
+  assert.deepEqual(amounts(), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка) · исходное количество"]);
+  const [, shown] = await cart(viewer.get(".ui-dish__cart"), line => ({ ...line, on: true }));
+  assert.deepEqual(shown.lines.map(line => line.amount), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка)"]);
+  assert.deepEqual(Object.values(JSON.parse(written[MARKET_LIST])).map(line =>
+    [line.item, line.needs[0].amount]), [["m1", "600–800 г"], ["m3", "2–4 ч. л."], ["m2", "600 г (1 упаковка)"]]);
+  await portions.setValue("0.5");
+  assert.deepEqual(amounts(), ["75–100 г", "0,25–0,5 ч. л.", "600 г (1 упаковка) · исходное количество"]);
+  await portions.setValue("1");
+  assert.deepEqual(amounts(), ["150–200 г", "½–1 ч. л.", "600 г (1 упаковка)"]);
+  assert.equal(written[DISHES], before);
+});
+
 test("the dish viewer renders the recipe steps with the window's owner", async t => {
   const { app } = files();
   const opened = [], windows = testWindows();

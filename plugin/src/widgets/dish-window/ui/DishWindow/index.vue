@@ -9,6 +9,7 @@ import { computed, inject, nextTick, onMounted, ref, watch } from "vue";
 import { MarkdownRenderer } from "obsidian";
 import { confirm, WINDOW } from "#/shared/ui/Window/index.ts";
 import { openNote, app } from "#/shared/host/index.js";
+import UiField from "#/shared/ui/UiField/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
@@ -26,7 +27,9 @@ const d = computed(() => data.value?.dishes.find(x => x.id === props.dish) ?? nu
 const marks = computed(() =>
   (data.value?.marks ?? []).filter(m => d.value?.marks.includes(m.tag)));
 const steps = ref(null);
-const ingredients = computed(() => portionIngredients(d.value?.ingredients ?? [], 1));
+const factor = ref(1);
+const portions = [0.5, 1, 2, 3, 4];
+const ingredients = computed(() => portionIngredients(d.value?.ingredients ?? [], factor.value));
 
 const noteName = path => path.split("/").pop().replace(/\.md$/i, "");
 
@@ -59,7 +62,7 @@ const act = async write => {
   try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
 };
 
-const cart = () => act(() => openCart(d.value));
+const cart = () => act(() => openCart(d.value, ingredients.value));
 
 const edit = () => act(async () => {
   if (await openDishForm(d.value)) await load();
@@ -84,6 +87,11 @@ const remove = () => act(async () => {
       <div v-if="marks.length" class="ui-dish__marks">
         <span v-for="m in marks" :key="m.tag" class="ui-dish__mark">{{ m.icon }} {{ m.name }}</span>
       </div>
+      <UiField v-if="ingredients.some(i => i.amount || i.alt.some(a => a.amount))" name="Порции">
+        <select v-model="factor" class="dropdown" aria-label="Порции">
+          <option v-for="n in portions" :key="n" :value="n">×{{ n === 0.5 ? "½" : n }}</option>
+        </select>
+      </UiField>
       <ul class="ui-dish__ingredients">
         <li
           v-for="(i, n) in ingredients"
@@ -91,14 +99,14 @@ const remove = () => act(async () => {
           :class="['ui-dish__ingredient', { 'ui-dish__ingredient--gone': i.name === i.item }]"
         >
           <span class="ui-dish__product">{{ i.name }}</span>
-          <span v-if="i.amount" class="ui-dish__amount">{{ i.amount }}</span>
+          <span v-if="i.amount" class="ui-dish__amount">{{ i.amount }} <small v-if="i.original">· исходное количество</small></span>
           <div
             v-for="(a, k) in i.alt"
             :key="k"
             :class="['ui-dish__alt', { 'ui-dish__alt--gone': a.name === a.item }]"
           >
             ↳ <span class="ui-dish__product">{{ a.name }}</span>
-            <span v-if="a.amount" class="ui-dish__amount">{{ a.amount }}</span>
+            <span v-if="a.amount" class="ui-dish__amount">{{ a.amount }} <small v-if="a.original">· исходное количество</small></span>
           </div>
         </li>
       </ul>
