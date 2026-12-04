@@ -1,6 +1,11 @@
 // Dish records, resolved ingredients and recipe edits.
+export { UNITS } from "./contract/dish.js";
 export { Dish } from "./model/dish.js";
 
 export { addDish, editDish, removeDish } from "./operation/dish.js";
 
 export { readDish, readDishes } from "./model/repository/dishes.js";
+
+export {
+  amountFields, amountUnits, inputQuantity, portionIngredients,
+} from "./model/amount.js";

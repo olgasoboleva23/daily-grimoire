@@ -14,8 +14,8 @@ const ITEMS = {
   m3: { name: "cocoa", type: "food" }, m9: { name: "soap", type: "care" },
 };
 const DISH = { name: "Porridge", type: "main", link: "",
-  ingredients: [{ item: "m1", amount: "1 cup", alt: [{ item: "m3", amount: "2 tsp" }] },
-    { item: "m2", amount: "" }] };
+  ingredients: [{ item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }] },
+    { item: "m2", amount: null }] };
 const files = (dishes = { d1: DISH }) => vault({
   [MARKET_RECORDS]: JSON.stringify(ITEMS), [DISHES]: JSON.stringify(dishes),
   [FOOD_DATA]: JSON.stringify({ marks: [] }), [MARKET_LIST]: JSON.stringify({}),
@@ -52,11 +52,11 @@ test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save 
 
   assert.equal(w.title, "New dish");
   assert.deepEqual(names(w), ["Name", "Ingredients", "Type", "Note"]);
-  assert.deepEqual(head(w), ["Product", "Or", "Amount", ""]);
+  assert.deepEqual(head(w), ["Product", "Or", "Amount", "Unit", ""]);
   assert.equal(w.wrapper.find("input").element.value, "Stew");
   assert.equal(w.wrapper.find("input").attributes("placeholder"), "Dish name");
   assert.equal(lines(w).length, 1);
-  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "500 г");
+  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "150–200");
   assert.deepEqual(picks(w, 0).map(p => p.text()), ["Choose…", "Choose…"]);
   assert.deepEqual(choices(w).map(c => c.text()), ["—", "Soups", "Mains"]);
   assert.deepEqual(lit(w), ["—"]);
@@ -74,19 +74,19 @@ test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save 
 
   assert.equal(await running, "d1");
   assert.deepEqual(dish(written, "d1"),
-    { name: "Stew", type: "", link: "", ingredients: [{ item: "m2", amount: "" }] });
+    { name: "Stew", type: "", link: "", ingredients: [{ item: "m2", amount: null }] });
 });
 
 test("Edit dish: its lines (Or «a + b»), its type lit; a chosen product opens Edit item, its new "
   + "name shown after", async () => {
   const { files: written } = files({ d1: { ...DISH, ingredients: [{ ...DISH.ingredients[0],
-    alt: [{ item: "m3", amount: "" }, { item: "m2", amount: "" }] }] } });
+    alt: [{ item: "m3", amount: null }, { item: "m2", amount: null }] }] } });
   const running = openDishForm({ id: "d1" });
   const w = await windows.next();
 
   assert.equal(w.title, "Edit dish");
   assert.deepEqual(picks(w, 0).map(p => p.text()), ["oats", "cocoa + milk"]);
-  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").element.value, "1 cup");
+  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").element.value, "1");
   assert.deepEqual(lit(w), ["Mains"]);
 
   await picks(w, 0)[0].trigger("click");
@@ -101,6 +101,33 @@ test("Edit dish: its lines (Or «a + b»), its type lit; a chosen product opens 
   await w.submit();
   assert.equal(await running, "d1");
   assert.equal(dish(written, "d1").type, "");
+});
+
+test("edit quantities and units independently for a product and its alternative", async () => {
+  const { files: written } = files({ d1: { ...DISH, ingredients: [
+    { item: "m1", amount: { value: 150, to: 200, unit: "g" }, alt: [{ item: "m3", amount: { value: 0.5, unit: "tsp" } }] },
+    { item: "m2", amount: { text: "100 мл (по желанию)" } },
+  ] } });
+  const running = openDishForm({ id: "d1" });
+  const w = await windows.next();
+  const first = lines(w)[0];
+  assert.equal(first.get("textarea").element.value, "150–200");
+  assert.equal(first.get("select").element.value, "g");
+  assert.equal(first.get('option[value="g"]').text(), "г");
+  await first.get("select").setValue("kg");
+  await first.get("textarea").setValue("1.5 - 2");
+  await picks(w, 0)[1].trigger("click");
+  const alt = await windows.next();
+  assert.equal(lines(alt)[0].get("select").element.value, "tsp");
+  await lines(alt)[0].get("textarea").setValue("½–1");
+  await lines(alt)[0].get("select").setValue("tbsp");
+  await alt.submit();
+  await w.submit();
+  assert.equal(await running, "d1");
+  assert.deepEqual(dish(written, "d1").ingredients, [
+    { item: "m1", amount: { value: 1.5, to: 2, unit: "kg" }, alt: [{ item: "m3", amount: { value: 0.5, to: 1, unit: "tbsp" } }] },
+    { item: "m2", amount: { text: "100 мл (по желанию)" } },
+  ]);
 });
 
 test("Edit dish: changed meanwhile, the notice, the window stays; a gone dish: no window",
@@ -132,9 +159,9 @@ test("Or: «Instead of …», a table of Product and Amount; OK gives the lines 
 
     assert.equal(alt.title, "Instead of oats");
     assert.deepEqual(names(alt), ["Products"]);
-    assert.deepEqual(head(alt), ["Product", "Amount", ""]);
+    assert.deepEqual(head(alt), ["Product", "Amount", "Unit", ""]);
     assert.deepEqual(picks(alt, 0).map(p => p.text()), ["cocoa"]);
-    assert.equal(lines(alt)[0].find("textarea.ui-field-text__input").element.value, "2 tsp");
+    assert.equal(lines(alt)[0].find("textarea.ui-field-text__input").element.value, "2");
     assert.equal(alt.wrapper.find(".ui-window__submit").text(), "OK");
 
     await alt.wrapper.find(".ui-field-list__more button").trigger("click");
@@ -148,8 +175,8 @@ test("Or: «Instead of …», a table of Product and Amount; OK gives the lines 
     await w.submit();
     assert.equal(await running, "d1");
     assert.deepEqual(dish(written, "d1").ingredients[0].alt,
-      [{ item: "m3", amount: "2 tsp" }, { item: "m2", amount: "1 glass" }]);
-    assert.deepEqual(DISH.ingredients[0].alt, [{ item: "m3", amount: "2 tsp" }]);
+      [{ item: "m3", amount: { value: 2, unit: "tsp" } }, { item: "m2", amount: { text: "1 glass" } }]);
+    assert.deepEqual(DISH.ingredients[0].alt, [{ item: "m3", amount: { value: 2, unit: "tsp" } }]);
   });
 
 test("Instead of …: closed, the line keeps its alternatives", async () => {
@@ -178,7 +205,7 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
   assert.equal(w.wrapper.find(".ui-field-list__more").exists(), false);
   assert.deepEqual(lines(w).map(l => [l.find("input[type=checkbox]").element.checked,
     l.find(".ui-field__label").text(), l.find("textarea.ui-field-text__input").element.value]),
-  [[true, "oats", "1 cup"], [false, "↳ cocoa", "2 tsp"], [true, "milk", ""]]);
+  [[true, "oats", "1 чашка"], [false, "↳ cocoa", "2 ч. л."], [true, "milk", ""]]);
   assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "500 г");
   assert.equal(w.wrapper.find(".ui-window__submit").text(), "Add");
 
@@ -189,9 +216,9 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
 
   assert.deepEqual(await running, { added: 2, joined: 0 });
   assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "2 cups"}]},
-    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 tsp"}]} });
+    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 ч. л."}]} });
   assert.match(Notice.last, /2 → Celestial Market/);
-  assert.equal(d.ingredients[0].amount, "1 cup");   // the dish given is not changed
+  assert.deepEqual(d.ingredients[0].amount, { value: 1, unit: "cup" });   // the dish given is not changed
 });
 
 test("To the shopping list?: nothing ticked, the notice, nothing added", async () => {

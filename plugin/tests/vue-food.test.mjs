@@ -29,7 +29,7 @@ const data = () => ({
   items: [{ id: "m1", name: "каша с 4 ч", type: "food", marks: ["m1"] },
     { id: "m2", name: "кофе с бзм", type: "food", marks: ["m3"] }],
   dishes: [{ id: "d1", record: {
-    name: "оладьи", ingredients: [{ item: "m1", amount: "" }], link: "",
+    name: "оладьи", ingredients: [{ item: "m1", amount: null }], link: "",
   } }],
   journals: [{ path: `${JOURNALS}/Высыпания.md`, name: "Высыпания", lag: 1, entries: new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]) }],
   courses: [forFood(new Course(REC, "c1"))],
@@ -86,7 +86,7 @@ test("loadFood: the foods and marks, the log, the journals, the medication cours
   vault({
     [FOOD_DATA]: JSON.stringify({ marks: [{ tag: "m1", icon: "🍫", name: "какао" }] }),
     [MARKET_RECORDS]: JSON.stringify({ m1: { name: "чай", type: "food" }, m2: { name: "мыло", type: "care" } }),
-    [DISHES]: JSON.stringify({ d1: { name: "чай с мёдом", ingredients: [{ item: "m1", amount: "" }], link: "" } }),
+    [DISHES]: JSON.stringify({ d1: { name: "чай с мёдом", ingredients: [{ item: "m1", amount: null }], link: "" } }),
     [FOOD_LOG]: JSON.stringify(LOG), [`${JOURNALS}/Высыпания.md`]: "- 2026-11-03 1\n",
     [COURSES]: JSON.stringify({ c1: { ...REC, marks: { "2026-11-02": { "МА🌙": "✅" }, "2026-11-03": { "МА🌙": "❌" } } } }),
   }, { props: { [`${JOURNALS}/Высыпания.md`]: { lag: 1 } } });
@@ -208,7 +208,7 @@ test("＋ on a day: the search of products and dishes; one picked is logged, a n
   "or dish first gets its window", async t => {
   const { files } = vault({
     [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Peas", type: "food" } }),
-    [DISHES]: JSON.stringify({ d1: { name: "Soup", ingredients: [{ item: "m1", amount: "" }],
+    [DISHES]: JSON.stringify({ d1: { name: "Soup", ingredients: [{ item: "m1", amount: null }],
       link: "" } }),
     [FOOD_LOG]: JSON.stringify({}),
   });

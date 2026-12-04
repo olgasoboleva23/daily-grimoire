@@ -134,8 +134,8 @@ test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 he
 test("food choices show the replacement set; day counts use only the main ingredient", () => {
   const date = "2026-11-20";
   const data = { items, dishes: [{ id: "d1", record: { name: "Meal", ingredients: [
-    { item: "m1", amount: "100 g", alt: [
-      { item: "m2", amount: "50 g" }, { item: "m9", amount: "" },
+    { item: "m1", amount: { value: 100, unit: "g" }, alt: [
+      { item: "m2", amount: { value: 50, unit: "g" } }, { item: "m9", amount: null },
     ] },
   ] } }], marks: DEFAULT_MARKS, log: { [date]: { eaten: ["d1"] } } };
   const choice = new FoodJournal({ ...data, today: date }).choices.find(c => c.id === "d1");
@@ -145,7 +145,7 @@ test("food choices show the replacement set; day counts use only the main ingred
   const [gone] = Dish.list(data);
   assert.equal(gone.missing, true);
   assert.deepEqual(gone.ingredients[0],
-    { item: "m1", name: items[0].name, amount: "100 g", alt: [
-      { item: "m2", name: items[1].name, amount: "50 g" }, { item: "m9", name: "m9", amount: "" },
+    { item: "m1", name: items[0].name, amount: { value: 100, unit: "g" }, alt: [
+      { item: "m2", name: items[1].name, amount: { value: 50, unit: "g" } }, { item: "m9", name: "m9", amount: null },
     ] });
 });

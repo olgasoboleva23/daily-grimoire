@@ -7,6 +7,8 @@ import { reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
+import IngredientUnit from "../IngredientUnit.vue";
+import { editIngredient, saveIngredient } from "../ingredientFields.js";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 
 const props = defineProps({
@@ -18,21 +20,29 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 
 const COLUMNS = [
-  { key: "item", name: "Product", wide: true }, { key: "amount", name: "Amount", wide: true },
+  { key: "item", name: "Product", wide: true },
+  { key: "amount", name: "Amount", wide: true }, { key: "unit", name: "Unit" },
 ];
-const v = reactive({ alt: props.alt.map(({ item, amount }) => ({ item, amount })) });
+const v = reactive({ alt: props.alt.map(editIngredient) });
 
-const ok = () => emit("done", v.alt.filter(line => line.item));
+const ok = () => emit("done", v.alt.filter(line => line.item).map(saveIngredient));
 </script>
 
 <template>
-  <UiWindow :title="`Instead of ${item ?? '…'}`" submit="OK" @submit="ok">
+  <UiWindow
+    :title="`Instead of ${item ?? '…'}`"
+    submit="OK"
+    @submit="ok"
+  >
     <UiFieldList v-model="v.alt" name="Products" :columns="COLUMNS">
       <template #item="{ group }">
         <UiFieldPick v-model="group.item" :pick="() => pick(group)" :show="show" />
       </template>
       <template #amount="{ group }">
-        <UiFieldText v-model="group.amount" placeholder="500 г" />
+        <UiFieldText v-model="group.quantity" placeholder="150–200" />
+      </template>
+      <template #unit="{ group }">
+        <IngredientUnit v-model="group.unit" />
       </template>
     </UiFieldList>
   </UiWindow>

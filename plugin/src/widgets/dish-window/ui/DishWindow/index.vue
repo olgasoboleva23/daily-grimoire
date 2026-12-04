@@ -13,7 +13,7 @@ import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
 import { readRecipes } from "#/features/food-catalog/index.js";
-import { removeDish } from "#/entities/dish/index.js";
+import { removeDish, portionIngredients } from "#/entities/dish/index.js";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
@@ -26,6 +26,7 @@ const d = computed(() => data.value?.dishes.find(x => x.id === props.dish) ?? nu
 const marks = computed(() =>
   (data.value?.marks ?? []).filter(m => d.value?.marks.includes(m.tag)));
 const steps = ref(null);
+const ingredients = computed(() => portionIngredients(d.value?.ingredients ?? [], 1));
 
 const noteName = path => path.split("/").pop().replace(/\.md$/i, "");
 
@@ -85,7 +86,7 @@ const remove = () => act(async () => {
       </div>
       <ul class="ui-dish__ingredients">
         <li
-          v-for="(i, n) in d.ingredients"
+          v-for="(i, n) in ingredients"
           :key="n"
           :class="['ui-dish__ingredient', { 'ui-dish__ingredient--gone': i.name === i.item }]"
         >

@@ -36,9 +36,9 @@ const ITEMS = {
   m3: { name: "cocoa", type: "food", marks: ["m1"] }, m9: { name: "soap", type: "care" },
 };
 const DISH = {
-  d1: { name: "Porridge", ingredients: [{ item: "m1", amount: "1 cup" }, { item: "m2", amount: "" }],
+  d1: { name: "Porridge", ingredients: [{ item: "m1", amount: { value: 1, unit: "cup" } }, { item: "m2", amount: null }],
     link: "Recipes/Porridge.md" },
-  d2: { name: "Cake from the café", ingredients: [{ item: "m3", amount: "" }], link: "" },
+  d2: { name: "Cake from the café", ingredients: [{ item: "m3", amount: null }], link: "" },
 };
 const NOTE = "---\ntype: recipe\n---\n\n## Steps\n- boil the milk\n";
 const files = () => vault({
@@ -147,10 +147,10 @@ test("the recipes page: a dish's name opens its window; 🛒 asks, then puts its
 
     assert.deepEqual(await cart(button, null),
       ["To the shopping list?", { dish: "Porridge", lines: [
-        { on: true, name: "oats", amount: "1 cup" }, { on: true, name: "milk", amount: "" }] }]);
+        { on: true, name: "oats", amount: "1 чашка" }, { on: true, name: "milk", amount: "" }] }]);
     assert.deepEqual(JSON.parse(written[MARKET_LIST]), {});
     await cart(button);
-    assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 cup"}]},
+    assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 чашка"}]},
     l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: ""}]} });
     assert.match(Notice.last, /2 → Celestial Market/);
   });
@@ -164,7 +164,7 @@ test("🛒: a product on the list already gets the dish's amount; the notice say
   const w = await page();
 
   await cart(w.findAll(".ui-recipes__cart")[1]);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Muesli", amount: "2 cups"}, {dish: "Porridge", amount: "1 cup"}]},
+  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Muesli", amount: "2 cups"}, {dish: "Porridge", amount: "1 чашка"}]},
     l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: ""}]} });
   assert.match(Notice.last, /1 → Celestial Market.*1 on the list already/);
 });
@@ -195,7 +195,7 @@ test("the dish viewer renders the recipe steps with the window's owner", async t
 
   assert.deepEqual(w.findAll(".ui-dish__ingredient").map(i =>
     [i.find(".ui-dish__product").text(), i.find(".ui-dish__amount").exists()
-      ? i.find(".ui-dish__amount").text() : ""]), [["oats", "1 cup"], ["milk", ""]]);
+      ? i.find(".ui-dish__amount").text() : ""]), [["oats", "1 чашка"], ["milk", ""]]);
   assert.match(w.find(".ui-dish__marks").text(), /🥛 milk/);
   assert.match(w.find(".ui-dish__steps").text(), /boil the milk/);
   assert.doesNotMatch(w.find(".ui-dish__steps").text(), /type: recipe/);
@@ -209,7 +209,7 @@ test("the dish viewer renders the recipe steps with the window's owner", async t
 test("the dish window: an ordered dish has no steps; a gone product is marked", async t => {
   vault({
     [MARKET_RECORDS]: JSON.stringify(ITEMS), [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
-    [DISHES]: JSON.stringify({ d2: { ...DISH.d2, ingredients: [{ item: "m7", amount: "" }] } }),
+    [DISHES]: JSON.stringify({ d2: { ...DISH.d2, ingredients: [{ item: "m7", amount: null }] } }),
   });
   const windows = testWindows();
   t.after(windows.restore);
@@ -341,8 +341,8 @@ test("an alternative of two products: «oats / cocoa + milk» on the page, each 
   + "under the main one in the window and in 🛒 (unticked there)", async t => {
   const { files: written } = vault({
     [MARKET_RECORDS]: JSON.stringify(ITEMS), [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
-    [DISHES]: JSON.stringify({ d1: { ...DISH.d1, ingredients: [{ item: "m1", amount: "1 cup",
-      alt: [{ item: "m3", amount: "2 tsp" }, { item: "m2", amount: "1 glass" }] }] } }),
+    [DISHES]: JSON.stringify({ d1: { ...DISH.d1, ingredients: [{ item: "m1", amount: { value: 1, unit: "cup" },
+      alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }, { item: "m2", amount: { value: 1, unit: "glass" } }] }] } }),
     [MARKET_LIST]: JSON.stringify({}),
   });
   const w = await page();
@@ -350,10 +350,10 @@ test("an alternative of two products: «oats / cocoa + milk» on the page, each 
   assert.equal(w.find(".ui-recipes__ingredients").text(), "oats / cocoa + milk");
   const [, asked] = await cart(w.find(".ui-recipes__cart"), l => ({ ...l, on: !l.on }));
 
-  assert.deepEqual(asked.lines, [{ on: true, name: "oats", amount: "1 cup" },
-    { on: false, name: "↳ cocoa", amount: "2 tsp" }, { on: false, name: "↳ milk", amount: "1 glass" }]);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 tsp"}]},
-    l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "1 glass"}]} });
+  assert.deepEqual(asked.lines, [{ on: true, name: "oats", amount: "1 чашка" },
+    { on: false, name: "↳ cocoa", amount: "2 ч. л." }, { on: false, name: "↳ milk", amount: "1 стакан" }]);
+  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 ч. л."}]},
+    l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "1 стакан"}]} });
 
   const windows = testWindows();
   t.after(windows.restore);
@@ -361,7 +361,7 @@ test("an alternative of two products: «oats / cocoa + milk» on the page, each 
 
   assert.deepEqual(win.findAll(".ui-dish__alt").map(a =>
     [a.find(".ui-dish__product").text(), a.find(".ui-dish__amount").text()]),
-  [["cocoa", "2 tsp"], ["milk", "1 glass"]]);
+  [["cocoa", "2 ч. л."], ["milk", "1 стакан"]]);
 });
 
 test("🛒: an amount changed in the window goes onto the list", async () => {
@@ -378,7 +378,7 @@ test("🛒: a line a checkbox, all ticked; an unticked line stays off the list",
   const w = await page();
 
   await cart(w.findAll(".ui-recipes__cart")[1], l => ({ ...l, on: l.name !== "milk" }));
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 cup"}]} });
+  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 чашка"}]} });
 });
 
 test("🛒: all unticked: nothing is added, and the notice says so", async () => {
@@ -394,7 +394,7 @@ test("✏️ on the page and in the dish window: the form gets each line's alter
   vault({
     [MARKET_RECORDS]: JSON.stringify(ITEMS), [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
     [DISHES]: JSON.stringify({ d1: { ...DISH.d1, ingredients: [
-      { item: "m1", amount: "1 cup", alt: [{ item: "m3", amount: "2 tsp" }] }] } }),
+      { item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }] }] } }),
   });
   const windows = testWindows(), asked = [];
   const readPicks = async () => {
@@ -420,8 +420,8 @@ test("✏️ on the page and in the dish window: the form gets each line's alter
 
 test("the cart skips archived mains and alternatives but keeps active and missing ingredient rows", async () => {
   const recipe = { ...DISH.d1, ingredients: [
-    { item: "m1", amount: "1 cup", alt: [{ item: "m2", amount: "2 cups" }] },
-    { item: "m3", amount: "1 tsp", alt: [{ item: "m4", amount: "" }, { item: "m7", amount: "" }] },
+    { item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m2", amount: { value: 2, unit: "cup" } }] },
+    { item: "m3", amount: { value: 1, unit: "tsp" }, alt: [{ item: "m4", amount: null }, { item: "m7", amount: null }] },
   ] };
   const { files: written } = vault({
     [MARKET_RECORDS]: JSON.stringify({ ...ITEMS, m4: { name: "sugar", type: "food" } }),
@@ -435,11 +435,11 @@ test("the cart skips archived mains and alternatives but keeps active and missin
   const [, asked] = await cart(w.get(".ui-recipes__cart"), l => ({ ...l, on: true }));
 
   assert.deepEqual(asked.lines, [
-    { on: false, name: "↳ milk", amount: "2 cups" }, { on: true, name: "cocoa", amount: "1 tsp" },
+    { on: false, name: "↳ milk", amount: "2 чашки" }, { on: true, name: "cocoa", amount: "1 ч. л." },
     { on: false, name: "↳ m7", amount: "" },
   ]);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "2 cups"}]},
-    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "1 tsp"}]} });
+  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "2 чашки"}]},
+    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "1 ч. л."}]} });
   records.m2.deleted = true;
   records.m3.deleted = true;
   written[MARKET_RECORDS] = JSON.stringify(records);

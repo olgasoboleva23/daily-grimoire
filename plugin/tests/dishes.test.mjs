@@ -19,7 +19,7 @@ import { currentMarket, loadMarketFiles } from "./stubs/market.mjs";
 
 globalThis.window = { moment: () => ({ format: () => "2026-11-20" }) };
 
-const ingredients = [{ item: "m1", amount: "2" }, { item: "m2", amount: "" }];
+const ingredients = [{ item: "m1", amount: { value: 2 } }, { item: "m2", amount: null }];
 const dish = { name: "Soup", ingredients, link: "" };
 const fixture = () => vault({
   [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Peas", type: "food", marks: ["a"] },
@@ -202,26 +202,26 @@ test("foodProducts returns current names and marks for food records only", async
 
 test("an ingredient stores alternatives with separate amounts and can clear them", async () => {
   const { files } = fixture();
-  const line = { item: "m1", amount: " 2 ",
-    alt: [{ item: "m2", amount: " 3 " }, { amount: "1" }, { item: "m4", amount: "a pinch" }] };
+  const line = { item: "m1", amount: { value: 2 },
+    alt: [{ item: "m2", amount: { value: 3 } }, { amount: { value: 1 } }, { item: "m4", amount: { text: "a pinch" } }] };
   const id = await addDish({ ...dish, ingredients: [line] });
-  const alt = [{ item: "m2", amount: "3" }, { item: "m4", amount: "a pinch" }];
+  const alt = [{ item: "m2", amount: { value: 3 } }, { item: "m4", amount: { text: "a pinch" } }];
   const stored = () => JSON.parse(files[DISHES])[id].ingredients;
-  assert.deepEqual(stored(), [{ item: "m1", amount: "2", alt }]);
+  assert.deepEqual(stored(), [{ item: "m1", amount: { value: 2 }, alt }]);
   await editDish(id, { ...dish, ingredients: [{
-    ...line, alt: [{ item: "m2", amount: " 7 " }, { item: "m4", amount: " 1 " }],
+    ...line, alt: [{ item: "m2", amount: { value: 7 } }, { item: "m4", amount: { value: 1 } }],
   }] });
-  assert.deepEqual(stored()[0].alt, [{ item: "m2", amount: "7" }, { item: "m4", amount: "1" }]);
-  assert.equal(line.alt[0].amount, " 3 ");
-  await editDish(id, { ...dish, ingredients: [{ ...line, alt: [{ amount: "1" }] }] });
-  assert.deepEqual(stored(), [{ item: "m1", amount: "2" }]);
+  assert.deepEqual(stored()[0].alt, [{ item: "m2", amount: { value: 7 } }, { item: "m4", amount: { value: 1 } }]);
+  assert.deepEqual(line.alt[0].amount, { value: 3 });
+  await editDish(id, { ...dish, ingredients: [{ ...line, alt: [{ amount: { value: 1 } }] }] });
+  assert.deepEqual(stored(), [{ item: "m1", amount: { value: 2 } }]);
   const loaded = (await readRecipes()).dishes.find(d => d.id === id);
   assert.deepEqual(loaded.ingredients[0].alt, []);
 });
 
 test("editDish rejects a stale record and keeps the newer ingredients", async () => {
   const { files } = fixture();
-  const updated = { ...dish, ingredients: [{ item: "m1", amount: "200 g" }] };
+  const updated = { ...dish, ingredients: [{ item: "m1", amount: { value: 200, unit: "g" } }] };
   const initial = await readDish("d1");
   const before = JSON.stringify(initial);
 
@@ -251,4 +251,20 @@ test("an invalid ingredient amount leaves the stored dish intact", async () => {
   assert.equal(await editDish("d1", { ...dish, ingredients: [{ item: "m1", amount: 2 }] }), false);
   assert.equal(files[DISHES], original);
   assert.match(Notice.last, /ingredients\.0\.amount/);
+});
+
+test("ingredients and alternatives accept only declared measurement units", async () => {
+  const { files } = fixture();
+  const line = { item: "m1", amount: { value: 1, unit: "kg" } };
+  const alternative = { item: "m2", amount: { value: 2, unit: "g" } };
+  assert.equal(await editDish("d1", { ...dish, ingredients: [{ ...line, alt: [alternative] }] }), true);
+  const saved = files[DISHES];
+  const unknown = { value: 1, unit: "scoop" };
+  for (const ingredient of [
+    { ...line, amount: unknown },
+    { ...line, alt: [{ ...alternative, amount: unknown }] },
+  ]) {
+    assert.equal(await editDish("d1", { ...dish, ingredients: [ingredient] }), false);
+    assert.equal(files[DISHES], saved);
+  }
 });

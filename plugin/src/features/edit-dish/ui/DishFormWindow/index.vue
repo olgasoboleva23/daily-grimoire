@@ -12,6 +12,8 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
+import IngredientUnit from "../IngredientUnit.vue";
+import { editIngredient, saveIngredient } from "../ingredientFields.js";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 import { filled, groupsFilled, useWrite, openWindow } from "#/shared/ui/Window/index.ts";
 import { readMarks } from "#/entities/food-log/index.js";
@@ -31,14 +33,14 @@ const emit = defineEmits(["done"]);
 
 const COLUMNS = [
   { key: "item", name: "Product", wide: true }, { key: "alt", name: "Or", wide: true },
-  { key: "amount", name: "Amount", wide: true },
+  { key: "amount", name: "Amount", wide: true }, { key: "unit", name: "Unit" },
 ];
 const TYPES = [{ label: "—", value: "" }, ...props.types];
 const names = reactive(new Map(props.products));
 const d = props.dish;
 const v = reactive({
   name: d.name ?? "",
-  ingredients: (d.ingredients ?? []).map(({ item, amount, alt }) => ({
+  ingredients: (d.ingredients ?? []).map(({ item, amount, alt }) => editIngredient({
     item, amount, alt: Array.isArray(alt) ? alt.map(a => ({ ...a })) : [],
   })),
   type: props.types.some(t => t.value === d.type) ? d.type : "",
@@ -72,10 +74,12 @@ const alternatives = line => openWindow(AlternativesWindow, {
 });
 
 const save = () => run(async () => {
-  if (!props.id) return addDish(v);
+  const fields = { ...v, ingredients: v.ingredients.map(saveIngredient) };
+
+  if (!props.id) return addDish(fields);
   const offeredTypes = props.types.map(t => t.value);
 
-  return await editDish(props.id, v, { before: props.before, offeredTypes }) && props.id;
+  return await editDish(props.id, fields, { before: props.before, offeredTypes }) && props.id;
 });
 </script>
 
@@ -103,7 +107,10 @@ const save = () => run(async () => {
         <UiFieldPick v-model="group.alt" :pick="() => alternatives(group)" :show="showAlt" />
       </template>
       <template #amount="{ group }">
-        <UiFieldText v-model="group.amount" placeholder="500 г" />
+        <UiFieldText v-model="group.quantity" placeholder="150–200" />
+      </template>
+      <template #unit="{ group }">
+        <IngredientUnit v-model="group.unit" />
       </template>
     </UiFieldList>
     <UiField name="Type">
