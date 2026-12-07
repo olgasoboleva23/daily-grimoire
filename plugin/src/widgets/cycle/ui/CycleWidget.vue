@@ -7,9 +7,10 @@ import { app } from "#/shared/host/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
-import { openHistory } from "#/shared/ui/Window/index.ts";
+import CycleDateWindow from "./CycleDateWindow.vue";
+import { openWindow, openHistory } from "#/shared/ui/Window/index.ts";
 import { CYCLE_JSON } from "#/shared/config/index.js";
-import { markDay, endYesterday, useCycleStore } from "#/entities/cycle/index.js";
+import { markDay, useCycleStore } from "#/entities/cycle/index.js";
 import CycleHead from "./CycleHead.vue";
 import CycleRows from "./CycleRows.vue";
 import CycleStats from "./CycleStats.vue";
@@ -29,7 +30,15 @@ const fold = () => {
 
 const folded = computed(() => !open.value && d.value.info);
 
-const markCycle = (kind, day) => kind === "end" ? endYesterday(day) : markDay(kind, day);
+const editDate = boundary => openWindow(CycleDateWindow, { boundary });
+const markCycle = () => d.value.mark.kind === "end"
+  ? editDate(d.value.mark) : markDay("start", d.value.day);
+
+async function history() {
+  const entry = await openHistory("Cycle history", d.value.history, { editable: true });
+
+  if (entry) await editDate(entry);
+}
 </script>
 
 <template>
@@ -53,9 +62,9 @@ const markCycle = (kind, day) => kind === "end" ? endYesterday(day) : markDay(ki
     <div class="ui-cycle__btns ui-flex ui-gap-m ui-wrap">
       <UiButton
         kind="pill"
-        @click="markCycle(d.mark.kind, d.day)"
+        @click="markCycle"
       >{{ d.mark.text }}</UiButton>
-      <UiButton kind="pill" @click="openHistory('Cycle history', d.history)">dates</UiButton>
+      <UiButton kind="pill" @click="history">dates</UiButton>
     </div>
   </div>
 </template>

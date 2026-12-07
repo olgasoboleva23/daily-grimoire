@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { markDay, endYesterday } from "#/entities/cycle/index.js";
+import { markDay, saveCycleDate } from "#/entities/cycle/index.js";
 import { createDoc, KINDS } from "#/entities/doc/index.js";
 import { buy } from "#/entities/shop/index.js";
 import { logBody, logWeight, trashJournal } from "#/entities/weight/index.js";
@@ -35,8 +35,9 @@ for (const [name, change] of [
 test("cycle buttons use the latest start and record each boundary only once", async () => {
   const { files } = vault({});
   const day = "2026-11-08";
+  const boundary = { kind: "end", start: day, day };
   assert.deepEqual(await Promise.all([
-    markDay("start", day), endYesterday(day), endYesterday(day),
+    markDay("start", day), saveCycleDate(boundary, day), saveCycleDate(boundary, day),
   ]), [true, true, false]);
   assert.deepEqual(JSON.parse(files[CYCLE_JSON]), {
     c1: { kind: "start", date: day }, c2: { kind: "end", date: day },

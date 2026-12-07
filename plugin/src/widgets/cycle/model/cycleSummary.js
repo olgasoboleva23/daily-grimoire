@@ -12,19 +12,16 @@ export class CycleSummary {
   }
 
   get mark() {
-    return this.cycle?.isPeriod && !this.cycle.ended
-      ? { kind: "end", text: "ended yesterday" } : { kind: "start", text: "started today" };
+    if (this.cycle?.isPeriod && !this.cycle.ended) {
+      const { start, end } = this.journal.periodAt(this.day);
+      if (!end) return { kind: "end", start, day: this.day, text: "Завершить месячные" };
+      return { kind: "end", date: end, text: "Изменить окончание" };
+    }
+    return { kind: "start", text: "started today" };
   }
 
   get history() {
-    const starts = [], ends = [];
-
-    for (const { kind, date } of this.log) {
-      if (kind === "start") starts.push({ date, value: "Start" });
-      else ends.push({ date, value: "End" });
-    }
-
-    return [...starts, ...ends];
+    return this.log.map(({ kind, date }) => ({ kind, date, value: kind === "start" ? "Start" : "End" }));
   }
 
   get head() {

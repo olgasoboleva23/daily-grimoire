@@ -182,12 +182,6 @@ test("SavingsJar: saved, deposits, the payday's deposit until it's in, the halfw
   assert.equal(new SavingsJar("- 2026-10-16 10000", undefined, { price: 60000 }).pct, 17);
 });
 
-test("CycleLog.endFor: 'ended yesterday' marks yesterday as the last day, not before the start", () => {
-  const log = cycleLog(["2026-09-12", "2026-10-11"]);
-  assert.equal(log.endFor("2026-10-18"), "2026-10-17");
-  assert.equal(log.endFor("2026-10-11"), "2026-10-11");   // ended on the day it started
-});
-
 test("CycleLog.last: the latest finished cycles, their length and period length", () => {
   const log = cycleLog(["2026-07-01", "2026-07-29", "2026-08-27", "2026-09-27", "2026-10-27"], ["2026-07-06", "2026-08-03", "2026-09-04"]);
   assert.deepEqual(log.last(3), [

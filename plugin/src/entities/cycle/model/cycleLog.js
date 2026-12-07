@@ -23,11 +23,15 @@ export class CycleLog {
     });
   }
 
-  #status(date) {
-    const start = this.#periods.filter(p => p.start <= date).at(-1)?.start;
+  periodAt(date) {
+    return this.#periods.filter(p => p.start <= date).at(-1);
+  }
 
-    if (!start) return null;
-    const { end } = this.#periods.find(p => p.start === start);
+  #status(date) {
+    const period = this.periodAt(date);
+
+    if (!period) return null;
+    const { start, end } = period;
 
     return {
       start, isPeriod: end ? date <= end : start === this.#periods.at(-1).start,
@@ -60,13 +64,6 @@ export class CycleLog {
     };
   }
 
-  endFor(today) {
-    const last = this.#periods.filter(p => p.start <= today).at(-1);
-    const yesterday = addDays(today, -1);
-
-    return last && yesterday < last.start ? last.start : yesterday;
-  }
-
   last(count) {
     return this.#periods.slice(0, -1).slice(-count).map(({ start, end, next }) => ({
       start, length: diffDays(next, start), period: end ? diffDays(end, start) + 1 : null,
@@ -88,4 +85,28 @@ export class CycleLog {
       period: end && end <= today ? diffDays(end, start) + 1 : null, ovulation: null, current: true,
     }, ...done];
   }
+}
+
+// Keep each boundary between its original neighbours. A period may start and end on one day.
+export function cycleDateLimits(log, boundary, today) {
+  const { kind, date, start, day } = boundary;
+
+  if (!date) {
+    const period = new CycleLog(log).periodAt(day);
+
+    if (kind !== "end" || !period || period.start !== start || period.end) return null;
+    return { min: start, max: day < today ? day : today };
+  }
+
+  const ordered = [...log].sort((a, b) =>
+    a.date.localeCompare(b.date) || b.kind.localeCompare(a.kind));
+  const matches = ordered.filter(entry => entry.kind === kind && entry.date === date);
+
+  if (matches.length !== 1) return null;
+  const index = ordered.indexOf(matches[0]);
+  const prev = ordered[index - 1], next = ordered[index + 1];
+  const min = prev && addDays(prev.date, prev.kind === "start" && kind === "end" ? 0 : 1);
+  const until = next && addDays(next.date, kind === "start" && next.kind === "end" ? 0 : -1);
+
+  return { min, max: until && until < today ? until : today };
 }
