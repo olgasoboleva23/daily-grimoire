@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
-import { Notice } from "obsidian";
+import { Notice, Platform } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
 import { PURCHASES_JSON } from "#/shared/config/index.js";
 
@@ -145,8 +145,10 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   setTaskRecords({});
 });
 
-test("Pomodoro & Meditation: lengths from the settings, Save greyed while one is empty or 0",
-  async () => {
+test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while one is empty or 0",
+  async t => {
+    Platform.isMobile = true;
+    t.after(() => { Platform.isMobile = false; });
     const settings = { focusMin: 25, breakMin: 5, meditationMin: 10, music: "bells", extra: 1 };
     const running = openWindow(win.pomodoro, { settings });
     const w = await windows.next();

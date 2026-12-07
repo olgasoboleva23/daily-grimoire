@@ -1,3 +1,4 @@
+@use "mixins" as *;
 /* A window's choice (UiFieldChoice), block ui-field-choice on each button: a picture's height */
 .ui-field-choice {
   &__img { height: 24px; }
@@ -8,5 +9,28 @@
     height: 84px;
     img { width: 84px; max-width: 50%; height: 100%; object-fit: contain; }
     span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  }
+}
+
+.ui-field-choice__group {
+  display: inline-flex;
+  padding: $space-2xs;
+  border: 1px solid var(--ui-border);
+  border-radius: 1em;
+  gap: $space-2xs;
+  background: var(--ui-pink-light);
+
+  button {
+    flex: 1;
+    padding: $space-2xs $space-m;
+    min-height: 26px;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    box-shadow: none;
+    color: var(--ui-text);
+    cursor: pointer;
+    &[aria-pressed="true"] { background: var(--ui-pink); box-shadow: inset 0 0 0 1px var(--ui-border); }
+    &:focus-visible { outline: 2px solid var(--ui-purple); }
   }
 }

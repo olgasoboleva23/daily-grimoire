@@ -21,8 +21,8 @@ export const musicKey = (timer, muted = isMuted()) =>
 let music = null;   // { key, handle }
 
 /** @param {Timer} timer */
-export async function syncMusic(timer) {
-  const key = musicKey(timer);
+export async function syncMusic(timer, muted = false) {
+  const key = musicKey(timer, muted || isMuted());
 
   if (music?.key === key) return;
   music?.handle?.stop();

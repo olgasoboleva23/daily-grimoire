@@ -34,7 +34,7 @@ defineProps({
       class="ui-card__cover ui-card__cover--empty"
     >{{ placeholder }}</div>
     <div class="ui-card__title" dir="auto">
-      <div class="ui-card__title-inner">{{ title }}</div>
+      <div class="ui-card__title-inner"><slot name="title">{{ title }}</slot></div>
       <slot name="button" />
     </div>
     <div ref="body" :class="['ui-card__body', bodyClass]"><slot /></div>

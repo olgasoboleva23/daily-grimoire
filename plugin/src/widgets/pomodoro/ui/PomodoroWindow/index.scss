@@ -1,0 +1,15 @@
+@use "mixins" as *;
+
+.ui-pomodoro-window__lengths {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $space-m;
+  .ui-field {
+    display: grid;
+    gap: $space-xs;
+    padding: 0;
+    border: 0;
+    &__info, &__control { min-width: 0; }
+    input { width: 100%; }
+  }
+}

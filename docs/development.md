@@ -56,6 +56,7 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
   (a box with a mark ☐ / ✅ / ❌ and its sound; `static` for a legend), `UiEmpty` / `UiMissing` /
   `UiFailed`, `UiNoteLink`, `UiGroupHeader`, `UiAddForm`.
 - `<UiIcon name="done" />` draws the filled check in the surrounding text colour. `<UiIcon name="skipped" />` and `<UiIcon name="overdue" />` both draw a solid outline with a red minus in every theme. Each has its own accessible label.
+- `<UiFieldChoice grouped label="Источник музыки" v-model="source" :choices="sources" />` joins mutually exclusive buttons into one control. Each choice has a value, a label and an optional icon. Pomodoro uses it for widget mode and audio source.
 - `UiTable` pins the column headings with `sticky-header` and the first column with `sticky-first-column`. Either works alone. With `mobile-cards`, a phone shows each row as a card with the first cell as its title and the column labels beside its values. Set a column’s `mobileLabel` when its heading is an icon. The same cell slot supplies the controls in both layouts. Use `<UiFieldText kind="inline" v-model="row.note" />` for text that wraps to the cell width and grows with its contents. In a window's `UiFieldList` table, a text `UiFieldText` wraps automatically.
 
   ```vue

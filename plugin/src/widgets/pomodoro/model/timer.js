@@ -4,7 +4,8 @@
 import { todayYmd } from "#/shared/lib/dates.js";
 
 /** @typedef {"focus" | "break" | "meditation"} SessionType */
-/** @typedef {{ focusMin: number, breakMin: number, meditationMin: number, music?: string | null }}
+/** @typedef {{ focusMin: number, breakMin: number, meditationMin: number, music?: string | null,
+ * player?: typeof import("../lib/player.js").playerDefaults }}
  *  PomodoroSettings */
 /** @typedef {{ sessionType: SessionType, elapsed: number, sessions: number, date: string,
  *  savedAt: number }} PomodoroCurrent */

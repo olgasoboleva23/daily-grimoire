@@ -84,7 +84,7 @@ test("a running session keeps the screen awake: ▶ asks for the wake lock, ⏸ 
 test("🧘 switches to meditation: its own clock, no stars; at its end a bell, the clock stops, its minutes counted apart", async () => {
   const { w, json } = draw();
   await nextTick();
-  await w.find(".ui-pomodoro__mode-switch").trigger("click"); await nextTick(); await saved();
+  await w.find('button[aria-label="Медитация"]').trigger("click"); await nextTick(); await saved();
   assert.deepEqual([w.find(".ui-pomodoro__time").text(), w.find(".ui-pomodoro__mode-text").text()], ["10:00", "Meditation"]);
   assert.equal(w.find(".ui-pomodoro__settings-info").text(), "10m");
   assert.ok(!w.find(".ui-pomodoro__stars").exists());
@@ -96,7 +96,7 @@ test("🧘 switches to meditation: its own clock, no stars; at its end a bell, t
   assert.deepEqual(json().stats.meditation, { sessions: 1, minutes: 10 });
   assert.equal(json().stats.sessions, 0);
   // back to the pomodoro
-  await w.find(".ui-pomodoro__mode-switch").trigger("click"); await nextTick();
+  await w.find('button[aria-label="Помодоро"]').trigger("click"); await nextTick();
   assert.deepEqual([w.find(".ui-pomodoro__time").text(), w.find(".ui-pomodoro__mode-text").text()], ["25:00", "Focus"]);
   w.unmount();
 });
@@ -240,7 +240,82 @@ test("⚙ opens Pomodoro & Meditation with the settings; Save resets the clock t
       await lengths.wrapper.findAll(".ui-field-choice").at(-1).trigger("click");   // Harp
       await submit.trigger("click"); await saved(); await nextTick(); await saved();
       assert.deepEqual(json().settings,
-        { focusMin: 30, breakMin: 5, meditationMin: 12, music: "harp" });
+        { focusMin: 30, breakMin: 5, meditationMin: 12, music: "harp",
+          player: (await import("#/widgets/pomodoro/lib/player.js")).playerDefaults });
       assert.equal(w.find(".ui-pomodoro__time").text(), "30:00");
     } finally { w.unmount(); windows.restore(); }
   });
+
+test("desktop player and focus share the same station across tabs; break stops the connection", async t => {
+  const streams = [];
+  class AudioStub {
+    constructor(url) { this.url = url; streams.push(this); }
+    play() { return Promise.resolve(); }
+    pause() { this.paused = true; }
+    removeAttribute() {}
+    load() {}
+  }
+  const original = globalThis.Audio;
+  globalThis.Audio = AudioStub;
+  t.after(() => { globalThis.Audio = original; });
+  const { w } = draw();
+  (await import("#/shared/host/index.js")).app.saveLocalStorage("ui-mute", null);
+  const other = mount(PomodoroTimer, { props: w.props() });
+  t.after(() => { w.unmount(); other.unmount(); });
+  await w.find('button[aria-label="Плеер"]').trigger("click");
+  await other.find(".ui-pomodoro__mini-play").trigger("click");
+  assert.equal(streams.length, 1);
+  assert.equal(streams[0].volume, 0.6);
+  await w.find('button[aria-label="Заглушить звук"]').trigger("click");
+  assert.equal(streams[0].volume, 0);
+  await w.find('button[aria-label="Следующая запись"]').trigger("click");
+  assert.equal(streams[0].paused, true);
+  assert.equal(streams[1].volume, 0);
+  await w.find('button[aria-label="Помодоро"]').trigger("click");
+  assert.equal(streams[1].paused, true);
+  await w.find(".ui-pomodoro__mini-play").trigger("click");
+  assert.equal(streams[2].volume, 0);
+  mock.timers.tick(25 * 60_000);
+  await saved();
+  assert.equal(streams[2].paused, true);
+  assert.equal(other.find(".ui-pomodoro__mode-text").text(), "Break");
+  await w.find('button[aria-label="Включить звук"]').trigger("click");
+});
+
+test("YouTube follows the timer only in a visible card and hands off at the same timestamp", async t => {
+  const observers = [];
+  class Visibility {
+    constructor(notify) { this.notify = notify; observers.push(this); }
+    observe() {}
+    disconnect() {}
+    show(ratio) { this.notify([{ intersectionRatio: ratio, boundingClientRect: { width: 330 } }]); }
+  }
+  const original = window.IntersectionObserver;
+  window.IntersectionObserver = Visibility;
+  t.after(() => { window.IntersectionObserver = original; });
+  const { playerDefaults } = await import("#/widgets/pomodoro/lib/player.js");
+  const { w } = draw({ settings: { player: { ...playerDefaults, source: "youtube" } } });
+  const other = mount(PomodoroTimer, { props: w.props() });
+  t.after(() => { w.unmount(); other.unmount(); });
+  observers.forEach(o => o.show(1));
+  await nextTick();
+  const frame = w.get("iframe").element;
+  assert.equal(new URL(frame.src).searchParams.get("start"), "138");
+  assert.equal(other.find("iframe").exists(), false);
+  const commands = [];
+  const guest = { postMessage: message => commands.push(JSON.parse(message)) };
+  Object.defineProperty(frame, "contentWindow", { configurable: true, value: guest });
+  const videoEvent = (event, info) => window.dispatchEvent(new MessageEvent("message", {
+    source: frame.contentWindow, origin: "https://www.youtube.com", data: JSON.stringify({ event, info }),
+  }));
+  videoEvent("onReady");
+  await w.get(".ui-pomodoro__mini-play").trigger("click");
+  assert.ok(commands.some(c => c.func === "playVideo"));
+  await w.get(".ui-pomodoro__mini-play").trigger("click");
+  assert.equal(commands.at(-1).func, "pauseVideo");
+  videoEvent("infoDelivery", { currentTime: 155.2 });
+  observers[0].show(0);
+  await nextTick();
+  assert.equal(w.find("iframe").exists(), false);
+  assert.equal(new URL(other.get("iframe").element.src).searchParams.get("start"), "155");
+});

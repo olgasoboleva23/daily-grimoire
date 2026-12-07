@@ -94,6 +94,7 @@ defineExpose({ state, refresh });
     ref="root"
     v-bind="card"
   >
+    <template v-if="$slots.title" #title><slot name="title" :ready="!!state.data" /></template>
     <template v-if="$slots.button" #button><slot name="button" /></template>
     <UiFailed v-if="state.error" :text="state.error" @retry="retry" />
     <div

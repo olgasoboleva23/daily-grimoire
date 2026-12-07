@@ -1,11 +1,13 @@
 // All open cards share one timer, one end-of-session alarm and one displayed value.
-import { Notice } from "obsidian";
+import { Notice, Platform } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
 import { app, keepAwake } from "#/shared/host/index.js";
 import { Timer } from "../timer.js";
 import { save } from "../../operation/pomodoro.js";
 import { bell, ding } from "../../lib/sound.js";
 import { syncMusic } from "../../lib/music.js";
+import { isMuted } from "#/shared/lib/sounds.js";
+import { Radio, playerDefaults, sources, stations } from "../../lib/player.js";
 
 class PomodoroStore extends Store {
   #timer;
@@ -14,7 +16,74 @@ class PomodoroStore extends Store {
   #interval;
   #alarm;
 
-  constructor() { super({ state: { display: null } }); }
+  #radio = new Radio();
+
+  constructor() {
+    super({ state: { display: null, player: false, playerOn: false, muted: false, status: "idle",
+      videoOwner: null, retryVideo: 0, volume: 60, preferences: playerDefaults } });
+  }
+
+  get mode() {
+    if (this.state.player) return "player";
+    return this.display?.meditation ? "meditation" : "pomodoro";
+  }
+  get prefs() { return this.state.preferences; }
+  get track() {
+    if (this.mode === "meditation") return this.settings.music || "Тишина";
+    if (this.prefs.source === "youtube") return this.prefs.clips[this.prefs.clip]?.name;
+    return this.prefs.source === "radio" ? stations[this.prefs.station]?.name : "Без музыки";
+  }
+  get sourceLabel() { return sources.find(s => s.value === this.prefs.source)?.label; }
+  get canStep() {
+    const { source, clips } = this.prefs;
+
+    return source === "radio" || (source === "youtube" && clips.length > 1);
+  }
+  get showVideo() {
+    return !Platform.isMobile && this.prefs.source === "youtube" && this.mode !== "meditation";
+  }
+
+  get wantsMusic() {
+    if (this.state.player) return this.state.playerOn;
+    return this.display?.mode === "Focus" && this.display.running;
+  }
+  #syncPlayer() {
+    if (Platform.isMobile) return;
+    const { source, volume, station } = this.prefs;
+    const silent = this.state.muted || isMuted();
+    this.state.volume = silent ? 0 : volume;
+    const radio = source === "radio" && this.wantsMusic ? stations[station]?.url : null;
+
+    if (!radio && source !== "youtube") this.state.status = "idle";
+    this.#radio.sync(radio, silent ? 0 : volume / 100, status => { this.state.status = status; });
+  }
+
+  toggleMute() { this.state.muted = !this.state.muted; this.#tick(); }
+
+  retry() {
+    if (this.prefs.source === "youtube") this.state.retryVideo++;
+    else { this.#radio.stop(); this.#syncPlayer(); }
+  }
+  step(dir) {
+    if (!this.canStep) return;
+    const radio = this.prefs.source === "radio";
+    const key = radio ? "station" : "clip";
+    const count = radio ? stations.length : this.prefs.clips.length;
+    const player = { ...this.prefs, [key]: (this.prefs[key] + dir + count) % count };
+
+    return this.setSettings({ ...this.settings, player });
+  }
+
+  chooseMode(mode) {
+    if (mode === this.mode) return;
+    return this.#change(timer => {
+      timer.pause();
+      if (mode === "meditation") timer.reset("meditation");
+      else if (timer.type === "meditation") timer.reset("focus");
+      this.state.player = mode === "player";
+      this.state.playerOn = false;
+    });
+  }
 
   get display() { return this.state.display; }
 
@@ -26,6 +95,8 @@ class PomodoroStore extends Store {
       this.#timer = new Timer(saved.settings, current);
     }
 
+    this.state.preferences = { ...playerDefaults, ...this.#timer.settings.player };
+    this.state.player = this.state.playerOn = false;
     this.#sessionApp = app;
     this.#schedule();
     this.#interval = window.setInterval(this.#tick, 1000);
@@ -39,13 +110,18 @@ class PomodoroStore extends Store {
     window.clearTimeout(this.#alarm);
     document.removeEventListener("visibilitychange", this.#onVisibilityChange);
     window.removeEventListener("focus", this.#tick);
+    this.state.playerOn = false;
+    this.#radio.stop();
+    void syncMusic(this.#timer, true);
+    this.state.status = "idle";
     void keepAwake(false);
   }
 
   #tick = () => {
     this.state.display = this.#timer.display;
     void keepAwake(this.#timer.running);
-    void syncMusic(this.#timer);
+    void syncMusic(this.#timer, !Platform.isMobile && this.state.muted);
+    this.#syncPlayer();
   };
 
   #onVisibilityChange = () => {
@@ -90,7 +166,15 @@ class PomodoroStore extends Store {
     return this.#save();
   }
 
-  play() { return this.#change(timer => timer.running ? timer.pause() : timer.play()); }
+  play() {
+    if (this.state.player) {
+      this.state.playerOn = !this.state.playerOn;
+      this.#tick();
+      return;
+    }
+
+    return this.#change(timer => timer.running ? timer.pause() : timer.play());
+  }
   reset() { return this.#change(timer => timer.reset()); }
   skip() { return this.#change(timer => timer.reset(timer.other)); }
   switchMode() {
@@ -99,8 +183,12 @@ class PomodoroStore extends Store {
 
   setSettings(settings) {
     return this.#change(timer => {
+      const lengthsChanged = ["focusMin", "breakMin", "meditationMin"]
+        .some(key => settings[key] !== timer.settings[key]);
       timer.settings = settings;
-      timer.reset();
+      this.state.preferences = { ...playerDefaults, ...settings.player };
+      if (this.prefs.source === "off") this.state.playerOn = false;
+      if (lengthsChanged) timer.reset();
     });
   }
 

@@ -13,7 +13,7 @@ The dashboard and calendar stay mounted when switching pages inside the [Daily G
 | Card | What it shows |
 |---|---|
 | **Level** | Level and total XP through the selected date, progress to the next level, today’s health (HP) and cycle-based mana (MP) when available |
-| **Pomodoro** | 25-minute focus sessions and five-minute breaks. 🧘 switches to meditation (10 minutes by default), counted separately. Use ⚙ to change durations or choose silence, Pad, Bells or Harp. The music fades before the final chime. The timer asks the device to keep the screen on while running |
+| **Pomodoro** | 25-minute focus sessions and five-minute breaks. 🧘 switches to meditation (10 minutes by default), counted separately. Use ⚙ to change durations or choose silence, Pad, Bells or Harp for meditation. Meditation music fades before the final chime. On desktop, the full card’s three buttons or the compact title select Pomodoro, Meditation or Player. The same ⚙ also selects a radio station or saved YouTube video and its volume. Focus follows the timer and breaks pause playback. Player works independently. A YouTube video appears below the card and pauses when hidden. The timer asks the device to keep the screen on while running |
 | **Goals** | Per goal "X of Y this week", Mon–Sun dots, the minimum version |
 | **Life Areas** | Radar chart of XP earned per area in the four weeks ending on the selected date |
 | **Cycle** | Cycle day and next start forecast. Expand the card and choose **days** for past cycles or **stats** for cycle and period lengths. Record a start with **started today** or close an open period with **ended yesterday** |
