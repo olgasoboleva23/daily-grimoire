@@ -88,14 +88,12 @@ test("a bought item back on the list can be bought again; a line that changed me
   assert.ok(!tea().classes().includes("ui-market__item--bought"));   // free again
 });
 
-test("🗑: a tapped name shows it; armed by the first click, the second takes the line off unbought",
+test("🗑: armed by the first click, the second takes the line off unbought",
   async () => {
     const { files } = vault({ [MARKET_LIST]: NOTE });
     const w = mountMarket();
     const tea = () => w.findAll(".ui-market__item")[0];
 
-    await tea().find(".ui-market__text").trigger("click");
-    assert.ok(tea().classes().includes("ui-market__item--open"));
     await tea().find(".ui-market__del").trigger("click");
     assert.ok(tea().find(".ui-market__del").classes().includes("ui-del--armed"));
     assert.equal(tea().find(".ui-market__del").text(), "✓?");
@@ -105,7 +103,7 @@ test("🗑: a tapped name shows it; armed by the first click, the second takes t
     assert.deepEqual(JSON.parse(files[MARKET_LIST]), { l2: { item: "m2", done: null } });
   });
 
-test("a row's amounts: one shows after the name, several a ⚖ count; a tap on the name lists them",
+test("a row's amounts: one shows after the name, several show a ⚖ count with a recipe breakdown and total",
   async () => {
     shoppingListStore.entries = {
       l1: { item: "chicken thigh", done: null, needs: [
@@ -122,14 +120,37 @@ test("a row's amounts: one shows after the name, several a ⚖ count; a tap on t
     assert.equal(need(1).text(), "2 cups");
     assert.equal(need(2).exists(), false);
     assert.equal(need(3).exists(), false);
-    assert.equal(items[0].find(".ui-market__needs").exists(), false);
-    await items[0].find(".ui-market__text").trigger("click");
-    assert.deepEqual(w.findAll(".ui-market__item")[0].findAll(".ui-market__needs li")
-      .map(l => l.text()), ["Pilaf — 900 g", "Soup — 400 g"]);
-    await items[2].find(".ui-market__text").trigger("click");
-    assert.deepEqual(w.findAll(".ui-market__item")[2].findAll(".ui-market__needs li")
-      .map(l => l.text()), ["Soup"]);
+    assert.equal(need(0).attributes("aria-label"), "• Pilaf — 900 g\n• Soup — 400 g\nИтого: 1300 г");
+    assert.equal(need(1).attributes("aria-label"), "Pilaf — 2 cups");
   });
+
+test("the hover total adds compatible ranges and keeps separate units and literal amounts", async () => {
+  const amounts = ["1 кг", "100–150 г", "50–100 г", "2 шт", "по вкусу", "1 банка по 400 г"];
+  const needs = amounts.map((amount, index) => ({ amount, dish: `Recipe ${index}` }));
+  shoppingListStore.entries = { l1: { item: "m1", done: null, needs } };
+  const w = mount(MarketCard, { props: { today }, attachTo: document.body });
+  const badge = w.get(".ui-market__need");
+  const hover = async () => {
+    await badge.trigger("pointerenter", { pointerType: "mouse" });
+    await new Promise(resolve => setTimeout(resolve, 120));
+    return document.body.querySelector(".tooltip.ui-tooltip");
+  };
+  assert.equal((await hover()).querySelector("strong").textContent,
+    "Итого: 1,15–1,25 кг + 2 шт + по вкусу + 1 банка по 400 г");
+  await badge.trigger("pointerleave");
+  shoppingListStore.entries = { l1: { item: "m1", done: null, needs: [
+    { dish: "A", amount: "½ л" }, { dish: "B", amount: "250 мл" },
+  ] } };
+  await nextTick();
+  assert.equal((await hover()).querySelector("strong").textContent, "Итого: ¾ л");
+  await badge.trigger("pointerleave");
+  shoppingListStore.entries = { l1: { item: "m1", done: null, needs: [
+    { dish: "A", amount: "200 г" }, { dish: "A", amount: "150 г" },
+  ] } };
+  await nextTick();
+  assert.equal((await hover()).textContent, "• A — 200 г\n• A — 150 г");
+  w.unmount();
+});
 
 test("✎ opens the item's Edit item window; ＋ the search of items, a new one its Category",
   async t => {

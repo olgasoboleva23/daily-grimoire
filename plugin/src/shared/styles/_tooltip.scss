@@ -11,6 +11,13 @@
   line-height: 1.4;
   white-space: pre-line;   /* a hint of several lines (the cycle's MP) */
   box-shadow: 0 4px 16px alpha(--ui-purple-deep, 25%);
+  strong {
+    display: block;
+    margin-top: $space-xs;
+    padding-top: $space-xs;
+    border-top: $border-width-l solid currentColor;
+    font-weight: 700;
+  }
   .tooltip-arrow { border-top-color: var(--ui-blue); }
   &.mod-bottom .tooltip-arrow { border-bottom-color: var(--ui-blue); }
   &.ui-tooltip--pink {

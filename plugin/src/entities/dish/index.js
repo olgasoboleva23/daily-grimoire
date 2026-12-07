@@ -8,4 +8,5 @@ export { readDish, readDishes } from "./model/repository/dishes.js";
 
 export {
   amountFields, amountUnits, inputQuantity, normalizeRange, portionIngredients, quantityKind,
+  totalAmounts,
 } from "./model/amount.js";

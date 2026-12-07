@@ -93,3 +93,60 @@ export function portionIngredients(ingredients, factor) {
     alt: i.alt.map(a => ({ ...a, ...scaleAmount(a.amount, factor) })),
   }));
 }
+
+// Shopping amounts can be edited as text after the recipe portions are applied.
+const shoppingUnits = new Map(Object.entries(amountUnits).flatMap(([unit, labels]) =>
+  [unit, ...labels].map(label => [label.replace(/\.$/, ""), unit])));
+
+for (const unit of ["cup", "clove", "pinch", "head", "can", "packet", "glass", "pc", "lb"]) {
+  shoppingUnits.set(unit + (unit === "glass" || unit === "pinch" ? "es" : "s"), unit);
+}
+
+const measures = {
+  g: ["mass", 1], kg: ["mass", 1000], oz: ["mass", 28.349523125], lb: ["mass", 453.59237],
+  ml: ["volume", 1], l: ["volume", 1000],
+};
+
+export function totalAmounts(amounts) {
+  const parts = [];
+  const groups = new Map();
+
+  for (const amount of amounts) {
+    const text = amount?.trim() ?? "";
+    const start = text.search(/\p{L}/u);
+    const label = start < 0 ? "" : text.slice(start).toLowerCase().replace(/\.$/, "");
+    const unit = label ? shoppingUnits.get(label) : "";
+    const number = inputQuantity(start < 0 ? text : text.slice(0, start));
+
+    if (!number || unit === undefined) {
+      parts.push(text || "без количества");
+      continue;
+    }
+
+    const [group, factor] = measures[unit] ?? [unit, 1];
+
+    if (!groups.has(group)) {
+      const total = { low: 0, high: 0, unit, factor, approximate: false };
+      groups.set(group, total);
+      parts.push(total);
+    }
+
+    const total = groups.get(group);
+    total.low += number.value * factor;
+    total.high += (number.to ?? number.value) * factor;
+    total.approximate ||= !!number.approximate;
+    if (factor > total.factor) {
+      total.unit = unit;
+      total.factor = factor;
+    }
+  }
+
+  return parts.map(part => {
+    if (typeof part === "string") return part;
+    const { low, high, factor, unit, approximate } = part;
+
+    return scaleAmount({
+      value: low / factor, to: low === high ? undefined : high / factor, unit, approximate,
+    }, 1).amount;
+  }).join(" + ");
+}

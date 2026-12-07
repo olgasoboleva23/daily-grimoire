@@ -33,7 +33,7 @@ export const setTooltip = (el, text, o = {}) => { el.setAttribute("aria-label", 
 export function displayTooltip(el, text, { classes = [], placement } = {}) {
   el.ownerDocument.querySelector(".tooltip")?.remove();
   const tip = el.ownerDocument.body.appendChild(el.ownerDocument.createElement("div"));
-  tip.className = ["tooltip", ...classes].join(" "); tip.textContent = text;
+  tip.className = ["tooltip", ...classes].join(" "); tip.append(text);
   tip.dataset.placement = placement;
 }
 export class Modal { constructor(app) { this.app = app; } open() {} close() {} }

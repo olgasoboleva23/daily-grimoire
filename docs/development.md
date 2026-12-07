@@ -76,6 +76,7 @@ Dashboard places its cards in `plugin/src/pages/dashboard/ui/index.vue`. A card 
 - A hint on hover is the `v-tip` directive (`shared/ui/tooltip.js`), not a component: it asks Obsidian for its tooltip
   (`setTooltip`), which is drawn on the body, so a card's edge or a table's scroll never clips it, and it goes
   on any element (a `th`, a `div`, a button) without a wrapper in the DOM. `v-tip="text"`, `v-tip:bottom`,
+  `v-tip="{ text: 'Суп — 600 г\nСалат — 500 г', footer: 'Итого: 1100 г' }"` adds a bold footer below a divider.
   `v-tip.pink` on a blue place (Missed, today); the look is `shared/styles/_tooltip.scss` (`.tooltip.ui-tooltip`).
   No `title` attributes: a button's `title` prop becomes its tooltip and `aria-label`.
 - Screen models or an asynchronous loader prepare labels, sums and dates; the template has values, `v-for` with a `:key` and

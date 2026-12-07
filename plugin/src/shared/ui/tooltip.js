@@ -1,7 +1,7 @@
 // v-tip="text": Obsidian's tooltip on hover (setTooltip: drawn on the body, so nothing clips
 // it). The Winx tooltip (shared/styles/_tooltip.scss) is blue over the pink paper.
 // v-tip.pink for a blue place (Missed, today); v-tip:bottom puts it below. The value may be
-// { text, pink, placement } when a component decides (UiButton). Nothing for an empty text;
+// { text, footer, pink, placement } when a component decides (UiButton). Nothing for an empty text;
 // it comes after 100 ms (Obsidian's own is slower at first).
 import { displayTooltip, setTooltip } from "obsidian";
 
@@ -21,7 +21,7 @@ function labelIsClipped(el) {
 }
 
 const tip = (el, { value, arg, modifiers }) => {
-  const { text, pink = modifiers.pink, placement = arg ?? "top" } =
+  const { text, footer, pink = modifiers.pink, placement = arg ?? "top" } =
     typeof value === "object" && value ? value : { text: value };
 
   if (!text && !shadows.has(el)) return;
@@ -31,20 +31,23 @@ const tip = (el, { value, arg, modifiers }) => {
   const options = { classes, placement };
 
   // A clipped inline label is checked on hover against its parent's current width.
-  if (!modifiers.clipped) setTooltip(el, text ?? "", { ...options, delay: 100 });
+  if (!modifiers.clipped) {
+    setTooltip(el, footer ? `${text}\n${footer}` : text ?? "", { ...options, delay: 100 });
+  }
+
   const existing = shadows.get(el);
 
   if (existing) {
-    Object.assign(existing, { text, options });
+    Object.assign(existing, { text, footer, options });
     if (!text) existing.hide();
     return;
   }
 
-  if (!modifiers.clipped && !el.getRootNode().host) return;
+  if (!footer && !modifiers.clipped && !el.getRootNode().host) return;
 
   // setTooltip delegates hover to body, where a shadow child is retargeted to its host.
   const win = el.ownerDocument.defaultView;
-  const state = { text, options, timer: null, shown: null };
+  const state = { text, footer, options, timer: null, shown: null };
   const hide = () => {
     win.clearTimeout(state.timer);
     state.shown?.remove();
@@ -62,7 +65,16 @@ const tip = (el, { value, arg, modifiers }) => {
       if (!state.text || !el.isConnected) return;
       if (modifiers.clipped && !labelIsClipped(el)) return;
 
-      displayTooltip(hoverTarget, state.text, {
+      let content = state.text;
+
+      if (state.footer) {
+        content = el.ownerDocument.createDocumentFragment();
+        const footerEl = el.ownerDocument.createElement("strong");
+        footerEl.textContent = state.footer;
+        content.append(state.text, footerEl);
+      }
+
+      displayTooltip(hoverTarget, content, {
         ...state.options, classes: [...state.options.classes],
       });
       state.shown = el.ownerDocument.querySelector(".tooltip.ui-tooltip");

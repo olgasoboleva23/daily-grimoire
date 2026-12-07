@@ -1,5 +1,6 @@
 // The open shopping rows, purchase history and supplies due today on the dashboard.
 import { groupByCategory } from "#/entities/product/index.js";
+import { totalAmounts } from "#/entities/dish/index.js";
 
 export class MarketOverview {
   constructor(market, today) {
@@ -10,6 +11,8 @@ export class MarketOverview {
     this.left = `${items.length} item${items.length === 1 ? "" : "s"} left`;
     this.groups = groupByCategory(items, item => item.category, item => ({
       listId: item.id, id: item.item, name: item.name, type: item.type, needs: item.needs,
+      total: item.needs.some(n => n.dish !== item.needs[0].dish)
+        ? totalAmounts(item.needs.map(n => n.amount)) : "",
     }));
     this.history = market.purchases.map(p => ({ date: p.date, value: p.name }));
     this.soon = market.history.supplyStats(today)

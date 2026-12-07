@@ -1,12 +1,11 @@
 <!-- Celestial Market: the list by category, a round ✓ per item (the sparkle plays, then it's
      written as bought), what runs low soon, its purchase history and a link to supplies. 🗑 takes a
-     line off unbought: shown on a row's hover (the phone: a tap on its name), UiDeleteButton (the
-     first click arms it, the second one removes). The amounts the recipes put (🛒): one after
-     the name, several a ⚖ count, each «dish — amount» in its tooltip and, on the tap, listed
-     under the name -->
+     line off unbought: shown on hover or focus on desktop, always available on touch. The first
+     click arms UiDeleteButton, the second removes it. One recipe shows its amount; several show
+     a ⚖ count with the recipe breakdown and total in its tooltip -->
 <script setup>
 import UiIcon from "#/shared/ui/UiIcon.vue";
-import { computed, inject, reactive, ref, watch } from "vue";
+import { computed, inject, reactive, watch } from "vue";
 import { Keymap } from "obsidian";
 import { openUi } from "#/shared/host/index.js";
 import UiCard from "#/shared/ui/UiCard/index.vue";
@@ -55,8 +54,6 @@ async function buy(r) {
   }
 }
 
-// 🗑 and the amounts' list: the row whose name was tapped (the phone has no hover)
-const open = ref(null);
 // a dish's need of a row's product: "Pilaf — 900 g", or the dish alone
 const need = n => n.amount ? `${n.dish} — ${n.amount}` : n.dish;
 
@@ -89,16 +86,16 @@ watch(overview, ({ groups }) => {
             v-for="r in g.rows"
             :key="key(r)"
             class="ui-market__item ui-row ui-gap-l"
-            :class="{
-              'ui-market__item--bought': bought.has(key(r)),
-              'ui-market__item--open': open === key(r),
-            }"
+            :class="{ 'ui-market__item--bought': bought.has(key(r)) }"
           >
-            <div class="ui-market__text ui-grow" @click="open = open === key(r) ? null : key(r)">
+            <div class="ui-market__text ui-grow">
               {{ r.name }}
               <span
                 v-if="r.needs?.length > 1"
-                v-tip="r.needs.map(n => `• ${need(n)}`).join('\n')"
+                v-tip="{
+                  text: r.needs.map(n => `• ${need(n)}`).join('\n'),
+                  footer: r.total && `Итого: ${r.total}`,
+                }"
                 class="ui-market__need"
               >⚖{{ r.needs.length }}</span>
               <span
@@ -106,9 +103,6 @@ watch(overview, ({ groups }) => {
                 v-tip="need(r.needs[0])"
                 class="ui-market__need"
               >{{ r.needs[0].amount }}</span>
-              <ul v-if="open === key(r) && r.needs?.length" class="ui-market__needs">
-                <li v-for="(n, k) in r.needs" :key="k">{{ need(n) }}</li>
-              </ul>
             </div>
             <UiDeleteButton
               title="off the list"
