@@ -26,7 +26,7 @@ owner.register(watch([
   () => taskStore.ready, () => taskStore.tasks, () => taskStore.pool,
   () => projectStore.inProject, () => settingsStore.areaIcons, () => settingsStore.areaColors,
   () => state.date, () => state.view, () => state.area,
-  () => state.showDone, () => state.showRepeats,
+  () => state.showDone, () => state.showSkipped, () => state.showRepeats,
 ], redraw));
 useNewDay(owner, redraw);
 onActivated(catchUp);
@@ -58,7 +58,7 @@ function build() {
   });
   const ctx = {
     state, today, days, base: baseDate(state, today), view: state.view,
-    shown: { repeats: state.showRepeats, done: state.showDone },
+    shown: { repeats: state.showRepeats, done: state.showDone, skipped: state.showSkipped },
     model: data(state.area),
     everything: state.area ? data(null) : null,   // the tabs' counts, whatever tab is picked
     settingsStore, areas: new CalendarAreaGrouping(settingsStore),

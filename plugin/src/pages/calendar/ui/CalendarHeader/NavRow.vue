@@ -81,6 +81,13 @@ const repeats = () => { state.showRepeats = !state.showRepeats; };
     </UiButton>
     <UiButton
       kind="toggle"
+      :on="state.showSkipped"
+      :aria-pressed="state.showSkipped"
+      title="Показывать пропущенные задачи"
+      @click="state.showSkipped = !state.showSkipped"
+    ><UiIcon name="skipped" aria-hidden="true" /></UiButton>
+    <UiButton
+      kind="toggle"
       :on="state.showRepeats"
       :aria-pressed="state.showRepeats"
       title="show repeating tasks"

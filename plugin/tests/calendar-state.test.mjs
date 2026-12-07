@@ -5,11 +5,11 @@ import { DEFAULT, readState, baseDate, shownDays, dateFor } from "#/pages/calend
 test("no or broken saved state gives the defaults", () => {
   assert.deepEqual(readState(undefined), DEFAULT);
   assert.deepEqual(readState({ view: "year", tab: "x", date: "soon", showDone: "yes", showRepeats: "no" }), DEFAULT);
-  assert.deepEqual(DEFAULT, { date: null, view: "week", showDone: false, showRepeats: true, tab: "tasks", taskList: "all", taskStatus: "active", recurrence: "any", taskArea: null, backlogOpen: false });
+  assert.deepEqual(DEFAULT, { date: null, view: "week", showDone: false, showSkipped: true, showRepeats: true, tab: "tasks", taskList: "all", taskStatus: "active", recurrence: "any", taskArea: null, backlogOpen: false });
 });
 
 test("a saved state comes back whole, with the repeats setting", () => {
-  const s = { ...DEFAULT, date: "2026-10-05", view: "month", showDone: true, showRepeats: false, taskList: "pool", taskStatus: "archived", recurrence: "once", taskArea: "body", backlogOpen: true };
+  const s = { ...DEFAULT, date: "2026-10-05", view: "month", showDone: true, showSkipped: false, showRepeats: false, taskList: "pool", taskStatus: "archived", recurrence: "once", taskArea: "body", backlogOpen: true };
   assert.deepEqual(readState(s), s);
 });
 

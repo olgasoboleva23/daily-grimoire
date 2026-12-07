@@ -51,7 +51,7 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
   const days = state.shownDays(st, TODAY), ticked = [], placed = [], moved = [], unplanned = [];
   const ctx = markRaw({
     state: st, today: TODAY, days, base: state.baseDate(st, TODAY), view: st.view,
-    get shown() { return { repeats: st.showRepeats, done: st.showDone }; },
+    get shown() { return { repeats: st.showRepeats, done: st.showDone, skipped: st.showSkipped }; },
     everything: null, TASKS: tasksApi, infos: new Map(),
     model: new data.CalendarData({ ...source, days, today: TODAY }),
     settingsStore: { areas: [{ key: "body", label: "🌺 Body", icon: "🌺", color: "#e8609a" }], areaIcons: {}, areaMap: {}, areaColors: {} },
@@ -208,6 +208,36 @@ test("desktop and phone use the header to count repeats below the day's timed gr
       assert.match(morning.textContent, /stretch/);
     } finally { Platform.isMobile = false; }
   });
+});
+
+test("hiding explicit skips keeps overdue tasks and the planned count in week and month", async () => {
+  const day = "2026-11-03";
+  const source = { poolLines: [], tasks: [
+    task("-", `#area/body skipped [due:: ${day}] [cancelled:: ${day}]`),
+    task(" ", `#area/body still open [due:: ${day}]`),
+  ] };
+  for (const phone of [false, true]) {
+    Platform.isMobile = phone;
+    try {
+      for (const mode of ["week", "month"]) {
+        const { el } = mount({ view: mode, picked: day }, {}, source);
+        const card = el.querySelector(".ui-cal__task--skipped").closest(".ui-cal__day, .ui-cal__cell");
+        const button = el.querySelector('[aria-label="Показывать пропущенные задачи"]');
+        const load = card.querySelector(".ui-cal__load")?.textContent;
+        button.click();
+        await vue.nextTick();
+        const badge = card.querySelector('.ui-cal__marks [aria-label^="Пропущено: 1"]');
+        assert.ok(badge.querySelector("svg"));
+        assert.match(badge.textContent, /1$/);
+        assert.ok(card.querySelector(".ui-cal__task--overdue"));
+        assert.equal(card.querySelector(".ui-cal__task--skipped"), null);
+        assert.equal(card.querySelector(".ui-cal__load")?.textContent, load);
+        button.click();
+        await vue.nextTick();
+        assert.ok(card.querySelector(".ui-cal__task--skipped"));
+      }
+    } finally { Platform.isMobile = false; }
+  }
 });
 
 test("the panel's tab redraws only the panel: the header's elements stay the same ones", async () => {

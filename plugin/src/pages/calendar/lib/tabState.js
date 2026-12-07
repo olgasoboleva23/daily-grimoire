@@ -4,7 +4,7 @@ import { monthGrid, weekOf } from "#/shared/lib/dates.js";
 // the one picked.
 
 export const DEFAULT = Object.freeze({
-  date: null, view: "week", showDone: false, showRepeats: true, tab: "tasks",
+  date: null, view: "week", showDone: false, showSkipped: true, showRepeats: true, tab: "tasks",
   taskList: "all", taskStatus: "active", recurrence: "any", taskArea: null, backlogOpen: false,
 });
 
@@ -25,6 +25,7 @@ export function readState(saved) {
     date: pick(s.date, v => typeof v === "string" && DATE.test(v), null),
     view: pick(s.view, v => v === "week" || v === "month", "week"),
     showDone: pick(s.showDone, bool, false),
+    showSkipped: pick(s.showSkipped, bool, DEFAULT.showSkipped),
     tab: s.tab === "projects" ? "projects" : "tasks",
     // TODO: after support for pre-filter workspace layouts ends, remove the old list
     // and regulars tab fallbacks together with their migration test.

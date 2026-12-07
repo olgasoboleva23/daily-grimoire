@@ -46,5 +46,10 @@ const tick = computed(() => !!view.ctx.TASKS);
       :after="row.after"
     />
   </section>
-  <DayMarks :done="parts.done" :repeats="parts.repeats" @click="$emit('pick', day)" />
+  <DayMarks
+    :done="parts.done"
+    :skipped="parts.skipped"
+    :repeats="parts.repeats"
+    @click="$emit('pick', day)"
+  />
 </template>

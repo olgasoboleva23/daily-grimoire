@@ -171,15 +171,16 @@ export class CalendarData {
     };
   }
 
-  // Each entry hidden by both filters counts once, under repeats.
+  // Count each hidden occurrence once, with explicit skips first.
   hiddenBy(entry, shown) {
+    if (entry.kind === "skipped" && shown.skipped === false) return "skipped";
     if (!shown.repeats && entry.t.isRecurring) return "repeats";
     if (!shown.done && entry.kind === "done") return "done";
     return null;
   }
 
   dayParts(d, shown) {
-    const parts = { groups: [], repeats: [], done: [] };
+    const parts = { groups: [], repeats: [], done: [], skipped: [] };
     const grouped = { morning: [], evening: [], other: [] };
 
     for (const entry of this.byDay[d]) {

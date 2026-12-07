@@ -186,7 +186,7 @@ test("the calendar saves the repeats setting with the workspace", async () => {
     date: "2026-12-09",
   } } });
   assert.deepEqual(view.getState().calendar, { date: "2026-12-09", view: "month",
-    showDone: true, tab: "tasks", taskList: "pool", taskStatus: "active", recurrence: "any", taskArea: null, showRepeats: false,
+    showDone: true, showSkipped: true, tab: "tasks", taskList: "pool", taskStatus: "active", recurrence: "any", taskArea: null, showRepeats: false,
     backlogOpen: false });
   await vue.nextTick();
   const before = saves.length;
