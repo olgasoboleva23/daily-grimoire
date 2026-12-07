@@ -1,6 +1,6 @@
 // Create a medication course and apply validated edits, dose marks and notes to the latest record.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { fail } from "#/shared/lib/check.js";
+import { fail, ok } from "#/shared/lib/check.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import * as contract from "../contract/course.js";
 import { Course } from "../model/course.js";
@@ -26,6 +26,8 @@ function withDayNote(record, { date, text }) {
 
 class CourseOperations extends RecordOperations {
   missingRecordMessage = "that course is gone";
+
+  setCourseArchived = (id, archived) => this.change(id, ok, record => ({ ...record, archived }));
 
   createCourse = async values => {
     const result = contract.course(values);
@@ -64,4 +66,5 @@ class CourseOperations extends RecordOperations {
   };
 }
 
-export const { createCourse, saveCourse, markDose, setDayNote } = new CourseOperations(courses);
+export const { createCourse, saveCourse, markDose, setDayNote, setCourseArchived } =
+  new CourseOperations(courses);

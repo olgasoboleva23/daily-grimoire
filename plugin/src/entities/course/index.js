@@ -7,6 +7,6 @@ export * as contract from "./contract/course.js";
 
 export { readCourse, readCourses } from "./model/repository/courses.js";
 
-export { createCourse, markDose, saveCourse, setDayNote } from "./operation/course.js";
+export { createCourse, markDose, saveCourse, setDayNote, setCourseArchived } from "./operation/course.js";
 
 export { openNewCourse, openEditCourse } from "./ui/CourseWindow/open.js";

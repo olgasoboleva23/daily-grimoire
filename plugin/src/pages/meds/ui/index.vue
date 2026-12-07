@@ -22,12 +22,20 @@ import MedsCourse from "./MedsCourse/index.vue";
 
 const props = defineProps({ state: { type: Object, required: true } });
 const list = computed(() => props.state.data.list);
-// the tab picked; the first one until then, or when the picked course is gone
-const chosen = ref(null);
-const picked = computed({
-  get: () => (list.value.some(c => c.id === chosen.value) ? chosen.value : list.value[0]?.id),
-  set: id => { chosen.value = id; },
+const archived = computed(() => list.value.filter(c => c.archived));
+const tabs = computed(() => {
+  const active = list.value.filter(c => !c.archived)
+    .map(c => ({ key: c.id, text: c.label, title: c.title }));
+
+  if (archived.value.length) active.push({ key: "archive", text: "Архив", title: "Архив курсов" });
+  return active;
 });
+const chosen = ref(null);
+const archiveChoice = ref(null);
+const tab = computed(() => tabs.value.some(t => t.key === chosen.value) ? chosen.value : tabs.value[0]?.key);
+const picked = computed(() => tab.value === "archive"
+  ? (archived.value.find(c => c.id === archiveChoice.value) ?? archived.value[0])?.id
+  : tab.value);
 </script>
 
 <template>
@@ -39,10 +47,19 @@ const picked = computed({
   <div v-else>
     <!-- one row, sideways scroll -->
     <UiTabs
-      v-model="picked"
-      :tabs="list.map(c => ({ key: c.id, text: c.label, title: c.title }))"
+      :model-value="tab"
+      :tabs="tabs"
       on-background
       scroll
+      @update:model-value="chosen = $event"
+    />
+    <UiTabs
+      v-if="tab === 'archive'"
+      :model-value="picked"
+      :tabs="archived.map(c => ({ key: c.id, text: c.title }))"
+      on-background
+      scroll
+      @update:model-value="archiveChoice = $event"
     />
     <MedsCourse
       :id="picked"

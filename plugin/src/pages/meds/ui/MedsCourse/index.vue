@@ -13,7 +13,7 @@ import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
-import { markDose, openEditCourse, setDayNote } from "#/entities/course/index.js";
+import { markDose, openEditCourse, setCourseArchived, setDayNote } from "#/entities/course/index.js";
 import * as meds from "../../lib/meds.js";
 import { MedsSheet } from "../../model/medsSheet.js";
 import { playMark } from "#/shared/lib/sounds.js";
@@ -45,10 +45,10 @@ const columns = computed(() => [
 async function write(save, undo) {
   try {
     if (await save()) return;
-    undo();
+    undo?.();
   } catch (e) {
     console.error(e);
-    undo();
+    undo?.();
     say(`Not saved (${e.message}): try again`);
   }
 }
@@ -92,6 +92,12 @@ const note = (r, el) => {
           class="ui-card__add"
           @click="openEditCourse(id)"
         ><span class="ui-pencil">✎</span></UiButton>
+        <UiButton
+          kind="add"
+          :title="course.archived ? 'Вернуть из архива' : 'В архив'"
+          class="ui-card__add"
+          @click="write(() => setCourseArchived(id, !course.archived))"
+        >{{ course.archived ? "↩️" : "🗃️" }}</UiButton>
       </template>
       <div class="ui-meds__sum">
         день {{ sheet.day }} из {{ sheet.days }}

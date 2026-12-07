@@ -8,6 +8,7 @@ export class Course extends RecordModel {
 
   get meds() { return this.record.meds.map(m => new CourseMedicine(m)); }
   get start() { return this.record.start; }
+  get archived() { return this.record.archived === true; }
   get marks() { return this.record.marks ?? {}; }
   get dayNotes() { return this.record.dayNotes ?? {}; }
   get name() { return this.meds.map(m => m.name).join(", "); }

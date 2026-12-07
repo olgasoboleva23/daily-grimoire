@@ -158,6 +158,31 @@ test("MedsPage: no courses yet says how to make one", async () => {
   assert.match(w.find(".ui-empty").text(), /New medication course/);
 });
 
+test("archive and restore a course through its card, including the last active course", async () => {
+  const { w, state, files } = await page({ c1: C1, c2: { ...C2, archived: true } });
+  const refresh = async () => {
+    await tick();
+    state.data = await loadMeds();
+    await tick();
+  };
+  const archive = w.get('.ui-card__title [aria-label="В архив"]');
+  assert.equal(archive.element.previousElementSibling.getAttribute("aria-label"), "edit course");
+  assert.equal(archive.text(), "🗃️");
+  await archive.trigger("click");
+  await refresh();
+  assert.deepEqual(read(files).c1, { ...C1, archived: true });
+  assert.equal(w.get('.ui-tabs__tab--on').text(), "Архив");
+  await w.get('[data-tab="c2"]').trigger("click");
+  assert.equal(w.get(".ui-meds__tick").attributes("data-mark"), "✅");
+  const restore = w.get('.ui-card__title [aria-label="Вернуть из архива"]');
+  assert.equal(restore.text(), "↩️");
+  await restore.trigger("click");
+  await refresh();
+  await w.get('[data-tab="c2"]').trigger("click");
+  assert.equal(w.get('.ui-card__title [aria-label="В архив"]').text(), "🗃️");
+  assert.deepEqual(read(files).c2, { ...C2, archived: false });
+});
+
 test("MedsCourse checks a stale dose against the saved course and restores its cell", async () => {
   const { w, files } = await page();
   const narrowed = { ...C1, meds: [C1.meds[1]] };

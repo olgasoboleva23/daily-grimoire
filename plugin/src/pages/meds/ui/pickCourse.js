@@ -7,10 +7,11 @@ import { readCourses } from "#/entities/course/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 export async function pickCourse() {
-  const list = meds.courseList(await readCourses(), todayYmd());
+  const courses = meds.courseList(await readCourses(), todayYmd());
+  const list = courses.filter(c => !c.archived);
 
   if (!list.length) {
-    say("no medication course yet");
+    say(courses.length ? "Все курсы во вкладке «Архив»" : "no medication course yet");
     return null;
   }
 

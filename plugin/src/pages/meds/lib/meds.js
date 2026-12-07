@@ -22,7 +22,7 @@ export function courseList(courses, today) {
     const date = dayLabel(start).split(",")[0];
 
     return {
-      id, name, start, label: counts.get(start) > 1 ? `${date} · ${name}` : date,
+      id, name, start, archived: course.archived, label: counts.get(start) > 1 ? `${date} · ${name}` : date,
       title: `${name} · ${date}`, running: course.isRunning(today),
     };
   }).sort((a, b) => b.running - a.running || b.start.localeCompare(a.start));
