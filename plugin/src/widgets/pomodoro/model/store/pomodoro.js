@@ -1,5 +1,5 @@
 // All open cards share one timer, one end-of-session alarm and one displayed value.
-import { Notice, Platform } from "obsidian";
+import { Notice } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
 import { app, keepAwake } from "#/shared/host/index.js";
 import { Timer } from "../timer.js";
@@ -40,7 +40,7 @@ class PomodoroStore extends Store {
     return source === "radio" || (source === "youtube" && clips.length > 1);
   }
   get showVideo() {
-    return !Platform.isMobile && this.prefs.source === "youtube" && this.mode !== "meditation";
+    return this.prefs.source === "youtube" && this.mode !== "meditation";
   }
 
   get wantsMusic() {
@@ -48,7 +48,6 @@ class PomodoroStore extends Store {
     return this.display?.mode === "Focus" && this.display.running;
   }
   #syncPlayer() {
-    if (Platform.isMobile) return;
     const { source, volume, station } = this.prefs;
     const silent = this.state.muted || isMuted();
     this.state.volume = silent ? 0 : volume;
@@ -120,7 +119,7 @@ class PomodoroStore extends Store {
   #tick = () => {
     this.state.display = this.#timer.display;
     void keepAwake(this.#timer.running);
-    void syncMusic(this.#timer, !Platform.isMobile && this.state.muted);
+    void syncMusic(this.#timer, this.state.muted);
     this.#syncPlayer();
   };
 
@@ -177,9 +176,6 @@ class PomodoroStore extends Store {
   }
   reset() { return this.#change(timer => timer.reset()); }
   skip() { return this.#change(timer => timer.reset(timer.other)); }
-  switchMode() {
-    return this.#change(timer => timer.reset(timer.type === "meditation" ? "focus" : "meditation"));
-  }
 
   setSettings(settings) {
     return this.#change(timer => {

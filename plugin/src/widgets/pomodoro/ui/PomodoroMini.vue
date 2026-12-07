@@ -1,7 +1,6 @@
 <!-- the small row: a ring, the time, the mode and stars, ▶; a click on the ring or the time opens
      the full ring -->
 <script setup>
-import { Platform } from "obsidian";
 import { computed } from "vue";
 import { pomodoroStore as store } from "../model/store/pomodoro.js";
 import { vTip } from "#/shared/ui/tooltip.js";
@@ -9,7 +8,7 @@ import PlayerLevel from "./PlayerLevel.vue";
 import { ICON } from "./icon.js";
 import PomodoroStars from "./PomodoroStars.vue";
 
-const player = computed(() => !Platform.isMobile && store.state.player);
+const player = computed(() => store.state.player);
 defineProps({ shown: { type: Object, required: true } });
 defineEmits(["toggle", "play", "gear"]);
 </script>
@@ -30,7 +29,6 @@ defineEmits(["toggle", "play", "gear"]);
       </span>
     </div>
     <button
-      v-if="!Platform.isMobile"
       v-tip="'Настройки Помодоро'"
       aria-label="Настройки Помодоро"
       class="ui-pomodoro__gear"

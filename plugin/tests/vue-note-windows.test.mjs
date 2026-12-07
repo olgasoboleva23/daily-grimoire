@@ -154,26 +154,23 @@ test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while
     const w = await windows.next();
 
     assert.equal(w.title, "✦ Pomodoro & Meditation");
-    assert.deepEqual(names(w), ["Focus", "Break", "Meditation", "Music"]);
-    assert.deepEqual(inputs(w).map(i => [i.attributes("placeholder"), i.element.value]),
-      [["minutes", "25"], ["minutes", "5"], ["minutes", "10"]]);
-    // the divider sits between Break and Meditation
-    assert.equal(w.wrapper.find("hr").element.nextElementSibling.textContent.trim()
-      .startsWith("Meditation"), true);
-    assert.deepEqual(choices(w, 3).map(c => c.text()), ["—", "Pad", "Bells", "Harp"]);
-    assert.deepEqual(lit(w, 3), ["Bells"]);
-    assert.equal(button(w).text(), "Save");
-
-    await inputs(w)[1].setValue("");
+    const durations = w.wrapper.findAll('input[type="number"]');
+    assert.deepEqual(durations.map(i => i.element.value), ["25", "5", "10"]);
+    assert.ok(w.wrapper.get('[aria-label="Станция"]').text().includes("Радио 7"));
+    assert.deepEqual(lit(w, 6), ["Bells"]);
+    await choices(w, 6)[0].trigger("click");
+    await w.wrapper.get('button[aria-label="YouTube"]').trigger("click");
+    assert.ok(w.wrapper.get('[aria-label="Ссылка YouTube"]').element.value.includes("youtube.com"));
+    await durations[1].setValue("");
     assert.equal(greyed(w), true);
-    await inputs(w)[1].setValue("0");
+    await durations[1].setValue("0");
     assert.equal(greyed(w), true);
-    await inputs(w)[1].setValue("7");
+    await durations[1].setValue("7");
     assert.equal(greyed(w), false);
-    await choices(w, 3)[0].trigger("click");
     await w.submit();
-    assert.deepEqual(await running,
-      { focusMin: 25, breakMin: 7, meditationMin: 10, music: null, extra: 1 });
+    const { player, ...lengths } = await running;
+    assert.equal(player.source, "youtube");
+    assert.deepEqual(lengths, { focusMin: 25, breakMin: 7, meditationMin: 10, music: null, extra: 1 });
     assert.equal(settings.breakMin, 5);   // the settings given are not changed
   });
 

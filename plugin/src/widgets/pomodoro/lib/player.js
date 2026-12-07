@@ -60,7 +60,10 @@ export class Radio {
 
   sync(url, volume, status) {
     if (url === this.#url) {
-      if (this.#audio) this.#audio.volume = volume;
+      if (this.#audio) {
+        this.#audio.volume = volume;
+        this.#audio.muted = volume === 0;
+      }
       return;
     }
 
@@ -70,6 +73,7 @@ export class Radio {
     const audio = new Audio(url);
     this.#audio = audio;
     audio.volume = volume;
+    audio.muted = volume === 0;
     const notify = state => {
       if (this.#audio !== audio) return;
       window.clearTimeout(this.#timeout);

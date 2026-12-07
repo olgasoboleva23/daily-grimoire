@@ -1,7 +1,6 @@
 <!-- Each card keeps its own mini/ring toggle. -->
 <script setup>
 import { onBeforeMount, onBeforeUnmount, ref } from "vue";
-import { Platform } from "obsidian";
 import YoutubeVideo from "./YoutubeVideo.vue";
 import MusicRow from "./MusicRow.vue";
 import { openWindow } from "#/shared/ui/Window/index.ts";
@@ -47,9 +46,8 @@ onBeforeUnmount(() => pomodoroStore.unmountSession());
       @reset="pomodoroStore.reset()"
       @skip="pomodoroStore.skip()"
       @gear="gear"
-      @mode="pomodoroStore.switchMode()"
     />
-    <MusicRow v-if="mini && !Platform.isMobile && pomodoroStore.state.status === 'error'" />
+    <MusicRow v-if="mini && pomodoroStore.state.status === 'error'" />
     <YoutubeVideo v-if="pomodoroStore.showVideo" />
   </div>
 </template>

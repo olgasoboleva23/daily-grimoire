@@ -1,7 +1,6 @@
 <!-- the full ring: ↺ ▶ ⏭ around the time (a click on it folds back to the small row), the mode and
      session, the stars (not for a meditation), 🧘 / 🍅 (the mode), the lengths and ⚙ -->
 <script setup>
-import { Platform } from "obsidian";
 import { computed } from "vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -13,9 +12,9 @@ import { ICON } from "./icon.js";
 import PomodoroStars from "./PomodoroStars.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
 
-const player = computed(() => !Platform.isMobile && store.state.player);
+const player = computed(() => store.state.player);
 defineProps({ shown: { type: Object, required: true } });
-defineEmits(["toggle", "play", "reset", "skip", "gear", "mode"]);
+defineEmits(["toggle", "play", "reset", "skip", "gear"]);
 </script>
 
 <template>
@@ -61,16 +60,9 @@ defineEmits(["toggle", "play", "reset", "skip", "gear", "mode"]);
       <span class="ui-pomodoro__session">{{ player ? store.sourceLabel : shown.session }}</span>
     </div>
     <PomodoroStars v-if="!player && !shown.meditation" :filled="shown.filled" :sets="shown.sets" />
-    <MusicRow v-if="!Platform.isMobile && (!player || store.state.status === 'error')" />
-    <div class="ui-pomodoro__bottom ui-center ui-gap-m">
-      <button
-        v-if="Platform.isMobile"
-        v-tip="shown.meditation ? 'pomodoro' : 'meditation'"
-        class="ui-pomodoro__gear ui-pomodoro__mode-switch"
-        @click="$emit('mode')"
-      >{{ shown.meditation ? "🍅" : "🧘" }}</button>
+    <MusicRow v-if="!player || store.state.status === 'error'" />
+    <div class="ui-pomodoro__bottom ui-center ui-wrap ui-gap-m">
       <UiFieldChoice
-        v-else
         grouped
         label="Режим виджета"
         :choices="modes"

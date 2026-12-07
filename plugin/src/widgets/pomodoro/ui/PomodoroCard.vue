@@ -1,7 +1,7 @@
 <!-- Dashboard Pomodoro card and its refresh sources. -->
 <script setup>
 import { ref } from "vue";
-import { Platform, Menu } from "obsidian";
+import { Menu } from "obsidian";
 import { modes } from "../lib/player.js";
 import { pomodoroStore as store } from "../model/store/pomodoro.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
@@ -30,7 +30,7 @@ function menu(event) {
     :load="loadPomodoro"
     :follows="false"
   >
-    <template v-if="!Platform.isMobile" #title="{ ready }">
+    <template #title="{ ready }">
       <button
         v-if="mini && ready"
         class="ui-pomodoro__title"
