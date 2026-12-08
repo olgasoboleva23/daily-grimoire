@@ -198,7 +198,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     const action = row.get('[aria-label="В архив всю задачу"]');
     await action.trigger("click");
     assert.equal(files[MASTER], line + "\n" + history);
-    t.mock.timers.tick(8000);
+    t.mock.timers.tick(5000);
     await flushPromises();
     setTaskRecords(JSON.parse(files[TASK_RECORDS]));
     const [archived] = taskStore.archived;
@@ -221,7 +221,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     assert.ok(JSON.parse(files[TASK_RECORDS]).t1.archived);
     t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
     await selectDay("2026-12-11");
-    t.mock.timers.tick(8000);
+    t.mock.timers.tick(5000);
     await flushPromises();
     assert.match(files[MASTER], /\[repeat:: every week\].*\[due:: 2026-12-11\]/);
     assert.ok(files[MASTER].includes(history));

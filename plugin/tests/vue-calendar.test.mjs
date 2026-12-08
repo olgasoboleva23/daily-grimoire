@@ -160,18 +160,18 @@ test("a day's task counts down in place, with time to cancel before it is writte
   const checkbox = box(el, "walk");
   checkbox.click();
   await vue.nextTick();
-  assert.match(row(el, "walk").textContent, /8 с.*Отменить/);
+  assert.match(row(el, "walk").textContent, /5 с.*Отменить/);
   t.mock.timers.tick(1000);
   await vue.nextTick();
-  assert.match(row(el, "walk").textContent, /7 с/);
+  assert.match(row(el, "walk").textContent, /4 с/);
   row(el, "walk").querySelector(".ui-task-undo button").click();
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(5000);
   assert.equal(ticked.length, 0);
   await vue.nextTick();
   assert.equal(box(el, "walk"), checkbox);
   assert.equal(checkbox.checked, false);
   checkbox.click();
-  t.mock.timers.tick(7999);
+  t.mock.timers.tick(4999);
   assert.equal(ticked.length, 0);
   t.mock.timers.tick(1);
   assert.deepEqual(ticked.map(t => t.text), ["walk"]);
@@ -182,7 +182,7 @@ test("unloading the plugin cancels writes still counting down", async t => {
   const { el, ticked } = mount();
   box(el, "walk").click();
   cancelPendingTaskActions();
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(5000);
   assert.equal(ticked.length, 0);
 });
 
@@ -537,12 +537,12 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   await vue.nextTick();
   assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Снятие даты/);
   write.querySelector(".ui-task-undo button").click();
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(5000);
   assert.deepEqual(ticked.map(t => t.text), ["walk"]);
   assert.deepEqual(unplanned, []);
   await expandGroup(el, ".ui-cal__group");
   button(card(el, "plan trip"), "complete task").click();
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(5000);
   assert.deepEqual(ticked.map(t => t.text), ["walk", "plan trip"]);
   const disabled = mount({ taskList: "nodate" }, null);
   await expandGroup(disabled.el, ".ui-cal__group");
@@ -552,16 +552,16 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   assert.equal(button(other, "complete task"), null);
 });
 
-test("removing a date on desktop starts one eight-second wait", async t => {
+test("removing a date on desktop starts one five-second wait", async t => {
   countdown(t);
   const { el, unplanned } = mount();
   const walk = row(el, "walk");
   await menu(walk);
   button(walk, "remove date").click();
   await vue.nextTick();
-  assert.match(walk.textContent, /8 с.*Отменить/);
+  assert.match(walk.textContent, /5 с.*Отменить/);
   assert.deepEqual(unplanned, []);
-  t.mock.timers.tick(8000);
+  t.mock.timers.tick(5000);
   assert.deepEqual(unplanned, ["walk"]);
 });
 
@@ -579,7 +579,7 @@ test("a dated repeat can be paused from its day after the countdown on desktop a
 
       pause.click();
       assert.deepEqual(paused, []);
-      sub.mock.timers.tick(8000);
+      sub.mock.timers.tick(5000);
       assert.deepEqual(paused, ["stretch"]);
       await vue.nextTick();
       assert.equal(stretch.querySelector('[role="group"]'), null);
@@ -616,13 +616,13 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
   await vue.nextTick();
   const del = button(await menu(card(el, "read")), "delete task");
   del.click(); assert.equal(calls.length, 2);
-  t.mock.timers.tick(8000); assert.equal(calls.at(-1), "delete read");
+  t.mock.timers.tick(5000); assert.equal(calls.at(-1), "delete read");
   await vue.nextTick();
   st.taskStatus = "active";
   await vue.nextTick();
   const skip = button(await menu(card(el, "stretch")), "skip this time");
   skip.click(); assert.equal(calls.length, 3);
-  t.mock.timers.tick(8000); assert.equal(calls.at(-1), "skip stretch");
+  t.mock.timers.tick(5000); assert.equal(calls.at(-1), "skip stretch");
 });
 
 test("phone: a pool task goes on a day from the calendar; Missed completes on the original date", async t => {
@@ -648,7 +648,7 @@ test("phone: a pool task goes on a day from the calendar; Missed completes on th
   const [late] = el.querySelectorAll(".ui-missed__row");
   const done = button(late, "done on 2026-11-02");
   done.click(); assert.deepEqual(completed, []);
-  t.mock.timers.tick(8000); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
+  t.mock.timers.tick(5000); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
   await vue.nextTick();
 });
 
@@ -669,8 +669,8 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
   view.actions.doneOnItsDay = t => completed.push(t.text);
   button(rows[0], "done on 2026-11-02").click();
   await vue.nextTick();
-  assert.match(rows[0].textContent, /8 с.*Отменить/);
-  t.mock.timers.tick(8000);
+  assert.match(rows[0].textContent, /5 с.*Отменить/);
+  t.mock.timers.tick(5000);
   assert.deepEqual(completed, ["late chore"]);
 });
 

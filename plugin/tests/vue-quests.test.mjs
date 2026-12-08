@@ -56,8 +56,8 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   assert.equal(w.findAll(".ui-quests__row").length, 3);
   assert.equal(w.findAll(".ui-quests__row--done").length, 1);
   await w.find(".ui-quests__row .ui-check").trigger("click");
-  assert.match(w.text(), /8 с.*Отменить/);
-  t.mock.timers.tick(8000); await tick(); await tick();
+  assert.match(w.text(), /5 с.*Отменить/);
+  t.mock.timers.tick(5000); await tick(); await tick();
   assert.equal(files[MASTER].split("\n")[1], "- [x] t2 [due:: 2026-11-09]");
   const empty = mountCard(QuestsCard, { day: "x", open: [], done: [] });
   assert.ok(empty.find(".ui-empty").exists());

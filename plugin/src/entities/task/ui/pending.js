@@ -2,12 +2,15 @@
 import { reactive, shallowReactive } from "vue";
 import { say } from "#/shared/ui/notice.js";
 
+const ROW_UNDO_SECONDS = 5;
+
 export const pendingTasks = shallowReactive(new Map());
 
 export function deferTaskAction(key, label, apply) {
   if (pendingTasks.has(key)) return;
-  const end = Date.now() + 8000;
-  const item = reactive({ label, seconds: 8, cancel });
+  const delay = ROW_UNDO_SECONDS * 1000;
+  const end = Date.now() + delay;
+  const item = reactive({ label, seconds: ROW_UNDO_SECONDS, cancel });
   pendingTasks.set(key, item);
   const clock = window.setInterval(() => {
     item.seconds = Math.max(1, Math.ceil((end - Date.now()) / 1000));
@@ -22,7 +25,7 @@ export function deferTaskAction(key, label, apply) {
     } finally {
       pendingTasks.delete(key);
     }
-  }, 8000);
+  }, delay);
 
   function cancel() {
     if (!item.seconds) return;
