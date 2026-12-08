@@ -57,7 +57,7 @@ function doneOnItsDay(r) {
       :style="{ '--area': r.task.color ?? undefined }"
       :data-area="r.task.area ?? undefined"
       :draggable="!Platform.isMobile && !pendingTasks.has(r.task.key)"
-      @dragstart="r.drag.start"
+      @dragstart="r.drag.start($event, true)"
       @dragend="r.drag.end"
     >
       <PendingTask :task-key="r.task.key">

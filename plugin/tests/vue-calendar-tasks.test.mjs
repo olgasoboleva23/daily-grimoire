@@ -31,7 +31,7 @@ test("TaskText: stars (none without a difficulty), the text, the sticker", () =>
   assert.equal(mount({ components: { TaskText }, template: "<div><TaskText :task='t' /></div>", data: () => ({ t: info() }) })
     .element.innerHTML.replace(/<!--[^]*?-->/g, ""),
     '<span class="tag" data-difficulty="medium" aria-label="difficulty" data-tip="ui-tooltip"></span> walk &lt;fast&gt; ' +
-    '<img class="ui-cal__sticker" src="app://x/levi.png" alt="">');
+    '<img class="ui-cal__sticker" draggable="false" src="app://x/levi.png" alt="">');
 });
 
 test("TaskText: 🌅 / 🌙 before a one-off's label", () => {
@@ -48,7 +48,7 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   assert.match(await openActions(TaskRow, { task: info({ canSkip: true }), kind: "open" }), /aria-label="skip this time"/);
   const ghost = html(TaskRow, { task: info(), kind: "ghost", tick: true });
   assert.match(ghost, /^<div class="ui-cal__task ui-cal__task--ghost"[^>]* data-area="body"><div class="ui-task__content">🔁 <span class="tag"/);
-  assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable/);
+  assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable="true"/);
   const month = await openActions(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
     { provide: { calendar: { ctx: { TASKS: {}, view: "month" } } } });
   assert.match(month, /aria-label="В календарь"/);

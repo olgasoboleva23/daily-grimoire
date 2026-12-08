@@ -403,6 +403,21 @@ test("week dragging uses other day cards from the grid and date sectors from the
   assert.deepEqual(placed.at(-1), ["plan trip", "2026-11-03", true]);
 });
 
+test("desktop Missed offers the seven week sectors and the regular month targets", async () => {
+  const late = task(" ", "late chore [due:: 2026-11-02]");
+  for (const mode of ["week", "month"]) {
+    const { el, placed } = mount({ view: mode }, {}, { tasks: [late], poolLines: [] });
+    await expandGroup(el, ".ui-missed > .ui-foldable-panel__head button");
+    fire(el.querySelector('.ui-missed__row[draggable="true"]'), "dragstart");
+    await settle();
+    const week = mode === "week", day = week ? "2026-11-03" : "2026-11-05";
+    assert.equal(el.querySelectorAll(".ui-day-fan__sector").length, week ? 7 : 0);
+    const target = week ? ".ui-day-fan__done" : ".ui-cal__zone--plan";
+    fire(el.querySelector(`[data-day="${day}"] ${target}`), "drop");
+    assert.deepEqual(placed, [["late chore", day, week]]);
+  }
+});
+
 test("dragged in the month, a task shows each day's zones and moves to the chosen day", async () => {
   const { el, placed } = mount({ view: "month" });
   fire(row(el, "walk"), "dragstart");

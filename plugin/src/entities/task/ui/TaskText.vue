@@ -28,6 +28,7 @@ const text = computed(() =>
   <img
     v-if="task.sticker"
     class="ui-cal__sticker"
+    draggable="false"
     :src="task.sticker"
     alt=""
   >

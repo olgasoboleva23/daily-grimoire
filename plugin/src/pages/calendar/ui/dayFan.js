@@ -1,4 +1,4 @@
-// Week fan geometry: seven days around a task dragged from the lower panel.
+// Week fan geometry: seven days around a task dragged from Missed or the lower panel.
 function point(radius, degrees) {
   const radians = degrees * Math.PI / 180;
 
