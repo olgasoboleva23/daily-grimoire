@@ -4,24 +4,36 @@
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const props = defineProps({ config: { type: Object, default: null } });   // null: no chart
-const box = ref(null);
-let chart = null, runs = 0;
+const box = ref(null), hasWidth = ref(false);
+let chart = null, runs = 0, observer;
 
 async function draw() {
   const n = ++runs;
   chart?.destroy();
   chart = null;
   box.value?.replaceChildren();
-  if (!props.config || !box.value) return;
+  if (!props.config || !box.value?.clientWidth) return;
   const made = await window.renderChart(props.config, box.value);
 
   if (n !== runs) return made?.destroy();   // a newer config, or gone meanwhile
   chart = made;
 }
 
-onMounted(draw);
-watch(() => props.config, draw, { flush: "post" });
-onBeforeUnmount(() => { runs = -1; chart?.destroy(); });
+// Charts can keep a 0×0 canvas if it starts inside a detached Obsidian tab.
+onMounted(() => {
+  const el = box.value;
+  const measure = () => { hasWidth.value = el.clientWidth > 0; };
+
+  observer = new el.ownerDocument.defaultView.ResizeObserver(measure);
+  observer.observe(el);
+  measure();
+});
+watch([() => props.config, hasWidth], draw, { flush: "post" });
+onBeforeUnmount(() => {
+  observer?.disconnect();
+  runs = -1;
+  chart?.destroy();
+});
 </script>
 
 <template>

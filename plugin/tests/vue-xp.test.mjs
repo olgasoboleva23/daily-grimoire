@@ -24,7 +24,8 @@ test("LevelToday counts XP through the selected day and health as of today", () 
   w.unmount();
 });
 
-test("Life Areas totals four weeks through the selected date and reads the applied chart colors", async () => {
+test("Life Areas totals four weeks through the selected date and reads the applied chart colors", async t => {
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => 367);
   let chart, borderColor, pink = "#f4a6c8";
   window.renderChart = async (config, box) => {
     chart = config;
@@ -48,10 +49,45 @@ test("Life Areas totals four weeks through the selected date and reads the appli
   } finally { w.unmount(); applyConfig(); }
 });
 
+test("a hidden dashboard draws the latest radar when its chart box gains width", async t => {
+  let width = 0, resize, observed, draws = 0, labels;
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => width);
+  const original = window.ResizeObserver;
+  t.after(() => { window.ResizeObserver = original; });
+  window.ResizeObserver = class {
+    constructor(callback) { resize = callback; }
+    observe(box) { observed = box; }
+    disconnect() { observed = null; }
+  };
+  window.renderChart = config => {
+    draws++;
+    labels = config.data.datasets[0].data;
+    return { destroy() {} };
+  };
+  setTaskRecords({ t1: { difficulty: "medium", area: "body" } });
+  setMaster("- [x] t1 [completion:: 2026-11-04]");
+  const w = mount(LifeAreasCard, { attachTo: document.body, props: { day } });
+  try {
+    await w.setProps({ day: today });
+    assert.equal(draws, 0);
+    assert.ok(observed === w.get(".ui-chart").element, "observer follows the chart box");
+    width = 367;
+    resize();
+    await flushPromises();
+    assert.equal(draws, 1);
+    assert.ok(labels.includes(10));
+    resize();
+    await nextTick();
+    assert.equal(draws, 1);
+  } finally { w.unmount(); }
+  assert.ok(observed === null, "observer disconnected");
+});
+
 test("Life Areas retries its radar after Charts becomes available", async t => {
   t.mock.method(console, "error", () => {});
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => 367);
   delete window.renderChart;
-  const w = mount(LifeAreasCard, { props: { day } });
+  const w = mount(LifeAreasCard, { attachTo: document.body, props: { day } });
   await flushPromises();
   assert.match(w.text(), /couldn't draw/);
   let drawn;
