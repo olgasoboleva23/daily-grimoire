@@ -14,23 +14,48 @@ const ORDER = { open: 0, overdue: 0, ghost: 1, done: 2, skipped: 3 };
 const TIMES = ["morning", "evening", "other"];
 const slot = t => Task.daytimeRank(t.daytime);
 
-// a task with #after/id/<id> right under the task with #id/<id> when both are in `list` (after its
-// earlier followers), with .follows set to it; the rest in their order
-const chain = list => {
-  const lead = e => e.t.after && list.find(x =>
-    x !== e && [e.t.after].flat().includes(x.t.id));
-  const out = list.filter(e => !lead(e));
+// Sort independent tasks. Children already follow the occurrence or projected repeat's order.
+function chain(list) {
+  const children = new Map(), roots = [], out = [];
+  const byPath = new Map();
 
-  for (const e of list.filter(lead)) {
-    e.follows = lead(e);
-    let i = out.indexOf(e.follows);
+  for (const entry of list) {
+    if (entry.kind === "ghost") continue;
+    const { path, line } = entry.t.src;
 
-    while (out[i + 1]?.follows === e.follows) i++;
-    out.splice(i + 1, 0, e);
+    if (!byPath.has(path)) byPath.set(path, new Map());
+    byPath.get(path).set(line, entry);
   }
 
+  for (const entry of list) {
+    const src = entry.t.src;
+    const lead = entry.follows ?? (src.parent != null && byPath.get(src.path)?.get(src.parent));
+
+    if (!lead) roots.push(entry);
+    else {
+      if (!children.has(lead)) children.set(lead, []);
+      children.get(lead).push(entry);
+    }
+  }
+
+  function draw(entry, parent, group) {
+    if (parent) entry.follows = parent;
+    entry.dayGroup = group;
+    out.push(entry);
+    if (children.has(entry)) {
+      entry.children = children.get(entry);
+      for (const child of entry.children) draw(child, entry, group);
+    }
+  }
+
+  roots.sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
+    || slot(a.t) - slot(b.t)
+    || (a.t.rec?.order ?? Infinity) - (b.t.rec?.order ?? Infinity)
+    || 0);
+  for (const root of roots) draw(root, null, root.t.dayGroup);
+
   return out;
-};
+}
 
 const doneText = h => `done ${h.count}× · last ${dm(h.last)}`;
 
@@ -52,10 +77,11 @@ export class CalendarData {
   /**
    * @param {{
    *   tasks: any[], poolLines: any[], days: string[], today: string, areaOrder?: string[],
-   *   inProject?: Set<string>
+   *   inProject?: Set<string>, records?: Map<string, any>, area?: string
    * }} args
    */
-  constructor({ tasks, poolLines, days, today, areaOrder = [], inProject = new Set() }) {
+  constructor({ tasks: allTasks, poolLines, days, today, areaOrder = [], inProject = new Set(),
+    records = new Map(), area }) {
     this.today = today;
     this.inProject = inProject;
     this.areaOrder = areaOrder;
@@ -64,6 +90,30 @@ export class CalendarData {
     const backlog = [], ahead = [], last = days.at(-1);
     const outsideProjects = t => !inProject.has(t.id);
 
+    const projectRepeat = (entries, t, follows, seen) => {
+      const entry = { t, kind: "ghost", follows };
+      const visible = !area || t.area === area;
+
+      if (visible) entries.push(entry);
+      for (const id of t.rec?.subtasks ?? []) {
+        const rec = records.get(id);
+
+        if (!rec || rec.archived || seen.has(id)) continue;
+        const child = new Task(`- [ ] ${id}`, t.src, rec);
+        projectRepeat(entries, child, visible ? entry : null, new Set([...seen, id]));
+      }
+    };
+
+    // A child still appears in its own area on the parent's projected dates.
+    for (const t of allTasks) {
+      if (!t.isOpen || !t.date || (area && t.area !== area && !t.rec?.subtasks?.length)) continue;
+      for (const g of t.repeatRule?.datesBetween(t.date, last) ?? [])
+        if (g > today && this.byDay[g]) projectRepeat(this.byDay[g], t, null, new Set([t.id]));
+    }
+
+    const tasks = area ? allTasks.filter(t => t.area === area) : allTasks;
+
+    if (area) poolLines = poolLines.filter(t => t.area === area);
     for (const t of tasks) {
       if (t.isDone) {
         if (t.doneOn) this.byDay[t.doneOn]?.push({ t, kind: "done" });
@@ -79,20 +129,11 @@ export class CalendarData {
 
       this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open" });
       if (d > sunday && outsideProjects(t)) ahead.push(t);
-      for (const g of t.repeatRule?.datesBetween(d, last) ?? [])
-        if (g > today) this.byDay[g]?.push({ t, kind: "ghost" });
     }
 
     this.ahead = ahead.sort((a, b) => a.date.localeCompare(b.date) || this.rank(a) - this.rank(b));
 
-    for (const d of days) {
-      const entries = this.byDay[d].sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
-        || slot(a.t) - slot(b.t)
-        || (a.t.rec?.order ?? Infinity) - (b.t.rec?.order ?? Infinity)
-        || 0);
-
-      this.byDay[d] = chain(entries);
-    }
+    for (const d of days) this.byDay[d] = chain(this.byDay[d]);
 
     this.doneBy = Task.historyOf(tasks.filter(t => t.isDone && t.doneOn));
     this.skipsBy = Task.historyOf(tasks.filter(t => t.isSkipped));
@@ -174,7 +215,8 @@ export class CalendarData {
   // Count each hidden occurrence once, with explicit skips first.
   hiddenBy(entry, shown) {
     if (entry.kind === "skipped" && shown.skipped === false) return "skipped";
-    if (!shown.repeats && entry.t.isRecurring) return "repeats";
+    if (!shown.repeats && (entry.kind === "ghost" || entry.t.isRecurring ||
+      (entry.follows && this.hiddenBy(entry.follows, shown) === "repeats"))) return "repeats";
     if (!shown.done && entry.kind === "done") return "done";
     return null;
   }
@@ -187,7 +229,7 @@ export class CalendarData {
       const hidden = this.hiddenBy(entry, shown);
 
       if (hidden) parts[hidden].push(entry);
-      else grouped[(entry.follows ?? entry).t.dayGroup].push(entry);
+      else grouped[entry.dayGroup].push(entry);
     }
 
     parts.groups = TIMES.filter(time => grouped[time].length)

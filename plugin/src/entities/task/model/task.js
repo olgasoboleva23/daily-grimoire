@@ -1,6 +1,6 @@
 // One task: its line in the Tasks plugin's Dataview format (status, rule, dates) and the
 // plugin's own part, its record in tasks.json (name, difficulty, area, daytime, goal, sticker,
-// after), found by the line's id. The model reads these native fields:
+// subtasks), found by the line's id. The model reads these native fields:
 //   - [ ] / [x] done / [-] skipped · t12 (its id: the record's key)
 //   fields [key:: value]: repeat (the rule, up to its ]) · due · scheduled (wins over due) · start
 //   · completion · cancelled · created
@@ -35,7 +35,7 @@ export class Task extends LineItem {
   }
 
   static fromArchive(id, rec, path) {
-    const lines = rec.archived;
+    const lines = rec.archived.map(block => block.split("\n", 1)[0]);
     const line = lines.find(copy => new Task(copy).isRecurring) ?? lines[0];
 
     return new Task(line ?? `- ${id}`, { id, path, pool: !line && !!rec.pool,
@@ -45,17 +45,23 @@ export class Task extends LineItem {
   get isArchived() { return Array.isArray(this.rec?.archived); }
   get isPool() { return !!this.src?.pool; }
   get isSkipped()  { return this.status === "-"; }
-  get area()       { return this.rec?.area ?? null; }   // "body"
+  get area()       { return contract.areaOf(this.rec); }   // "body"
   get xp() { return settingsStore.xpMap[this.difficulty] ?? 0; }
   get hpStars() {
     return this.difficulty === "none" ? 0
       : settingsStore.difficulties.findIndex(d => d.key === this.difficulty) + 1;
   }
-  get difficulty() { return this.rec?.difficulty ?? null; }
-  // the id it follows, or several ids (whichever is present on the day)
-  get after()      { return this.rec?.after ?? null; }
+  get difficulty() { return contract.difficultyOf(this.rec); }
   // "morning" | "evening"
   get daytime()    { return this.rec?.daytime ?? null; }
+  static contains(id, target, recordFor, visited = new Set()) {
+    if (id === target) return true;
+    if (visited.has(id)) return false;
+    visited.add(id);
+    return (recordFor(id)?.subtasks ?? [])
+      .some(child => Task.contains(child, target, recordFor, visited));
+  }
+
   static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
   static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
 
@@ -76,7 +82,7 @@ export class Task extends LineItem {
   // a 🔁 task with its dates dropped
   get isPaused()   { return this.isOpen && this.isRecurring && !this.date; }
   // ⏭ this time: a dated open 🔁 task
-  get canSkip()    { return this.isOpen && this.isRecurring && !!this.date; }
+  get canSkip()    { return this.isOpen && (this.isRecurring || this.src?.parent != null) && !!this.date; }
   // open, its day gone by
   isOverdue(today) { return this.isOpen && !!this.date && this.date < today; }
   // its sticker's file name
@@ -100,6 +106,7 @@ export class Task extends LineItem {
     return {
       difficulty: this.difficulty, area: this.area,
       daytime: this.daytime, sticker: this.sticker,
+      ...this.rec?.subtasks?.length ? { subtasks: [...this.rec.subtasks] } : {},
       ...this.variants.length ? { variants: [...this.variants],
         currVariant: this.currVariant } : {},
     };

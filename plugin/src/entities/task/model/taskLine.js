@@ -1,7 +1,7 @@
 // Build the native task lines used by the Tasks editor and Master.md operations.
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { ANY, FIELD, withField } from "#/shared/lib/lineItem.js";
-import { Task } from "../model/task.js";
+import { Task } from "./task.js";
 
 const DATES = ["due", "scheduled", "start"];
 

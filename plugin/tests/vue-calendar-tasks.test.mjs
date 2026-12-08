@@ -52,8 +52,6 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   const month = await openActions(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
     { provide: { calendar: { ctx: { TASKS: {}, view: "month" } } } });
   assert.match(month, /aria-label="В календарь"/);
-  const after = html(TaskRow, { task: info(), kind: "open", tick: true, after: true });
-  assert.match(after, /<div class="ui-task__content"><span class="ui-cal__after">↳<\/span><input type="checkbox"/);
   // ticking a goal's checkbox plays the goal's sound
   assert.match(html(TaskRow, { task: info({ goal: true }), kind: "open", tick: true }), /<input type="checkbox"[^>]* data-goal="true"/);
 });

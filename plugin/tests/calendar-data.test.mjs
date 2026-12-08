@@ -206,9 +206,9 @@ test("Ahead: open dates after this week, ordered by date and area, including rec
   assert.deepEqual(texts(filtered.ahead), ["gym"]);
 });
 
-test("a day's parts: a task whose record has after: <id> stands right under the task with that id the same day, in its time group", () => {
+test("a day's parts: a nested occurrence stands under its parent on the same day, in its time group", () => {
   const lead = task(" ", "#time/evening треня [repeat:: every week] [due:: 2026-10-28]");
-  const after = t => (t.rec.after = lead.id, t);
+  const after = t => (t.src.parent = lead.src.line, t);
   const m = data([
     lead,
     task(" ", "#time/evening stretch [repeat:: every day] [due:: 2026-10-28]"),
@@ -245,7 +245,7 @@ test("a day's open task goes before or after another only in its own group and f
   const evening = task(" ", "read #time/evening [repeat:: every day] [due:: 2026-10-28]");
   const other = task(" ", "plants [repeat:: every week] [due:: 2026-10-28]");
   const follower = task(" ", "c [due:: 2026-10-28]");
-  follower.rec.after = "t999";
+
   const elsewhere = Task.of({ ...task(" ", "d [due:: 2026-10-28]").src, path: "Daily Notes/2026-10-28.md" });
   assert.equal(canReorder(a, b), true);
   assert.equal(canReorder(morning, morning2), true);
@@ -259,7 +259,7 @@ test("a day's open task goes before or after another only in its own group and f
   const withoutLead = data([a, follower]);
   assert.deepEqual(withoutLead.reorderTargets(TODAY, follower), [a]);
   assert.deepEqual(withoutLead.reorderTargets(TODAY, a), [follower]);
-  follower.rec.after = b.id;
+  follower.src.parent = b.src.line;
   const withLead = data([a, b, follower]);
   assert.deepEqual(withLead.reorderTargets(TODAY, follower), []);
   assert.deepEqual(withLead.reorderTargets(TODAY, a), [b]);
@@ -299,17 +299,6 @@ test("calendarTaskInfo supplies a daytime mark for one-off cards outside the gro
   assert.equal(calendarTaskInfo(task(" ", "run #time/evening [repeat:: every day] [due:: 2026-10-28]"), ctx, app).daytime, null);
 });
 
-test("a follower can stay after either member of an alternating pair", () => {
-  for (const id of ["t900", "t901"]) {
-    const lead = Task.of({ status: " ", text: `${id} [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "Workout" }, path: "Tasks/Master.md", line: 0 });
-    const follower = Task.of({ status: " ", text: `t902 [repeat:: every day] [due:: ${TODAY}]`, rec: { name: "After workout", after: ["t900", "t901"] }, path: lead.src.path, line: 1 });
-    const m = data([follower, lead]);
-    const rows = m.dayParts(TODAY, { repeats: true, done: true }).groups[0].rows;
-    assert.deepEqual(rows.map(e => e.t.id), [id, "t902"]);
-    assert.equal(rows[1].follows, rows[0]);
-  }
-});
-
 test("bottom tabs list independent tasks while the calendar dates still include project tasks", () => {
   const plan = task(" ", "plan launch"), draft = task(" ", "draft memo [due:: 2026-10-30]");
   const next = task(" ", "launch [due:: 2026-11-10]");
@@ -326,4 +315,37 @@ test("bottom tabs list independent tasks while the calendar dates still include 
   assert.deepEqual(texts(m.regulars), ["walk"]);
   assert.deepEqual(texts(m.pool), ["cook"]);
   assert.deepEqual(m.byDay["2026-10-30"].map(e => e.t.text), ["draft memo", "review"]);
+});
+
+test("links spanning three time groups follow the dated root regardless of input order", () => {
+  const head = task(" ", `#time/evening workout [due:: ${TODAY}]`);
+  const middle = task(" ", `wash [due:: ${TODAY}]`);
+  const last = task(" ", `#time/morning dry [due:: ${TODAY}]`);
+  middle.src.parent = head.src.line;
+  last.src.parent = middle.src.line;
+  const model = data([last, middle, head]);
+  const parts = model.dayParts(TODAY, { repeats: true, done: true });
+  assert.deepEqual(parts.groups.map(g => g.time), ["evening"]);
+  assert.deepEqual(parts.groups[0].rows.map(row => row.t.id), [head.id, middle.id, last.id]);
+});
+
+test("a Friday projection shows its children, while Sunday's independent copy has no parent", () => {
+  const dates = ["2026-11-13", "2026-11-15", "2026-11-20"];
+  const recs = new Map([["t1", { name: "Физуха", subtasks: ["t2", "t3"] }],
+    ["t2", { name: "Тренировка", area: "body" }], ["t3", { name: "Помыть голову", order: 1 }]]);
+  const lines = ["- [ ] t1 [repeat:: every week on Friday] [due:: 2026-11-13]",
+    "    - [ ] t2 [due:: 2026-11-13]", "    - [ ] t3 [due:: 2026-11-13]", "- [ ] t3 [due:: 2026-11-15]"];
+  const source = { tasks: Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), recs),
+    records: recs, poolLines: [], days: dates, today: dates[0] };
+  const model = new CalendarData(source);
+  const body = new CalendarData({ ...source, area: "body" });
+  for (const day of [dates[0], dates[2]]) {
+    const rows = model.byDay[day];
+    assert.deepEqual(body.byDay[day].map(e => e.t.id), ["t2"]);
+    assert.deepEqual(rows.map(e => e.t.id), ["t1", "t2", "t3"]);
+    assert.equal(rows[2].follows, rows[0]);
+    assert.equal(model.dayParts(day, { repeats: false }).repeats.length, 3);
+  }
+  assert.equal(model.byDay[dates[1]][0].follows, undefined);
+  assert.equal(model.dayProgress(dates[2]).planned, 0);
 });

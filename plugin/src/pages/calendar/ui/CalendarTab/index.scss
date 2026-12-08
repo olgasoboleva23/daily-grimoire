@@ -444,7 +444,6 @@ $cut-focus: 30px;
 
   /* the bottom panel: No date | Regulars | Pool tabs */
   &__late { color: var(--ui-overdue); font-weight: 600; }
-  &__after { margin-right: $space-2xs; color: var(--ui-purple-deep); opacity: 0.6; }   /* ↳ a task after the one above */
   &__zone--plan { font-family: $font-deco; font-size: $text-2xl; text-align: center; }
 }
 
@@ -454,4 +453,80 @@ $cut-focus: 30px;
 .ui-cal__pick-actions {
   gap: $space-s;
   button.ui-btn { height: auto; min-height: $tap; white-space: normal; }
+}
+
+// Family rows share the calendar's density and colours. Only the child controls are indented.
+.ui-cal .ui-cal__family {
+  .ui-cal__task {
+    display: flex;
+    align-items: center;
+    gap: $space-xs;
+    min-width: 0;
+
+    > .ui-task__content {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .ui-task__name { white-space: normal; overflow-wrap: anywhere; }
+    > button.ui-task__menu { flex: none; }
+    .ui-cal__family-check { display: inline-flex; align-items: center; align-self: stretch; }
+    input.task-list-item-checkbox { margin: 0; }
+    input:checked:disabled { opacity: 1; }
+    > .ui-check { width: $space-3xl; height: $space-3xl; }
+    &--done { text-decoration: none; }
+    &--done .ui-task__name { text-decoration: line-through; }
+  }
+
+  .ui-cal__family-count {
+    display: inline-grid;
+    flex: none;
+    gap: $space-2xs;
+    min-width: 2em;
+    color: var(--ui-purple-deep);
+    font-size: $text-s;
+    line-height: 1;
+    text-align: center;
+  }
+  .ui-cal__family-progress {
+    display: flex;
+    gap: 1px;
+    i { flex: 1; height: 2px; border-radius: $pill; background: var(--ui-border); }
+    .is-done { background: var(--ui-purple-deep); }
+  }
+  .ui-cal__branch {
+    position: relative;
+    margin-left: $space-m;
+    padding-left: $space-xl;
+
+    &::before, &:not(:last-child)::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      border-left: 1px solid var(--ui-border);
+      pointer-events: none;
+    }
+    &::before { bottom: 50%; width: $space-m; border-bottom: 1px solid var(--ui-border); border-bottom-left-radius: $space-xs; }
+    &:not(:last-child)::after { top: 50%; bottom: 0; }
+    > .ui-cal__task {
+      font-size: $text-m;
+      :is(.ui-check, input.task-list-item-checkbox) { width: $space-2xl; height: $space-2xl; border-radius: $round; }
+    }
+  }
+}
+
+.ui-cal__cell .ui-cal__family .ui-cal__branch > .ui-cal__task { font-size: $text-xs; }
+
+#{context.$desktop} .ui-cal .ui-cal__family .ui-cal__task {
+  padding-inline-end: $space-xs;
+  > button.ui-task__menu { position: static; translate: none; }
+}
+
+#{context.$mobile} .ui-cal .ui-cal__family {
+  .ui-cal__task:has(> .ui-task__menu) { display: flex; }
+  .ui-cal__branch > .ui-cal__task { font-size: $text-xl; }
+  .ui-cal__family-check { min-width: $tap; min-height: $tap; justify-content: center; }
 }

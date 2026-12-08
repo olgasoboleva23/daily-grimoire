@@ -1,7 +1,7 @@
 definitions:
   archive:
     type: array
-    items: { type: string, pattern: '^\s*- \[ \] [^\r\n]+$' }
+    items: { type: string, pattern: '^[ \t]*- \[ \] [^\r\n]+(\n[ \t]+- \[ \] [^\r\n]+)*$' }
   task:
     type: object
     additionalProperties: false
@@ -10,6 +10,10 @@ definitions:
       area: *field
       daytime: *field
       sticker: *field
+      subtasks:
+        type: array
+        uniqueItems: true
+        items: { type: string, pattern: '^t[0-9]+$' }
   queue:
     type: object
     additionalProperties: false

@@ -188,6 +188,24 @@ test("editing a task: the picks and the new name go to its record, its dates to 
   assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-03]\n");
 });
 
+test("Undo from an earlier edit preserves a later rename or deletion of the same task", async () => {
+  for (const action of ["rename", "delete"]) {
+    const files = vault({ [MASTER]: "- [ ] t1\n" }, { t1: { name: "Work" } });
+    const task = taskStore.tasks[0];
+    const undo = await saveTaskEdit(task, await readTaskEdit(task), PICK, "- [ ] Daily");
+    setTaskRecords(json(files));
+    const edited = taskStore.tasks[0];
+    if (action === "rename") {
+      assert.ok(await saveTaskEdit(edited, await readTaskEdit(edited), PICK, "- [ ] Review"));
+    } else {
+      assert.ok(await deleteTaskLine(edited));
+    }
+    assert.equal(await undo(), false);
+    assert.equal(json(files).t1?.name, action === "rename" ? "Review" : undefined);
+    assert.equal(files[MASTER], action === "rename" ? "- [ ] t1\n" : "");
+  }
+});
+
 test("pool membership on an existing task preserves its scheduled and completed occurrences", async () => {
   const log = "- [ ] t1 [due:: 2026-11-20]\n- [x] t1 [completion:: 2026-11-13]\n";
   const files = vault({ [MASTER]: log }, { t1: { name: "cook soup" } });
@@ -263,7 +281,7 @@ test("a new task: a new name gets a new id, a past name its old one; the line go
   const files = vault({ [MASTER]: "- [ ] t4 [due:: 2026-11-03]\n" }, { t4: { name: "walk", goal: null } });
   assert.equal(await saveNewTask("stretch", PICK, "- [ ] stretch [created:: 2026-11-02] [due:: 2026-11-06]"), "t5");
   assert.equal(files[MASTER], "- [ ] t5 [created:: 2026-11-02] [due:: 2026-11-06]\n- [ ] t4 [due:: 2026-11-03]\n");
-  assert.deepEqual(json(files).t5, { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", goal: null, sticker: "a.webp", after: null });
+  assert.deepEqual(json(files).t5, { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", goal: null, sticker: "a.webp" });
   setTaskRecords(json(files));
   const beforeWalk = files[MASTER];
   let undo;
@@ -500,4 +518,20 @@ test("a task placed on a day says where, and Undo puts it back", async () => {
     await parts[1].onclick();
     assert.equal(files[MASTER], before);
   } finally { delete globalThis.document; }
+});
+
+test("archiving a partially finished group keeps completed history and restores its unfinished children", async () => {
+  const parent = "- [ ] t1 [repeat:: every week] [due:: 2026-12-04]";
+  const workout = "    - [ ] t2 [due:: 2026-12-04]";
+  const hair = "    - [x] t3 [due:: 2026-12-04] [completion:: 2026-12-04]";
+  const separate = "- [ ] t3 [due:: 2026-12-06]";
+  const records = { t1: { name: "Физуха", subtasks: ["t2", "t3"] },
+    t2: { name: "Тренировка" }, t3: { name: "Помыть голову" } };
+  const files = vault({ [MASTER]: [parent, workout, hair, separate].join("\n") }, records);
+  assert.ok(await archiveTask(taskStore.tasks[0]));
+  assert.equal(files[MASTER], [hair.trimStart(), separate].join("\n"));
+  setTaskRecords(json(files));
+  assert.ok(await restoreTask(taskStore.archived[0], "2026-12-11"));
+  assert.equal(files[MASTER], [parent.replace("12-04", "12-11"), workout.replace("12-04", "12-11"),
+    hair.trimStart(), separate].join("\n"));
 });

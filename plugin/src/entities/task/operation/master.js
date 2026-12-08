@@ -8,7 +8,8 @@ import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { editMaster, prependLine, removePrependedLine } from "../model/repository/master.js";
 import { recordsFromDisk } from "../model/repository/tasks.js";
-import * as taskLine from "./taskLine.js";
+import { withSubtasks } from "../model/taskGroup.js";
+import * as taskLine from "../model/taskLine.js";
 import { editTaskLine, writeTask } from "./changeTaskLine.js";
 import { saveTaskRecord } from "./task.js";
 
@@ -22,16 +23,25 @@ export async function addTask(line) {
 
 // Remove a stage's exclusively owned open task lines only while they are still undated.
 export const removeUndatedLines = exclusive => editMaster(text => {
-  const remove = new Set();
+  const lines = text.split("\n"), removed = new Set(), indentShift = new Map();
 
   for (const item of parseNote(MASTER, text)) {
     const task = Task.of(item);
+    const shift = indentShift.get(item.parent) ?? 0;
 
     if (task.isOpen && exclusive.has(task.id) && !task.date && !task.fields.start)
-      remove.add(item.line);
+      removed.add(item.line);
+    if (removed.has(item.parent)) {
+      const indent = lines[item.line].length - lines[item.line].trimStart().length;
+      const parent = lines[item.parent];
+      indentShift.set(item.line, shift + indent - (parent.length - parent.trimStart().length));
+    }
+
+    if (!indentShift.has(item.line)) indentShift.set(item.line, shift);
   }
 
-  return text.split("\n").filter((_, i) => !remove.has(i)).join("\n");
+  return lines.flatMap((line, i) => removed.has(i) ? [] : [line.slice(indentShift.get(i) ?? 0)])
+    .join("\n");
 });
 
 export const taskFromPool = (t, day, done, today) => writeTask(async () => {
@@ -42,10 +52,11 @@ export const taskFromPool = (t, day, done, today) => writeTask(async () => {
 
   if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec))
     return say("task record changed, try again");
-  const line = taskLine.place(taskLine.create(t.id, today), day, done);
+  const line = withSubtasks(taskLine.place(taskLine.create(t.id, today), day, done), all);
   let undo;
   await editMaster(text => {
-    undo = undoLines(MASTER, 0, [line], null, { above: undefined, below: text.split("\n", 1)[0] });
+    undo = undoLines(MASTER, 0, line.split("\n"), null,
+      { above: undefined, below: text.split("\n", 1)[0] });
     return line + "\n" + text;
   });
   return undo ? () => writeTask(undo) : say(`${MASTER} not found — task not saved`);

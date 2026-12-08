@@ -1,7 +1,7 @@
 <!-- A day's visible tasks grouped by time, followed by the counts of hidden tasks. -->
 <script setup>
 import { computed, inject } from "vue";
-import TaskRow from "./TaskRow.vue";
+import DayTask from "./DayTask.vue";
 import DayMarks from "./DayMarks.vue";
 import DaytimeArt from "./DaytimeArt.vue";
 
@@ -14,15 +14,11 @@ const props = defineProps({
 defineEmits(["pick"]);
 const view = inject("calendar");
 const parts = computed(() => view.ctx.model.dayParts(props.day, view.ctx.shown));
-const groups = computed(() => parts.value.groups.map(({ time, rows }) => ({
-  time,
-  rows: rows.map(({ t, kind, follows }) => {
-    const info = view.info(t);
+const groups = computed(() => parts.value.groups.map(({ time, rows }) => {
+  const visible = new Set(rows);
 
-    return { key: `${info.key}|${kind}`, task: info, kind, after: !!follows };
-  }),
-})));
-const tick = computed(() => !!view.ctx.TASKS);
+  return { time, visible, roots: rows.filter(row => !visible.has(row.follows)) };
+}));
 </script>
 
 <template>
@@ -34,16 +30,14 @@ const tick = computed(() => !!view.ctx.TASKS);
     :aria-label="LABELS[group.time]"
   >
     <DaytimeArt v-if="group.time !== 'other'" :time="group.time" />
-    <TaskRow
-      v-for="row in group.rows"
-      :key="row.key"
-      :task="row.task"
-      :kind="row.kind"
+    <DayTask
+      v-for="entry in group.roots"
+      :key="entry.t.sourceKey + entry.kind"
+      :entry="entry"
+      :visible="group.visible"
       :day="day"
       :compact="compact"
       :clip="clip"
-      :tick="tick"
-      :after="row.after"
     />
   </section>
   <DayMarks

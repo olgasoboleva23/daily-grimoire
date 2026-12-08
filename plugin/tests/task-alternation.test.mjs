@@ -325,3 +325,182 @@ test("A record changed during the log write wins and the pending completion is r
   assert.equal(rec(v).currVariant, "Arms");
   assert.equal(rec(v).sticker, "new.webp");
 });
+
+test("edit a parent: search by name, add and remove its subtask and undo", async t => {
+  const { editTask } = await import("#/features/edit-task/index.js");
+  const { Search } = await import("#/shared/ui/Search/index.ts");
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const text = before + "\n- [ ] t2 [due:: 2026-11-13]";
+  const records = {
+    t1: record, t2: { name: "Помыть голову", after: "t3" }, t3: { name: "Плавание" },
+  };
+  const v = setup(text);
+  v.files[TASK_RECORDS] = JSON.stringify(records);
+  setTaskRecords(records);
+  v.api.editTaskLineModal = async line => line;
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  const original = Search.pick;
+  t.after(() => { Search.pick = original; });
+  Search.pick = async (_app, _placeholder, find) => {
+    assert.equal(find("train").length, 0);
+    assert.deepEqual(find("помыть").map(choice => choice.id), ["t2"]);
+    return find("помыть")[0];
+  };
+  const saved = () => JSON.parse(v.files[TASK_RECORDS]);
+  for (const adding of [true, false]) {
+    setTaskRecords(saved());
+    const editing = editTask(taskStore.tasks[0]);
+    const form = await windows.next();
+    const links = form.wrapper.findAll(".ui-field").find(row => row.text().includes("Подзадачи"));
+    const button = adding ? links.get("button") : links.get('[aria-label="Убрать связь · Помыть голову"]');
+    await button.trigger("click");
+    await form.submit();
+    await editing;
+    assert.equal(v.files[MASTER].includes("    - [ ] t2"), adding);
+    assert.deepEqual(saved().t1.subtasks, adding ? ["t2"] : []);
+    setMaster(v.files[MASTER]);
+    assert.deepEqual(saved().t3, records.t3);
+  }
+  await Notice.last.querySelector("button").onclick();
+  assert.deepEqual(saved().t1.subtasks, ["t2"]);
+});
+
+test("a new task and its subtasks save and undo together in the calendar and Pool", async () => {
+  for (const pool of [true, false]) {
+    const v = setup();
+    let undo;
+    const id = await saveNewTask("Swimming", {
+      pool, subtasks: ["t1"],
+    }, "- [ ] Swimming [due:: 2026-11-14]", null, fn => { undo = fn; });
+    assert.ok(id);
+    assert.deepEqual(JSON.parse(v.files[TASK_RECORDS])[id].subtasks, ["t1"]);
+    assert.equal(v.files[MASTER].includes("[due:: 2026-11-14]"), !pool);
+    assert.ok(await undo());
+    assert.equal(rec(v).after ?? null, null);
+    assert.deepEqual(Object.keys(JSON.parse(v.files[TASK_RECORDS])), ["t1"]);
+    assert.equal(v.files[MASTER], before);
+  }
+});
+
+test("a cycle rejected during a lead edit preserves the native line and all records", async () => {
+  const v = setup();
+  const all = { t1: { ...record }, t2: { name: "Swimming", subtasks: ["t1"] } };
+  v.files[TASK_RECORDS] = JSON.stringify(all);
+  setTaskRecords(all);
+  const task = taskStore.tasks[0];
+  const read = await readTaskEdit(task);
+  const undo = await saveTaskEdit(task, read, {
+    ...read.preset, subtasks: ["t2"],
+  }, "- [ ] Modified [due:: 2026-11-11]");
+  assert.ok(!undo);
+  assert.deepEqual(JSON.parse(v.files[TASK_RECORDS]), all);
+  assert.equal(v.files[MASTER], before);
+});
+
+test("Friday's two child checkboxes complete only their occurrence, advance the repeat and undo together", async () => {
+  const friday = "2026-11-13", nextFriday = "2026-11-20", sunday = "2026-11-15";
+  const records = { t1: { name: "Физуха", subtasks: ["t2", "t3"] },
+    t2: { name: "Тренировка", variants: ["Arms", "Legs"], currVariant: "Arms" },
+    t3: { name: "Помыть голову" } };
+  const parent = `- [ ] t1 [repeat:: every week on Friday] [due:: ${friday}]`;
+  const hair = `- [ ] t3 [due:: ${sunday}]`;
+  const before = [parent, `    - [ ] t2 [due:: ${friday}]`, `    - [ ] t3 [due:: ${friday}]`, hair].join("\n");
+  for (const manual of [true, false]) {
+    const v = setup(before);
+    v.files[TASK_RECORDS] = JSON.stringify(records);
+    const tasks = () => {
+      setMaster(v.files[MASTER]);
+      setTaskRecords(JSON.parse(v.files[TASK_RECORDS]));
+      return taskStore.tasks;
+    };
+    v.api.executeToggleTaskDoneCommand = line => {
+      const checked = taskLine.place(line, friday, true);
+      return new Task(line).isRecurring ? line.replace(friday, nextFriday) + "\n" + checked : checked;
+    };
+    const { tickTask } = await import("#/features/complete-task/index.js");
+    let initialUndo;
+    if (!manual) {
+      initialUndo = await tickTask(tasks()[2]);
+      assert.deepEqual(tasks().map(t => t.status), [" ", " ", "x", " "]);
+    }
+    const undo = await tickTask(tasks()[manual ? 0 : 1]);
+    assert.deepEqual(tasks().map(t => [t.id, t.status, t.date]), [
+      ["t1", " ", nextFriday], ["t2", " ", nextFriday], ["t3", " ", nextFriday],
+      ["t1", "x", friday], ["t2", "x", friday], ["t3", "x", friday], ["t3", " ", sunday],
+    ]);
+    assert.equal(JSON.parse(v.files[TASK_RECORDS]).t2.currVariant, "Legs");
+    assert.ok(await undo());
+    if (initialUndo) assert.ok(await initialUndo());
+    assert.equal(v.files[MASTER], before);
+    assert.deepEqual(JSON.parse(v.files[TASK_RECORDS]), records);
+  }
+});
+
+test("washing hair stays done when training is skipped or moved; each action opens the next Friday once", async () => {
+  const day = "2026-11-13", next = "2026-11-20", sun = "2026-11-15";
+  const base = `- [ ] t1 [repeat:: every week on Friday] [due:: ${day}]`;
+  const text = [base, `    - [ ] t2 [due:: ${day}]`,
+    `    - [x] t3 [due:: ${day}] [completion:: ${day}]`, `- [ ] t3 [due:: ${sun}]`].join("\n");
+  for (const action of ["skip", "move"]) {
+    const v = setup(text);
+    const records = { t1: { name: "Физуха", subtasks: ["t2", "t3"] },
+      t2: { name: "Тренировка" }, t3: { name: "Помыть голову" } };
+    v.files[TASK_RECORDS] = JSON.stringify(records);
+    setTaskRecords(records);
+    v.api.executeToggleTaskDoneCommand = line => {
+      const checked = taskLine.place(line, day, true);
+      return new Task(line).isRecurring ? line.replace(day, next) + "\n" + checked : checked;
+    };
+    const actions = makeActions({ today: day, TASKS: v.api });
+    const training = taskStore.tasks[1];
+    assert.ok(training.canSkip);
+    if (action === "skip") await actions.skip(training);
+    else await actions.place(training, sun, false);
+    setMaster(v.files[MASTER]);
+    assert.deepEqual(taskStore.tasks.filter(t => t.date === day).map(t => [t.id, t.status]),
+      [["t1", "-"], ["t2", "-"], ["t3", "x"]]);
+    assert.deepEqual(taskStore.tasks.filter(t => t.date === next).map(t => [t.id, t.status]),
+      [["t1", " "], ["t2", " "], ["t3", " "]]);
+    assert.deepEqual(taskStore.tasks.filter(t => t.date === sun).map(t => [t.id, t.src.parent]),
+      action === "skip" ? [["t3", undefined]] : [["t2", undefined], ["t3", undefined]]);
+  }
+});
+
+test("add Training to Fitness with an archived child, then finish both active children", async () => {
+  const day = "2026-12-09";
+  const parent = `- [ ] t214 [repeat:: every week] [due:: ${day}]`;
+  const hair = `    - [ ] t66 [due:: ${day}]`;
+  const separate = "- [ ] t139";
+  const records = {
+    t214: { name: "физуха", subtasks: ["t140", "t66"] },
+    t140: { name: "треня(upper only)", archived: ["- [ ] t140"] },
+    t66: { name: "помыть голову" }, t139: { name: "Тренировка" },
+  };
+  const v = setup([parent, hair, separate].join("\n"));
+  v.files[TASK_RECORDS] = JSON.stringify(records);
+  setTaskRecords(records);
+  const t = taskStore.tasks[0], read = await readTaskEdit(t);
+  const ids = ["t140", "t66", "t139"];
+  const undo = await saveTaskEdit(t, read, { ...read.preset, subtasks: ids }, parent);
+
+  assert.equal(typeof undo, "function");
+  assert.deepEqual(JSON.parse(v.files[TASK_RECORDS]).t214.subtasks, ids);
+  assert.equal(v.files[MASTER], [parent, hair, `    - [ ] t139 [due:: ${day}]`, separate].join("\n"));
+
+  v.api.executeToggleTaskDoneCommand = line => {
+    const checked = taskLine.place(line, day, true);
+    return new Task(line).isRecurring ? line.replace(day, "2026-12-16") + "\n" + checked : checked;
+  };
+  setTaskRecords(JSON.parse(v.files[TASK_RECORDS]));
+  const { tickTask } = await import("#/features/complete-task/index.js");
+  for (const n of [1, 2]) {
+    setMaster(v.files[MASTER]);
+    assert.ok(await tickTask(taskStore.tasks[n]));
+  }
+  setMaster(v.files[MASTER]);
+  assert.deepEqual(taskStore.tasks.filter(x => x.date === day).map(x => [x.id, x.status]),
+    [["t214", "x"], ["t66", "x"], ["t139", "x"]]);
+  assert.deepEqual(taskStore.tasks.filter(x => x.date === "2026-12-16").map(x => x.id),
+    ["t214", "t66", "t139"]);
+});

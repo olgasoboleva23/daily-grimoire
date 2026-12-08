@@ -19,7 +19,8 @@ export function undoCreation(id, before, patch, line, previousLines) {
     const all = await recordsFromDisk();
 
     if (!all || !RecordOperations.matches(all[id], saved)) return changed();
-    if (!before && await isProjectTask(id)) return changed();
+    if (!before && (await isProjectTask(id) ||
+      Object.values(all).some(row => row.subtasks?.includes(id)))) return changed();
 
     // A repeated name can reuse an ID. Compare just its occurrences, preserving neighbouring tasks.
     const added = line ? line.split("\n") : [];

@@ -87,6 +87,33 @@ test("the desktop week: seven octagons, today the tall one, long names clipped w
   assert.ok([...el.querySelectorAll(".ui-cal__day")].every(d => d.querySelector(":scope > .ui-cal__day-body")));
 });
 
+test("a family keeps its occurrence order and counts a completed child even when hidden", async t => {
+  countdown(t);
+  const records = new Map([["t1", { name: "Физуха", subtasks: ["t2", "t3"] }],
+    ["t2", { name: "Тренировка · Arms" }], ["t3", { name: "Помыть голову" }]]);
+  const lines = [`- [ ] t1 [due:: ${TODAY}]`, `    - [ ] t2 [due:: ${TODAY}]`,
+    `    - [x] t3 [due:: ${TODAY}] [completion:: ${TODAY}]`];
+  const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);
+  for (const phone of [false, true]) {
+    Platform.isMobile = phone;
+    try {
+      const { el, st, ticked } = mount({ showDone: true }, {}, { tasks, records, poolLines: [] });
+      const family = el.querySelector(".ui-cal__family");
+      const names = () => [...family.querySelectorAll(".ui-cal__branch .ui-task__name")].map(el => el.textContent);
+      assert.deepEqual(names(), ["Тренировка · Arms", "Помыть голову"]);
+      assert.equal(family.querySelectorAll(".ui-cal__family-progress .is-done").length, 1);
+      st.showDone = false;
+      await vue.nextTick();
+      assert.deepEqual(names(), ["Тренировка · Arms"]);
+      assert.equal(family.querySelector(".ui-cal__family-count").textContent.trim(), "1/2");
+      family.querySelector(".ui-cal__branch input").click();
+      t.mock.timers.tick(5000);
+      assert.deepEqual(ticked.map(task => task.id), ["t2"]);
+      await vue.nextTick();
+    } finally { Platform.isMobile = false; }
+  }
+});
+
 test("today's date sits in a medallion and each day's load under its date", () => {
   {
     const { el, view } = mount();

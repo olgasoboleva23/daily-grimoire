@@ -1,21 +1,19 @@
-// Serialize task line changes, their matching record patches and guarded undo.
+// Serialize native occurrence changes with their record patches and guarded Undo.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { MASTER } from "#/shared/config/index.js";
 import { say } from "#/shared/ui/notice.js";
-import { editLine, serial, undoLines } from "#/shared/vault/index.js";
+import { editChecked, serial, undoLines } from "#/shared/vault/index.js";
 import { Task } from "../model/task.js";
 import { VariantProblem } from "../model/variant.js";
 import { recordsFromDisk } from "../model/repository/tasks.js";
 import { previousTaskFields, saveRecords } from "./task.js";
+import { changeSubtasks } from "./subtasks.js";
 
-// One write at a time, including its queue change and undo; dialogs do not hold the queue.
 export const writeTask = serial();
 
 export const editTaskLine = (t, fn, options = {}) =>
   writeTask(() => changeTaskLine(t, fn, {}, options));
 
-// Keep Tasks' output intact. If the JSON save fails, restore only our unchanged log edit.
-// A modal supplies the original line and record so a concurrent edit wins over the old form.
 export async function changeTaskLine(t, fn, patch = {}, options = {}) {
   const { expected, isProjectTask } = options;
   const { id, src } = t;
@@ -32,50 +30,73 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
   }
 
   const updated = { ...record, ...patch };
-  let before, after, around, lastCopy = false, archivedOpen = false;
+  const patches = {};
+  let start, before, added, around, lastCopy = false;
+  const rotate = key => {
+    const task = new Task("", null, all[key]);
+
+    if (!task.variants.length) return;
+    const pos = task.variants.indexOf(task.currVariant);
+
+    if (pos < 0) throw new VariantProblem("Choose the next variant");
+    patches[key] = { currVariant: task.variants[(pos + 1) % task.variants.length] };
+  };
 
   try {
-    if (!await editLine(src.path, src.line,
-      line => expected ? line === expected.line : new Task(line).sameAs(t),
-      (line, lines) => {
-        before = line;
-        after = fn(line, lines);
-        archivedOpen = record?.archived && (t.isOpen ||
-          after?.split("\n").some(copy => new Task(copy).isOpen));
-        if (archivedOpen) return line;
-        if (isProjectTask && after === null && src.path === MASTER && record &&
-          !record.pool && !record.archived) {
-          lastCopy = !Task.itemsFrom(MASTER, lines.join("\n")).some(item =>
-            item.line !== src.line && Task.of(item).id === id);
-        }
+    const changed = await editChecked(src.path, lines => {
+      const line = lines[src.line];
 
-        around = { above: lines[src.line - 1], below: lines[src.line + 1] };
-        const next = new Task(line, null, updated).nextVariantAfter(after,
-          lines.filter((_, i) => i !== src.line));
+      if (line === undefined || !(expected ? line === expected.line : new Task(line).sameAs(t)))
+        return null;
+      let items;
 
-        if (next !== null) patch = { ...patch, currVariant: next };
-        Object.assign(updated, patch);
-        return after;
-      })) return null;
-    if (archivedOpen) {
-      say("Restore the archived task first");
-      return null;
-    }
+      if ((src.parent != null || /^\s/.test(line)) && "parent" in src) {
+        items = Task.itemsFrom(src.path, lines.join("\n"));
+        const item = items.find(row => row.line === src.line);
+
+        if (item?.parent !== src.parent) return null;
+      }
+
+      const result = fn(line, lines);
+
+      if (record?.archived && (t.isOpen || result?.split("\n").some(l => new Task(l).isOpen)))
+        throw new VariantProblem("Restore the archived task first");
+      const next = new Task(line, null, updated).nextVariantAfter(result,
+        lines.filter((_, i) => i !== src.line && !/^\s/.test(lines[i])));
+
+      if (next !== null) patch = { ...patch, currVariant: next };
+      else if (src.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
+      const span = changeSubtasks(lines, src.line, result, { ...all, [id]: updated }, {
+        sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
+        skip: options.skip,
+        path: src.path, items,
+      });
+      span.completed.forEach(rotate);
+      start = span.start;
+      before = lines.slice(start, span.end);
+      around = { above: lines[start - 1], below: lines[span.end] };
+      added = span.lines;
+      lines.splice(start, before.length, ...added);
+      if (isProjectTask && result === null && src.path === MASTER && record &&
+        !record.pool && !record.archived && !Object.values(all).some(r => r.subtasks?.includes(id)))
+        lastCopy = !Task.itemsFrom(MASTER, lines.join("\n")).some(item => Task.of(item).id === id);
+      return lines;
+    });
+
+    if (!changed) return null;
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
     say(error.message);
     return null;
   }
 
-  const added = after === null ? [] : after.split("\n");
-  const revert = () => undoLines(src.path, src.line, added, before, around)();
-
-  let removedRecord = false;
+  if (Object.keys(patch).length) patches[id] = { ...patches[id], ...patch };
+  const revert = () => undoLines(src.path, start, added, before.join("\n"), around)();
 
   try {
-    removedRecord = lastCopy && !await isProjectTask(id);
-    if ((removedRecord || Object.keys(patch).length) &&
-      !await saveRecords({ [id]: removedRecord ? null : patch }, { [id]: record })) {
+    if (lastCopy && !await isProjectTask(id)) patches[id] = null;
+    if (Object.keys(patches).length && !await saveRecords(patches,
+      Object.fromEntries(Object.keys(patches).map(k => [k, all[k]])))) {
       await revert();
       return null;
     }
@@ -84,34 +105,36 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
     throw error;
   }
 
+  const saved = {}, restore = {};
+
+  for (const [key, value] of Object.entries(patches)) {
+    saved[key] = value === null ? undefined : { ...all[key], ...value };
+    restore[key] = value === null ? all[key] : previousTaskFields(all[key], value);
+  }
+
   let undone = false;
 
   return () => writeTask(async () => {
     if (undone) return false;
-    const restoreRecord = removedRecord || Object.keys(patch).length > 0;
-    const expectedRecord = removedRecord ? undefined : updated;
+    const current = await recordsFromDisk();
 
-    if (restoreRecord || new Task(before).isOpen) {
-      const all = await recordsFromDisk();
-
-      if (!all) return false;
-      if ((new Task(before).isOpen && all[id]?.archived) ||
-        (restoreRecord && !RecordOperations.matches(all[id], expectedRecord))) {
-        say("task changed — undo not applied");
-        return false;
-      }
+    if (!current || before.some(l => new Task(l).isOpen && current[Task.idOf(l)]?.archived)
+      || Object.keys(saved).some(k => !RecordOperations.matches(current[k], saved[k]))) {
+      say("task changed — undo not applied");
+      return false;
     }
 
     if (!await revert()) return false;
-    try {
-      const restore = removedRecord ? record : previousTaskFields(record, patch);
+    const reapply = () => undoLines(src.path, start, before,
+      added.length ? added.join("\n") : null, around)();
 
-      if (restoreRecord && !await saveRecords({ [id]: restore }, { [id]: expectedRecord })) {
-        await undoLines(src.path, src.line, [before], after, around)();
+    try {
+      if (Object.keys(restore).length && !await saveRecords(restore, saved)) {
+        await reapply();
         return false;
       }
     } catch (error) {
-      await undoLines(src.path, src.line, [before], after, around)();
+      await reapply();
       throw error;
     }
 

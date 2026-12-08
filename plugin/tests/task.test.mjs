@@ -15,7 +15,6 @@ test("what a line is: its dates from the line, its own part from the record of i
   assert.equal(t.area, "body");
   assert.equal(t.difficulty, "medium");
   assert.equal(t.daytime, "evening");
-  assert.equal(t.after, "t3");
   assert.equal(t.goal, "workout");
   assert.equal(t.rule, "every week on Monday, Friday when done");
   assert.ok(t.isRecurring && t.whenDone && !t.isBirthday && !t.isPaused);
@@ -184,7 +183,7 @@ test("a line whose id has no record (hand-typed, or a stale tasks.json): its id 
   assert.equal(t.key, "t99");
   assert.equal(t.goal, null);
   assert.equal(t.sticker, null);
-  assert.deepEqual([t.area, t.difficulty, t.daytime, t.after, t.rec], [null, null, null, null, null]);
+  assert.deepEqual([t.area, t.difficulty, t.daytime, t.rec], [null, null, null, null]);
   assert.equal(T("- [ ] t12x walk").id, null);   // not an id: its words lowercased are its key
   assert.equal(T("- [ ] t12x walk").key, "t12x walk");
 });

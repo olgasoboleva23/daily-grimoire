@@ -10,7 +10,7 @@ export async function editTask(t) {
   const api = tasksApi();
 
   if (!read || (!t.isPool && !api)) return;
-  const pick = await openTaskWindow({ preset: read.preset, variants: read.variants });
+  const pick = await openTaskWindow({ taskId: t.id, preset: read.preset, variants: read.variants });
 
   if (!pick) return;
   let edited = null;

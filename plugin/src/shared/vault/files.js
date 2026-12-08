@@ -27,7 +27,7 @@ export const edit = (path, fn) => {
 
 // the note's lines through fn(lines): the new lines, or null when a line isn't what it was (then
 // nothing written, a notice, false)
-async function editChecked(path, fn) {
+export async function editChecked(path, fn) {
   let done = false;
   await edit(path, c => {
     const lines = fn(c.split("\n"));

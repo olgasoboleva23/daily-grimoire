@@ -7,7 +7,7 @@ import {
 export async function saveTaskEdit(t, { record, line }, pick, edited) {
   if (!t.isPool && !edited) return;
   const { id } = t;
-  const result = taskContract.task(pick);
+  const result = taskContract.task(pick, record);
 
   if (!result.valid) return void new Notice(result.problem);
   const patch = result.value;

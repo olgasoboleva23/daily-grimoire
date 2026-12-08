@@ -13,7 +13,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["done"]);
 const copies = props.task.rec.archived.map(line => {
-  const task = new Task(line);
+  const task = new Task(line.split("\n", 1)[0]);
 
   return task.date ?? task.fields.start;
 });

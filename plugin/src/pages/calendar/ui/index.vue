@@ -52,8 +52,7 @@ function build() {
   const { tasks, pool: poolLines } = taskStore;
   // the data, all of it or one area's tasks and pool items
   const data = (area) => new CalendarData({
-    tasks: area ? tasks.filter((t) => t.area === area) : tasks,
-    poolLines: area ? poolLines.filter((l) => l.rec.area === area) : poolLines,
+    tasks, poolLines, area, records: taskStore.records,
     days, today, areaOrder: Object.keys(settingsStore.areaIcons), inProject: projectStore.inProject,
   });
   const ctx = {

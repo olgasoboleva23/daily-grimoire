@@ -8,10 +8,11 @@ export function taskChoices(tasks, records, areaOrder) {
   const done = Task.historyOf(tasks.filter(t => t.id && t.isDone));
   const rank = area => areaOrder.indexOf(area) >>> 0;
 
-  return [...records].filter(([, record]) => !record.archived).map(([id, r]) => ({
-    id, name: r.name ?? id, area: r.area ?? null,
-    picks: new Task("", null, r).picks,
-    done: done.get(id)?.count ?? 0, last: done.get(id)?.last || null,
-  })).sort((a, b) => rank(a.area) - rank(b.area) || b.done - a.done
+  return [...records].filter(([, record]) => !record.archived).map(([id, r]) => {
+    const picks = new Task("", null, r).picks;
+
+    return { id, name: r.name ?? id, area: picks.area, picks,
+      done: done.get(id)?.count ?? 0, last: done.get(id)?.last || null };
+  }).sort((a, b) => rank(a.area) - rank(b.area) || b.done - a.done
     || (b.last ?? "").localeCompare(a.last ?? ""));
 }

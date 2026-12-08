@@ -1,5 +1,7 @@
 // Merge task records, reorder siblings and move or restore the areas changed by Settings.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { Task } from "../model/task.js";
+import { areaOf } from "../contract/task.js";
 import { records } from "../model/repository/tasks.js";
 
 class TaskOperations extends RecordOperations {
@@ -10,9 +12,21 @@ class TaskOperations extends RecordOperations {
       return null;
     }
 
+    const before = { ...all };
+
     for (const [id, p] of Object.entries(patch)) {
       if (p === null) delete all[id];
       else all[id] = { ...all[id], ...p };
+    }
+
+    for (const [id, p] of Object.entries(patch)) {
+      if (p?.subtasks?.some(child => !all[child] ||
+        (all[child].archived && !before[id]?.subtasks?.includes(child)) ||
+        Task.contains(child, id, key => all[key])) ||
+        (p === null && Object.values(all).some(rec => rec.subtasks?.includes(id)))) {
+        this.say("Проверьте подзадачи: связь изменилась или образует круг.");
+        return null;
+      }
     }
 
     return all;
@@ -42,7 +56,7 @@ class TaskOperations extends RecordOperations {
     if (!moves.size) return moved;
     await this.repository.edit(tasks => {
       for (const [id, task] of Object.entries(tasks)) {
-        const from = task?.area, to = moves.get(from);
+        const from = areaOf(task), to = moves.get(from);
 
         if (!to) continue;
         moved.set(id, { from, to });
@@ -60,7 +74,7 @@ class TaskOperations extends RecordOperations {
       let restored = false;
 
       for (const [id, { from, to }] of moved) {
-        if (tasks[id]?.area !== to) continue;
+        if (areaOf(tasks[id]) !== to) continue;
         tasks[id].area = from;
         restored = true;
       }

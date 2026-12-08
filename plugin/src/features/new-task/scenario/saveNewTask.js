@@ -5,7 +5,7 @@ import { Notice } from "obsidian";
 import { MASTER } from "#/shared/config/index.js";
 import {
   Task, taskLine, VariantProblem, appendTaskRecord, masterText, recordsFromDisk, saveTaskRecord,
-  taskContract, writeTask,
+  taskContract, withSubtasks, writeTask,
 } from "#/entities/task/index.js";
 
 // A new task from the New task command: `name` (a past task's, or a typed one), the window's
@@ -32,11 +32,11 @@ async function saveNew(name, pick, result, oldId = null, onSaved) {
   const id = old ?? Task.newId(records, tasks);
   const back = taskLine.fromEditor(result, id);
 
-  const resultFields = taskContract.task(pick);
+  const resultFields = taskContract.task(pick, records.get(id));
 
   if (!resultFields.valid) return void new Notice(resultFields.problem);
   const patch = {
-    ...old ? {} : { goal: null, after: null },
+    ...old ? {} : { goal: null },
     ...resultFields.value, name: final, ...pick.pool ? { pool: true } : {},
   };
   const record = { ...records.get(id), ...patch };
@@ -65,5 +65,9 @@ async function saveNew(name, pick, result, oldId = null, onSaved) {
   }
 
   if (variant !== null) patch.currVariant = variant;
-  return await appendTaskRecord(back.line, id, patch, records.get(id)) && saved(back.line);
+  const treeRecords = { ...parsed, [id]: record };
+  const lines = back.line.split("\n").map(line => withSubtasks(line, treeRecords)).join("\n");
+  const appended = await appendTaskRecord(lines, id, patch, records.get(id));
+
+  return appended && saved(lines);
 }

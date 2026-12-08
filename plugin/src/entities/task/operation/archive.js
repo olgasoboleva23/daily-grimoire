@@ -8,20 +8,28 @@ import { editMaster, masterText } from "../model/repository/master.js";
 import { recordsFromDisk } from "../model/repository/tasks.js";
 import { writeTask } from "./changeTaskLine.js";
 import { saveTaskRecord } from "./task.js";
-import * as taskLine from "./taskLine.js";
+import { withSubtasks } from "../model/taskGroup.js";
+import * as taskLine from "../model/taskLine.js";
 
 const changed = () => say("task changed, try again");
 
 function openCopies(text, id) {
   const lines = text.split("\n");
-  const items = Task.itemsFrom(MASTER, text)
-    .filter(item => item.status === " " && Task.of(item).id === id);
+  const parsed = Task.itemsFrom(MASTER, text);
+  const items = parsed.filter(item => item.status === " " && Task.of(item).id === id);
+  const byLine = new Map(parsed.map(item => [item.line, item]));
+  const blocks = items.map(item => {
+    const inside = new Set([item.line]);
 
-  return { items, lines: items.map(item => lines[item.line]) };
+    for (let pos = item.line + 1; inside.has(byLine.get(pos)?.parent); pos++) inside.add(pos);
+    return [...inside].map(pos => lines[pos]).join("\n");
+  });
+
+  return { items, lines: blocks };
 }
 
 // Compare only this ID's open lines inside vault.process, preserving concurrent edits elsewhere.
-async function replaceCopies(id, before, after) {
+async function replaceCopies(id, before, after, keepHistory = false) {
   let matched = false;
 
   await editMaster(text => {
@@ -30,12 +38,16 @@ async function replaceCopies(id, before, after) {
     if (!RecordOperations.matches(copies.lines, before)) return text;
     matched = true;
     if (!before.length) return after.length ? after.join("\n") + "\n" + text : text;
-    const positions = new Map(copies.items.map((item, index) => [item.line, index]));
+    const lines = text.split("\n");
 
-    return text.split("\n").flatMap((line, index) => {
-      if (!positions.has(index)) return [line];
-      return after.length ? [after[positions.get(index)]] : [];
-    }).join("\n");
+    for (let i = copies.items.length - 1; i >= 0; i--) {
+      const block = copies.lines[i].split("\n");
+      const history = keepHistory
+        ? block.filter(l => !new Task(l).isOpen).map(l => l.trimStart()) : [];
+      lines.splice(copies.items[i].line, block.length, ...(after[i] ? [after[i]] : []), ...history);
+    }
+
+    return lines.join("\n");
   });
   return matched;
 }
@@ -55,7 +67,12 @@ export const archiveTask = t => writeTask(async () => {
     t.src.path === MASTER && item.line === t.src.line && Task.of(item).line === t.line))
     return changed();
   // Save the native lines first, so an interrupted archive always retains them.
-  const patch = { archived: copies.lines };
+  const patch = { archived: copies.lines.map(block => {
+    const lines = block.split("\n");
+    const indent = lines[0].length - lines[0].trimStart().length;
+
+    return lines.filter(l => new Task(l).isOpen).map(l => l.slice(indent)).join("\n");
+  }) };
 
   if (!await saveTaskRecord(id, patch, record)) return false;
   if (!copies.lines.length) return true;
@@ -63,7 +80,7 @@ export const archiveTask = t => writeTask(async () => {
     { ...record, ...patch });
 
   try {
-    if (await replaceCopies(id, copies.lines, [])) return true;
+    if (await replaceCopies(id, copies.lines, [], true)) return true;
   } catch (error) {
     await revert();
     throw error;
@@ -86,10 +103,11 @@ export const restoreTask = (t, when) => writeTask(async () => {
 
   if (days.length !== count || days.some(day => day !== null && !isDate(day)))
     return say("Choose a day or leave each copy without a date");
-  const next = parked.map((line, i) => taskLine.setDue(taskLine.pause(line), days[i]));
+  const next = parked.map((block, i) => block.split("\n")
+    .map(line => taskLine.setDue(taskLine.pause(line), days[i])).join("\n"));
 
   if (!parked.length && days[0])
-    next.push(taskLine.setDue(taskLine.create(id, todayYmd()), days[0]));
+    next.push(withSubtasks(taskLine.setDue(taskLine.create(id, todayYmd()), days[0]), all));
   const before = openCopies(await masterText(), id).lines;
 
   // A previous interrupted write can leave the original or the already restored copies on disk.

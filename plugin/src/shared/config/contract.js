@@ -102,7 +102,7 @@ export function settingsProblem(v, records, config) {
   const recs = [...records.values()];
 
   for (const a of config.areas.filter(a => !kept.has(a.key))) {
-    const n = recs.filter(r => r.area === a.key).length;
+    const n = recs.filter(r => !r.subtasks?.length && r.area === a.key).length;
 
     if (n) return `«${a.title}» has ${n} tasks: move them to another area first`;
   }

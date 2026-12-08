@@ -4,6 +4,14 @@ import { check, fail, ok } from "#/shared/lib/check.js";
 
 export const archive = lines => check(schema.archive, lines);
 
+export const difficultyOf = record =>
+  record?.subtasks?.length ? "none" : record?.difficulty ?? null;
+
+export const areaOf = record => record?.subtasks?.length ? null : record?.area ?? null;
+
+export const hasRequiredFields = record => !!(record.subtasks?.length
+  || (record.difficulty && record.area));
+
 export const variantNames = text => text.split("\n").map(s => s.trim()).filter(Boolean);
 
 export function variants(names, currVariant) {
@@ -19,10 +27,14 @@ export function variants(names, currVariant) {
   return queue;
 }
 
-export function task(input) {
+export function task(input, record) {
   const result = check(schema.task, input);
 
   if (!result.valid) return result;
+  const updated = { ...record, ...result.value };
+
+  result.value.difficulty = difficultyOf(updated);
+  result.value.area = areaOf(updated);
   if (!("variants" in input)) return result;
   const queue = variants(input.variants, input.currVariant);
 

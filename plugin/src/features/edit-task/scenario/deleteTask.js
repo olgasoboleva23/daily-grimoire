@@ -23,7 +23,8 @@ export async function deleteTaskLine(t) {
 
     const items = Task.itemsFrom(MASTER, await masterText());
     const hasLine = items.some(item => Task.of(item).id === id);
-    const keepRecord = hasLine || await isProjectTask(id);
+    const keepRecord = hasLine || Object.values(all).some(r => r.subtasks?.includes(id))
+      || await isProjectTask(id);
     const patch = keepRecord ? { pool: undefined } : null;
 
     return saveTaskRecord(id, patch, record);

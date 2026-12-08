@@ -1,6 +1,7 @@
 <script setup>
 import { Platform } from "obsidian";
 import TaskAction from "./TaskAction.vue";
+import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import TaskMenu from "./TaskMenu.vue";
 import { computed, inject } from "vue";
@@ -14,7 +15,7 @@ const props = defineProps({
   day: { type: String, default: null },   // the day it's in
   compact: { type: Boolean, default: false },
   tick: { type: Boolean, default: false },
-  after: { type: Boolean, default: false },
+  grouped: Boolean,
   clip: Boolean,
 });
 const view = inject("calendar");
@@ -60,17 +61,32 @@ function onTick() {
   >
     <PendingTask :task-key="kind === 'ghost' ? null : task.key">
       <TaskAction
-        v-if="Platform.isMobile && live && box"
+        v-if="!grouped && Platform.isMobile && live && box"
         title="complete task"
         label="Done"
         class="ui-task__primary"
         check
         @run="onTick"
       />
+      <label v-if="grouped && box" class="ui-cal__family-check">
+        <input
+          type="checkbox"
+          class="task-list-item-checkbox"
+          :aria-label="`Выполнить: ${task.text}`"
+          :checked="kind === 'done'"
+          :disabled="kind === 'done'"
+          :data-goal="task.goal || null"
+          @click.prevent="onTick"
+        >
+      </label>
+      <UiCheckbox
+        v-else-if="grouped && kind !== 'skipped' && kind !== 'overdue'"
+        static
+        :mark="kind === 'done' ? '✅' : '☐'"
+      />
       <div class="ui-task__content">
-        <span v-if="after" class="ui-cal__after">↳</span>
         <UiIcon v-if="kind === 'skipped' || kind === 'overdue'" :name="kind" />
-        <template v-if="box">
+        <template v-if="box && !grouped">
           <input
             v-if="kind === 'done'"
             type="checkbox"
@@ -90,10 +106,11 @@ function onTick() {
           >
         </template>{{ repeat }}<TaskText
           :task="task"
-          :tip-if-clipped="compact || clip"
+          :tip-if-clipped="grouped || compact || clip"
           hide-daytime
         />
       </div>
+      <slot />
       <TaskMenu v-if="actionable && !task.archived && !previewing" :task="task">
         <TaskButtons
           v-if="kind === 'open'"
