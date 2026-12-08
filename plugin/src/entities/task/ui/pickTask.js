@@ -3,10 +3,27 @@
 import { Search } from "#/shared/ui/Search/index.ts";
 import { settingsStore } from "#/shared/config/index.js";
 import { dm } from "#/shared/lib/dates.js";
-import { findChoices } from "#/shared/lib/find.js";
+import { byName, findChoices } from "#/shared/lib/find.js";
 import { taskChoices } from "./taskChoices.js";
 import { taskStore } from "../model/store/task.js";
 import { app } from "#/shared/host/index.js";
+
+export const taskName = id => taskStore.records.get(id)?.name || id;
+
+export async function pickExistingTask(accept, unavailable = () => "") {
+  const choices = [...taskStore.records]
+    .filter(([id, task]) => !task.archived && accept(id))
+    .map(([id]) => ({ id, name: taskName(id), reason: unavailable(id) }))
+    .sort(byName);
+  const picked = await Search.pick(app, "Найти задачу по названию…",
+    q => findChoices(choices, q).filter(c => !c.isNew),
+    (item, el) => {
+      el.createSpan({ text: item.name });
+      if (item.reason) el.createDiv({ cls: "ui-search__note", text: item.reason });
+    }, item => !!item.reason);
+
+  return picked?.id ?? null;
+}
 
 export function pickTask() {
   const choices = taskChoices(

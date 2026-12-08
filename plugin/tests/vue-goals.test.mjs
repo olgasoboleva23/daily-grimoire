@@ -79,3 +79,53 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     assert.deepEqual(JSON.parse(files[TASK_RECORDS]), tasks);
   } finally { windows.restore(); widget.unmount(); }
 });
+
+test("goal links are selected by task name, saved with the goal and rolled back on a stale edit", async t => {
+  const { Search } = await import("#/shared/ui/Search/index.ts");
+  const { openGoal } = await import("#/widgets/goals/ui/openGoal.js");
+  const { Goal } = await import("#/entities/goal/index.js");
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const { vault } = await import("./stubs/vault.mjs");
+  const { GOALS_JSON, TASK_RECORDS } = await import("#/shared/config/index.js");
+  const tasks = {
+    t1: { name: "Тренировка" }, t2: { name: "Растяжка", goal: "sport" },
+  };
+  goalStore.goals = { sport: { name: "Спорт" } };
+  const { files } = vault({ [TASK_RECORDS]: JSON.stringify(tasks) });
+  setTaskRecords(tasks);
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  const original = Search.pick;
+  t.after(() => { Search.pick = original; });
+  Search.pick = async (_app, _hint, find, _render, disabled) => {
+    const occupied = find("растяж")[0];
+    assert.match(occupied.reason, /Уже в цели «Спорт»/);
+    assert.equal(disabled(occupied), true);
+    const available = find("трен")[0];
+    assert.equal(disabled(available), false);
+    return available;
+  };
+  const create = openGoal();
+  const form = await windows.next();
+  await form.wrapper.findAll("input")[0].setValue("Здоровье");
+  await form.wrapper.findAll("input")[1].setValue("health");
+  const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Задачи цели"));
+  await links(form).get("button").trigger("click");
+  assert.match(links(form).text(), /Тренировка/);
+  assert.deepEqual(JSON.parse(files[TASK_RECORDS]), tasks);
+  await form.submit();
+  assert.ok(await create);
+  const linked = JSON.parse(files[TASK_RECORDS]);
+  assert.deepEqual(linked, { ...tasks, t1: { ...tasks.t1, goal: "health" } });
+  setTaskRecords(linked);
+  const record = JSON.parse(files[GOALS_JSON]).health;
+  const editing = openGoal(new Goal(record, "health"));
+  const edit = await windows.next();
+  await links(edit).get('[aria-label="Убрать связь · Тренировка"]').trigger("click");
+  files[GOALS_JSON] = JSON.stringify({ health: { ...record, name: "Обновлено" } });
+  await edit.submit();
+  assert.deepEqual(JSON.parse(files[TASK_RECORDS]), linked);
+  assert.equal(windows.all.length, 1);
+  await edit.close();
+  await editing;
+});

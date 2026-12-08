@@ -80,7 +80,7 @@ Categories: 🌿 Harvest `#food`, 🌸 Bloom `#care`, 🐾 Familiar `#pet`, 🏰
 
 ## 🎯 Goals
 
-Add or edit a goal on the Goals card. The goal's key connects it to tasks. For example, a task with `"goal": "stretch"` counts toward the `stretch` record in `00 System/Data/goals.json`:
+Add or edit a goal on the Goals card. In **Задачи цели**, choose tasks by name or remove a link, then save. A task already assigned to another goal shows that goal’s name. To move it, unlink it there first. Past completions count toward the task’s currently linked goal. The goal's key connects it to tasks. For example, a task with `"goal": "stretch"` counts toward the `stretch` record in `00 System/Data/goals.json`:
 
 ```json
 {

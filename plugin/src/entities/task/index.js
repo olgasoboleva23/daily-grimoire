@@ -20,8 +20,8 @@ export { archiveTask, restoreTask } from "./operation/archive.js";
 export { addTask, appendTaskRecord, removeUndatedLines, placeTask, setDue, taskFromPool,
   toggleTaskLine } from "./operation/master.js";
 
-export { moveAreas, restoreAreas, reorderTasks, previousTaskFields, saveRecords, saveTaskRecord }
-  from "./operation/task.js";
+export { changeGoalLinks, moveAreas, restoreAreas, reorderTasks, previousTaskFields,
+  saveRecords, saveTaskRecord } from "./operation/task.js";
 
 export { taskChoices } from "./ui/taskChoices.js";
 
@@ -29,7 +29,7 @@ export { default as TaskText } from "./ui/TaskText.vue";
 
 export { default as TaskWindow } from "./ui/TaskWindow/index.vue";
 
-export { pickTask } from "./ui/pickTask.js";
+export { pickTask, pickExistingTask, taskName } from "./ui/pickTask.js";
 
 export { openTaskWindow } from "./ui/TaskWindow/open.js";
 

@@ -10,6 +10,7 @@ type Choice = { name: string; isNew?: boolean; header?: boolean; [key: string]: 
 export class Search<T> extends SuggestModal<T> {
   private resolve: (v: T | null) => void = () => {};
   private find: (query: string) => T[];
+  private disabled?: (item: T) => boolean;
   private render: (item: T, el: HTMLElement) => void;
 
   // plain fields, not constructor parameter properties: node's tests run .ts by only stripping its
@@ -17,21 +18,24 @@ export class Search<T> extends SuggestModal<T> {
   constructor(
     app: App, placeholder: string,
     find: (query: string) => T[], render: (item: T, el: HTMLElement) => void,
+    disabled?: (item: T) => boolean,
   ) {
     super(app);
     this.find = find;
     this.render = render;
+    this.disabled = disabled;
     this.setPlaceholder(placeholder);
   }
   onOpen() {
-    super.onOpen();
     this.modalEl.addClass("ui-picker");
+    return super.onOpen();
   }
   static pick<T>(
     app: App, placeholder: string,
     find: (query: string) => T[], render: (item: T, el: HTMLElement) => void,
+    disabled?: (item: T) => boolean,
   ): Promise<T | null> {
-    const s = new Search(app, placeholder, find, render);
+    const s = new Search(app, placeholder, find, render, disabled);
 
     return new Promise(resolve => { s.resolve = resolve; s.open(); });
   }
@@ -55,7 +59,13 @@ export class Search<T> extends SuggestModal<T> {
   }
 
   getSuggestions(query: string) { return this.find(query); }
-  renderSuggestion(item: T, el: HTMLElement) { this.render(item, el); }
+  renderSuggestion(item: T, el: HTMLElement) {
+    this.render(item, el);
+    if (this.disabled?.(item)) el.setAttribute("aria-disabled", "true");
+  }
+  selectSuggestion(item: T, event: MouseEvent | KeyboardEvent) {
+    if (!this.disabled?.(item)) super.selectSuggestion(item, event);
+  }
   onChooseSuggestion(item: T) { this.resolve(item); }
   // Obsidian closes the window before it reports the pick: wait a tick, so a pick isn't lost to the
   // null

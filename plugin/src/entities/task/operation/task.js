@@ -18,6 +18,24 @@ class TaskOperations extends RecordOperations {
     return all;
   });
 
+  // Compare just the link. Concurrent edits to a task's other fields survive a save or rollback.
+  changeGoalLinks = (changes, restore = false) => this.repository.edit(all => {
+    for (const { id, from, to } of changes) {
+      const record = all[id];
+      const expected = restore ? to : from;
+
+      if (!record || (record.goal ?? null) !== (expected ?? null)
+        || (!restore && to && (record.archived || (record.goal && record.goal !== to)))) {
+        this.say("Связь задачи изменилась. Откройте цель заново.");
+        return null;
+      }
+
+      record.goal = restore ? from : to;
+    }
+
+    return all;
+  });
+
   moveAreas = async moves => {
     const moved = new Map();
 
@@ -65,8 +83,9 @@ class TaskOperations extends RecordOperations {
     this.saveRecords({ [id]: patch }, { [id]: before });
 }
 
-export const { moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord } =
-  new TaskOperations(records);
+export const {
+  changeGoalLinks, moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord,
+} = new TaskOperations(records);
 
 
 // A record write merges fields. Explicit undefined removes keys introduced by the forward patch.
