@@ -89,26 +89,52 @@ export class CalendarData {
     const sunday = addDays(today, 7 - weekday(today));
     const backlog = [], ahead = [], last = days.at(-1);
     const outsideProjects = t => !inProject.has(t.id);
+    const variantDates = new Map();
+    const countVariant = (t, date, entry = null) => {
+      if (!variantDates.has(t.id)) variantDates.set(t.id, []);
+      variantDates.get(t.id).push({ date, entry });
+    };
 
-    const projectRepeat = (entries, t, follows, seen) => {
+    const projectRepeat = (date, t, follows, seen) => {
       const entry = { t, kind: "ghost", follows };
       const visible = !area || t.area === area;
 
-      if (visible) entries.push(entry);
+      if (visible) {
+        this.byDay[date]?.push(entry);
+        if (t.variants.length) countVariant(t, date, this.byDay[date] ? entry : null);
+      }
+
       for (const id of t.rec?.subtasks ?? []) {
         const rec = records.get(id);
 
         if (!rec || rec.archived || seen.has(id)) continue;
         const child = new Task(`- [ ] ${id}`, t.src, rec);
-        projectRepeat(entries, child, visible ? entry : null, new Set([...seen, id]));
+        projectRepeat(date, child, visible ? entry : null, new Set([...seen, id]));
       }
     };
 
     // A child still appears in its own area on the parent's projected dates.
     for (const t of allTasks) {
       if (!t.isOpen || !t.date || (area && t.area !== area && !t.rec?.subtasks?.length)) continue;
+      if (t.variants.length && (t.isRecurring || t.src.parent != null)) countVariant(t, t.date);
       for (const g of t.repeatRule?.datesBetween(t.date, last) ?? [])
-        if (g > today && this.byDay[g]) projectRepeat(this.byDay[g], t, null, new Set([t.id]));
+        if (g > today && (this.byDay[g] || t.variants.length || t.rec?.subtasks?.length))
+          projectRepeat(g, t, null, new Set([t.id]));
+    }
+
+    // Open occurrences and earlier previews each consume one place if completed as planned.
+    for (const dates of variantDates.values()) {
+      dates.sort((a, b) => a.date.localeCompare(b.date));
+      dates.forEach(({ entry }, offset) => {
+        if (!entry) return;
+        const { t } = entry;
+        const index = t.variants.indexOf(t.currVariant);
+
+        if (index < 0) return;
+        const currVariant = t.variants[(index + offset) % t.variants.length];
+
+        entry.t = new Task(t.line, t.src, { ...t.rec, currVariant });
+      });
     }
 
     const tasks = area ? allTasks.filter(t => t.area === area) : allTasks;

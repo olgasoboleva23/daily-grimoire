@@ -349,3 +349,24 @@ test("a Friday projection shows its children, while Sunday's independent copy ha
   assert.equal(model.byDay[dates[1]][0].follows, undefined);
   assert.equal(model.dayProgress(dates[2]).planned, 0);
 });
+
+test("Training previews advance from the current variant on each projected workout", () => {
+  const today = "2026-12-09", friday = "2026-12-11", monday = "2026-12-14";
+  const rule = `[repeat:: every week on Monday, Wednesday, Friday when done] [due:: ${today}]`;
+  const training = Object.freeze({ name: "Training", variants: ["Legs", "Arms", "Core"], currVariant: "Arms", area: "body" });
+  const records = new Map([["t1", { name: "Fitness", subtasks: ["t2"] }], ["t2", training]]);
+  const preview = (lines, days) => {
+    const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);
+    const model = new CalendarData({ tasks, records, poolLines: [], today, days, area: "body" });
+    return days.map(day => model.byDay[day].map(e => e.t.text));
+  };
+  for (const lines of [[`- [ ] t2 ${rule}`],
+    [`- [ ] t1 ${rule}`, `    - [ ] t2 [due:: ${today}]`, "- [ ] t2"]]) {
+    assert.deepEqual(preview(lines, [today, friday, monday]), [["Training · Arms"], ["Training · Core"], ["Training · Legs"]]);
+    assert.deepEqual(preview(lines, [monday]), [["Training · Legs"]]);
+  }
+  for (const status of ["x", "-"]) {
+    const lines = [`- [ ] t1 ${rule}`, `    - [${status}] t2 [due:: ${today}]`];
+    assert.deepEqual(preview(lines, [friday, monday]), [["Training · Arms"], ["Training · Core"]]);
+  }
+});
