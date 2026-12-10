@@ -174,6 +174,41 @@ test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while
     assert.equal(settings.breakMin, 5);   // the settings given are not changed
   });
 
+test("mobile radio settings accept a named stream, restore it on reopen and allow abandoning an invalid draft", async t => {
+  Platform.isMobile = true;
+  t.after(() => { Platform.isMobile = false; });
+  const settings = { focusMin: 25, breakMin: 5, meditationMin: 10, player: { source: "radio", station: 3 } };
+  const opening = openWindow(win.pomodoro, { settings });
+  const w = await windows.next();
+  const select = w.wrapper.get('[aria-label="Станция"]');
+  assert.match(select.element.selectedOptions[0].textContent, /Радио 7/);
+  await select.setValue("add");
+  const stream = w.wrapper.get('[aria-label="Прямая ссылка на аудиопоток"]');
+  await stream.setValue("https://radio.example/live");
+  assert.equal(greyed(w), true);
+  await w.wrapper.get('[aria-label="Название станции"]').setValue("My Radio");
+  await stream.setValue("file:///private/music");
+  assert.equal(greyed(w), true);
+  await stream.setValue("https://radio.example/live");
+  assert.equal(greyed(w), false);
+  await w.submit();
+
+  const result = await opening;
+  assert.deepEqual(result.player.customStations, [{ name: "My Radio", url: "https://radio.example/live" }]);
+  const reopening = openWindow(win.pomodoro, { settings: result });
+  const again = await windows.next();
+  const savedStations = again.wrapper.get('[aria-label="Станция"]');
+  assert.equal(savedStations.element.selectedOptions[0].textContent.trim(), "My Radio");
+  await savedStations.setValue("add");
+  await again.wrapper.get('[aria-label="Название станции"]').setValue("Incomplete");
+  await savedStations.setValue("3");
+  assert.equal(greyed(again), false);
+  await again.submit();
+  const { player } = await reopening;
+  assert.equal(player.station, 3);
+  assert.deepEqual(player.customStations, result.player.customStations);
+});
+
 // the commands as Cmd+P runs them: a fake plugin collects them
 const commands = async () => {
   const list = {}, opened = [];

@@ -28,10 +28,15 @@ class PomodoroStore extends Store {
     return this.display?.meditation ? "meditation" : "pomodoro";
   }
   get prefs() { return this.state.preferences; }
+  get station() {
+    const { station, customStations } = this.prefs;
+
+    return stations[station] ?? customStations[station - stations.length];
+  }
   get track() {
     if (this.mode === "meditation") return this.settings.music || "Тишина";
     if (this.prefs.source === "youtube") return this.prefs.clips[this.prefs.clip]?.name;
-    return this.prefs.source === "radio" ? stations[this.prefs.station]?.name : "Без музыки";
+    return this.prefs.source === "radio" ? this.station?.name : "Без музыки";
   }
   get sourceLabel() { return sources.find(s => s.value === this.prefs.source)?.label; }
   get canStep() {
@@ -48,10 +53,10 @@ class PomodoroStore extends Store {
     return this.display?.mode === "Focus" && this.display.running;
   }
   #syncPlayer() {
-    const { source, volume, station } = this.prefs;
+    const { source, volume } = this.prefs;
     const silent = this.state.muted || isMuted();
     this.state.volume = silent ? 0 : volume;
-    const radio = source === "radio" && this.wantsMusic ? stations[station]?.url : null;
+    const radio = source === "radio" && this.wantsMusic ? this.station?.url : null;
 
     if (!radio && source !== "youtube") this.state.status = "idle";
     this.#radio.sync(radio, silent ? 0 : volume / 100, status => { this.state.status = status; });
@@ -67,7 +72,8 @@ class PomodoroStore extends Store {
     if (!this.canStep) return;
     const radio = this.prefs.source === "radio";
     const key = radio ? "station" : "clip";
-    const count = radio ? stations.length : this.prefs.clips.length;
+    const { customStations, clips } = this.prefs;
+    const count = radio ? stations.length + customStations.length : clips.length;
     const player = { ...this.prefs, [key]: (this.prefs[key] + dir + count) % count };
 
     return this.setSettings({ ...this.settings, player });
