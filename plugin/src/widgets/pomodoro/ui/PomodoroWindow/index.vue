@@ -7,6 +7,7 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import { MUSIC } from "../../lib/music.js";
+import MediaLinkFields from "./MediaLinkFields.vue";
 
 const props = defineProps({ settings: { type: Object, required: true } });
 const emit = defineEmits(["done"]);
@@ -17,12 +18,26 @@ const MUSICS = [
   { label: "—", value: null },
   ...Object.entries(MUSIC).map(([value, label]) => ({ label, value })),
 ];
+const stationLabels = {
+  list: "Станция", add: "＋ Добавить станцию", name: "Название станции",
+  url: "Прямая ссылка на аудиопоток", placeholder: "https://radio.example/stream",
+  invalid: "Нужна ссылка HTTP или HTTPS",
+};
+const clipLabels = {
+  list: "Сохранённые ссылки", add: "＋ Добавить ссылку", name: "Название записи",
+  unnamed: "Новая ссылка", url: "Ссылка YouTube", placeholder: "https://youtu.be/…",
+  invalid: "Нужна ссылка на видео YouTube",
+};
 const { focusMin, breakMin, meditationMin, music } = props.settings;
 const v = reactive({ focusMin, breakMin, meditationMin, music: music ?? null });
 const prefs = reactive(JSON.parse(JSON.stringify({ ...playerDefaults, ...props.settings.player })));
-const clip = computed(() => prefs.clips[prefs.clip]);
+const clip = computed({
+  get: () => prefs.clips[prefs.clip],
+  set: entry => { prefs.clips[prefs.clip] = entry; },
+});
 const stationDraft = ref(null);
-const stationCount = computed(() => stations.length + prefs.customStations.length);
+const radioStations = computed(() => [...stations, ...prefs.customStations]);
+const stationCount = computed(() => radioStations.value.length);
 const validStation = computed(() => !stationDraft.value
   || (stationDraft.value.name.trim().length > 0 && isStreamUrl(stationDraft.value.url)));
 
@@ -103,64 +118,24 @@ const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
         :choices="sources"
       />
     </UiField>
-    <UiField v-if="prefs.source === 'radio'" class="ui-wrap" name="Станция">
-      <select
-        :value="prefs.station === stationCount ? 'add' : prefs.station"
-        class="dropdown"
-        style="--dropdown-fitted-width: 100%"
-        aria-label="Станция"
-        @change="chooseStation($event.target.value)"
-      >
-        <option v-for="(station, i) in [...stations, ...prefs.customStations]" :key="i" :value="i">
-          {{ station.name }}
-        </option>
-        <option value="add">＋ Добавить станцию</option>
-      </select>
-    </UiField>
-    <template v-if="prefs.source === 'radio' && stationDraft">
-      <UiField class="ui-wrap" name="Название">
-        <UiFieldText v-model="stationDraft.name" aria-label="Название станции" />
-      </UiField>
-      <UiField class="ui-wrap" name="Прямая ссылка на аудиопоток">
-        <UiFieldText
-          v-model="stationDraft.url"
-          type="url"
-          aria-label="Прямая ссылка на аудиопоток"
-          placeholder="https://radio.example/stream"
-        />
-        <span v-if="stationDraft.url && !isStreamUrl(stationDraft.url)">
-          Нужна ссылка HTTP или HTTPS
-        </span>
-      </UiField>
-    </template>
-    <template v-if="prefs.source === 'youtube'">
-      <UiField class="ui-wrap" name="Сохранённые ссылки">
-        <select
-          :value="prefs.clip"
-          class="dropdown"
-          style="--dropdown-fitted-width: 100%"
-          aria-label="Сохранённые ссылки"
-          @change="chooseClip($event.target.value)"
-        >
-          <option v-for="(item, i) in prefs.clips" :key="i" :value="i">
-            {{ item.name || "Новая ссылка" }}
-          </option>
-          <option value="add">＋ Добавить ссылку</option>
-        </select>
-      </UiField>
-      <UiField class="ui-wrap" name="Название">
-        <UiFieldText v-model="clip.name" aria-label="Название записи" />
-      </UiField>
-      <UiField class="ui-wrap" name="Ссылка YouTube">
-        <UiFieldText
-          v-model="clip.url"
-          type="url"
-          aria-label="Ссылка YouTube"
-          placeholder="https://youtu.be/…"
-        />
-        <span v-if="clip.url && !youtubeVideo(clip.url)">Нужна ссылка на видео YouTube</span>
-      </UiField>
-    </template>
+    <MediaLinkFields
+      v-if="prefs.source === 'radio'"
+      v-model="stationDraft"
+      :items="radioStations"
+      :selected="prefs.station === stationCount ? 'add' : prefs.station"
+      :labels="stationLabels"
+      :validate-url="isStreamUrl"
+      @choose="chooseStation"
+    />
+    <MediaLinkFields
+      v-else-if="prefs.source === 'youtube'"
+      v-model="clip"
+      :items="prefs.clips"
+      :selected="prefs.clip"
+      :labels="clipLabels"
+      :validate-url="youtubeVideo"
+      @choose="chooseClip"
+    />
     <UiField class="ui-wrap" name="Громкость">
       <input
         v-model.number="prefs.volume"

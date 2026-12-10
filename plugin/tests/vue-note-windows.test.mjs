@@ -161,6 +161,14 @@ test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while
     await choices(w, 6)[0].trigger("click");
     await w.wrapper.get('button[aria-label="YouTube"]').trigger("click");
     assert.ok(w.wrapper.get('[aria-label="Ссылка YouTube"]').element.value.includes("youtube.com"));
+    const clips = w.wrapper.get('[aria-label="Сохранённые ссылки"]');
+    await clips.setValue("add");
+    await w.wrapper.get('[aria-label="Название записи"]').setValue("Quiet music");
+    await w.wrapper.get('[aria-label="Ссылка YouTube"]').setValue("https://radio.example/live");
+    assert.equal(greyed(w), true);
+    const url = "https://youtu.be/CG6DV2tH2SI?t=138";
+    await w.wrapper.get('[aria-label="Ссылка YouTube"]').setValue(url);
+    assert.equal(greyed(w), false);
     await durations[1].setValue("");
     assert.equal(greyed(w), true);
     await durations[1].setValue("0");
@@ -170,6 +178,7 @@ test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while
     await w.submit();
     const { player, ...lengths } = await running;
     assert.equal(player.source, "youtube");
+    assert.deepEqual(player.clips[player.clip], { name: "Quiet music", url });
     assert.deepEqual(lengths, { focusMin: 25, breakMin: 7, meditationMin: 10, music: null, extra: 1 });
     assert.equal(settings.breakMin, 5);   // the settings given are not changed
   });
