@@ -4,7 +4,7 @@ import TaskAction from "./TaskAction.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import TaskMenu from "./TaskMenu.vue";
-import { computed, inject } from "vue";
+import { computed, inject, ref, watch } from "vue";
 import { TaskText, PendingTask, pendingTasks, deferTaskAction } from "#/entities/task/index.js";
 import TaskButtons from "./TaskButtons.vue";
 import { useDragSource, useReorder } from "./drag.js";
@@ -28,6 +28,14 @@ const box = computed(() =>
 const live = computed(() => !props.compact && props.kind === "open");
 const repeat = computed(() => props.kind === "ghost" ? "🔁 " : "");
 const key = () => props.task.key;
+const root = ref(null);
+const pending = computed(() => pendingTasks.get(key()));
+const completing = computed(() => pending.value?.completing ?? false);
+watch(() => pending.value?.seconds, seconds => {
+  // The vault refresh can remove this element after the countdown itself has cleared.
+  if (seconds === 0 && completing.value && !view.ctx.shown.done && root.value)
+    root.value.dataset.completedAt = String(Date.now());
+}, { flush: "sync" });
 const drags = computed(() => !Platform.isMobile && props.kind === "open"
   && !pendingTasks.has(key()));
 const source = useDragSource(view, key, () => props.kind === "open" ? props.day : null);
@@ -36,13 +44,15 @@ const onto = useReorder(view, key, () => props.kind === "open" ? props.day : nul
 function onTick() {
   const t = view.task(key());
 
-  if (t) deferTaskAction(key(), `${t.text} · Выполнение`, () => view.actions.tick(t));
+  if (t) deferTaskAction(key(), `${t.text} · Выполнение`, () => view.actions.tick(t),
+    { completing: true });
 }
 </script>
 
 <template>
   <div
     v-if="!previewing || kind !== 'open' || task.key !== movingTask?.key"
+    ref="root"
     :class="[
       'ui-cal__task',
       `ui-cal__task--${kind}`,
@@ -66,6 +76,8 @@ function onTick() {
         label="Done"
         class="ui-task__primary"
         check
+        :checked="completing"
+        :disabled="completing"
         @run="onTick"
       />
       <label v-if="grouped && box" class="ui-cal__family-check">
@@ -73,8 +85,8 @@ function onTick() {
           type="checkbox"
           class="task-list-item-checkbox"
           :aria-label="`Выполнить: ${task.text}`"
-          :checked="kind === 'done'"
-          :disabled="kind === 'done'"
+          :checked="kind === 'done' || completing"
+          :disabled="kind === 'done' || completing"
           :data-goal="task.goal || null"
           @click.prevent="onTick"
         >
@@ -102,6 +114,8 @@ function onTick() {
             class="task-list-item-checkbox"
             aria-label="done"
             :data-goal="task.goal || null"
+            :checked="completing"
+            :disabled="completing"
             @click.prevent="onTick"
           >
         </template>{{ repeat }}<TaskText

@@ -4,6 +4,7 @@ import { computed, inject } from "vue";
 import DayTask from "./DayTask.vue";
 import DayMarks from "./DayMarks.vue";
 import DaytimeArt from "./DaytimeArt.vue";
+import DayTaskList from "./DayTaskList.vue";
 
 const LABELS = { morning: "Morning", evening: "Evening", other: "No time" };
 const props = defineProps({
@@ -22,24 +23,28 @@ const groups = computed(() => parts.value.groups.map(({ time, rows }) => {
 </script>
 
 <template>
-  <section
-    v-for="group in groups"
-    :key="group.time"
-    class="ui-cal__daytime"
-    :data-time="group.time"
-    :aria-label="LABELS[group.time]"
-  >
-    <DaytimeArt v-if="group.time !== 'other'" :time="group.time" />
-    <DayTask
-      v-for="entry in group.roots"
-      :key="entry.t.sourceKey + entry.kind"
-      :entry="entry"
-      :visible="group.visible"
-      :day="day"
-      :compact="compact"
-      :clip="clip"
-    />
-  </section>
+  <DayTaskList>
+    <section
+      v-for="group in groups"
+      :key="group.time"
+      class="ui-cal__daytime"
+      :data-time="group.time"
+      :aria-label="LABELS[group.time]"
+    >
+      <DaytimeArt v-if="group.time !== 'other'" :time="group.time" />
+      <DayTaskList>
+        <DayTask
+          v-for="entry in group.roots"
+          :key="entry.t.sourceKey + entry.kind"
+          :entry="entry"
+          :visible="group.visible"
+          :day="day"
+          :compact="compact"
+          :clip="clip"
+        />
+      </DayTaskList>
+    </section>
+  </DayTaskList>
   <DayMarks
     :done="parts.done"
     :skipped="parts.skipped"

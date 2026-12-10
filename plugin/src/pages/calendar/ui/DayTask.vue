@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject } from "vue";
 import TaskRow from "./TaskRow.vue";
+import DayTaskList from "./DayTaskList.vue";
 
 const props = defineProps({
   entry: { type: Object, required: true },
@@ -36,19 +37,21 @@ const row = computed(() => ({
         </span>
       </span>
     </TaskRow>
-    <div
-      v-for="item in children.filter(c => visible.has(c))"
-      :key="item.t.sourceKey + item.kind"
-      class="ui-cal__branch"
-    >
-      <DayTask
-        :entry="item"
-        :visible="visible"
-        :day="day"
-        :compact="compact"
-        child
-      />
-    </div>
+    <DayTaskList>
+      <div
+        v-for="item in children.filter(c => visible.has(c))"
+        :key="item.t.sourceKey + item.kind"
+        class="ui-cal__branch"
+      >
+        <DayTask
+          :entry="item"
+          :visible="visible"
+          :day="day"
+          :compact="compact"
+          child
+        />
+      </div>
+    </DayTaskList>
   </section>
   <TaskRow v-else v-bind="row" />
 </template>

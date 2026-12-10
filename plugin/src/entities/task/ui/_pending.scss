@@ -6,14 +6,37 @@
 .ui-task-undo {
   position: absolute; inset: 0; z-index: $z-over;
   justify-content: flex-end; border-radius: inherit;
+  padding-inline-end: $space-xs;
+  background: alpha(--ui-blue-deep, 14%);
+
+  &[data-countdown]::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: $border-width-xl;
+    border-radius: $pill;
+    background: var(--ui-blue-deep);
+    pointer-events: none;
+    transform-origin: left center;
+    animation: ui-task-undo-countdown var(--ui-undo-duration) linear var(--ui-undo-offset) forwards;
+  }
 
   > button.ui-btn {
     max-width: 100%; max-height: 100%; padding-inline: $space-s;
     background: var(--ui-surface);
+    box-shadow: none;
   }
 
   ~ * {
     pointer-events: none; opacity: 0.5;
     &:is(button, input, a, [tabindex]), :is(button, input, a, [tabindex]) { visibility: hidden; }
+    &:is(.ui-task__primary:disabled), :is(.task-list-item-checkbox:checked:disabled) {
+      visibility: visible;
+    }
   }
+}
+
+@keyframes ui-task-undo-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }

@@ -6,11 +6,11 @@ const ROW_UNDO_SECONDS = 5;
 
 export const pendingTasks = shallowReactive(new Map());
 
-export function deferTaskAction(key, label, apply) {
+export function deferTaskAction(key, label, apply, { completing = false } = {}) {
   if (pendingTasks.has(key)) return;
   const delay = ROW_UNDO_SECONDS * 1000;
   const end = Date.now() + delay;
-  const item = reactive({ label, seconds: ROW_UNDO_SECONDS, cancel });
+  const item = reactive({ label, seconds: ROW_UNDO_SECONDS, completing, end, delay, cancel });
   pendingTasks.set(key, item);
   const clock = window.setInterval(() => {
     item.seconds = Math.max(1, Math.ceil((end - Date.now()) / 1000));

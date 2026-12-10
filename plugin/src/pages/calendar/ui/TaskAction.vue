@@ -8,6 +8,7 @@ defineProps({
   title: { type: String, required: true },
   label: { type: String, required: true },
   check: Boolean,
+  checked: Boolean,
 });
 const emit = defineEmits(["run"]);
 const close = inject("closeTaskMenu", null);
@@ -25,7 +26,7 @@ function run() {
     :kind="check || (close && Platform.isMobile) ? 'text' : 'round'"
     @click="run"
   >
-    <UiCheckbox v-if="check" static />
+    <UiCheckbox v-if="check" :mark="checked ? '✅' : '☐'" static />
     <slot v-else />
     <small v-if="!check">{{ label }}</small>
   </UiButton>

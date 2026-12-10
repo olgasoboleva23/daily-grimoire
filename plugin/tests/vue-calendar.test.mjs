@@ -188,6 +188,8 @@ test("a day's task counts down in place, with time to cancel before it is writte
   checkbox.click();
   await vue.nextTick();
   assert.match(row(el, "walk").textContent, /5 с.*Отменить/);
+  assert.equal(checkbox.checked, true);
+  assert.equal(checkbox.disabled, true);
   t.mock.timers.tick(1000);
   await vue.nextTick();
   assert.match(row(el, "walk").textContent, /4 с/);
@@ -211,6 +213,37 @@ test("unloading the plugin cancels writes still counting down", async t => {
   cancelPendingTaskActions();
   t.mock.timers.tick(5000);
   assert.equal(ticked.length, 0);
+});
+
+test("a completed task stays in its day until the outgoing row finishes collapsing", async t => {
+  const { mount: mountVue } = await import("@vue/test-utils");
+  const DayTaskList = (await import("#/pages/calendar/ui/DayTaskList.vue")).default;
+  const shown = vue.ref(["walk", "write"]);
+  const list = mountVue(DayTaskList, {
+    attachTo: document.body,
+    global: { stubs: { "transition-group": false } },
+    slots: { default: () => shown.value.map(text => vue.h("div", { key: text }, text)) },
+  });
+  t.after(() => list.unmount());
+  const [leaving, adjacent] = list.findAll("div").map(item => item.element);
+  const { promise, resolve } = Promise.withResolvers();
+  let duration;
+
+  leaving.dataset.completedAt = String(Date.now());
+  leaving.animate = (frames, options) => {
+    assert.equal(frames.at(-1).height, "0px");
+    duration = options.duration;
+    return { finished: promise };
+  };
+  shown.value = ["write"];
+  await vue.nextTick();
+  assert.equal(duration, 350);
+  assert.equal(leaving.isConnected, true);
+  assert.equal(leaving.inert, true);
+  resolve();
+  await promise;
+  assert.equal(leaving.isConnected, false);
+  assert.equal(list.get("div").element, adjacent);
 });
 
 test("desktop and phone use the header to count repeats below the day's timed groups", async t => {
