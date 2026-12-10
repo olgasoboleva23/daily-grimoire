@@ -10,8 +10,3 @@ tags:
 ---
 
 ## Notes
-
-## Progress
-- [ ] Start
-- [ ] Watch
-- [ ] Finish

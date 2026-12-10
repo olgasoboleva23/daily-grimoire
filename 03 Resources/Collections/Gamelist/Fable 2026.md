@@ -11,8 +11,3 @@ tags:
 ---
 
 ## Notes
-
-## Progress
-- [ ] Start
-- [ ] Play
-- [ ] Complete
