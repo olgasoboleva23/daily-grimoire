@@ -25,7 +25,7 @@ export function parseNote(path, text) {
     const indent = m[1].length;
 
     while (open.length && open.at(-1).indent >= indent) open.pop();
-    const item = { path, line, text: m[3], status: m[2] ?? null, parent: open.at(-1)?.line };
+    const item = { path, line, raw, text: m[3], status: m[2] ?? null, parent: open.at(-1)?.line };
 
     items.push(item);
     open.push({ indent, line });

@@ -45,15 +45,24 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
 
   try {
     const changed = await editChecked(src.path, lines => {
-      const line = lines[src.line];
+      let items, index = src.line;
+
+      if (options.locateOccurrence && src.occurrence) {
+        items = Task.itemsFrom(src.path, lines.join("\n"));
+        const current = items.find(item => item.occurrence === src.occurrence);
+
+        if (!current) return null;
+        index = current.line;
+      }
+
+      const line = lines[index];
 
       if (line === undefined || !(expected ? line === expected.line : new Task(line).sameAs(t)))
         return null;
-      let items;
 
-      if ((src.parent != null || /^\s/.test(line)) && "parent" in src) {
+      if (!items && (src.parent != null || /^\s/.test(line)) && "parent" in src) {
         items = Task.itemsFrom(src.path, lines.join("\n"));
-        const item = items.find(row => row.line === src.line);
+        const item = items.find(row => row.line === index);
 
         if (item?.parent !== src.parent) return null;
       }
@@ -63,11 +72,11 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
       if (record?.archived && (t.isOpen || result?.split("\n").some(l => new Task(l).isOpen)))
         throw new VariantProblem("Restore the archived task first");
       const next = new Task(line, null, updated).nextVariantAfter(result,
-        lines.filter((_, i) => i !== src.line && !/^\s/.test(lines[i])));
+        lines.filter((_, i) => i !== index && !/^\s/.test(lines[i])));
 
       if (next !== null) patch = { ...patch, currVariant: next };
       else if (src.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
-      const span = changeSubtasks(lines, src.line, result, { ...all, [id]: updated }, {
+      const span = changeSubtasks(lines, index, result, { ...all, [id]: updated }, {
         sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
         skip: options.skip,
         path: src.path, items,

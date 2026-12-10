@@ -4,7 +4,7 @@ import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { TASKS } from "#/shared/config/index.js";
+import { TASKS, TASK_RECORDS } from "#/shared/config/index.js";
 
 let QuestsCard, loadQuests;
 const MASTER = `${TASKS}/Master.md`;
@@ -61,4 +61,79 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   assert.equal(files[MASTER].split("\n")[1], "- [x] t2 [due:: 2026-11-09]");
   const empty = mountCard(QuestsCard, { day: "x", open: [], done: [] });
   assert.ok(empty.find(".ui-empty").exists());
+});
+
+test("two pending checkboxes finish the selected copies after a repeat shifts their family", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const { deferTick } = await import("#/features/complete-task/index.js");
+  const { taskStore, pendingTasks, taskLine } = await import("#/entities/task/index.js");
+  const day = "2026-11-09", next = "2026-11-10";
+  const daily = `- [ ] t1 [repeat:: every day] [due:: ${day}]`;
+  const parent = daily.replace("t1", "t2"), child = `    - [ ] t3 [due:: ${day}]`;
+  const other = `- [ ] t4 [due:: ${day}]`;
+  const text = [daily, parent, child, other, child].join("\n");
+  const records = { t2: { subtasks: ["t3"] }, t3: { name: "Walk" } };
+  const { app, files } = vault({ [MASTER]: text, [TASK_RECORDS]: JSON.stringify(records) });
+  setMaster(text);
+  setTaskRecords(records);
+  app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { executeToggleTaskDoneCommand(line) {
+    const done = taskLine.place(line, day, true);
+    return line.includes("[repeat::") ? line.replace(day, next) + "\n" + done : done;
+  } } };
+  const [first, , second] = taskStore.tasks;
+  deferTick(first);
+  t.mock.timers.tick(1000);
+  deferTick(second);
+  t.mock.timers.tick(4000);
+  await tick();
+  setMaster(files[MASTER]);
+  const shifted = taskStore.tasks.find(task => task.id === "t3");
+  const canCancel = pendingTasks.has(shifted.sourceKey);
+  t.mock.timers.tick(1000);
+  await tick();
+  assert.deepEqual(files[MASTER].split("\n"), [
+    daily.replace(day, next), taskLine.place(daily, day, true),
+    parent.replace(day, next), child.replace(day, next),
+    taskLine.place(parent, day, true), taskLine.place(child, day, true), other, child,
+  ]);
+  assert.ok(canCancel, "the shifted copy keeps its cancel button until its own timeout");
+});
+
+test("two sibling checkboxes queued together close their parent once", async t => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const { deferTick } = await import("#/features/complete-task/index.js");
+  const { taskStore, taskLine } = await import("#/entities/task/index.js");
+  const lines = ["- [ ] t1", "    - [ ] t2", "    - [ ] t3"];
+  const text = lines.join("\n"), day = "2026-11-09";
+  const records = { t1: { subtasks: ["t2", "t3"] }, t2: {}, t3: {} };
+  const { app, files } = vault({ [MASTER]: text, [TASK_RECORDS]: JSON.stringify(records) });
+  setMaster(text);
+  setTaskRecords(records);
+  app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
+    executeToggleTaskDoneCommand: line => taskLine.place(line, day, true),
+  } };
+  taskStore.tasks.slice(1).forEach(deferTick);
+  t.mock.timers.tick(5000);
+  await tick();
+  assert.deepEqual(files[MASTER].split("\n"), lines.map(line => taskLine.place(line, day, true)));
+});
+
+test("a pending completion protects edited lines, changed parents and ambiguous copies", async () => {
+  const { tickTask } = await import("#/features/complete-task/index.js");
+  const { taskStore } = await import("#/entities/task/index.js");
+  const parent = "- [ ] t1", child = "    - [ ] t2";
+  for (const [original, selected, changed] of [
+    [[parent, child], 1, [parent, child + " [start:: 2026-11-10]"]],
+    [[parent, child], 1, ["- [ ] t3", child]],
+    [[parent, child], 1, [parent, child, child]],
+    [[parent, child, child], 2, ["# Tasks", parent, child, child]],
+  ]) {
+    const { files } = vault({ [MASTER]: original.join("\n") });
+    setMaster(files[MASTER]);
+    setTaskRecords({});
+    const target = taskStore.tasks[selected];
+    files[MASTER] = changed.join("\n");
+    assert.equal(await tickTask(target), null);
+    assert.equal(files[MASTER], changed.join("\n"));
+  }
 });

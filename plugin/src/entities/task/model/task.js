@@ -10,6 +10,7 @@
 // A pool item is a record with pool: true, no line; its copies on the days are ordinary tasks with
 // its id.
 import { settingsStore } from "#/shared/config/index.js";
+import groupBy from "lodash/groupBy.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
 import { nextId } from "#/shared/lib/ids.js";
@@ -23,7 +24,22 @@ export class Task extends LineItem {
   static of(t) { return new Task(t.pool ? `- ${t.id}` : lineOf(t), t, t.rec ?? null); }
 
   static itemsFrom(path, text) {
-    return parseNote(path, text ?? "").filter(item => item.status !== null);
+    const items = parseNote(path, text ?? "");
+    const siblings = groupBy(items, item => [item.parent, item.raw].join("\n"));
+    const byLine = new Map();
+
+    for (const copies of Object.values(siblings)) {
+      if (copies.length < 2) continue;
+      // Moving an identical sibling into this line must not redirect a pending click.
+      copies.forEach((item, i) => { item.duplicate = `\n${copies.length}:${i}:${item.line}`; });
+    }
+
+    for (const item of items) {
+      item.occurrence = `${byLine.get(item.parent) ?? path}\n${item.raw}${item.duplicate ?? ""}`;
+      byLine.set(item.line, item.occurrence);
+    }
+
+    return items.filter(item => item.status !== null);
   }
 
   static occurrences(items, records) {
@@ -82,7 +98,9 @@ export class Task extends LineItem {
   // a 🔁 task with its dates dropped
   get isPaused()   { return this.isOpen && this.isRecurring && !this.date; }
   // ⏭ this time: a dated open 🔁 task
-  get canSkip()    { return this.isOpen && (this.isRecurring || this.src?.parent != null) && !!this.date; }
+  get canSkip() {
+    return this.isOpen && (this.isRecurring || this.src?.parent != null) && !!this.date;
+  }
   // open, its day gone by
   isOverdue(today) { return this.isOpen && !!this.date && this.date < today; }
   // its sticker's file name
@@ -122,9 +140,11 @@ export class Task extends LineItem {
       && this.dayGroup === other.dayGroup;
   }
 
-  get sourceState() { return this.src.pool ? "p" : this.src.status; }
-
-  get sourceKey() { return [this.src.path, this.src.line, this.sourceState, this.key].join("|"); }
+  get sourceKey() {
+    // A calendar projection shares its real parent's source but has its own task ID.
+    return this.src.occurrence ? [this.src.occurrence, this.key].join("\n")
+      : [this.src.path, this.src.status, this.line].join("\n");
+  }
 
   info(settings, app) {
     const { area, src } = this;
@@ -187,16 +207,7 @@ export class Task extends LineItem {
   }
 
   static findBySourceKey(key, tasks) {
-    const [path, line, state, ...rest] = String(key).split("|");
-
-    if (!rest.length) return null;
-    const text = rest.join("|"), want = Number(line);
-    const same = tasks.filter(t => t.src.path === path && t.sourceState === state
-      && t.key === text);
-
-    const distance = task => Math.abs(task.src.line - want);
-
-    return same.sort((a, b) => distance(a) - distance(b))[0] ?? null;
+    return tasks.find(task => task.sourceKey === key) ?? null;
   }
 
   static newId = (records, tasks = []) =>
