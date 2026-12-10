@@ -157,8 +157,9 @@ test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while
     const durations = w.wrapper.findAll('input[type="number"]');
     assert.deepEqual(durations.map(i => i.element.value), ["25", "5", "10"]);
     assert.ok(w.wrapper.get('[aria-label="Станция"]').text().includes("Радио 7"));
-    assert.deepEqual(lit(w, 6), ["Bells"]);
-    await choices(w, 6)[0].trigger("click");
+    const bells = w.wrapper.get('button[title="Bells"]');
+    assert.ok(bells.classes("mod-cta"));
+    await w.wrapper.get('button[title="—"]').trigger("click");
     await w.wrapper.get('button[aria-label="YouTube"]').trigger("click");
     assert.ok(w.wrapper.get('[aria-label="Ссылка YouTube"]').element.value.includes("youtube.com"));
     const clips = w.wrapper.get('[aria-label="Сохранённые ссылки"]');
@@ -203,7 +204,7 @@ test("mobile radio settings accept a named stream, restore it on reopen and allo
   await w.submit();
 
   const result = await opening;
-  assert.deepEqual(result.player.customStations, [{ name: "My Radio", url: "https://radio.example/live" }]);
+  assert.deepEqual(result.player.stations.slice(4), [{ name: "My Radio", url: "https://radio.example/live" }]);
   const reopening = openWindow(win.pomodoro, { settings: result });
   const again = await windows.next();
   const savedStations = again.wrapper.get('[aria-label="Станция"]');
@@ -215,7 +216,36 @@ test("mobile radio settings accept a named stream, restore it on reopen and allo
   await again.submit();
   const { player } = await reopening;
   assert.equal(player.station, 3);
-  assert.deepEqual(player.customStations, result.player.customStations);
+  assert.deepEqual(player.stations, result.player.stations);
+});
+
+test("the radio list can delete default stations and stay empty across saves", async () => {
+  const settings = { focusMin: 25, breakMin: 5, meditationMin: 10,
+    player: { source: "radio", station: 1, stations: [
+      { name: "Groove Salad", url: "https://ice5.somafm.com/groovesalad-128-mp3" },
+      { name: "Drone Zone", url: "https://ice5.somafm.com/dronezone-128-mp3" },
+    ] } };
+  const opening = openWindow(win.pomodoro, { settings });
+  const w = await windows.next();
+  const remove = () => w.wrapper.get('button[aria-label="Удалить из списка"]').trigger("click");
+  await remove();
+  assert.equal(w.wrapper.get('[aria-label="Название станции"]').element.value, "Groove Salad");
+  await remove();
+  await w.submit();
+  const result = await opening;
+  assert.deepEqual(result.player.stations, []);
+  assert.equal(result.player.source, "off");
+
+  const reopening = openWindow(win.pomodoro, { settings: result });
+  const again = await windows.next();
+  await again.wrapper.get('button[aria-label="Радио"]').trigger("click");
+  assert.equal(greyed(again), true);
+  await again.wrapper.get('[aria-label="Станция"]').setValue("add");
+  await again.wrapper.get('[aria-label="Название станции"]').setValue("Fresh");
+  await again.wrapper.get('[aria-label="Прямая ссылка на аудиопоток"]').setValue("https://radio.example/live");
+  await again.submit();
+  assert.deepEqual((await reopening).player.stations,
+    [{ name: "Fresh", url: "https://radio.example/live" }]);
 });
 
 // the commands as Cmd+P runs them: a fake plugin collects them

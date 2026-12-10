@@ -7,7 +7,7 @@ import { save } from "../../operation/pomodoro.js";
 import { bell, ding } from "../../lib/sound.js";
 import { syncMusic } from "../../lib/music.js";
 import { isMuted } from "#/shared/lib/sounds.js";
-import { Radio, playerDefaults, sources, stations } from "../../lib/player.js";
+import { Radio, playerDefaults, playerSettings, sources } from "../../lib/player.js";
 
 class PomodoroStore extends Store {
   #timer;
@@ -29,9 +29,9 @@ class PomodoroStore extends Store {
   }
   get prefs() { return this.state.preferences; }
   get station() {
-    const { station, customStations } = this.prefs;
+    const { station, stations } = this.prefs;
 
-    return stations[station] ?? customStations[station - stations.length];
+    return stations[station];
   }
   get track() {
     if (this.mode === "meditation") return this.settings.music || "Тишина";
@@ -40,9 +40,9 @@ class PomodoroStore extends Store {
   }
   get sourceLabel() { return sources.find(s => s.value === this.prefs.source)?.label; }
   get canStep() {
-    const { source, clips } = this.prefs;
+    const { source, stations, clips } = this.prefs;
 
-    return source === "radio" || (source === "youtube" && clips.length > 1);
+    return source === "radio" ? stations.length > 1 : source === "youtube" && clips.length > 1;
   }
   get showVideo() {
     return this.prefs.source === "youtube" && this.mode !== "meditation";
@@ -72,8 +72,8 @@ class PomodoroStore extends Store {
     if (!this.canStep) return;
     const radio = this.prefs.source === "radio";
     const key = radio ? "station" : "clip";
-    const { customStations, clips } = this.prefs;
-    const count = radio ? stations.length + customStations.length : clips.length;
+    const { stations, clips } = this.prefs;
+    const count = radio ? stations.length : clips.length;
     const player = { ...this.prefs, [key]: (this.prefs[key] + dir + count) % count };
 
     return this.setSettings({ ...this.settings, player });
@@ -100,7 +100,11 @@ class PomodoroStore extends Store {
       this.#timer = new Timer(saved.settings, current);
     }
 
-    this.state.preferences = { ...playerDefaults, ...this.#timer.settings.player };
+    const settings = this.#timer.settings;
+    const player = playerSettings(settings.player);
+
+    this.state.preferences = player;
+    if (settings.player) settings.player = player;
     this.state.player = this.state.playerOn = false;
     this.#sessionApp = app;
     this.#schedule();
@@ -187,8 +191,10 @@ class PomodoroStore extends Store {
     return this.#change(timer => {
       const lengthsChanged = ["focusMin", "breakMin", "meditationMin"]
         .some(key => settings[key] !== timer.settings[key]);
-      timer.settings = settings;
-      this.state.preferences = { ...playerDefaults, ...settings.player };
+      const player = playerSettings(settings.player);
+
+      this.state.preferences = player;
+      timer.settings = { ...settings, player };
       if (this.prefs.source === "off") this.state.playerOn = false;
       if (lengthsChanged) timer.reset();
     });

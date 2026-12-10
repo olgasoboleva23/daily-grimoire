@@ -1,5 +1,4 @@
-// Built-in station indices are part of saved settings. Personal stations follow this list.
-export const stations = [
+const defaultStations = [
   { name: "Groove Salad", url: "https://ice5.somafm.com/groovesalad-128-mp3" },
   { name: "Drone Zone", url: "https://ice5.somafm.com/dronezone-128-mp3" },
   { name: "Deep Space One", url: "https://ice5.somafm.com/deepspaceone-128-mp3" },
@@ -19,13 +18,14 @@ export const sources = [
 
 export const playerDefaults = {
   source: "radio", station: 0, volume: 60, clip: 0,
-  /** @type {{ name: string, url: string }[]} */
-  customStations: [],
+  stations: defaultStations,
   clips: [
     { name: "Запись с 2:18", url: "https://www.youtube.com/watch?v=CG6DV2tH2SI&t=138s" },
     { name: "Запись с 54:19", url: "https://www.youtube.com/watch?v=4QRlJqDtH3Q&t=3259s" },
   ],
 };
+
+export const playerSettings = saved => ({ ...playerDefaults, ...saved });
 
 export function isStreamUrl(value) {
   try { return ["https:", "http:"].includes(new URL(value).protocol); } catch { return false; }

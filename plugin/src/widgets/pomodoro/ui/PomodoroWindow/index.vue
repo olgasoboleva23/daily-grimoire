@@ -1,6 +1,6 @@
 <script setup>
 import { computed, inject, reactive, ref } from "vue";
-import { isStreamUrl, playerDefaults, sources, stations, youtubeVideo } from "../../lib/player.js";
+import { isStreamUrl, playerSettings, sources, youtubeVideo } from "../../lib/player.js";
 import { WINDOW } from "#/shared/ui/Window/index.ts";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -30,32 +30,41 @@ const clipLabels = {
 };
 const { focusMin, breakMin, meditationMin, music } = props.settings;
 const v = reactive({ focusMin, breakMin, meditationMin, music: music ?? null });
-const prefs = reactive(JSON.parse(JSON.stringify({ ...playerDefaults, ...props.settings.player })));
+const previousPlayer = playerSettings(props.settings.player);
+const prefs = reactive(JSON.parse(JSON.stringify(previousPlayer)));
 const clip = computed({
   get: () => prefs.clips[prefs.clip],
   set: entry => { prefs.clips[prefs.clip] = entry; },
 });
 const stationDraft = ref(null);
-const radioStations = computed(() => [...stations, ...prefs.customStations]);
-const stationCount = computed(() => radioStations.value.length);
+const selectedStation = computed(() => {
+  if (prefs.station === prefs.stations.length && stationDraft.value) return "add";
+  return prefs.stations.length ? prefs.station : "";
+});
 const validStation = computed(() => !stationDraft.value
   || (stationDraft.value.name.trim().length > 0 && isStreamUrl(stationDraft.value.url)));
 
 function editStation(value) {
-  prefs.station = value === "add" ? stationCount.value : Number(value);
-  const index = prefs.station - stations.length;
-  stationDraft.value = index < 0 ? null : { name: "", url: "", ...prefs.customStations[index] };
+  prefs.station = value === "add" ? prefs.stations.length : Number(value);
+  stationDraft.value = value === "add" || prefs.stations.length
+    ? { name: "", url: "", ...prefs.stations[prefs.station] } : null;
 }
 
 function keepStation() {
   if (!stationDraft.value || !validStation.value) return;
   const { name, url } = stationDraft.value;
-  prefs.customStations[prefs.station - stations.length] = { name: name.trim(), url: url.trim() };
+  prefs.stations[prefs.station] = { name: name.trim(), url: url.trim() };
 }
 
 function chooseStation(value) {
   keepStation();
   editStation(value);
+}
+
+function removeStation(index, next) {
+  prefs.stations.splice(index, 1);
+  editStation(Math.max(0, next));
+  if (next < 0) prefs.source = "off";
 }
 
 editStation(prefs.station);
@@ -72,14 +81,13 @@ function submit() {
   keepStation();
   const settings = { ...props.settings, ...v, player: JSON.parse(JSON.stringify(prefs)) };
 
-  if (prefs.station >= stationCount.value) {
-    settings.player.station = props.settings.player?.station ?? playerDefaults.station;
-  }
+  if (prefs.station >= prefs.stations.length)
+    settings.player.station = Math.min(previousPlayer.station,
+      Math.max(0, prefs.stations.length - 1));
 
   if (!validClips.value) {
-    const previous = props.settings.player ?? playerDefaults;
-    settings.player.clips = previous.clips;
-    settings.player.clip = previous.clip;
+    settings.player.clips = previousPlayer.clips;
+    settings.player.clip = previousPlayer.clip;
   }
 
   emit("done", settings);
@@ -88,7 +96,7 @@ function submit() {
 const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
   .every(min => Number.isFinite(min) && min > 0)
   && (prefs.source !== "youtube" || validClips.value)
-  && (prefs.source !== "radio" || validStation.value));
+  && (prefs.source !== "radio" || (!!stationDraft.value && validStation.value)));
 </script>
 
 <template>
@@ -121,11 +129,13 @@ const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
     <MediaLinkFields
       v-if="prefs.source === 'radio'"
       v-model="stationDraft"
-      :items="radioStations"
-      :selected="prefs.station === stationCount ? 'add' : prefs.station"
+      :items="prefs.stations"
+      :selected="selectedStation"
       :labels="stationLabels"
       :validate-url="isStreamUrl"
       @choose="chooseStation"
+      removable
+      @remove="removeStation"
     />
     <MediaLinkFields
       v-else-if="prefs.source === 'youtube'"

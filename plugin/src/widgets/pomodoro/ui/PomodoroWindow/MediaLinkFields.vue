@@ -1,15 +1,23 @@
 <script setup>
+import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 
 const entry = defineModel({ type: Object, default: null });
-defineProps({
+const props = defineProps({
   items: { type: Array, required: true },
   selected: { type: [Number, String], required: true },
   labels: { type: Object, required: true },
   validateUrl: { type: Function, required: true },
+  removable: Boolean,
 });
-defineEmits(["choose"]);
+const emit = defineEmits(["choose", "remove"]);
+
+function removeSelected() {
+  const next = Math.min(props.selected, props.items.length - 2);
+
+  emit("remove", props.selected, next);
+}
 </script>
 
 <template>
@@ -21,11 +29,18 @@ defineEmits(["choose"]);
       :aria-label="labels.list"
       @change="$emit('choose', $event.target.value)"
     >
+      <option v-if="!items.length" value="" disabled>Выбери действие</option>
       <option v-for="(item, i) in items" :key="i" :value="i">
         {{ item.name || labels.unnamed }}
       </option>
       <option value="add">{{ labels.add }}</option>
     </select>
+    <UiButton
+      v-if="removable && typeof selected === 'number' && selected < items.length"
+      kind="text"
+      title="Удалить из списка"
+      @click="removeSelected"
+    >Удалить</UiButton>
   </UiField>
   <template v-if="entry">
     <UiField class="ui-wrap" name="Название">
