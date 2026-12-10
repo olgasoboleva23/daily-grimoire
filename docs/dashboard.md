@@ -17,7 +17,7 @@ The dashboard and calendar stay mounted when switching pages inside the [Daily G
 | **Goals** | Per goal "X of Y this week", Mon–Sun dots, the minimum version |
 | **Life Areas** | Radar chart of XP earned per area in the four weeks ending on the selected date |
 | **Cycle** | Cycle day and next start forecast. Expand the card and choose **days** for past cycles or **stats** for cycle and period lengths. Record a start with **started today** or choose **Завершить месячные** and select the last day with bleeding. The suggested date is two days ago, bounded by the recorded start. To correct a saved start or end, open **dates**, choose its pencil, and save the new date |
-| **Weight** | Last 30 days chart, change vs a week ago, a field to log today's weight; the second pill shows a free journal (`00 System/Data/Journals/`, a note each: a level 0–3 a day and its reasons; with more than one, a select under the pills picks it): the level and reasons are shown and saved for the date selected at the top of the dashboard |
+| **Weight** | Last 30 days chart, change vs a week ago, a field to log today's weight; the second pill shows a free journal (`00 System/Data/journals.json`, a level 0–3 a day and its reasons; with more than one, a select under the pills picks it; **✦ list** opens its history): the level and reasons are shown and saved for the date selected at the top of the dashboard |
 | **XP Today** | XP earned on the selected day, its activity level, comparison with the seven-day average and a heatmap for the selected month |
 | **Quests** | Open tasks due on the selected day, followed by tasks completed that day. Each group is sorted by time of day, then area and task name |
 | **Celestial Market** | Pending shopping items grouped by category |

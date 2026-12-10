@@ -7,8 +7,7 @@ const templates = [daily, ...Object.values(KINDS)];
 
 export function doc(kind, values, folder) {
   if (!templates.includes(kind)) return fail("choose a note template");
-  const fields = kind === daily ? schema.daily
-    : kind === KINDS.journal ? schema.journal : schema.doc;
+  const fields = kind === daily ? schema.daily : schema.doc;
   const result = check(fields, { folder, values });
 
   if (!result.valid) return result;

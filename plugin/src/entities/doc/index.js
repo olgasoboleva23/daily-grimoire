@@ -5,6 +5,4 @@ export { KINDS, daily } from "./contract/kind.js";
 
 export { default as CollectionItemWindow } from "./ui/CollectionItemWindow/index.vue";
 
-export { default as NewJournalWindow } from "./ui/NewJournalWindow/index.vue";
-
 export { createDoc } from "./operation/doc.js";

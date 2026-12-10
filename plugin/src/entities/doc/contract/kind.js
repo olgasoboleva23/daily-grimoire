@@ -62,17 +62,6 @@ export const KINDS = {
       sections: { Steps: "", Notes: "", Variations: "" },
     }),
   },
-  journal: {
-    id: "new-journal", name: "New journal", folder: "00 System/Data/Journals",
-    note: v => ({
-      props: {
-        type: "journal", lag: Number(v.lag) || 0,
-        reasons: (v.reasons ?? []).map(reason => reason.trim()).filter(Boolean),
-      },
-      body: "%% Строки: - YYYY-MM-DD уровень(0–3) причина, причина. Или на дашборде: Weight → "
-        + "пилюля журнала. Причины — свойство reasons выше. %%",
-    }),
-  },
   work: {
     id: "new-work-task", name: "New work task", folder: "01 Projects/Work/tasks",
     setting: "workTasks",

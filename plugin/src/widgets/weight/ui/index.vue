@@ -9,10 +9,9 @@ import { computed, ref, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
 import { confirm, openWindow } from "#/shared/ui/Window/index.ts";
-import { NewJournalWindow } from "#/entities/doc/index.js";
 import { WEIGHT_JSON } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
-import { logWeight, logBody, trashJournal, useWeightStore } from "#/entities/weight/index.js";
+import { logWeight, logBody, NewJournalWindow, removeJournal, useWeightStore } from "#/entities/weight/index.js";
 import WeightMode from "./WeightMode.vue";
 import BodyLogMode from "./BodyLogMode.vue";
 import { useCycleStore } from "#/entities/cycle/index.js";
@@ -35,7 +34,7 @@ watch(overview, () => emit("drawn"), { flush: "post" });
 const w = computed(() => overview.value.weight), logs = computed(() => overview.value.logs);
 const mode = ref("weight");   // or "log"
 const picked = ref(app.loadLocalStorage("ui-journal"));
-const log = computed(() => logs.value.find(l => l.path === picked.value) ?? logs.value[0]);
+const log = computed(() => logs.value.find(l => l.id === picked.value) ?? logs.value[0]);
 const logging = computed(() => mode.value === "log" && !!log.value);
 
 const kg = ref(/** @type {string | number} */ (""));
@@ -47,10 +46,10 @@ const save = async () => {
 };
 
 // a journal picked: shown, and remembered on this device
-/** @param {string} path */
-const pick = path => {
-  picked.value = path;
-  app.saveLocalStorage("ui-journal", path);
+/** @param {string} id */
+const pick = id => {
+  picked.value = id;
+  app.saveLocalStorage("ui-journal", id);
   mode.value = "log";
 };
 
@@ -59,15 +58,15 @@ const pickSelected = event => pick(/** @type {HTMLSelectElement} */ (event.curre
 
 // ＋ a new journal in its window: shown once the card loads it
 const newJournal = async () => {
-  const file = /** @type {import("obsidian").TFile | null} */ (await openWindow(NewJournalWindow));
+  const id = await openWindow(NewJournalWindow);
 
-  if (file) pick(file.path);
+  if (typeof id === "string") pick(id);
 };
 
-// 🗑 a journal: asked first, then into the trash (Obsidian's, as set: recoverable)
-/** @param {{ path: string, name: string }} journal */
-const deleteJournal = async ({ path, name }) => {
-  if (await confirm(`✦ Delete the journal «${name}»?`)) await trashJournal(path);
+// 🗑 a journal: ask before removing it from the list
+/** @param {{ id: string, name: string }} journal */
+const deleteJournal = async ({ id, name }) => {
+  if (await confirm(`✦ Delete the journal «${name}»?`)) await removeJournal(id);
 };
 
 // Reload the picks when the journal, selected day or saved entry changes.
@@ -75,7 +74,7 @@ const level = ref(/** @type {number | null} */ (null));
 const reasons = ref(/** @type {string[]} */ ([]));
 
 const shown = () => log.value
-  && `${log.value.path}|${log.value.day}|${JSON.stringify(log.value.now)}`;
+  && `${log.value.id}|${log.value.day}|${JSON.stringify(log.value.now)}`;
 
 watch(shown, () => {
   level.value = log.value?.now?.level ?? null;
@@ -84,18 +83,20 @@ watch(shown, () => {
 
 // a level saves the day at once, a reason too once there's a level
 const saveLog = () =>
-  level.value === null ? null : logBody(log.value.path, level.value, reasons.value, log.value.day);
+  level.value === null ? null : logBody(log.value.id, level.value, reasons.value, log.value.day);
 </script>
 
 <template>
   <div class="ui-weight">
-    <div v-if="log" class="ui-weight__modes ui-flex ui-gap-s">
+    <div class="ui-weight__modes ui-flex ui-gap-s">
       <UiButton
+        v-if="log"
         kind="toggle"
         :on="mode === 'weight'"
         @click="mode = 'weight'"
       >⚖️ weight</UiButton>
       <UiButton
+        v-if="log"
         kind="toggle"
         :on="logging"
         @click="mode = 'log'"
@@ -110,10 +111,10 @@ const saveLog = () =>
     <select
       v-if="logging && logs.length > 1"
       class="ui-weight__journal"
-      :value="log.path"
+      :value="log.id"
       @change="pickSelected"
     >
-      <option v-for="l in logs" :key="l.path" :value="l.path">{{ l.name }}</option>
+      <option v-for="l in logs" :key="l.id" :value="l.id">{{ l.name }}</option>
     </select>
     <BodyLogMode
       v-if="logging"

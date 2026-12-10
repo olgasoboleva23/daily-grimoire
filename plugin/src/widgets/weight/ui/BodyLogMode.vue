@@ -1,9 +1,9 @@
 <!-- The selected day's level and reasons are saved on click. Below them: the 30-day chart,
-     ✦ list (the journal note) and 🗑 (@delete). -->
+     ✦ list (the journal's history) and 🗑 (@delete). -->
 <script setup>
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
-import UiNoteLink from "#/shared/ui/UiNoteLink.vue";
+import { openHistory } from "#/shared/ui/Window/index.ts";
 
 defineProps({ log: { type: Object, required: true } });
 const emit = defineEmits(["save", "delete"]);
@@ -44,7 +44,11 @@ const pick = r => {
   </div>
   <UiChart :config="log.chart" />
   <div class="ui-row ui-gap-s">
-    <UiNoteLink :path="log.path" class="ui-weight__list">✦ list</UiNoteLink>
+    <UiButton
+      kind="pill"
+      class="ui-weight__list"
+      @click="openHistory(log.name, log.history)"
+    >✦ list</UiButton>
     <UiButton
       title="delete the journal"
       class="ui-weight__delete"

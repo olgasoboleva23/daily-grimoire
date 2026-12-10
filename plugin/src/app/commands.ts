@@ -1,6 +1,7 @@
 import { FuzzySuggestModal, Platform, type Plugin, type TFile } from "obsidian";
 import { APP_NAME } from "#/shared/config/index.js";
-import { CollectionItemWindow, createDoc, KINDS, NewJournalWindow } from "#/entities/doc/index.js";
+import { CollectionItemWindow, createDoc, KINDS } from "#/entities/doc/index.js";
+import { NewJournalWindow } from "#/entities/weight/index.js";
 import { mirrorMobileConfig } from "./mobileConfig.js";
 import { newTask } from "#/features/new-task/index.js";
 import { migrateTasks } from "./migrateTasks.js";
@@ -24,12 +25,11 @@ export function registerCommands(plugin: Plugin) {
   // dates
   add("new-task", "New task", async () => void await newTask());
 
-  // a watch / read / game / recipe / work task note or a free journal, in its
-  // folder, opened in a new tab: a watch / read / game item and a journal in their windows, a
-  // recipe and a work task asked only their title
+  add("new-journal", "New journal", async () => void await openWindow(NewJournalWindow));
+
+  // Notes open in a new tab after creation. Recipes and work tasks only ask for a title.
   const newNote = async (key: string, kind: any, dir: string) => {
     if (kind.statuses) return openWindow(CollectionItemWindow, { kind: key, dir });
-    if (key === "journal") return openWindow(NewJournalWindow);
     const title = await askValue({
       title: `✦ ${kind.name}`, name: "Title", placeholder: "title", required: true,
       submit: "Create",

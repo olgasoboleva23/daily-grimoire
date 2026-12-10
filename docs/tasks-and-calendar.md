@@ -47,7 +47,7 @@ Filtering the lower panel by **Регулярные** shows one **Training · Co
 | **Daily Grimoire: New recipe** | a note in `03 Resources/Collections/Recipes` |
 | **Daily Grimoire: New work task** | a note in `01 Projects/Work/tasks` (another folder: `"workTasks"` in the plugin's `data.json`), named `<next number>_<title in lower case with underscores>` |
 | **Daily Grimoire: New medication course** / **Edit medication course** | a course in `00 System/Data/Medication/courses.json`. Enter a start date, medicines, doses, times of day, meal instructions and course days (for example, `1-30, 45-60, 70`, up to day 365, default 1–90). On **Medication**, pick a course to see today's doses, progress and a daily grid. Each dose cycles through ☐ unmarked, ✅ taken and ❌ skipped. Use the pencil to edit the course. Use 🗃️ **В архив** next to the pencil to move the course into the **Архив** tab. Open it there to see its dates, dose marks and notes or choose ↩️ **Вернуть из архива**. |
-| **Daily Grimoire: New journal** | a free journal in `00 System/Data/Journals`: its title, its reasons (a comma list) and the days after a meal its level is looked at on the food page (a rash: 1) |
+| **Daily Grimoire: New journal** | a free journal in `00 System/Data/journals.json` with its title, its reasons and the days after a meal its level is looked at on the food page (a rash: 1) |
 | **Daily Grimoire: Buy reward** | a dated purchase in `00 System/Data/purchases.json` |
 | **Daily Grimoire: New market item** | a catalog item (if new) and an open entry in `00 System/Data/Market/list.json` |
 

@@ -1,27 +1,24 @@
-// Save a day in a body journal or move the selected journal to the vault trash.
-import { say } from "#/shared/ui/notice.js";
-import { app } from "#/shared/host/index.js";
+import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { fail, ok } from "#/shared/lib/check.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { edit } from "#/shared/vault/index.js";
 import * as contract from "../contract/journal.js";
-import { dayLine } from "./dayLine.js";
+import { journals } from "../model/repository/journals.js";
 
-export function logBody(path, level, reasons, date = todayYmd()) {
-  const { valid, problem, value } = contract.entry(path, level, reasons, date);
+const active = current => current.deleted ? fail("that journal is gone") : ok(current);
 
-  if (!valid) return say(problem);
-  return edit(value.path, text => {
-    const suffix = value.reasons.length ? " " + value.reasons.join(", ") : "";
+class JournalOperations extends RecordOperations {
+  missingRecordMessage = "that journal is gone";
 
-    return dayLine(text, contract.ENTRY, date, `- ${date} ${value.level}${suffix}`);
-  });
+  createJournal = values => this.add(contract.journal(values), "j");
+
+  logBody = (id, level, reasons, date = todayYmd()) =>
+    this.apply(contract.entry(level, reasons, date), ({ date, ...entry }) =>
+      this.change(id, active, current => ({
+        ...current, entries: { ...current.entries, [date]: entry },
+      })));
+
+  // Keep the history recoverable, as with deleted recipes.
+  removeJournal = id => this.change(id, active, current => ({ ...current, deleted: true }));
 }
 
-export async function trashJournal(path) {
-  const { valid, problem, value } = contract.journal(path);
-
-  if (!valid) return say(problem);
-  const file = app.vault.getFileByPath(value);
-
-  if (file) await app.fileManager.trashFile(file);
-}
+export const { createJournal, logBody, removeJournal } = new JournalOperations(journals);

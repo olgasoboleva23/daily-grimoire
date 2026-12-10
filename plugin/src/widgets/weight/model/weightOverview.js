@@ -1,7 +1,6 @@
 // @ts-check
 // Data for the weight card. Weight: a line chart of the last 30
-// days, the last value, the change vs a week ago; the free journals (a note each in JOURNALS: its
-// name the file's, its `reasons` and `lag` its properties): the selected day's level and reasons,
+// days, the last value, the change vs a week ago; for each journal, the selected day's level and reasons,
 // and 30 days of bars (reasons in the tooltip) over the cycle's period days.
 import { addDays } from "#/shared/lib/dates.js";
 import { WeightLog } from "#/entities/weight/index.js";
@@ -37,6 +36,8 @@ export class WeightOverview {
     const period = new CycleLog(cycle ?? []).periodDays(days);
     this.logs = journals.map(({ entries, ...j }) => ({
       ...j, day, now: entries.get(day) ?? null,
+      history: [...entries.values()].sort((a, b) => a.date.localeCompare(b.date))
+        .map(e => ({ date: e.date, value: [e.level, ...e.reasons].join(" · ") })),
       chart: logChart(days, days.map(d => entries.get(d) ?? null), period),
     }));
   }

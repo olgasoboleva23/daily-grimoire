@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Doc, createDoc, KINDS, daily } from "#/entities/doc/index.js";
-import { doc } from "#/entities/doc/contract/doc.js";
+import { createJournal } from "#/entities/weight/index.js";
+import { JOURNALS_JSON } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
 
 const make = (kind, v, today = "2026-10-29") => new Doc(KINDS[kind].note(v, today)).text;
@@ -158,28 +159,13 @@ test("work task filenames use the next number and the lowercased title", () => {
   assert.equal(KINDS.work.file({ title: "First" }, []), "1_first");
 });
 
-test("the journal template receives its own editable fields and keeps additional note properties", () => {
-  const values = Object.freeze({
-    title: "Example", reasons: Object.freeze(["Mint"]), lag: 2,
-    ["__proto__"]: 1, constructor: 2, prototype: 3,
-  });
-  const { value } = doc(KINDS.journal, values, "Notes");
-
-  assert.equal(value.kind, KINDS.journal);
-  assert.deepEqual(value.values, { title: "Example", reasons: ["Mint"], lag: 2 });
-  value.values.reasons.push("Tea");
-  assert.deepEqual(values.reasons, ["Mint"]);
-});
-
-test("createDoc returns the note file with cleaned reasons and a numeric lag", async () => {
-  globalThis.window = { moment: () => ({ format: () => "2026-11-20" }) };
+test("a journal is created with cleaned reasons and a numeric lag", async () => {
   const { files } = vault();
-  const file = await createDoc(KINDS.journal, {
-    title: "Test journal", reasons: ["  Mint ", "", "  ", " Tea"], lag: 2,
+  const id = await createJournal({
+    name: " Test journal ", reasons: ["  Mint ", "", "  ", " Tea"], lag: 2,
   });
 
-  assert.deepEqual(file, { path: `${KINDS.journal.folder}/Test journal.md` });
-  assert.ok(files[file.path].startsWith(
-    "---\ntype: journal\nlag: 2\nreasons:\n  - Mint\n  - Tea\n---\n",
-  ));
+  assert.equal(id, "j1");
+  assert.deepEqual(JSON.parse(files[JOURNALS_JSON])[id],
+    { name: "Test journal", reasons: ["Mint", "Tea"], lag: 2, entries: {} });
 });

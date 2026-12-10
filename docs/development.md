@@ -15,7 +15,7 @@ The plugin lives in `plugin/`. Its [architecture](architecture.md) describes the
 │   └── 📁 Data                   — plugin data (paths in plugin/src/shared/config/paths.js)
 │                                   Tasks/ (Master.md: the lines, tasks.json: Daily Grimoire's fields by id), goals.json, Finance/ (Ledger/, rules.json),
 │                                   rewards.json, purchases.json, Market/ (items.json: the catalog, list.json: open entries and purchases),
-│                                   Projects/ (projects.json, notes.json), Food/, Medication/, Supplies.md, cycle.json, weight.json, Journals/, Savings/
+│                                   Projects/ (projects.json, notes.json), Food/, Medication/, Supplies.md, cycle.json, weight.json, journals.json, Savings/
 ├── 📁 02 Areas/Personal/Daily Notes — daily notes (the folder set in Obsidian's Daily notes)
 ├── 📁 03 Resources/Collections   — Readlist, Gamelist, Watchlist, Recipes (Obsidian Bases)
 ```

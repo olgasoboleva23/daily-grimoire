@@ -27,7 +27,7 @@ Paths below are relative to `00 System/Data/`. The files in the table hold recor
 | `Market/items.json` | product | Catalog records shared by Market, Recipes and Supplies. |
 | `Market/list.json` | product | Open and completed shopping entries. Each refers to a product in `Market/items.json` and may carry ingredient quantities for recipes. |
 
-`Tasks/Master.md` keeps the Tasks plugin's lines. The bank statement importer writes Markdown in `Finance/Ledger/`. Free journals in `Journals/` and collection documents are also Markdown.
+`Tasks/Master.md` keeps the Tasks plugin's lines. The bank statement importer writes Markdown in `Finance/Ledger/`. Collection documents are also Markdown. Free journals, their settings and daily entries live in `journals.json`.
 
 Use an installed plugin's public API for the behavior it owns when it fits the interaction and its cost. Tasks generates the next copy when a task is completed. Its v1 API accepts a task line and path. Winx uses `RepeatRule` for calendar previews and for the date offset when completing in the past. Drawing the calendar does not run completion commands.
 

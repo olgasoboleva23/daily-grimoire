@@ -4,7 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice, Platform } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { PURCHASES_JSON } from "#/shared/config/index.js";
+import { JOURNALS_JSON, PURCHASES_JSON } from "#/shared/config/index.js";
 
 // The Cmd+P windows of new notes, journals, the shop and the pomodoro's lengths
 // opened through the test frame as their openers do, and the commands that open them.
@@ -18,7 +18,7 @@ before(async () => {
   ({ registerCommands } = await import("#/app/commands.ts"));
   win = {
     item: docs.CollectionItemWindow,
-    journal: docs.NewJournalWindow,
+    journal: (await import("#/entities/weight/index.js")).NewJournalWindow,
     buy: (await import("#/features/buy-reward/index.js")).BuyRewardWindow,
     pomodoro: (await import("#/widgets/pomodoro/ui/PomodoroWindow/index.vue")).default,
   };
@@ -106,10 +106,10 @@ test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed 
     assert.equal(greyed(w), false);
     await w.submit();
 
-    const path = `${KINDS.journal.folder}/Skin.md`;
-    assert.deepEqual(await running, { path });
-    assert.ok(files[path].startsWith(
-      '---\ntype: journal\nlag: 1\nreasons:\n  - "🍰 sweets"\n  - "😴 sleep"\n---\n'));
+    const id = await running;
+    assert.equal(id, "j1");
+    assert.deepEqual(JSON.parse(files[JOURNALS_JSON])[id],
+      { name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], lag: 1, entries: {} });
   });
 
 test("Buy reward: Name and a number Cost required; not enough gold: a notice, false", async () => {
@@ -256,7 +256,8 @@ test("the New … commands: their windows, then the new note opened in a tab", a
   const pick = await windows.next();
 
   assert.equal(pick.component, win.journal);
-  await pick.close();
+  await inputs(pick)[0].setValue("Energy");
+  await pick.submit();
   await journal;
   assert.deepEqual(opened, [`${KINDS.recipe.folder}/Plum pie.md`]);
 });

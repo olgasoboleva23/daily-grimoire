@@ -1,10 +1,16 @@
-// Format of body journal entries and the journal files editable from the card.
-import { check } from "#/shared/lib/check.js";
+import { check, parse } from "#/shared/lib/check.js";
 import * as schema from "./journal.yaml";
 
-export const ENTRY = /^- (\d{4}-\d{2}-\d{2}) ([0-3])(?: (.+))?$/;
+export const validateRecords = json => parse(schema.records, json);
 
-export const journal = path => check(schema.journal, path);
+export function journal({ name, reasons, lag }) {
+  const result = check(schema.journal, { name, reasons, lag, entries: {} });
 
-export const entry = (path, level, reasons, date) =>
-  check(schema.entry, { path, level, reasons, date });
+  if (!result.valid) return result;
+  const value = result.value;
+  return { ...result, value: {
+    ...value, name: value.name.trim(), reasons: value.reasons.map(reason => reason.trim()).filter(Boolean),
+  } };
+}
+
+export const entry = (level, reasons, date) => check(schema.entry, { level, reasons, date });

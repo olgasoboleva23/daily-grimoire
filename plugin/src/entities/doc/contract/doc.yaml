@@ -23,12 +23,3 @@ definitions:
             required: [date]
             properties:
               date: { type: string, format: date, errorMessage: { format: choose a note date } }
-  journal:
-    allOf:
-      - { $ref: '#/definitions/doc' }
-      - type: object
-        properties:
-          values:
-            type: object
-            properties:
-              reasons: { type: [array, 'null'], items: { type: string } }

@@ -3,8 +3,7 @@ import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { useWeightStore, readJournals } from "#/entities/weight/index.js";
-import { WeightOverview } from "#/widgets/weight/model/weightOverview.js";
-import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
+import { JOURNALS_JSON, WEIGHT_JSON } from "#/shared/config/index.js";
 
 const weightStore = useWeightStore();
 
@@ -17,12 +16,17 @@ before(async () => {
   WeightCard = (await import("#/widgets/weight/ui/index.vue")).default;
 });
 
-const SKIN = `${JOURNALS}/Skin.md`, GUT = `${JOURNALS}/Gut.md`;
+const SKIN = "j1", GUT = "j2";
 const today = "2026-11-05";
 const journals = [
-  { path: SKIN, name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], entries: new Map() },
-  { path: GUT, name: "Gut", reasons: ["🥛 milk"], entries: new Map() },
+  { id: SKIN, lag: 0, name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], entries: new Map() },
+  { id: GUT, lag: 0, name: "Gut", reasons: ["🥛 milk"], entries: new Map() },
 ];
+const journalFile = (entries = {}) => ({
+  [JOURNALS_JSON]: JSON.stringify(Object.fromEntries(journals.map(({ id, ...journal }) =>
+    [id, { ...journal, entries: entries[id] ?? {} }]))),
+});
+const savedJournals = files => JSON.parse(files[JOURNALS_JSON]);
 beforeEach(() => { weightStore.entries = [
   { date: "2026-10-28", kg: 60.2 }, { date: "2026-11-04", kg: 59.7 },
 ]; });
@@ -54,7 +58,7 @@ test("two dashboard weight cards follow the same measurements and keep their own
 });
 
 test("Weight: the journal's pill shows it, a select under it picks another; a level saves the day at once, a reason too", async () => {
-  const { files, local } = vault({ [SKIN]: "---\nreasons: []\n---\n", [GUT]: "---\nreasons: []\n---\n" });
+  const { files, local } = vault(journalFile());
   const w = mountWeight();
 
   assert.equal(w.find("select.ui-weight__journal").exists(), false);   // weight shown: no select
@@ -68,23 +72,24 @@ test("Weight: the journal's pill shows it, a select under it picks another; a le
 
   assert.deepEqual(reasons.findAll("button").map(b => b.text()), ["🥛 milk"]);
   await levels.findAll("button")[2].trigger("click"); await nextTick(); await nextTick();
-  assert.equal(files[GUT], "---\nreasons: []\n---\n- 2026-11-05 2\n");
+  assert.deepEqual(savedJournals(files)[GUT].entries[today], { level: 2, reasons: [] });
   await reasons.findAll("button")[0].trigger("click"); await nextTick(); await nextTick();
-  assert.equal(files[GUT], "---\nreasons: []\n---\n- 2026-11-05 2 🥛 milk\n");
+  assert.deepEqual(savedJournals(files)[GUT].entries[today], { level: 2, reasons: ["🥛 milk"] });
   assert.equal(w.find(".ui-weight__log > .ui-btn--pill").exists(), false);   // no Save today
   // a reason with no level yet: nothing written
   await w.find("select.ui-weight__journal").setValue(SKIN); await nextTick();
   await w.findAll(".ui-weight__log-row")[1].findAll("button")[0].trigger("click"); await nextTick();
-  assert.equal(files[SKIN], "---\nreasons: []\n---\n");
+  assert.deepEqual(savedJournals(files)[SKIN].entries, {});
 });
 
 test("switching dashboard days loads each journal entry and saves edits to the selected day", async t => {
   const current = "2026-11-29", previous = "2026-11-28";
   t.mock.method(window, "moment", () => ({ format: () => current }));
-  const { files } = vault({ [SKIN]: "- 2026-11-29 3\n" }, { props: { [SKIN]: { reasons: ["rain"] } } });
+  const { files } = vault(journalFile({ [SKIN]: { [current]: { level: 3, reasons: [] } } }));
   const w = mountWeight({ today: current, day: current, journals: await readJournals() });
   try {
     await w.findAll(".ui-weight__modes button")[1].trigger("click");
+    await w.get("select.ui-weight__journal").setValue(SKIN);
     const [levels, reasons] = w.findAll(".ui-weight__log-row").map(row => row.findAll("button"));
     const selectedLevel = () => levels.findIndex(button => button.classes().includes("ui-btn--on"));
     assert.equal(selectedLevel(), 3);
@@ -92,7 +97,10 @@ test("switching dashboard days loads each journal entry and saves edits to the s
     assert.equal(selectedLevel(), -1);
     await levels[0].trigger("click");
     await reasons[0].trigger("click");
-    assert.equal(files[SKIN], "- 2026-11-29 3\n- 2026-11-28 0 rain\n");
+    assert.deepEqual(savedJournals(files)[SKIN].entries, {
+      [current]: { level: 3, reasons: [] },
+      [previous]: { level: 0, reasons: ["🍰 sweets"] },
+    });
     await w.setProps({ day: current, journals: await readJournals() });
     assert.equal(selectedLevel(), 3);
     assert.equal(reasons[0].classes().includes("ui-btn--on"), false);
@@ -105,8 +113,8 @@ test("switching dashboard days loads each journal entry and saves edits to the s
 test("Weight: ＋ after the journal's pill makes a new journal in its window and shows it", async () => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
-  const { files, local } = vault({ [SKIN]: "" });
-  const w = mountWeight();
+  const { files, local } = vault();
+  const w = mountWeight({ journals: [] });
 
   try {
     await w.find(".ui-weight__new").trigger("click");
@@ -122,17 +130,18 @@ test("Weight: ＋ after the journal's pill makes a new journal in its window and
     await title.setValue("Живот");
     await reason.setValue("🥛 молоко");
     await again.submit();
-    assert.match(files[`${JOURNALS}/Живот.md`],
-      /^---\ntype: journal\nlag: 0\nreasons:\n  - "🥛 молоко"\n---\n/);
-    // picked: shown once the card loads it
-    assert.equal(local["ui-journal"], `${JOURNALS}/Живот.md`);
+    assert.deepEqual(savedJournals(files).j1,
+      { name: "Живот", reasons: ["🥛 молоко"], lag: 0, entries: {} });
+    assert.equal(local["ui-journal"], "j1");
+    await w.setProps({ journals: await readJournals() });
+    assert.ok(w.get(".ui-weight__modes").text().includes("Живот"));
   } finally { windows.restore(); }
 });
 
-test("Weight: 🗑 by a journal's list asks first, then puts the journal in the trash; closed: nothing", async () => {
+test("Weight: 🗑 by a journal's list asks first, then hides the journal and keeps its history recoverable", async () => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
-  const { files } = vault({ [SKIN]: "- 2026-11-05 1\n", [GUT]: "" });
+  const { files } = vault(journalFile({ [SKIN]: { [today]: { level: 1, reasons: [] } } }));
   const w = mountWeight();
 
   try {
@@ -143,10 +152,11 @@ test("Weight: 🗑 by a journal's list asks first, then puts the journal in the 
     assert.deepEqual(no.props,
       { title: "✦ Delete the journal «Skin»?", lines: [], submit: "Delete" });
     await no.close();
-    assert.equal(files[SKIN], "- 2026-11-05 1\n");
+    assert.equal(savedJournals(files)[SKIN].deleted, undefined);
     await w.find(".ui-weight__delete").trigger("click");
     await (await windows.next()).submit();
-    assert.equal(SKIN in files, false);
+    assert.deepEqual((await readJournals()).map(log => log.id), [GUT]);
+    assert.deepEqual(savedJournals(files)[SKIN].entries[today], { level: 1, reasons: [] });
   } finally { windows.restore(); }
 });
 
@@ -154,7 +164,7 @@ test("Weight: the log's picks follow the data: a new day starts empty", async ()
   const entry = { date: today, level: 1, reasons: [] };
   const withEntry = value => [{ ...journals[0], entries: new Map([[today, value]]) }];
 
-  vault({ [SKIN]: "" });
+  vault(journalFile());
   const w = mountWeight({ journals: withEntry(entry) });
   await w.findAll(".ui-weight__modes button")[1].trigger("click"); await nextTick();
   assert.equal(w.find("select.ui-weight__journal").exists(), false);   // one journal: no select
@@ -167,12 +177,27 @@ test("Weight: the log's picks follow the data: a new day starts empty", async ()
   assert.equal(on(), -1);
 });
 
-test("Weight: every journal of the folder, by name, its reasons, lag and today's entry", async () => {
-  vault({ [SKIN]: "- 2026-11-05 2 🍰 sweets\n", [GUT]: "" }, { props: { [SKIN]: { reasons: ["🍰 sweets"], lag: 1 }, [GUT]: {} } });
-  const { logs } = new WeightOverview(null, await readJournals(), null, today, today);
+test("Weight: the list opens the full dated journal history", async () => {
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const windows = testWindows();
+  vault(journalFile({ [SKIN]: {
+    [today]: { level: 2, reasons: ["🍰 sweets"] },
+    "2026-09-01": { level: 0, reasons: [] },
+  } }));
+  const w = mountWeight({ journals: await readJournals() });
 
-  assert.deepEqual(logs.map(l => [l.name, l.path, l.lag, l.reasons]), [["Gut", GUT, 0, []], ["Skin", SKIN, 1, ["🍰 sweets"]]]);
-  assert.deepEqual(logs[1].now, { date: "2026-11-05", level: 2, reasons: ["🍰 sweets"] });
+  try {
+    await w.findAll(".ui-weight__modes button")[1].trigger("click");
+    await w.get("select.ui-weight__journal").setValue(SKIN);
+    await w.get(".ui-weight__list").trigger("click");
+    const history = await windows.next();
+    assert.equal(history.props.title, "Skin");
+    assert.deepEqual(history.props.entries, [
+      { date: "2026-09-01", value: "0" },
+      { date: today, value: "2 · 🍰 sweets" },
+    ]);
+    await history.close();
+  } finally { windows.restore(); w.unmount(); }
 });
 
 test("Weight: what's typed while the save writes stays in the field; the saved one clears", async () => {
@@ -187,13 +212,4 @@ test("Weight: what's typed while the save writes stays in the field; the saved o
   await w.find("input").setValue("60.4");   // typed while it writes
   release(); await new Promise(r => setTimeout(r)); await nextTick();
   assert.equal(w.find("input").element.value, "60.4");
-});
-
-test("trashJournal sends only the selected journal to Obsidian's trash", async () => {
-  const { trashJournal } = await import("#/entities/weight/index.js");
-  const { files } = vault({ [SKIN]: "- 2026-11-05 1\n", [GUT]: "- 2026-11-05 2\n" });
-
-  await trashJournal(SKIN);
-  await trashJournal(SKIN);
-  assert.deepEqual(files, { [GUT]: "- 2026-11-05 2\n" });
 });

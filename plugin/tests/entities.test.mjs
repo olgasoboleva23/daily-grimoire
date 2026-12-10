@@ -7,8 +7,8 @@ import { Goal } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
 import { CycleLog } from "#/entities/cycle/index.js";
 import { vault } from "./stubs/vault.mjs";
-import { JOURNALS, WEIGHT_JSON } from "#/shared/config/index.js";
-import { logWeight, logBody, WeightLog, BodyLog } from "#/entities/weight/index.js";
+import { JOURNALS_JSON, WEIGHT_JSON } from "#/shared/config/index.js";
+import { logWeight, logBody, readJournals, WeightLog } from "#/entities/weight/index.js";
 import { Market } from "#/entities/product/model/market.js";
 import { catLabel } from "#/features/add-to-list/lib/market.js";
 import { MarketItem } from "#/entities/product/index.js";
@@ -192,21 +192,29 @@ test("CycleLog.last: the latest finished cycles, their length and period length"
   assert.deepEqual(cycleLog(["2026-10-27"]).last(4), []);   // the current one isn't finished
 });
 
-test("BodyLog: a level 0–3 and reasons per day; a day's entry replaced", async () => {
-  const log = new BodyLog("---\nname: Log\n---\n- 2026-10-30 2 rain, sleep\n- 2026-10-31 0\nnot an entry\n");
-  assert.deepEqual(log.entries, [
-    { date: "2026-10-30", level: 2, reasons: ["rain", "sleep"] },
-    { date: "2026-10-31", level: 0, reasons: [] },
-  ]);
-  const path = `${JOURNALS}/Example.md`, { files } = vault({ [path]: log.text });
-  let date = "2026-10-31";
-  globalThis.window = { moment: () => ({ format: () => date }) };
-  await logBody(path, 1, ["rain"]);
-  assert.equal(files[path], "---\nname: Log\n---\n- 2026-10-30 2 rain, sleep\n- 2026-10-31 1 rain\nnot an entry\n");
-  files[path] = "";
-  date = "2026-11-01";
-  await logBody(path, 3, []);
-  assert.equal(files[path], "- 2026-11-01 3\n");
+test("body journal saves an entry by date without changing other dates or journals", async () => {
+  const filesOnDisk = {
+    j1: { name: "Skin", reasons: ["rain, sleep"], lag: 1, entries: {
+      "2026-10-30": { level: 2, reasons: ["rain, sleep"] },
+      "2026-10-31": { level: 0, reasons: [] },
+    } },
+    j2: { name: "Energy", reasons: [], lag: 0, entries: {} },
+  };
+  const { files } = vault({ [JOURNALS_JSON]: JSON.stringify(filesOnDisk) });
+  assert.equal(await logBody("j1", 1, ["rain, sleep"], "2026-10-31"), true);
+  assert.equal(await logBody("j2", 3, [], "2026-11-01"), true);
+  assert.deepEqual(JSON.parse(files[JOURNALS_JSON]), {
+    j1: { ...filesOnDisk.j1, entries: {
+      "2026-10-30": { level: 2, reasons: ["rain, sleep"] },
+      "2026-10-31": { level: 1, reasons: ["rain, sleep"] },
+    } },
+    j2: { ...filesOnDisk.j2, entries: { "2026-11-01": { level: 3, reasons: [] } } },
+  });
+  const [energy, skin] = await readJournals();
+  assert.equal(energy.id, "j2");
+  assert.deepEqual(skin.entries.get("2026-10-31"), {
+    date: "2026-10-31", level: 1, reasons: ["rain, sleep"],
+  });
 });
 
 test("CycleLog.recent: the current cycle so far, then the finished ones, newest first; ovulation 14 days before the end", () => {

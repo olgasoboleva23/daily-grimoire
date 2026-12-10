@@ -3,7 +3,7 @@ import { setMaster } from "./stubs/task-data.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { COURSES, DISHES, FOOD_DATA, FOOD_LOG, JOURNALS, MARKET_RECORDS } from "#/shared/config/index.js";
+import { COURSES, DISHES, FOOD_DATA, FOOD_LOG, JOURNALS_JSON, MARKET_RECORDS } from "#/shared/config/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
@@ -31,7 +31,7 @@ const data = () => ({
   dishes: [{ id: "d1", record: {
     name: "оладьи", ingredients: [{ item: "m1", amount: null }], link: "",
   } }],
-  journals: [{ path: `${JOURNALS}/Высыпания.md`, name: "Высыпания", lag: 1, entries: new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]) }],
+  journals: [{ id: "j1", name: "Высыпания", lag: 1, entries: new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]) }],
   courses: [forFood(new Course(REC, "c1"))],
 });
 
@@ -87,9 +87,12 @@ test("loadFood: the foods and marks, the log, the journals, the medication cours
     [FOOD_DATA]: JSON.stringify({ marks: [{ tag: "m1", icon: "🍫", name: "какао" }] }),
     [MARKET_RECORDS]: JSON.stringify({ m1: { name: "чай", type: "food" }, m2: { name: "мыло", type: "care" } }),
     [DISHES]: JSON.stringify({ d1: { name: "чай с мёдом", ingredients: [{ item: "m1", amount: null }], link: "" } }),
-    [FOOD_LOG]: JSON.stringify(LOG), [`${JOURNALS}/Высыпания.md`]: "- 2026-11-03 1\n",
+    [FOOD_LOG]: JSON.stringify(LOG),
+    [JOURNALS_JSON]: JSON.stringify({
+      j1: { name: "Высыпания", lag: 1, reasons: [], entries: { "2026-11-03": { level: 1, reasons: [] } } },
+    }),
     [COURSES]: JSON.stringify({ c1: { ...REC, marks: { "2026-11-02": { "МА🌙": "✅" }, "2026-11-03": { "МА🌙": "❌" } } } }),
-  }, { props: { [`${JOURNALS}/Высыпания.md`]: { lag: 1 } } });
+  });
   const d = await loadFood();
 
   assert.deepEqual(d.items, [{ id: "m1", name: "чай", type: "food", marks: [] }]);
@@ -97,6 +100,7 @@ test("loadFood: the foods and marks, the log, the journals, the medication cours
   assert.deepEqual(d.marks.map(m => m.icon), ["🍫"]);
   assert.deepEqual(d.log, LOG);
   assert.deepEqual([d.journals[0].name, d.journals[0].lag], ["Высыпания", 1]);
+  assert.equal(d.journals[0].entries.get("2026-11-03").level, 1);
   assert.deepEqual(d.courses.map(({ course, name, meds }) => ({
     id: course.id, name, start: course.start, days: course.days, meds,
   })), [{ id: "c1", name: "мастодинон", start: "2026-11-02", days: 2, meds: [{ code: "МА", name: "мастодинон", days: 2, ranges: [{ from: 1, to: 2 }] }] }]);

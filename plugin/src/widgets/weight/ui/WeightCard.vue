@@ -1,8 +1,8 @@
-<!-- The journal folder loads asynchronously, with its own file and metadata changes. -->
+<!-- Journal records reload when their JSON file changes. -->
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import { readJournals } from "#/entities/weight/index.js";
-import { JOURNALS } from "#/shared/config/index.js";
+import { JOURNALS_JSON } from "#/shared/config/index.js";
 import WeightForm from "./index.vue";
 
 defineProps({
@@ -17,7 +17,7 @@ defineEmits(["drawn"]);
     v-slot="{ data }"
     :card="{ title: 'Weight' }"
     :load="readJournals"
-    :watches="[`${JOURNALS}/`]"
+    :watches="[JOURNALS_JSON]"
   >
     <WeightForm
       :journals="data"

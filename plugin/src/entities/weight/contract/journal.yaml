@@ -1,12 +1,7 @@
 definitions:
-  journal:
-    type: string
-    pattern: '^00 System/Data/Journals/[^/]+\.md$'
-    errorMessage: choose a journal from the weight card
-  entry:
+  dailyEntry:
     type: object
-    additionalProperties: false
-    required: [level, reasons, path, date]
+    required: [level, reasons]
     properties:
       level:
         type: integer
@@ -14,5 +9,25 @@ definitions:
         maximum: 3
         errorMessage: choose a level from 0 to 3
       reasons: { type: array, items: { type: string } }
-      path: { $ref: '#/definitions/journal' }
-      date: { type: string, format: date }
+  entry:
+    allOf:
+      - { $ref: '#/definitions/dailyEntry' }
+      - type: object
+        required: [date]
+        properties:
+          date: { type: string, format: date }
+  journal:
+    type: object
+    required: [name, reasons, lag, entries]
+    properties:
+      name: { type: string, pattern: '\S', errorMessage: enter a journal title }
+      reasons: { type: array, items: { type: string } }
+      lag: { type: number }
+      entries:
+        type: object
+        propertyNames: { format: date }
+        additionalProperties: { $ref: '#/definitions/dailyEntry' }
+      deleted: { type: boolean }
+  records:
+    type: object
+    additionalProperties: { $ref: '#/definitions/journal' }
