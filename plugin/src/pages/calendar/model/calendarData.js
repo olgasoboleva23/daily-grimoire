@@ -4,8 +4,8 @@ import { addDays, diffDays, dm, weekday } from "#/shared/lib/dates.js";
 
 function progress(entries) {
   return {
-    planned: entries.filter(e => e.kind !== "ghost").length,
-    done: entries.filter(e => e.kind === "done").length,
+    planned: entries.filter(e => !e.isParent && e.kind !== "ghost").length,
+    done: entries.filter(e => !e.isParent && e.kind === "done").length,
   };
 }
 
@@ -89,6 +89,11 @@ export class CalendarData {
     const sunday = addDays(today, 7 - weekday(today));
     const backlog = [], ahead = [], last = days.at(-1);
     const outsideProjects = t => !inProject.has(t.id);
+    // Children can appear on different days or under a different area filter than their parent.
+    const parentLines = new Set(allTasks.filter(t => t.src.parent != null)
+      .map(t => `${t.src.path}\n${t.src.parent}`));
+    const isParent = t => !!t.rec?.subtasks?.length
+      || parentLines.has(`${t.src.path}\n${t.src.line}`);
     const variantDates = new Map();
     const countVariant = (t, date, entry = null) => {
       if (!variantDates.has(t.id)) variantDates.set(t.id, []);
@@ -96,7 +101,7 @@ export class CalendarData {
     };
 
     const projectRepeat = (date, t, follows, seen) => {
-      const entry = { t, kind: "ghost", follows };
+      const entry = { t, kind: "ghost", follows, isParent: !!t.rec?.subtasks?.length };
       const visible = !area || t.area === area;
 
       if (visible) {
@@ -142,18 +147,18 @@ export class CalendarData {
     if (area) poolLines = poolLines.filter(t => t.area === area);
     for (const t of tasks) {
       if (t.isDone) {
-        if (t.doneOn) this.byDay[t.doneOn]?.push({ t, kind: "done" });
+        if (t.doneOn) this.byDay[t.doneOn]?.push({ t, kind: "done", isParent: isParent(t) });
         continue;
       }
 
       const d = t.date;
 
-      if (t.isSkipped && d) this.byDay[d]?.push({ t, kind: "skipped" });
+      if (t.isSkipped && d) this.byDay[d]?.push({ t, kind: "skipped", isParent: isParent(t) });
       if (!t.isOpen) continue;
 
       if (!d) { if (!t.isRecurring && outsideProjects(t)) backlog.push(t); continue; }
 
-      this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open" });
+      this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open", isParent: isParent(t) });
       if (d > sunday && outsideProjects(t)) ahead.push(t);
     }
 
@@ -229,7 +234,7 @@ export class CalendarData {
 
   dayProgress(day) { return progress(this.byDay[day]); }
   dayLoad(day) {
-    const es = this.byDay[day];
+    const es = this.byDay[day].filter(e => !e.isParent);
 
     return {
       done: es.filter(e => e.kind === "done").length,
@@ -254,8 +259,8 @@ export class CalendarData {
     for (const entry of this.byDay[d]) {
       const hidden = this.hiddenBy(entry, shown);
 
-      if (hidden) parts[hidden].push(entry);
-      else grouped[entry.dayGroup].push(entry);
+      if (!hidden) grouped[entry.dayGroup].push(entry);
+      else if (!entry.isParent) parts[hidden].push(entry);
     }
 
     parts.groups = TIMES.filter(time => grouped[time].length)

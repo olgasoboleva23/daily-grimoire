@@ -74,6 +74,33 @@ test("a day's load counts its repeats too: done, all, difficulty stars", () => {
   assert.deepEqual(m.dayLoad("2026-10-26"), { done: 0, total: 0, stars: 0 });
 });
 
+test("day totals and hidden counts include the children of a group once", () => {
+  const today = "2026-10-28", friday = "2026-10-30", sunday = "2026-11-01";
+  const records = new Map([["t1", { subtasks: ["t2", "t3"] }],
+    ["t2", { difficulty: "easy", area: "body" }], ["t3", { difficulty: "medium", area: "body" }]]);
+  const lines = [
+    `- [x] t1 [due:: ${today}] [completion:: ${today}]`,
+    `    - [x] t2 [due:: ${today}] [completion:: ${today}]`,
+    `    - [x] t3 [due:: ${today}] [completion:: ${today}]`,
+    `- [-] t1 [due:: ${friday}] [cancelled:: ${friday}]`,
+    `    - [x] t2 [due:: ${friday}] [completion:: ${friday}]`,
+    `    - [-] t3 [due:: ${friday}] [cancelled:: ${friday}]`,
+    `- [ ] t3 [due:: ${sunday}]`,
+  ];
+  const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);
+  const model = data(tasks);
+  const shown = { done: false, skipped: false, repeats: true };
+
+  assert.deepEqual(model.dayProgress(today), { done: 2, planned: 2 });
+  assert.deepEqual(model.dayLoad(today), { done: 2, total: 2, stars: 3 });
+  assert.deepEqual(model.dayParts(today, shown).done.map(e => e.t.id), ["t2", "t3"]);
+  assert.deepEqual(model.dayProgress(friday), { done: 1, planned: 2 });
+  assert.deepEqual(model.dayParts(friday, shown).skipped.map(e => e.t.id), ["t3"]);
+  assert.deepEqual(model.dayProgress(sunday), { done: 0, planned: 1 });
+  assert.deepEqual(model.dayParts(today, { ...shown, done: true }).groups[0].rows.map(e => e.t.id),
+    ["t1", "t2", "t3"]);
+});
+
 test("pool records become pool items with their own Task", () => {
   const item = poolItem("#⭐easy #area/base take out trash");
   const m = data([], { poolLines: [item] });
@@ -344,7 +371,8 @@ test("a Friday projection shows its children, while Sunday's independent copy ha
     assert.deepEqual(body.byDay[day].map(e => e.t.id), ["t2"]);
     assert.deepEqual(rows.map(e => e.t.id), ["t1", "t2", "t3"]);
     assert.equal(rows[2].follows, rows[0]);
-    assert.equal(model.dayParts(day, { repeats: false }).repeats.length, 3);
+    assert.equal(model.dayParts(day, { repeats: false }).repeats.length, 2);
+    assert.equal(model.dayLoad(day).total, 2);
   }
   assert.equal(model.byDay[dates[1]][0].follows, undefined);
   assert.equal(model.dayProgress(dates[2]).planned, 0);

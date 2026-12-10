@@ -35,7 +35,8 @@ const cells = computed(() => {
   const p = layout.value === "phone" ? picked.value : null;
 
   return days.map(d => {
-    const es = model.byDay[d].filter(e => e.kind !== "ghost" && !model.hiddenBy(e, shown));
+    const es = model.byDay[d].filter(e =>
+      !e.isParent && e.kind !== "ghost" && !model.hiddenBy(e, shown));
 
     return {
       d, num: String(+d.slice(8)),
