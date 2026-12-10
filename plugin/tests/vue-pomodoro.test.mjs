@@ -327,28 +327,25 @@ test("YouTube follows the timer only in a visible card and hands off at the same
   assert.equal(new URL(other.get("iframe").element.src).searchParams.get("start"), "155");
 });
 
-test("floating YouTube owns the player while the card is hidden and hands its position back", async t => {
+test("Mac Pomodoro Play opens YouTube and minimizes once the video is playing", async t => {
   const { Platform } = await import("obsidian");
   const { playerDefaults } = await import("#/widgets/pomodoro/lib/player.js");
   const { panelOrigin } = await import("#/widgets/pomodoro/lib/youtubePanel.js");
   const { pomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
   const original = { mac: Platform.isMacOS, desktop: Platform.isDesktopApp,
-    observer: window.IntersectionObserver, require: window.require };
-  let show, native, messages = [];
+    require: window.require };
+  let native;
+  const messages = [];
   const commands = [];
-  window.IntersectionObserver = class {
-    constructor(cb) { show = ratio => cb([{ intersectionRatio: ratio, boundingClientRect: { width: 420 } }]); }
-    observe() {}
-    disconnect() {}
-  };
   window.require = () => ({ remote: { BrowserWindow: class {
     constructor(options) { native = this; this.options = options; }
     setVisibleOnAllWorkspaces() {}
     setAlwaysOnTop() {}
     isDestroyed() { return !!this.destroyed; }
     destroy() { this.destroyed = true; }
-    async loadURL(_url, options) { this.base = options.baseURLForDataURL; }
-    showInactive() {}
+    async loadURL(url, options) { this.base = options.baseURLForDataURL; this.url = url; }
+    showInactive() { this.shown = true; }
+    minimize() { this.minimizations = (this.minimizations ?? 0) + 1; }
     webContents = { executeJavaScript: async code => {
       if (code === "window.takeMessages()") return messages.splice(0);
       commands.push(code);
@@ -360,26 +357,33 @@ test("floating YouTube owns the player while the card is hidden and hands its po
     w.unmount();
     Object.assign(Platform, { isMacOS: original.mac, isDesktopApp: original.desktop });
     window.require = original.require;
-    window.IntersectionObserver = original.observer;
     pomodoroStore.videoPosition = null;
   });
-  show(1); await nextTick();
-  const button = () => w.findAll("button").find(b => /Вынести плеер|Вернуть в карточку/.test(b.text()));
-  await button().trigger("click"); await saved();
+  assert.equal(native, undefined);
+  const play = () => w.get(".ui-pomodoro__mini-play").trigger("click");
+  await play(); await saved();
   assert.equal(native.options.type, "panel");
   assert.equal(native.base, panelOrigin + "/");
-  assert.equal(w.find("iframe").exists(), false);
-  show(0); await nextTick();
-  messages.push(JSON.stringify({ event: "onReady" }),
-    JSON.stringify({ event: "infoDelivery", info: { currentTime: 201 } }));
-  mock.timers.tick(350); await saved();
-  await w.get(".ui-pomodoro__mini-play").trigger("click"); await saved();
+  assert.equal(native.shown, true);
+  const deliver = async (...events) => {
+    messages.push(...events.map(event => JSON.stringify(event)));
+    mock.timers.tick(350); await saved();
+  };
+  await deliver({ event: "onReady" }, { event: "onStateChange", info: 3 });
   assert.ok(commands.some(c => c.includes("playVideo")));
-  await w.get(".ui-pomodoro__mini-play").trigger("click"); await saved();
+  assert.equal(native.minimizations, undefined);
+  await deliver({ event: "onStateChange", info: 1 },
+    { event: "infoDelivery", info: { currentTime: 201 } });
+  assert.equal(native.minimizations, 1);
+  await play(); await saved();
   assert.ok(commands.at(-1).includes("pauseVideo"));
+  await play(); await deliver({ event: "onStateChange", info: 1 });
+  assert.equal(native.minimizations, 1);
+  await play(); await saved();
+  const previous = native;
   native.destroy();
   mock.timers.tick(350); await saved();
-  assert.equal(w.find("iframe").exists(), false);
-  show(1); await nextTick();
-  assert.equal(new URL(w.get("iframe").element.src).searchParams.get("start"), "201");
+  await play(); await saved();
+  assert.notEqual(native, previous);
+  assert.match(decodeURIComponent(native.url), /start=201/);
 });

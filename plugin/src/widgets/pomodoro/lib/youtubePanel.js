@@ -4,6 +4,8 @@ const ELECTRON = "electron";
 export const panelOrigin = "https://md.obsidian.daily-grimoire";
 
 export class YoutubePanel {
+  #minimizedAfterStart = false;
+
   constructor(win, receive, closed) {
     const { BrowserWindow } = win.require(ELECTRON).remote;
     this.native = new BrowserWindow({
@@ -88,6 +90,12 @@ export class YoutubePanel {
     } catch (error) {
       if (generation === this.generation) this.closed(error);
     } finally { this.reading = false; }
+  }
+
+  minimizeAfterStart() {
+    if (this.#minimizedAfterStart) return;
+    this.native.minimize();
+    this.#minimizedAfterStart = true;
   }
 
   close() {

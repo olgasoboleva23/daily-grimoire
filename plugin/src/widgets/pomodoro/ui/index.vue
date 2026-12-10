@@ -12,6 +12,7 @@ import PomodoroRing from "./PomodoroRing.vue";
 const props = defineProps({ state: { type: Object, required: true } });
 const { saved, current } = props.state.data;
 const mini = ref(saved.mini ?? true);
+const card = ref(null), youtube = ref(null);
 
 const emit = defineEmits(["size"]);
 
@@ -19,6 +20,13 @@ function toggle() {
   mini.value = !mini.value;
   emit("size", mini.value);
   return pomodoroStore.saveMini(mini.value);
+}
+
+function play() {
+  const saved = pomodoroStore.play();
+
+  if (pomodoroStore.wantsMusic) youtube.value?.openPanel(card.value.ownerDocument.defaultView);
+  return saved;
 }
 
 async function gear() {
@@ -32,22 +40,22 @@ onBeforeUnmount(() => pomodoroStore.unmountSession());
 </script>
 
 <template>
-  <div :class="['ui-pomodoro', { 'ui-pomodoro--mini': mini }]">
+  <div ref="card" :class="['ui-pomodoro', { 'ui-pomodoro--mini': mini }]">
     <PomodoroMini
       :shown="pomodoroStore.display"
       @gear="gear"
       @toggle="toggle"
-      @play="pomodoroStore.play()"
+      @play="play"
     />
     <PomodoroRing
       :shown="pomodoroStore.display"
       @toggle="toggle"
-      @play="pomodoroStore.play()"
+      @play="play"
       @reset="pomodoroStore.reset()"
       @skip="pomodoroStore.skip()"
       @gear="gear"
     />
     <MusicRow v-if="mini && pomodoroStore.state.status === 'error'" />
-    <YoutubeVideo v-if="pomodoroStore.showVideo" />
+    <YoutubeVideo v-if="pomodoroStore.showVideo" ref="youtube" />
   </div>
 </template>

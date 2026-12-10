@@ -2,7 +2,6 @@
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted,
   ref, shallowRef, watch } from "vue";
 import { Platform } from "obsidian";
-import UiButton from "#/shared/ui/UiButton/index.vue";
 import { say } from "#/shared/ui/notice.js";
 import { panelOrigin, YoutubePanel } from "../lib/youtubePanel.js";
 import { pomodoroStore as store } from "../model/store/pomodoro.js";
@@ -12,6 +11,7 @@ import { youtubeVideo } from "../lib/player.js";
 const owner = Symbol("YouTube card"), slot = ref(null), frame = ref(null);
 const visible = ref(false), active = ref(true), pageVisible = ref(true), ready = ref(false);
 const panel = shallowRef(null);
+const usesPanel = Platform.isMacOS && Platform.isDesktopApp;
 let observer, timeout, handshake;
 const origin = "https://www.youtube.com";
 const video = computed(() => youtubeVideo(store.prefs.clips[store.prefs.clip]?.url));
@@ -43,12 +43,15 @@ function closePanel(error) {
   if (error) say("Не удалось открыть окно YouTube.");
 }
 
-function togglePanel() {
-  if (panel.value) return closePanel();
+function openPanel(win) {
+  if (!usesPanel || !video.value || store.state.videoOwner) return;
   try {
-    panel.value = new YoutubePanel(slot.value.ownerDocument.defaultView, receiveData, closePanel);
+    panel.value = new YoutubePanel(win, receiveData, closePanel);
+    store.state.videoOwner = owner;
   } catch (error) { closePanel(error); }
 }
+
+defineExpose({ openPanel });
 
 function command(func, ...args) { send({ event: "command", func, args }); }
 
@@ -150,7 +153,10 @@ function receiveData(raw) {
       if (store.state.player) store.state.playerOn = false;
     }
 
-    if (data.info === 1 && !store.wantsMusic) command("pauseVideo");
+    if (data.info === 1) {
+      if (store.wantsMusic) panel.value?.minimizeAfterStart();
+      else command("pauseVideo");
+    }
   }
 }
 
@@ -158,6 +164,7 @@ const visibility = () => { pageVisible.value = !slot.value.ownerDocument.hidden;
 
 let doc;
 onMounted(() => {
+  if (usesPanel) return;
   doc = slot.value.ownerDocument;
   pageVisible.value = !doc.hidden;
   doc.addEventListener("visibilitychange", visibility);
@@ -180,9 +187,9 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="slot" class="ui-pomodoro__video">
+  <div v-if="!usesPanel" ref="slot" class="ui-pomodoro__video">
     <iframe
-      v-if="owns && !panel"
+      v-if="owns"
       :key="src + store.state.retryVideo"
       ref="frame"
       :src="src"
@@ -192,13 +199,7 @@ onBeforeUnmount(() => {
       allowfullscreen
       @load="listen"
     />
-    <span v-else-if="panel">Видео в плавающем окне</span>
     <span v-else-if="visible && store.state.videoOwner">Видео открыто в другой карточке</span>
     <span v-else>{{ store.track }}</span>
   </div>
-  <UiButton
-    v-if="Platform.isMacOS && Platform.isDesktopApp && owns"
-    kind="chip"
-    @click="togglePanel"
-  >{{ panel ? "Вернуть в карточку" : "Вынести плеер" }}</UiButton>
 </template>
