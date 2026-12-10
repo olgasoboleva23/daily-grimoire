@@ -219,6 +219,55 @@ test("mobile radio settings accept a named stream, restore it on reopen and allo
   assert.deepEqual(player.stations, result.player.stations);
 });
 
+test("removing a saved media link selects its neighbor or turns off empty YouTube", async () => {
+  const clips = [
+    { name: "First", url: "https://youtu.be/CG6DV2tH2SI" },
+    { name: "Second", url: "https://youtu.be/4QRlJqDtH3Q" },
+    { name: "Third", url: "https://youtu.be/CG6DV2tH2SI?t=138" },
+  ];
+  const { playerDefaults } = await import("#/widgets/pomodoro/lib/player.js");
+  const stations = [...playerDefaults.stations, { name: "Personal", url: "https://radio.example/live" }];
+  const settings = { focusMin: 25, breakMin: 5, meditationMin: 10,
+    player: { source: "youtube", clips, clip: 1, station: stations.length - 1, stations } };
+  const opening = openWindow(win.pomodoro, { settings });
+  const w = await windows.next();
+  const remove = () => w.wrapper.get('button[aria-label="Удалить из списка"]').trigger("click");
+  const selectedClip = () => w.wrapper.get('[aria-label="Название записи"]').element.value;
+
+  await remove();
+  assert.equal(selectedClip(), "Third");
+  await remove();
+  assert.equal(selectedClip(), "First");
+  await w.wrapper.get('button[aria-label="Радио"]').trigger("click");
+  await remove();
+  assert.match(w.wrapper.get('[aria-label="Станция"]').element.selectedOptions[0].textContent,
+    /Радио 7/);
+  await w.wrapper.get('button[aria-label="YouTube"]').trigger("click");
+  await remove();
+  assert.equal(w.wrapper.get('button[aria-label="Выкл"]').attributes("aria-pressed"), "true");
+  await w.submit();
+
+  const result = await opening;
+  assert.deepEqual(result.player.clips, []);
+  assert.deepEqual(result.player.stations.map(entry => entry.name),
+    ["Groove Salad", "Drone Zone", "Deep Space One", "Радио 7 на семи холмах (Москва)"]);
+  assert.equal(result.player.source, "off");
+  assert.equal(result.player.station, 3);
+  assert.equal(settings.player.clips.length, 3);
+  assert.equal(settings.player.stations.length, 5);
+
+  const reopening = openWindow(win.pomodoro, { settings: result });
+  const again = await windows.next();
+  await again.wrapper.get('button[aria-label="YouTube"]').trigger("click");
+  assert.equal(greyed(again), true);
+  await again.wrapper.get('[aria-label="Сохранённые ссылки"]').setValue("add");
+  await again.wrapper.get('[aria-label="Название записи"]').setValue("Back");
+  await again.wrapper.get('[aria-label="Ссылка YouTube"]').setValue(clips[0].url);
+  assert.equal(greyed(again), false);
+  await again.submit();
+  assert.deepEqual((await reopening).player.clips, [{ name: "Back", url: clips[0].url }]);
+});
+
 test("the radio list can delete default stations and stay empty across saves", async () => {
   const settings = { focusMin: 25, breakMin: 5, meditationMin: 10,
     player: { source: "radio", station: 1, stations: [

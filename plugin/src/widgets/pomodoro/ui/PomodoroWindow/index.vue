@@ -74,6 +74,12 @@ function chooseClip(value) {
   prefs.clip = value === "add" ? prefs.clips.length - 1 : Number(value);
 }
 
+function removeClip(index, next) {
+  prefs.clips.splice(index, 1);
+  prefs.clip = Math.max(0, next);
+  if (next < 0) prefs.source = "off";
+}
+
 const validClips = computed(() => prefs.clips.every(item =>
   youtubeVideo(item.url) && item.name.trim()));
 
@@ -95,7 +101,7 @@ function submit() {
 
 const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
   .every(min => Number.isFinite(min) && min > 0)
-  && (prefs.source !== "youtube" || validClips.value)
+  && (prefs.source !== "youtube" || (prefs.clips.length > 0 && validClips.value))
   && (prefs.source !== "radio" || (!!stationDraft.value && validStation.value)));
 </script>
 
@@ -134,17 +140,17 @@ const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
       :labels="stationLabels"
       :validate-url="isStreamUrl"
       @choose="chooseStation"
-      removable
       @remove="removeStation"
     />
     <MediaLinkFields
       v-else-if="prefs.source === 'youtube'"
       v-model="clip"
       :items="prefs.clips"
-      :selected="prefs.clip"
+      :selected="prefs.clips.length ? prefs.clip : ''"
       :labels="clipLabels"
       :validate-url="youtubeVideo"
       @choose="chooseClip"
+      @remove="removeClip"
     />
     <UiField class="ui-wrap" name="Громкость">
       <input

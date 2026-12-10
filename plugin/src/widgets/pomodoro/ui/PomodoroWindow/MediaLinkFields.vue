@@ -9,7 +9,6 @@ const props = defineProps({
   selected: { type: [Number, String], required: true },
   labels: { type: Object, required: true },
   validateUrl: { type: Function, required: true },
-  removable: Boolean,
 });
 const emit = defineEmits(["choose", "remove"]);
 
@@ -36,7 +35,7 @@ function removeSelected() {
       <option value="add">{{ labels.add }}</option>
     </select>
     <UiButton
-      v-if="removable && typeof selected === 'number' && selected < items.length"
+      v-if="typeof selected === 'number' && selected < items.length"
       kind="text"
       title="Удалить из списка"
       @click="removeSelected"

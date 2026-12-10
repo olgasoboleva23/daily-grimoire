@@ -44,18 +44,12 @@ tags:
 ---
 
 ## Notes
-
-## Progress
-- [ ] Start
-- [ ] Watch
-- [ ] Finish
 `);
 });
 
 test("a game has a genre and hours instead of a type", () => {
   const note = make("game", { title: "Star Garden", status: "playing", genre: "cozy" });
   assert.match(note, /\nstatus: playing\ngenre: cozy\nrating:\nhours:\ncreated: 2026-10-29\n/);
-  assert.match(note, /- \[ \] Play\n/);
   assert.match(make("game", { title: "X", status: "playing" }), /\ngenre:\n/);
 });
 

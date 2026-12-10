@@ -4,7 +4,7 @@
 
 const pairs = list => list.map(([label, value]) => ({ label, value }));
 
-const item = ({ type, steps, ...rest }) => ({
+const item = ({ type, ...rest }) => ({
   ...rest,
   note: (v, today) => ({
     props: {
@@ -14,7 +14,7 @@ const item = ({ type, steps, ...rest }) => ({
         : { status: v.status, genre: v.genre }),
       rating: v.rating, ...(type === "game" ? { hours: null } : {}), created: today, tags: null,
     },
-    sections: { Notes: "", Progress: steps.map(s => `- [ ] ${s}`).join("\n") },
+    sections: { Notes: "" },
   }),
 });
 
@@ -22,7 +22,6 @@ export const KINDS = {
   watch: item({
     type: "watch", id: "new-watch-item", name: "New watch item",
     folder: "03 Resources/Collections/Watchlist",
-    steps: ["Start", "Watch", "Finish"],
     types: pairs([
       ["Movie", "movie"], ["Movie series", "movie_series"], ["Cartoon", "cartoon"],
       ["Animated series", "animated_series"], ["TV Show", "tv"],
@@ -36,7 +35,6 @@ export const KINDS = {
   read: item({
     type: "read", id: "new-read-item", name: "New read item",
     folder: "03 Resources/Collections/Readlist",
-    steps: ["Start", "Read", "Finish"],
     types: pairs([
       ["Fanfiction", "fanfiction"], ["Fiction", "fiction"], ["Manga", "manga"],
       ["Scientific pop", "scientific_pop"], ["IT", "it"],
@@ -49,7 +47,6 @@ export const KINDS = {
   game: item({
     type: "game", id: "new-game-item", name: "New game",
     folder: "03 Resources/Collections/Gamelist",
-    steps: ["Start", "Play", "Complete"],
     statuses: pairs([
       ["to play", "to_play"], ["playing", "playing"], ["completed", "completed"],
       ["paused", "paused"], ["dropped", "dropped"],
