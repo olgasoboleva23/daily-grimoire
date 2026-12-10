@@ -326,3 +326,60 @@ test("YouTube follows the timer only in a visible card and hands off at the same
   assert.equal(w.find("iframe").exists(), false);
   assert.equal(new URL(other.get("iframe").element.src).searchParams.get("start"), "155");
 });
+
+test("floating YouTube owns the player while the card is hidden and hands its position back", async t => {
+  const { Platform } = await import("obsidian");
+  const { playerDefaults } = await import("#/widgets/pomodoro/lib/player.js");
+  const { panelOrigin } = await import("#/widgets/pomodoro/lib/youtubePanel.js");
+  const { pomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
+  const original = { mac: Platform.isMacOS, desktop: Platform.isDesktopApp,
+    observer: window.IntersectionObserver, require: window.require };
+  let show, native, messages = [];
+  const commands = [];
+  window.IntersectionObserver = class {
+    constructor(cb) { show = ratio => cb([{ intersectionRatio: ratio, boundingClientRect: { width: 420 } }]); }
+    observe() {}
+    disconnect() {}
+  };
+  window.require = () => ({ remote: { BrowserWindow: class {
+    constructor(options) { native = this; this.options = options; }
+    setVisibleOnAllWorkspaces() {}
+    setAlwaysOnTop() {}
+    isDestroyed() { return !!this.destroyed; }
+    destroy() { this.destroyed = true; }
+    async loadURL(_url, options) { this.base = options.baseURLForDataURL; }
+    showInactive() {}
+    webContents = { executeJavaScript: async code => {
+      if (code === "window.takeMessages()") return messages.splice(0);
+      commands.push(code);
+    } };
+  } } });
+  Platform.isMacOS = Platform.isDesktopApp = true;
+  const { w } = draw({ settings: { player: { ...playerDefaults, source: "youtube" } } });
+  t.after(() => {
+    w.unmount();
+    Object.assign(Platform, { isMacOS: original.mac, isDesktopApp: original.desktop });
+    window.require = original.require;
+    window.IntersectionObserver = original.observer;
+    pomodoroStore.videoPosition = null;
+  });
+  show(1); await nextTick();
+  const button = () => w.findAll("button").find(b => /Вынести плеер|Вернуть в карточку/.test(b.text()));
+  await button().trigger("click"); await saved();
+  assert.equal(native.options.type, "panel");
+  assert.equal(native.base, panelOrigin + "/");
+  assert.equal(w.find("iframe").exists(), false);
+  show(0); await nextTick();
+  messages.push(JSON.stringify({ event: "onReady" }),
+    JSON.stringify({ event: "infoDelivery", info: { currentTime: 201 } }));
+  mock.timers.tick(350); await saved();
+  await w.get(".ui-pomodoro__mini-play").trigger("click"); await saved();
+  assert.ok(commands.some(c => c.includes("playVideo")));
+  await w.get(".ui-pomodoro__mini-play").trigger("click"); await saved();
+  assert.ok(commands.at(-1).includes("pauseVideo"));
+  native.destroy();
+  mock.timers.tick(350); await saved();
+  assert.equal(w.find("iframe").exists(), false);
+  show(1); await nextTick();
+  assert.equal(new URL(w.get("iframe").element.src).searchParams.get("start"), "201");
+});

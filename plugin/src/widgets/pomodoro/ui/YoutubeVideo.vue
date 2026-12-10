@@ -1,16 +1,22 @@
 <script setup>
-import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted, ref, watch } from "vue";
+import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted,
+  ref, shallowRef, watch } from "vue";
+import { Platform } from "obsidian";
+import UiButton from "#/shared/ui/UiButton/index.vue";
+import { say } from "#/shared/ui/notice.js";
+import { panelOrigin, YoutubePanel } from "../lib/youtubePanel.js";
 import { pomodoroStore as store } from "../model/store/pomodoro.js";
 import { youtubeVideo } from "../lib/player.js";
 
 // Only one visible card owns the official embed, including when Obsidian shows split panes.
 const owner = Symbol("YouTube card"), slot = ref(null), frame = ref(null);
 const visible = ref(false), active = ref(true), pageVisible = ref(true), ready = ref(false);
+const panel = shallowRef(null);
 let observer, timeout, handshake;
 const origin = "https://www.youtube.com";
 const video = computed(() => youtubeVideo(store.prefs.clips[store.prefs.clip]?.url));
 const eligible = computed(() =>
-  visible.value && active.value && pageVisible.value && !!video.value);
+  !!video.value && (!!panel.value || (visible.value && active.value && pageVisible.value)));
 const owns = computed(() => store.state.videoOwner === owner);
 const src = computed(() => {
   if (!video.value || !owns.value) return "";
@@ -20,12 +26,28 @@ const src = computed(() => {
   url.searchParams.set("start", String(saved?.id === id ? saved.time : start));
   url.searchParams.set("enablejsapi", "1");
   url.searchParams.set("playsinline", "1");
-  url.searchParams.set("origin", slot.value.ownerDocument.location.origin);
+  const embedOrigin = panel.value ? panelOrigin : slot.value.ownerDocument.location.origin;
+
+  url.searchParams.set("origin", embedOrigin);
   return url.href;
 });
 
 function send(message) {
+  if (panel.value) return panel.value.send(message);
   frame.value?.contentWindow?.postMessage(JSON.stringify(message), origin);
+}
+
+function closePanel(error) {
+  panel.value?.close();
+  panel.value = null;
+  if (error) say("Не удалось открыть окно YouTube.");
+}
+
+function togglePanel() {
+  if (panel.value) return closePanel();
+  try {
+    panel.value = new YoutubePanel(slot.value.ownerDocument.defaultView, receiveData, closePanel);
+  } catch (error) { closePanel(error); }
 }
 
 function command(func, ...args) { send({ event: "command", func, args }); }
@@ -69,10 +91,12 @@ function volume() { if (ready.value && owns.value) command("setVolume", store.st
 
 watch(() => store.wantsMusic, syncPlay);
 watch(() => store.state.volume, volume);
-watch([src, owns, () => store.state.retryVideo], () => {
+watch([src, owns, () => store.state.retryVideo], async () => {
   ready.value = false;
   clearTimers();
-  if (owns.value) loading();
+  if (!owns.value) return;
+  loading();
+  if (panel.value && await panel.value.load(src.value)) listen();
 }, { flush: "sync" });
 
 function listen() {
@@ -84,10 +108,15 @@ function listen() {
 }
 
 function receive(event) {
-  if (!owns.value || event.origin !== origin || event.source !== frame.value?.contentWindow) return;
+  if (!frame.value || event.origin !== origin || event.source !== frame.value.contentWindow) return;
+  receiveData(event.data);
+}
+
+function receiveData(raw) {
+  if (!owns.value) return;
   let data;
 
-  try { data = JSON.parse(event.data); } catch { return; }
+  try { data = JSON.parse(raw); } catch { return; }
 
   if (!data) return;
   if (!ready.value && (data.event === "onReady" || data.event === "initialDelivery")) {
@@ -139,10 +168,11 @@ onMounted(() => {
   observer.observe(slot.value);
 });
 onActivated(() => { active.value = true; });
-onDeactivated(() => { active.value = false; release(); });
+onDeactivated(() => { active.value = false; if (!panel.value) release(); });
 onBeforeUnmount(() => {
   active.value = false;
   release();
+  closePanel();
   observer?.disconnect();
   doc?.removeEventListener("visibilitychange", visibility);
   doc?.defaultView.removeEventListener("message", receive);
@@ -152,7 +182,7 @@ onBeforeUnmount(() => {
 <template>
   <div ref="slot" class="ui-pomodoro__video">
     <iframe
-      v-if="owns"
+      v-if="owns && !panel"
       :key="src + store.state.retryVideo"
       ref="frame"
       :src="src"
@@ -162,7 +192,13 @@ onBeforeUnmount(() => {
       allowfullscreen
       @load="listen"
     />
+    <span v-else-if="panel">Видео в плавающем окне</span>
     <span v-else-if="visible && store.state.videoOwner">Видео открыто в другой карточке</span>
     <span v-else>{{ store.track }}</span>
   </div>
+  <UiButton
+    v-if="Platform.isMacOS && Platform.isDesktopApp && owns"
+    kind="chip"
+    @click="togglePanel"
+  >{{ panel ? "Вернуть в карточку" : "Вынести плеер" }}</UiButton>
 </template>
