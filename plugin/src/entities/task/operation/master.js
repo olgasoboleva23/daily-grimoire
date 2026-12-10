@@ -1,7 +1,7 @@
 // Schedule, append, toggle and remove native task lines in Master.md.
 import { MASTER } from "#/shared/config/index.js";
 import { undoLines } from "#/shared/vault/index.js";
-import { tasksApi } from "#/shared/host/index.js";
+import { requireTasks } from "#/shared/host/index.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
@@ -62,20 +62,22 @@ export const taskFromPool = (t, day, done, today) => writeTask(async () => {
   return undo ? () => writeTask(undo) : say(`${MASTER} not found — task not saved`);
 });
 
-export async function placeTask(t, day, done, today, api) {
+export async function placeTask(t, day, done, today) {
   if (t.isPool) return taskFromPool(t, day, done, today);
-  const repeat = line => done && api && new Task(line).isOpen && new Task(line).isRecurring;
+  return editTaskLine(t, line => {
+    const current = new Task(line);
 
-  return editTaskLine(t, line => repeat(line)
-    ? taskLine.backdateDone(toggleTaskLine(line, t.src.path, api), day, today)
-    : taskLine.withMoveHistory(line, taskLine.place(line, day, done), today));
+    if (done && current.isOpen && current.isRecurring)
+      return taskLine.backdateDone(toggleTaskLine(line, t.src.path), day, today);
+    return taskLine.withMoveHistory(line, taskLine.place(line, day, done), today);
+  });
 }
 
 export const setDue = (t, date) =>
   editTaskLine(t, line => taskLine.withMoveHistory(line, taskLine.setDue(line, date)));
 
-export function toggleTaskLine(line, path, api = tasksApi()) {
-  return api.executeToggleTaskDoneCommand(line, path);
+export function toggleTaskLine(line, path, api) {
+  return requireTasks(api).executeToggleTaskDoneCommand(line, path);
 }
 
 export async function appendTaskRecord(line, id, patch, before) {

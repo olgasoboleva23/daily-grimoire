@@ -27,8 +27,7 @@ const focusDay = computed(() => props.days.includes(props.today) ? props.today :
     >
       <template #drop-target>
         <DayZones
-          v-if="view.drag.active && !view.drag.fan && view.drag.day !== d
-            && (d >= today || !view.drag.task.isRecurring || view.ctx.TASKS)"
+          v-if="view.drag.active && !view.drag.fan && view.drag.day !== d"
           :day="d"
         />
       </template>

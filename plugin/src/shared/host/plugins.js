@@ -5,6 +5,15 @@ export const dataview = () => app.plugins.plugins.dataview?.api;
 
 export const tasksApi = () => app.plugins.plugins["obsidian-tasks-plugin"]?.apiV1;
 
+export class TasksUnavailable extends Error {
+  constructor() { super("Включите плагин Tasks в Obsidian, чтобы отметить задачу выполненной."); }
+}
+
+export function requireTasks(api = tasksApi()) {
+  if (!api?.executeToggleTaskDoneCommand) throw new TasksUnavailable();
+  return api;
+}
+
 // Dataview reads links relative to the widget's note. A dashboard supplies its selected date.
 export function blockDv(sourcePath, day) {
   const api = dataview();

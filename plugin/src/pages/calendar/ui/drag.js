@@ -76,14 +76,13 @@ export function useDropZone(view, day) {
 
   zone.leave = () => { zone.over = false; };
 
-  zone.drop = e => {
+  zone.drop = async e => {
     zone.over = false;
     if (!view.drag.task) return;
     const t = take(view, e), date = day();
     const done = !!date && date < view.ctx.today;
 
-    void (done ? gem : move).play({ gain: 0.25 });
-    return view.actions.place(t, date, done);
+    if (await view.actions.place(t, date, done)) void (done ? gem : move).play({ gain: 0.25 });
   };
 
   return zone;

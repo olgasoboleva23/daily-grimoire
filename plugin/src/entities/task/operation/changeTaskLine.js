@@ -1,6 +1,7 @@
 // Serialize native occurrence changes with their record patches and guarded Undo.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { MASTER } from "#/shared/config/index.js";
+import { TasksUnavailable } from "#/shared/host/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { editChecked, serial, undoLines } from "#/shared/vault/index.js";
 import { Task } from "../model/task.js";
@@ -85,7 +86,7 @@ export async function changeTaskLine(t, fn, patch = {}, options = {}) {
 
     if (!changed) return null;
   } catch (error) {
-    if (!(error instanceof VariantProblem)) throw error;
+    if (!(error instanceof VariantProblem || error instanceof TasksUnavailable)) throw error;
     say(error.message);
     return null;
   }

@@ -2,11 +2,11 @@
 import { TaskGroup } from "../model/taskGroup.js";
 import { Task } from "../model/task.js";
 import * as taskLine from "../model/taskLine.js";
-import { tasksApi } from "#/shared/host/index.js";
+import { requireTasks } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 function closeParent(parent, outcome, path) {
-  const toggled = tasksApi().executeToggleTaskDoneCommand(parent.line, path);
+  const toggled = requireTasks().executeToggleTaskDoneCommand(parent.line, path);
   const done = toggled.split("\n").map(line => new Task(line)).find(t => t.isDone);
   const today = done?.doneOn ?? todayYmd();
 

@@ -18,7 +18,7 @@ export function makeActions(ctx) {
     doneOnItsDay: t => doneOnItsDay(t, today, TASKS),
     unplan: unplanTask,
     pauseOrResume: (t, withUndo) => togglePause(t, today, withUndo),
-    place: (t, day, done) => placeOn(t, day, done, today, TASKS),
+    place: (t, day, done) => placeOn(t, day, done, today),
     reorderTargets,
     reorder: (t, to, after, day) => reorderTasks(reorderTargets(day, t), t, to, after),
     remove: deleteTask,

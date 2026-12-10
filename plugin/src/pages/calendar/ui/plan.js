@@ -16,8 +16,8 @@ export async function togglePause(t, today, withUndo) {
   else taskNotice(mark, t.text, saved);
 }
 
-export async function placeOn(t, day, done, today, api) {
-  const saved = await placeTask(t, day, done, today, api);
+export async function placeOn(t, day, done, today) {
+  const saved = await placeTask(t, day, done, today);
   const mark = !day ? "↩ no date" : `${done ? "✓" : "↪"} ${dm(day)}`;
 
   if (typeof saved === "function") undoNotice(mark, t.text, saved);

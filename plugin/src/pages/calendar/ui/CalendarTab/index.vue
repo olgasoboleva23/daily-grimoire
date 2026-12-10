@@ -61,7 +61,7 @@ const pick = {
     state.picked = day;
     target.value = null;
   },
-  place(day) {
+  async place(day) {
     const moving = movingTask.value, onDate = restore.value;
     const done = day < view.ctx.today;
 
@@ -74,8 +74,10 @@ const pick = {
     if (!task) return;
     const sound = done ? "snd_pickup_gem01.wav" : "snd_scroll_menu.wav";
 
-    void new AudioEngine(`${SOUNDS}/${sound}`).play({ gain: 0.25 });
-    return view.actions.place(task, day, done);
+    const saved = await view.actions.place(task, day, done);
+
+    if (saved) void new AudioEngine(`${SOUNDS}/${sound}`).play({ gain: 0.25 });
+    return saved;
   },
   jump(date) {
     if (!date || (restore.value && date < view.ctx.today)) return;

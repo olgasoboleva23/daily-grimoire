@@ -520,6 +520,40 @@ test("a task placed on a day says where, and Undo puts it back", async () => {
   } finally { delete globalThis.document; }
 });
 
+test("placing a repeat in the past after Tasks is switched off keeps it open and explains why", async () => {
+  const parent = "- [ ] t1 [repeat:: every week] [due:: 2026-11-02]";
+  const child = "    - [ ] t2 [due:: 2026-11-02]";
+  const records = { t1: { name: "Training", subtasks: ["t2"] }, t2: { name: "Stretch" } };
+  for (const line of [0, 1]) {
+    const before = [parent, child].join("\n");
+    const files = vault({ [MASTER]: before }, records);
+    const registry = app.plugins.plugins;
+    const api = { executeToggleTaskDoneCommand() { throw new Error("used disabled Tasks"); } };
+    registry["obsidian-tasks-plugin"] = { apiV1: api };
+    const actions = makeActions({ today: "2026-11-02", TASKS: api });
+    delete registry["obsidian-tasks-plugin"];
+    assert.ok(!await actions.place(taskStore.tasks[line], "2026-11-01", true));
+    assert.match(Notice.last, /Включите.*Tasks/);
+    assert.equal(files[MASTER], before);
+    assert.deepEqual(json(files), records);
+  }
+});
+
+test("with Tasks off a one-off can still be completed in the past and a repeat scheduled ahead", async () => {
+  notices();
+  try {
+    const repeat = "- [ ] t1 [repeat:: every week] [due:: 2026-11-03]";
+    const once = "- [ ] t2 [due:: 2026-11-02]";
+    const files = vault({ [MASTER]: [repeat, once].join("\n") }, { t1: {}, t2: {} });
+    const actions = makeActions({ today: "2026-11-02" });
+    const [training, walk] = taskStore.tasks;
+    assert.ok(await actions.place(walk, "2026-11-01", true));
+    assert.ok(await actions.place(training, "2026-11-04", false));
+    assert.equal(files[MASTER], "- [ ] t1 [repeat:: every week] [due:: 2026-11-04]\n"
+      + "- [x] t2 [due:: 2026-11-02] [completion:: 2026-11-01]");
+  } finally { delete globalThis.document; }
+});
+
 test("archiving a partially finished group keeps completed history and restores its unfinished children", async () => {
   const parent = "- [ ] t1 [repeat:: every week] [due:: 2026-12-04]";
   const workout = "    - [ ] t2 [due:: 2026-12-04]";
