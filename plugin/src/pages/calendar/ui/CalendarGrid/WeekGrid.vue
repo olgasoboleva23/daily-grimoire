@@ -23,6 +23,7 @@ const focusDay = computed(() => props.days.includes(props.today) ? props.today :
       :focus="d === focusDay"
       clip
       ring
+      allow-create
       format="ddd D"
     >
       <template #drop-target>

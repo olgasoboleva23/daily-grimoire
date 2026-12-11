@@ -87,6 +87,36 @@ test("the desktop week: seven octagons, today the tall one, long names clipped w
   assert.ok([...el.querySelectorAll(".ui-cal__day")].every(d => d.querySelector(":scope > .ui-cal__day-body")));
 });
 
+test("week add opens Tasks with the clicked day's due date on desktop and phone", async t => {
+  const { Search } = await import("#/shared/ui/Search/index.ts");
+  t.mock.method(Search, "pickGrouped", async () => ({ name: "Walk", picks: { area: "body", difficulty: "easy" } }));
+  const { promise, resolve } = Promise.withResolvers();
+  let capture = resolve;
+  const previous = app.plugins;
+  app.plugins = { plugins: { "obsidian-tasks-plugin": { apiV1: {
+    editTaskLineModal: async line => { capture(line); return null; },
+  } } } };
+  t.after(() => { app.plugins = previous; Platform.isMobile = false; });
+  const day = "2026-11-06";
+  const desktop = mount();
+  desktop.el.querySelectorAll(".ui-cal__day-add")[desktop.view.ctx.days.indexOf(day)].click();
+  assert.equal(new Task(await promise).date, day);
+  Platform.isMobile = true;
+  const phone = mount({ picked: day });
+  const mobileLine = new Promise(resolve => { capture = resolve; });
+  phone.el.querySelector(".ui-cal__day-add").click();
+  assert.equal(new Task(await mobileLine).date, day);
+});
+
+test("a parent in the No date panel keeps its Other group and shows its role next to the name", () => {
+  const records = new Map([["t1", { name: "Физуха", subtasks: ["t2"] }], ["t2", { name: "Тренировка" }]]);
+  const tasks = Task.occurrences(Task.itemsFrom("Master.md", "- [ ] t1"), records);
+  const { el } = mount({ taskList: "nodate" }, {}, { tasks, records, poolLines: [] });
+  const panel = el.querySelector(".ui-cal__backlog-grid");
+  assert.match(panel.textContent, /Other/);
+  assert.match(panel.querySelector(".ui-task-card__text").textContent, /Физуха.*составная задача/);
+});
+
 test("a family keeps its occurrence order and counts a completed child even when hidden", async t => {
   countdown(t);
   const records = new Map([["t1", { name: "Физуха", subtasks: ["t2", "t3"] }],

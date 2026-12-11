@@ -1,5 +1,7 @@
 <script setup>
 import { computed, inject } from "vue";
+import { newTask } from "#/features/new-task/index.js";
+import UiButton from "#/shared/ui/UiButton/index.vue";
 import DayFill from "./DayFill.vue";
 import DayRing from "./DayRing.vue";
 
@@ -9,6 +11,7 @@ const props = defineProps({
   focus: Boolean,
   clip: Boolean,
   ring: Boolean,
+  allowCreate: Boolean,
 });
 const view = inject("calendar");
 const head = computed(() => window.moment(props.day).format(props.format));
@@ -25,6 +28,13 @@ const part = f => window.moment(props.day).format(f);
       { 'ui-cal__day--today': today, 'ui-cal__day--focus': focus },
     ]"
   >
+    <UiButton
+      v-if="allowCreate && !view.drag.active"
+      kind="add"
+      class="ui-cal__day-add"
+      :title="`Создать задачу на ${part('D MMMM')}`"
+      @click="newTask(null, day)"
+    >+</UiButton>
     <div v-if="medal" class="ui-cal__head ui-cal__head--medal ui-center">
       <DayRing :done="load.done" :total="load.total" />
       <span class="ui-cal__head-day">{{ part("ddd") }}</span>{{ " " }}<span

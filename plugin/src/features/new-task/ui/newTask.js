@@ -7,7 +7,7 @@ import { tasksApi } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { saveNewTask } from "../scenario/saveNewTask.js";
 
-export async function newTask(stage) {
+export async function newTask(stage, day = null) {
   const found = await pickTask();
 
   if (!found) return null;
@@ -24,7 +24,8 @@ export async function newTask(stage) {
     return null;
   }
 
-  const edited = await api.editTaskLineModal(taskLine.create(found.name, todayYmd()));
+  const initial = taskLine.create(found.name, todayYmd());
+  const edited = await api.editTaskLineModal(day ? taskLine.setDue(initial, day) : initial);
 
   if (!edited) return null;
   let undo, setLink;

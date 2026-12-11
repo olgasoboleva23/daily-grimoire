@@ -13,6 +13,8 @@ const props = defineProps({
 });
 const view = inject("calendar"), flipped = inject("flipped"), pick = inject("pick");
 const info = computed(() => view.info(props.task));
+const parent = computed(() => !!props.task.rec?.subtasks?.length);
+const variants = computed(() => props.task.isRecurring && props.task.variants.length);
 const paused = computed(() => flipped.has(info.value.key)
   ? !props.task.isPaused : props.task.isPaused);
 const resumeTitle = "resume: from today, on the first day its rule allows";
@@ -40,20 +42,30 @@ const pause = () => {
     :style="{ '--area': info.color }"
   >
     <PendingTask :task-key="info.key">
-      <div class="ui-task-card__text ui-task__content ui-grow"><TaskText :task="info" /></div>
+      <div class="ui-task-card__text ui-task__content ui-grow">
+        <TaskText :task="info" />
+        <small v-if="parent">составная задача</small>
+      </div>
       <UiButton kind="chip" @click="view.actions.restore(task, pick)">Вернуть из архива</UiButton>
     </PendingTask>
   </div>
-  <TaskCard v-else-if="task.isRecurring" :task="info" :paused="paused">
-    <template v-if="task.variants.length" #text>
-      <TaskText :task="{ ...info, text: task.name }" /> · {{ task.variants.join(" ↔ ") }}
+  <TaskCard
+    v-else
+    :task="info"
+    :meta="meta"
+    :paused="task.isRecurring && paused"
+  >
+    <template #text>
+      <TaskText :task="variants ? { ...info, text: task.name } : info" />
+      <template v-if="variants"> · {{ task.variants.join(" ↔ ") }}</template>
+      <small v-if="parent">составная задача</small>
     </template>
-    <template #meta>
+    <template v-if="task.isRecurring" #meta>
       <span v-if="meta">{{ meta }} · </span>{{ ruleText(task.rule) }} ·
       <span :class="{ 'ui-cal__late': task.date && task.date < view.ctx.today }">{{ when }}</span>
       · {{ model.regularHistory(task) }}
     </template>
-    <template #extra>
+    <template v-if="task.isRecurring" #extra>
       <TaskAction
         :label="paused ? 'Resume' : 'Pause'"
         :title="paused ? resumeTitle : 'pause: drop its dates'"
@@ -62,5 +74,4 @@ const pause = () => {
       >{{ paused ? "▶" : "⏸" }}</TaskAction>
     </template>
   </TaskCard>
-  <TaskCard v-else :task="info" :meta="meta" />
 </template>
