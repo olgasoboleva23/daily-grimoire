@@ -4,7 +4,6 @@ import { CollectionItemWindow, createDoc, KINDS } from "#/entities/doc/index.js"
 import { NewJournalWindow } from "#/entities/weight/index.js";
 import { mirrorMobileConfig } from "./mobileConfig.js";
 import { newTask } from "#/features/new-task/index.js";
-import { migrateTasks } from "./migrateTasks.js";
 import { openSettings } from "#/features/save-settings/index.js";
 import { openNewProject } from "#/entities/project/index.js";
 import { addMarketItem } from "#/features/add-to-list/index.js";
@@ -71,9 +70,6 @@ export function registerCommands(plugin: Plugin) {
 
   // ⚙ the numbers and areas (config.json); the app tab's drawer opens it too
   add("settings", "Settings", async () => void await openSettings());
-
-  // once: the old emoji Master.md and Pool.md to ids, Dataview fields and tasks.json
-  add("migrate-tasks", "Migrate tasks", migrateTasks);
 
   // every Daily Grimoire command in one list to pick from (Alt+T in this vault's hotkeys.json)
   plugin.addCommand({

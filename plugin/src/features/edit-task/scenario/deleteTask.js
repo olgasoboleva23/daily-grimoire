@@ -1,19 +1,17 @@
 // Delete a task record only when its last use in Master, Pool and Projects is gone.
 import { isProjectTask } from "#/entities/project/index.js";
 import {
-  Task, editTaskLine, masterText, recordsFromDisk, saveTaskRecord, writeTask,
+  editTaskLine, saveRecords, writeTask,
 } from "#/entities/task/index.js";
-import { MASTER } from "#/shared/config/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
 
 export async function deleteTaskLine(t) {
   if (!t.isPool) return !!await editTaskLine(t, () => null, { isProjectTask });
-  return writeTask(async () => {
+  return writeTask(async tables => {
     const { id } = t;
-    const all = await recordsFromDisk();
+    const all = tables.allRecords();
 
-    if (!all) return false;
     const record = all[id];
 
     if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec)) {
@@ -21,12 +19,11 @@ export async function deleteTaskLine(t) {
       return false;
     }
 
-    const items = Task.itemsFrom(MASTER, await masterText());
-    const hasLine = items.some(item => Task.of(item).id === id);
+    const hasLine = tables.copies(id).length > 0;
     const keepRecord = hasLine || Object.values(all).some(r => r.subtasks?.includes(id))
       || await isProjectTask(id);
     const patch = keepRecord ? { pool: undefined } : null;
 
-    return saveTaskRecord(id, patch, record);
+    return saveRecords({ [id]: patch }, { [id]: record }, tables);
   });
 }

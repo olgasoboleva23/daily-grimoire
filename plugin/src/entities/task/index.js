@@ -9,21 +9,18 @@ export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";
 
-export { taskStore } from "./model/store/task.js";
+export { taskStore, startTasks } from "./model/store/task.js";
 
-export { recordsFromDisk } from "./model/repository/tasks.js";
-
-export { masterText, readTaskLine } from "./model/repository/master.js";
+export { taskDatabase } from "./model/repository/taskDatabase.js";
 
 export { editTaskLine, changeTaskLine, writeTask } from "./operation/changeTaskLine.js";
 
 export { archiveTask, restoreTask } from "./operation/archive.js";
 
-export { addTask, appendTaskRecord, removeUndatedLines, placeTask, setDue, taskFromPool,
+export { removeUndatedLines, placeTask, setDue, taskFromPool,
   toggleTaskLine } from "./operation/master.js";
 
-export { changeGoalLinks, moveAreas, restoreAreas, reorderTasks, previousTaskFields,
-  saveRecords, saveTaskRecord } from "./operation/task.js";
+export { changeGoalLinks, moveAreas, restoreAreas, reorderTasks, saveRecords } from "./operation/task.js";
 
 export { taskChoices } from "./ui/taskChoices.js";
 

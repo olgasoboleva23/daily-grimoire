@@ -31,6 +31,7 @@
     "lodash": "4.18.1",
     "obsidian": "^1.14.4",
     "sass": "^1.107.0",
+    "sql.js": "1.17.0",
     "steiger": "0.10.0",
     "stylelint": "^17.16.0",
     "stylelint-config-standard-scss": "^17.0.0",

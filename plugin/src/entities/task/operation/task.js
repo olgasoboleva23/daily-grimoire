@@ -5,32 +5,35 @@ import { areaOf } from "../contract/task.js";
 import { records } from "../model/repository/tasks.js";
 
 class TaskOperations extends RecordOperations {
-  saveRecords = (patch, expected = null) => this.repository.edit(all => {
-    if (expected && Object.entries(expected).some(([id, rec]) =>
-      !RecordOperations.matches(all[id], rec))) {
-      this.say("task record changed, try again");
-      return null;
-    }
-
-    const before = { ...all };
-
-    for (const [id, p] of Object.entries(patch)) {
-      if (p === null) delete all[id];
-      else all[id] = { ...all[id], ...p };
-    }
-
-    for (const [id, p] of Object.entries(patch)) {
-      if (p?.subtasks?.some(child => !all[child] ||
-        (all[child].archived && !before[id]?.subtasks?.includes(child)) ||
-        Task.contains(child, id, key => all[key])) ||
-        (p === null && Object.values(all).some(rec => rec.subtasks?.includes(id)))) {
-        this.say("Проверьте подзадачи: связь изменилась или образует круг.");
+  saveRecords = (patch, expected = null, tables = null) => {
+    const edit = tables ? change => tables.editRecords(change) : this.repository.edit;
+    return edit(all => {
+      if (expected && Object.entries(expected).some(([id, rec]) =>
+        !RecordOperations.matches(all[id], rec))) {
+        this.say("task record changed, try again");
         return null;
       }
-    }
 
-    return all;
-  });
+      const before = { ...all };
+
+      for (const [id, p] of Object.entries(patch)) {
+        if (p === null) delete all[id];
+        else all[id] = { ...all[id], ...p };
+      }
+
+      for (const [id, p] of Object.entries(patch)) {
+        if (p?.subtasks?.some(child => !all[child] ||
+          (all[child].archived && !before[id]?.subtasks?.includes(child)) ||
+          Task.contains(child, id, key => all[key])) ||
+          (p === null && Object.values(all).some(rec => rec.subtasks?.includes(id)))) {
+          this.say("Проверьте подзадачи: связь изменилась или образует круг.");
+          return null;
+        }
+      }
+
+      return all;
+    });
+  };
 
   // Compare just the link. Concurrent edits to a task's other fields survive a save or rollback.
   changeGoalLinks = (changes, restore = false) => this.repository.edit(all => {
@@ -92,16 +95,8 @@ class TaskOperations extends RecordOperations {
 
     return this.saveRecords(Object.fromEntries(order));
   };
-
-  saveTaskRecord = (id, patch, before) =>
-    this.saveRecords({ [id]: patch }, { [id]: before });
 }
 
 export const {
-  changeGoalLinks, moveAreas, restoreAreas, reorderTasks, saveRecords, saveTaskRecord,
+  changeGoalLinks, moveAreas, restoreAreas, reorderTasks, saveRecords,
 } = new TaskOperations(records);
-
-
-// A record write merges fields. Explicit undefined removes keys introduced by the forward patch.
-export const previousTaskFields = (before, patch) => before
-  ? Object.fromEntries(Object.keys(patch).map(key => [key, before[key]])) : null;

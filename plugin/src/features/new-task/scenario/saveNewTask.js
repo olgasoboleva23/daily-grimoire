@@ -1,30 +1,20 @@
 // Create a task record and its native line together, with stale checks and rollback.
-import { undoCreation } from "./undoCreation.js";
+import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
-import { MASTER } from "#/shared/config/index.js";
 import {
-  Task, taskLine, VariantProblem, appendTaskRecord, masterText, recordsFromDisk, saveTaskRecord,
-  taskContract, withSubtasks, writeTask,
+  Task, taskLine, VariantProblem, taskDatabase,
+  saveRecords, taskContract, withSubtasks, writeTask,
 } from "#/entities/task/index.js";
 
-// A new task from the New task command: `name` (a past task's, or a typed one), the window's
-// picks, the Tasks dialog's result line. The name is the dialog's (its words may have been changed
-// there). A past task (`oldId`) whose name is unchanged (case and spaces aside) reuses its id and
-// record, and so does a name some record already has; any other name is a new task: a new id and
-// a record. To the pool (pick.pool): a record with pool: true, no line; else the line (id, dates)
-// on top of Master.md (false when Master.md is missing). One save at a time, the ids worked out
-// from tasks.json and Master.md as they are on disk now (the store sees a write a moment later), so
-// two saves at once never get one id.
-export const saveNewTask = (...args) => writeTask(() => saveNew(...args));
+// Reuse a matching definition by name. A Pool entry needs only a definition.
+// A dated task saves its definition and occurrences in the same transaction.
+export const saveNewTask = (...args) => writeTask(tables => saveNew(tables, ...args));
 
-async function saveNew(name, pick, result, oldId = null, onSaved) {
-  const parsed = await recordsFromDisk();
-
-  if (!parsed) return;
+async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
+  const parsed = tables.allRecords();
   const records = new Map(Object.entries(parsed));
-  const text = await masterText();
-  const tasks = Task.itemsFrom(MASTER, text);
+  const tasks = tables.items();
   const final = taskLine.fromEditor(result, "t0").name || name;
   const same = id => !records.get(id)?.archived &&
     Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
@@ -43,17 +33,13 @@ async function saveNew(name, pick, result, oldId = null, onSaved) {
   const checked = taskContract.variants(record.variants ?? [], record.currVariant);
 
   if (!checked.valid) return void new Notice(checked.problem);
-  const saved = (line) => {
-    if (onSaved) {
-      const lines = text.split("\n");
-      const previous = tasks.filter(item => Task.of(item).id === id).map(item => lines[item.line]);
-      onSaved(undoCreation(id, records.get(id), patch, line, previous));
-    }
-
+  const patches = { [id]: patch };
+  const expected = { [id]: records.get(id) };
+  const saved = () => {
+    if (onSaved) onSaved(taskDatabase.undo(tables, isProjectTask));
     return id;
   };
-
-  if (pick.pool) return await saveTaskRecord(id, patch, records.get(id)) && saved(null);
+  if (pick.pool) return await saveRecords(patches, expected, tables) && saved();
   let variant;
 
   try {
@@ -67,7 +53,7 @@ async function saveNew(name, pick, result, oldId = null, onSaved) {
   if (variant !== null) patch.currVariant = variant;
   const treeRecords = { ...parsed, [id]: record };
   const lines = back.line.split("\n").map(line => withSubtasks(line, treeRecords)).join("\n");
-  const appended = await appendTaskRecord(lines, id, patch, records.get(id));
-
-  return appended && saved(lines);
+  if (!await saveRecords(patches, expected, tables)) return false;
+  tables.replace([], lines.split("\n"));
+  return saved();
 }

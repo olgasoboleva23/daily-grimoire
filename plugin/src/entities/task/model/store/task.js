@@ -1,28 +1,28 @@
-// Master.md supplies task occurrences, tasks.json supplies their records and the pool.
-import { MASTER } from "#/shared/config/index.js";
+// Publish definitions and occurrences from the same saved database version.
+import { taskDatabase } from "../repository/taskDatabase.js";
 import { Store } from "#/shared/lib/store.js";
-import { vaultSync } from "#/shared/vault/index.js";
 import { Task } from "../task.js";
 import { records } from "../repository/tasks.js";
 
 class TaskStore extends Store {
   constructor({ repository }) {
     super({
-      state: { masterItems: [], records: new Map(), pool: [], archived: [] },
+      state: { ready: false, masterItems: [], records: new Map(), pool: [], archived: [] },
       getters: {
         tasks: ({ masterItems, records }) => Task.occurrences(masterItems, records),
-        ready: () => vaultSync.ready.value,
       },
     });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: json => Object.assign(this.state, repository.tasksFrom(json)),
+    this.repository = repository;
+  }
+
+  async start(plugin) {
+    await taskDatabase.start(plugin, (records, items) => {
+      Object.assign(this.state, this.repository.tasksFrom(records), { masterItems: items, ready: true });
     });
-    vaultSync.watchFile({
-      path: MASTER,
-      onChange: text => { this.state.masterItems = Task.itemsFrom(MASTER, text); },
-    });
+    plugin.register(() => { this.state.ready = false; });
   }
 }
 
-export const taskStore = new TaskStore({ repository: records }).state;
+const store = new TaskStore({ repository: records });
+export const taskStore = store.state;
+export const startTasks = plugin => store.start(plugin);

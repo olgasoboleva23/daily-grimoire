@@ -1,6 +1,5 @@
-// The records in tasks.json and their stale-checked, merged writes.
-import { say } from "#/shared/ui/notice.js";
-import { TASK_RECORDS } from "#/shared/config/index.js";
+// Task definitions, pool membership and archived copies from the SQLite tasks table.
+import { taskDatabase, DATABASE } from "./taskDatabase.js";
 import { Collection } from "#/shared/vault/index.js";
 import { Task } from "../task.js";
 import { archive } from "../../contract/task.js";
@@ -21,17 +20,8 @@ class TaskRepository extends Collection {
     return { records, pool, archived };
   }
 
-  // tasks.json parsed ({} when missing); null and a notice when it isn't valid JSON
-  recordsFromDisk = async () => {
-    try {
-      return await this.all({ emptyAsMissing: true });
-    } catch {
-      say("tasks.json isn't valid JSON — task not saved");
-      return null;
-    }
-  };
+  all = () => taskDatabase.read(tables => tables.allRecords());
+  edit = change => taskDatabase.write(tables => tables.editRecords(change));
 }
 
-export const records = new TaskRepository(TASK_RECORDS);
-
-export const { recordsFromDisk } = records;
+export const records = new TaskRepository(DATABASE);
