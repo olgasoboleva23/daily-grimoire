@@ -22,6 +22,14 @@ class TaskOperations extends RecordOperations {
       }
 
       for (const [id, p] of Object.entries(patch)) {
+        const added = p?.subtasks?.filter(child => !before[id]?.subtasks?.includes(child));
+
+        if (added?.length && (added.some(child => all[child]?.subtasks?.length)
+          || Object.values(all).some(r => r.subtasks?.includes(id)))) {
+          this.say("Для подзадачи нельзя создавать подзадачи");
+          return null;
+        }
+
         if (p?.subtasks?.some(child => !all[child] ||
           (all[child].archived && !before[id]?.subtasks?.includes(child)) ||
           Task.contains(child, id, key => all[key])) ||

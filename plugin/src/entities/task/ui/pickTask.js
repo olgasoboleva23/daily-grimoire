@@ -10,19 +10,22 @@ import { app } from "#/shared/host/index.js";
 
 export const taskName = id => taskStore.records.get(id)?.name || id;
 
-export async function pickExistingTask(accept, unavailable = () => "") {
-  const choices = [...taskStore.records]
-    .filter(([id, task]) => !task.archived && accept(id))
+export async function pickExistingTask(accept, unavailable = () => "", create = null) {
+  const records = [...taskStore.records].filter(([, task]) => !task.archived);
+  const names = new Set(records.map(([id]) => taskName(id).toLowerCase()));
+  const choices = records
+    .filter(([id]) => accept(id))
     .map(([id]) => ({ id, name: taskName(id), reason: unavailable(id) }))
     .sort(byName);
-  const picked = await Search.pick(app, "Найти задачу по названию…",
-    q => findChoices(choices, q).filter(c => !c.isNew),
+  const hint = create ? "Найти или создать подзадачу…" : "Найти задачу по названию…";
+  const available = c => !c.isNew || (create && !names.has(c.name.toLowerCase()));
+  const picked = await Search.pick(app, hint, q => findChoices(choices, q).filter(available),
     (item, el) => {
-      el.createSpan({ text: item.name });
+      el.createSpan({ text: item.isNew ? `＋ Создать «${item.name}»` : item.name });
       if (item.reason) el.createDiv({ cls: "ui-search__note", text: item.reason });
     }, item => !!item.reason);
 
-  return picked?.id ?? null;
+  return picked?.isNew ? create(picked.name) : picked?.id ?? null;
 }
 
 export function pickTask() {

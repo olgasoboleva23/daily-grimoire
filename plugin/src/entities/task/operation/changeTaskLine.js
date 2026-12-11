@@ -12,7 +12,7 @@ export const writeTask = change => taskDatabase.write(change);
 export const editTaskLine = (task, fn, options = {}) =>
   writeTask(tables => changeTaskLine(task, fn, {}, options, tables));
 
-export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, tables) {
+export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, drafts, skip }, tables) {
   const { id, src } = t;
   const all = tables.allRecords(), record = all[id];
   const family = tables.group(src.dbId);
@@ -21,10 +21,11 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, sk
   if (!row || row.raw.trimStart() !== (expected?.line ?? t.line).trimStart()
     || (row.parent ?? undefined) !== src.parent
     || (expected ? !RecordOperations.matches(record, expected.record)
-      : new Task("", null, record).currVariant !== t.currVariant))
+      : new Task("", null, record).currVariant !== t.currVariant)
+    || Object.keys(drafts?.records ?? {}).some(key => all[key]))
     return say("task record changed, try again");
   const updated = { ...record, ...patch };
-  const patches = {};
+  const patches = { ...drafts?.records };
   const lines = family.map(item => item.raw);
   try {
     const result = fn(row.raw, lines);
@@ -33,7 +34,7 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, sk
     const next = new Task(row.raw, null, updated).nextVariantAfter(result,
       tables.copies(id).filter(r => r.id !== row.id && r.parent == null).map(r => r.raw));
     const rotate = key => {
-      const value = new Task("", null, all[key]);
+      const value = new Task("", null, all[key] ?? drafts?.records[key]);
       if (!value.variants.length) return;
       const pos = value.variants.indexOf(value.currVariant);
       if (pos < 0) throw new VariantProblem("Choose the next variant");
@@ -41,7 +42,7 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, sk
     };
     if (next !== null) patch = { ...patch, currVariant: next };
     else if (row.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
-    const span = changeSubtasks(lines, index, result, { ...all, [id]: updated }, {
+    const span = changeSubtasks(lines, index, result, { ...all, ...drafts?.records, [id]: updated }, {
       sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
       skip, path: src.path,
     });

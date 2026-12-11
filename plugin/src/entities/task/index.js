@@ -5,6 +5,8 @@ export * as taskLine from "./model/taskLine.js";
 
 export { withSubtasks } from "./model/taskGroup.js";
 
+export { SubtaskDrafts } from "./model/subtaskDrafts.js";
+
 export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";

@@ -3,6 +3,7 @@
 import { computed, reactive } from "vue";
 import { Notice, Platform } from "obsidian";
 import UiFieldLinks from "#/shared/ui/UiFieldLinks.vue";
+import { openTaskWindow } from "./open.js";
 import { pickExistingTask, taskName } from "../pickTask.js";
 import { taskStore } from "../../model/store/task.js";
 import { Task } from "../../model/task.js";
@@ -17,6 +18,7 @@ const props = defineProps({
   taskId: { type: String, default: null },
   preset: { type: Object, default: () => ({}) },
   isNew: { type: Boolean, default: false },
+  isSubtask: Boolean,
   variants: { type: Boolean, default: true },
   stickers: { type: Array, default: () => [] },
 });
@@ -27,7 +29,10 @@ const v = reactive({
   variantsText: (presetVariants ?? []).join("\n"), currVariant: currVariant ?? null,
 });
 const hasName = "name" in initial;
-const ready = computed(() => !props.isNew || contract.hasRequiredFields(v));
+const ready = computed(() => (!props.isNew || contract.hasRequiredFields(v))
+  && (!props.isSubtask || !!v.name?.trim()));
+const childOnly = computed(() => props.isSubtask || (props.taskId && !v.subtasks?.length
+  && [...taskStore.records.values()].some(r => r.subtasks?.includes(props.taskId))));
 const difficulties = settingsStore.difficulties
   .map(d => ({ label: `${d.label} (${d.xp} XP)`, value: d.key }));
 const areas = settingsStore.areas.map(a => ({ label: a.label, value: a.key }));
@@ -50,13 +55,34 @@ const subtasks = computed({
   get: () => v.subtasks ?? [],
   set: ids => { v.subtasks = ids; },
 });
+const drafts = reactive(new Map());
+const label = id => drafts.get(id)?.name ?? taskName(id);
+
+async function createSubtask(name) {
+  const draft = await openTaskWindow({ isSubtask: true, isNew: true, preset: { name } });
+
+  if (!draft) return null;
+  const keyName = Task.nameKey(draft.name);
+
+  if (subtasks.value.some(id => Task.nameKey(label(id)) === keyName)) {
+    new Notice("Эта подзадача уже добавлена");
+    return null;
+  }
+
+  const key = `draft:${drafts.size}`;
+  drafts.set(key, draft);
+  return key;
+}
+
 const pickSubtask = selected => pickExistingTask(id => !selected.includes(id)
-  && !Task.contains(id, props.taskId, key => taskStore.records.get(key)));
+  && !taskStore.records.get(id)?.subtasks?.length
+  && !Task.contains(id, props.taskId, key => taskStore.records.get(key)), undefined, createSubtask);
 
 function submit() {
   const { currVariant, ...picks } = v;
 
   delete picks.variantsText;
+  if (picks.subtasks) picks.subtasks = picks.subtasks.map(id => drafts.get(id) ?? id);
   if (!props.variants) return emit("done", picks);
   const next = names.value.length ? currVariant ?? names.value[0] : null;
   const checked = contract.variants(names.value, next);
@@ -68,8 +94,8 @@ function submit() {
 
 <template>
   <UiWindow
-    :title="isNew ? '✦ New task' : '✦ Edit task'"
-    :submit="hasName && !isNew ? 'Save' : 'Next →'"
+    :title="isSubtask ? 'Новая подзадача' : isNew ? '✦ New task' : '✦ Edit task'"
+    :submit="isSubtask ? 'Добавить' : hasName && !isNew ? 'Save' : 'Next →'"
     :ready="ready"
     @submit="submit"
   >
@@ -89,11 +115,13 @@ function submit() {
     <UiField name="Time of day">
       <UiFieldChoice v-model="v.daytime" :choices="times" />
     </UiField>
+    <UiField v-if="childOnly" name="Подзадачи" text="Для подзадачи нельзя создавать подзадачи" />
     <UiFieldLinks
+      v-else
       v-model="subtasks"
       name="Подзадачи"
-      description="Повтор главной задачи добавляет на её дату все выбранные подзадачи."
-      :label="taskName"
+      description="Выберите или создайте подзадачу. Она появится на дату главной задачи."
+      :label="label"
       :pick="pickSubtask"
     />
     <UiField name="Sticker">
@@ -116,6 +144,7 @@ function submit() {
       </UiField>
     </template>
     <UiField
+      v-if="!isSubtask"
       :name="isNew ? 'To pool' : 'Показывать в пуле'"
       :description="isNew ? `pick it from the calendar's Pool tab when it's time`
         : 'Добавить в Calendar → Pool, сохранив запланированные даты'"

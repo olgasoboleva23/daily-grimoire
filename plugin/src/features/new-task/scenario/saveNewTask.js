@@ -3,12 +3,12 @@ import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
-  Task, taskLine, VariantProblem, taskDatabase,
+  Task, SubtaskDrafts, taskLine, VariantProblem, taskDatabase,
   saveRecords, taskContract, withSubtasks, writeTask,
 } from "#/entities/task/index.js";
 
 // Reuse a matching definition by name. A Pool entry needs only a definition.
-// A dated task saves its definition and occurrences in the same transaction.
+// A dated task saves its occurrences and any new child definitions in the same transaction.
 export const saveNewTask = (...args) => writeTask(tables => saveNew(tables, ...args));
 
 async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
@@ -22,7 +22,11 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   const id = old ?? Task.newId(records, tasks);
   const back = taskLine.fromEditor(result, id);
 
-  const resultFields = taskContract.task(pick, records.get(id));
+  const drafts = new SubtaskDrafts();
+  const prepared = drafts.prepare(pick, parsed, tasks, id, final);
+
+  if (!prepared.valid) return void new Notice(prepared.problem);
+  const resultFields = taskContract.task(prepared.value, records.get(id));
 
   if (!resultFields.valid) return void new Notice(resultFields.problem);
   const patch = {
@@ -33,8 +37,8 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   const checked = taskContract.variants(record.variants ?? [], record.currVariant);
 
   if (!checked.valid) return void new Notice(checked.problem);
-  const patches = { [id]: patch };
-  const expected = { [id]: records.get(id) };
+  const patches = { ...drafts.records, [id]: patch };
+  const expected = { ...drafts.absent, [id]: records.get(id) };
   const saved = () => {
     if (onSaved) onSaved(taskDatabase.undo(tables, isProjectTask));
     return id;
@@ -51,7 +55,7 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   }
 
   if (variant !== null) patch.currVariant = variant;
-  const treeRecords = { ...parsed, [id]: record };
+  const treeRecords = { ...parsed, ...drafts.records, [id]: record };
   const lines = back.line.split("\n").map(line => withSubtasks(line, treeRecords)).join("\n");
   if (!await saveRecords(patches, expected, tables)) return false;
   tables.replace([], lines.split("\n"));
