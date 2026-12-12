@@ -8,11 +8,9 @@ import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import { editProduct } from "#/entities/product/index.js";
 import { Reward } from "#/entities/shop/model/reward.js";
 import { Purchase } from "#/entities/shop/model/purchase.js";
-import { useRewardStore, usePurchaseStore } from "#/entities/shop/index.js";
+import { shopStore } from "#/entities/shop/index.js";
 import { Notice } from "obsidian";
 
-const rewardStore = useRewardStore();
-const purchaseStore = usePurchaseStore();
 
 let mount, nextTick, ShopPage, SuppliesPage, testWindows;
 before(async () => {
@@ -30,7 +28,7 @@ test("Shop: the balance, an affordable reward bought with a click (a purchase li
   await seedRecords(Purchase, { 1: { date: "2026-11-01", name: "Tea", price: 5 } });
   setMaster("- [x] 1 [completion:: 2026-11-01]\n");
   setTaskRecords({ 1: { name: "a quest", difficulty: "epic" } });
-  rewardStore.rewards = [{ id: 1, name: "Coffee", cost: 20 }, { id: 2, name: "Trip", cost: 500 }];
+  shopStore.rewards = [{ id: 1, name: "Coffee", cost: 20 }, { id: 2, name: "Trip", cost: 500 }];
   const w = mount(ShopPage);
   assert.equal(w.find(".ui-shop__balance-amount").text(), "20");
   const [coffee, trip] = w.findAll(".ui-shop__item");
@@ -54,7 +52,7 @@ test("Shop refreshes its balance when the earned gold changes", async t => {
   t.after(() => applyConfig());
   setMaster("- [x] 1 [completion:: 2026-11-01]");
   setTaskRecords({ 1: { name: "Quest", difficulty: "epic" } });
-  purchaseStore.purchases = [];
+  shopStore.purchases = [];
   const page = mount(ShopPage);
   t.after(() => page.unmount());
   const balance = () => page.get(".ui-shop__balance-amount").text();
@@ -140,7 +138,7 @@ test("Shop pencil opens an unaffordable reward and Save uses its current editabl
   await testDatabase(t);
   await seedRecords(Reward, { 9: { name: "Trip", cost: 150 } });
   const windows = testWindows();
-  rewardStore.rewards = [{ id: 9, name: "Trip", cost: 150 }];
+  shopStore.rewards = [{ id: 9, name: "Trip", cost: 150 }];
   const widget = mount(ShopPage);
   try {
     await widget.get('[aria-label="Edit reward"]').trigger("click");

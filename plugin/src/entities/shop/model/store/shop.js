@@ -6,5 +6,4 @@ const shop = new Store({ state: { rewards: null, purchases: null } });
 Reward.watch(rows => { shop.state.rewards = rows; });
 Purchase.watch(rows => { shop.state.purchases = rows; });
 
-export const useRewardStore = () => shop.state;
-export const usePurchaseStore = () => shop.state;
+export const shopStore = shop.state;

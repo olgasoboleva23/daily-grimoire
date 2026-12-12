@@ -2,15 +2,13 @@
 import { computed } from "vue";
 import { pages } from "#/shared/config/index.js";
 import { Task, taskStore } from "#/entities/task/index.js";
-import { Purchase, RewardWindow, usePurchaseStore, useRewardStore } from "#/entities/shop/index.js";
+import { Purchase, RewardWindow, shopStore } from "#/entities/shop/index.js";
 import { buy } from "#/features/buy-reward/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 
-const rewardStore = useRewardStore();
-const purchaseStore = usePurchaseStore();
 const earnedGold = computed(() => Task.earned(taskStore.tasks));
-const balance = computed(() => Purchase.balance(earnedGold.value, purchaseStore.purchases ?? []));
+const balance = computed(() => Purchase.balance(earnedGold.value, shopStore.purchases ?? []));
 </script>
 
 <template>
@@ -23,7 +21,7 @@ const balance = computed(() => Purchase.balance(earnedGold.value, purchaseStore.
         <span class="ui-shop__balance-amount">{{ balance }}</span>
       </div>
       <div class="ui-shop__items ui-col ui-gap-xl">
-        <div v-for="reward in rewardStore.rewards" :key="reward.id" class="ui-row ui-gap-m">
+        <div v-for="reward in shopStore.rewards" :key="reward.id" class="ui-row ui-gap-m">
           <button
             class="ui-shop__item"
             :disabled="!(reward.cost <= balance)"
