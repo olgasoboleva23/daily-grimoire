@@ -13,11 +13,10 @@ export function buy(name, price, date, availableGold = () => Infinity) {
 
   if (!result.valid) return say(result.problem);
   return Purchase.transaction(() => {
-    const { spent } = Purchase.select({ spent: sum(reward_purchases.price) })
-      .from(reward_purchases).get();
+    const { spent } = Purchase.select({ spent: sum(reward_purchases.price) }).get();
 
     if (availableGold() - Number(spent) < result.value.price) return false;
-    Purchase.insert(reward_purchases).values(result.value).run();
+    Purchase.insert().values(result.value).run();
     return true;
   });
 }
@@ -27,7 +26,7 @@ export function addReward(values) {
 
   if (!result.valid) return say(result.problem);
   return Reward.transaction(() =>
-    Reward.insert(rewards).values(result.value).returning({ id: rewards.id }).get().id);
+    Reward.insert().values(result.value).returning({ id: rewards.id }).get().id);
 }
 
 function editReward(id, before, change) {
@@ -46,14 +45,14 @@ export function saveReward(id, values, before) {
     const result = contract.reward(values);
 
     if (!result.valid) return say(result.problem);
-    Reward.updateTable(rewards).set(result.value).where(eq(rewards.id, id)).run();
+    Reward.updateTable().set(result.value).where(eq(rewards.id, id)).run();
     return true;
   });
 }
 
 export function deleteReward(id, before) {
   return editReward(id, before, () => {
-    Reward.delete(rewards).where(eq(rewards.id, id)).run();
+    Reward.delete().where(eq(rewards.id, id)).run();
     return true;
   });
 }

@@ -28,7 +28,7 @@ test("model reads see the active write, a synced replacement and recovery after 
   const events = [];
   t.after(FoodDay.watch((rows, event) => { events.push([event.kind, rows.map(row => row.note)]); }, () => {}));
   await FoodDay.transaction(() => {
-    FoodDay.insert(FoodDay.table).values({ date: "2026-12-11", note: "first" }).run();
+    FoodDay.insert().values({ date: "2026-12-11", note: "first" }).run();
     assert.equal(FoodDay.all()[0].note, "first");
     return true;
   });

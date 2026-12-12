@@ -9,7 +9,7 @@ import { cycleDateLimits } from "../model/cycleLog.js";
 
 class CycleOperations extends RecordOperations {
   insertBoundary(boundary) {
-    return Boolean(CycleBoundary.insert(cycle_boundaries).values(boundary)
+    return Boolean(CycleBoundary.insert().values(boundary)
       .onConflictDoNothing({ target: [cycle_boundaries.kind, cycle_boundaries.date] })
       .returning({ id: cycle_boundaries.id }).get());
   }
@@ -25,7 +25,7 @@ class CycleOperations extends RecordOperations {
 
         if (!limits || (limits.min && date < limits.min) || date > limits.max) return false;
         if (!boundary.date) return this.insertBoundary(value);
-        return Boolean(CycleBoundary.updateTable(cycle_boundaries).set({ date })
+        return Boolean(CycleBoundary.updateTable().set({ date })
           .where(eq(cycle_boundaries.id, boundary.id))
           .returning({ id: cycle_boundaries.id }).get());
       });

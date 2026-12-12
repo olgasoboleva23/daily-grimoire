@@ -58,7 +58,7 @@ export class TaskEdit {
       }
 
       for (const [id] of rows)
-        TaskOccurrence.delete(occurrences).where(eq(occurrences.id, id)).run();
+        TaskOccurrence.delete().where(eq(occurrences.id, id)).run();
       for (const [, before, after] of rows) {
         if (!before) continue;
         tables.insert(before, before.parent, after?.position ?? before.position, before.id);
@@ -80,12 +80,12 @@ export class TaskEdit {
   }
 
   referencedBy(child) {
-    return TaskSubtask.select({ task_id: subtasks.task_id }).from(subtasks)
+    return TaskSubtask.select({ task_id: subtasks.task_id })
       .where(eq(subtasks.child_id, child)).all().map(row => row.task_id);
   }
 
   children(parent) {
-    return TaskOccurrence.select({ id: occurrences.id }).from(occurrences)
+    return TaskOccurrence.select({ id: occurrences.id })
       .where(parent === null ? isNull(occurrences.parent) : eq(occurrences.parent, parent)).all();
   }
 
@@ -95,7 +95,7 @@ export class TaskEdit {
   }
 
   addRecord(record = {}) {
-    const { id } = TaskDefinition.insert(tasks).values({}).returning({ id: tasks.id }).get();
+    const { id } = TaskDefinition.insert().values({}).returning({ id: tasks.id }).get();
     this.#recordsBefore.set(id, undefined);
     if (Object.keys(record).length) this.setRecord(id, record);
     return id;
@@ -109,7 +109,7 @@ export class TaskEdit {
   insert({ raw, task_id }, parent, position, id = null) {
     const task = new Task(raw);
 
-    const { key } = TaskOccurrence.insert(occurrences).values({
+    const { key } = TaskOccurrence.insert().values({
       id, task_id, parent, position, raw,
       date: task.date, status: task.status,
     }).returning({ key: occurrences.id }).get();
@@ -161,7 +161,7 @@ export class TaskEdit {
   // unchanged copies and dates first, so the completed Friday retains its own id.
   replace(before, lines) {
     const position = before[0]?.position ?? (
-      (TaskOccurrence.select({ position: occurrences.position }).from(occurrences)
+      (TaskOccurrence.select({ position: occurrences.position })
         .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - lines.length
     );
     const reusable = new Set(before);
@@ -180,11 +180,11 @@ export class TaskEdit {
     });
     for (const row of before) {
       if (!this.#rowsBefore.has(row.id)) this.#rowsBefore.set(row.id, row);
-      TaskOccurrence.delete(occurrences).where(eq(occurrences.id, row.id)).run();
+      TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
     }
 
     if (before.length && lines.length > before.length)
-      TaskOccurrence.updateTable(occurrences).set({
+      TaskOccurrence.updateTable().set({
         position: sql`${occurrences.position} + ${lines.length - before.length}`,
       }).where(gt(occurrences.position, before.at(-1).position)).run();
     const parents = [], ids = [];

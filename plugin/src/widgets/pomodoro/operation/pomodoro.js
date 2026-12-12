@@ -40,7 +40,7 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
 
     try {
       await Pomodoro.transaction(() => {
-        const row = Pomodoro.select({ stats: Pomodoro.table.value }).from(Pomodoro.table)
+        const row = Pomodoro.select({ stats: Pomodoro.table.value })
           .where(Pomodoro.byKey("stats")).get();
         const data = /** @type {PomodoroData} */ (row ?? {});
         const today = todayYmd();

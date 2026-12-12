@@ -16,7 +16,6 @@ export class MarketItemOperations extends RecordOperations {
   static index() {
     return MarketItem.read(() => {
       const rows = MarketItem.select({ entry: entries, dish: needs.dish, amount: needs.amount })
-        .from(entries)
         .leftJoin(needs, eq(needs.list_id, entries.id)).orderBy(entries.id, needs.position).all();
       const records = {};
 
@@ -48,8 +47,7 @@ export class MarketItemOperations extends RecordOperations {
         let id = opened.get(item);
 
         if (id === undefined) {
-          const product = Product.select({ openEntry: entries.id })
-            .from(products).leftJoin(entries,
+          const product = Product.select({ openEntry: entries.id }).leftJoin(entries,
             and(eq(entries.product_id, products.id), isNull(entries.purchased_on)))
             .where(and(eq(products.id, item), Product.available))
             .orderBy(entries.id).limit(1).get();
@@ -61,7 +59,7 @@ export class MarketItemOperations extends RecordOperations {
 
           id = product.openEntry;
           if (!id) {
-            id = MarketItem.insert(entries).values({ product_id: item })
+            id = MarketItem.insert().values({ product_id: item })
               .returning({ id: entries.id })
               .get().id;
             added.add(id);
@@ -72,7 +70,7 @@ export class MarketItemOperations extends RecordOperations {
 
         if (!id || !dish) continue;
         const position = nextPosition(ShoppingNeed, eq(needs.list_id, id));
-        const inserted = ShoppingNeed.insert(needs)
+        const inserted = ShoppingNeed.insert()
           .values({ list_id: id, position, dish, amount })
           .onConflictDoNothing({ target: [needs.list_id, needs.dish, needs.amount] })
           .returning({ position: needs.position }).get();
@@ -95,7 +93,7 @@ export class MarketItemOperations extends RecordOperations {
       || this.say(changed);
 
   removeItem = async ({ listId, id }) =>
-    await MarketItem.transaction(() => Boolean(MarketItem.delete(entries)
+    await MarketItem.transaction(() => Boolean(MarketItem.delete()
       .where(and(eq(entries.id, listId), this.#openEntry(id))).returning({ id: entries.id }).get()))
       || this.say(changed);
 }

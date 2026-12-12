@@ -1,4 +1,5 @@
-import { RecordModel } from "#/shared/lib/recordModel.js";
+import { DishIngredient } from "#/entities/dish/model/dishIngredient.js";
+import { DishIngredientAlternative } from "#/entities/dish/model/dishIngredientAlternative.js";
 import { Product } from "#/entities/product/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -20,7 +21,7 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
     ],
   };
   await Dish.transaction(() => {
-    RecordModel.insert(products).values([
+    Product.insert().values([
       { id: 1, name: "Salt", type: "food", is_archived: true },
       { id: 2, name: "Pepper", type: "food" },
       { id: 3, name: "Paprika", type: "food" },
@@ -36,8 +37,8 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
     { ...salt, id: 4 }, { ...duplicate, id: 5 },
   ] });
   await Dish.read(() => {
-    const ingredients = RecordModel.select().from(dish_ingredients).orderBy(dish_ingredients.id).all();
-    const alternatives = RecordModel.select().from(links).orderBy(links.id).all();
+    const ingredients = DishIngredient.select().orderBy(dish_ingredients.id).all();
+    const alternatives = DishIngredientAlternative.select().orderBy(links.id).all();
 
     assert.deepEqual(ingredients.map(row => row.product_id), [2, 1, 3, 1, 2]);
     const [pepper, salt, paprika] = ingredients;
@@ -45,10 +46,10 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
       [[pepper.id, salt.id], [pepper.id, paprika.id]]);
   });
   await assert.rejects(Dish.transaction(() =>
-    RecordModel.updateTable(dish_ingredients).set({ amount_unit: "scoop" }).where(and(
+    DishIngredient.updateTable().set({ amount_unit: "scoop" }).where(and(
       eq(dish_ingredients.dish_id, 1), eq(dish_ingredients.product_id, 1),
     )).run()), /CHECK constraint failed/);
   await assert.rejects(Product.transaction(() =>
-    RecordModel.updateTable(products).set({ type: "unknown" }).where(eq(products.id, 1)).run()),
+    Product.updateTable().set({ type: "unknown" }).where(eq(products.id, 1)).run()),
   /CHECK constraint failed/);
 });

@@ -28,7 +28,7 @@ export class JournalOperations extends RecordOperations {
     const result = contract.entry({ owner, target, title, text, link, at });
 
     return this.apply(result, ({ owner, target, ...fields }) =>
-      JournalEntry.transaction(() => JournalEntry.insert(notes).values({ ...fields,
+      JournalEntry.transaction(() => JournalEntry.insert().values({ ...fields,
         owner_kind: owner?.kind, owner_id: owner?.id,
         target_kind: target.kind, target_id: target.id,
       }).returning({ id: notes.id }).get().id), null);
@@ -39,18 +39,18 @@ export class JournalOperations extends RecordOperations {
     const check = this.checkRecord(current, () => contract.edit(fields), { before });
 
     if (!check.valid) return this.say(check.problem);
-    JournalEntry.updateTable(notes).set(check.value).where(eq(notes.id, id)).run();
+    JournalEntry.updateTable().set(check.value).where(eq(notes.id, id)).run();
     return true;
   });
 
-  removeNote = id => JournalEntry.transaction(() => !!JournalEntry.delete(notes)
+  removeNote = id => JournalEntry.transaction(() => !!JournalEntry.delete()
     .where(eq(notes.id, id))
     .returning({ id: notes.id }).get() || this.say(this.missingRecordMessage));
 
-  removeOwned = (id) => JournalEntry.delete(notes)
+  removeOwned = (id) => JournalEntry.delete()
     .where(and(eq(notes.owner_kind, "project"), eq(notes.owner_id, id))).run();
 
-  retarget = (stage, project) => JournalEntry.updateTable(notes)
+  retarget = (stage, project) => JournalEntry.updateTable()
     .set({ target_kind: "project", target_id: project })
     .where(and(eq(notes.target_kind, "stage"), eq(notes.target_id, stage))).run();
 }

@@ -9,7 +9,7 @@ export class TaskOccurrence extends RecordModel {
   static scope = "tasks";
   static archived() {
     return this.read(() => {
-      const rows = this.select().from(occurrences).where(eq(occurrences.is_archived, true))
+      const rows = this.select().where(eq(occurrences.is_archived, true))
         .orderBy(occurrences.position, occurrences.id).all();
       const children = new Map();
       const families = new Map();
@@ -31,12 +31,12 @@ export class TaskOccurrence extends RecordModel {
   }
 
   static all() {
-    return this.read(() => this.select().from(occurrences).where(eq(occurrences.is_archived, false))
+    return this.read(() => this.select().where(eq(occurrences.is_archived, false))
       .orderBy(occurrences.position, occurrences.id).all());
   }
 
   static copies(id, { includeArchived = false } = {}) {
-    return this.read(() => this.select().from(occurrences).where(and(
+    return this.read(() => this.select().where(and(
       id === null ? isNull(occurrences.task_id) : eq(occurrences.task_id, id),
       includeArchived ? undefined : eq(occurrences.is_archived, false),
     )).orderBy(occurrences.position, occurrences.id).all());

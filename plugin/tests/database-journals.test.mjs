@@ -1,4 +1,4 @@
-import { RecordModel } from "#/shared/lib/recordModel.js";
+import { JournalEntryReason } from "#/entities/weight/model/journalEntryReason.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { journal_entry_reasons as selections, journal_reasons as reasons } from "#/shared/db/tables.js";
@@ -54,7 +54,7 @@ test("reason links keep their row IDs when an earlier reason is removed and dupl
   const journal = await createJournal({ name: "Skin", lag: 0, reasons: ["A", "B", "B", "C"] });
   const date = "2026-12-12";
   const links = () => Journal.read(() =>
-    RecordModel.select({ id: selections.id, label: reasons.label }).from(selections)
+    JournalEntryReason.select({ id: selections.id, label: reasons.label })
       .innerJoin(reasons, eq(reasons.id, selections.reason_id)).orderBy(selections.position).all());
 
   await logBody(journal, 1, ["A", "B", "B", "C"], date);

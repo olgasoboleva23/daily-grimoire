@@ -1,4 +1,4 @@
-import { RecordModel } from "#/shared/lib/recordModel.js";
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import initSqlJs from "sql.js";
@@ -7,7 +7,7 @@ import { database } from "#/shared/db/connection.js";
 import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
 import { useTaskStore } from "#/entities/task/index.js";
 import { TaskDefinition } from "#/entities/task/model/taskDefinition.js";
-import { cycle_boundaries, tasks, task_occurrences } from "#/shared/db/tables.js";
+import { cycle_boundaries, tasks } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
 
 const taskStore = useTaskStore();
@@ -18,7 +18,7 @@ const second = { kind: "end", date: "2026-12-05" };
 test("a rejected replacement keeps both earlier and later subscribers on the accepted image", async t => {
   const { files, image } = await testDatabase(t);
   const firstId = await CycleBoundary.transaction(() =>
-    RecordModel.insert(cycle_boundaries).values(first).returning({ id: cycle_boundaries.id }).get().id);
+    CycleBoundary.insert().values(first).returning({ id: cycle_boundaries.id }).get().id);
   const accepted = image();
   const notifications = [[], []];
   t.after(CycleBoundary.watch(rows => notifications[0].push(rows)));
@@ -60,7 +60,7 @@ test("a listener error cannot undo a durable save or prevent later listeners fro
   }));
   t.after(CycleBoundary.watch((rows, event) => { if (event?.kind === "saved") seen.push(rows); }));
   const id = await CycleBoundary.transaction(() =>
-    RecordModel.insert(cycle_boundaries).values(first).returning({ id: cycle_boundaries.id }).get().id);
+    CycleBoundary.insert().values(first).returning({ id: cycle_boundaries.id }).get().id);
   const expected = [{ id, ...first }];
 
   assert.equal(log.mock.callCount(), 1);
@@ -78,8 +78,8 @@ test("an unreadable task edit leaves the preceding database and task store intac
   const { image } = await testDatabase(t);
   const before = image(), records = taskStore.records;
   await assert.rejects(TaskDefinition.transaction(() => {
-    const { id } = RecordModel.insert(tasks).values({ is_archived: true }).returning({ id: tasks.id }).get();
-    RecordModel.insert(task_occurrences).values({
+    const { id } = TaskDefinition.insert().values({ is_archived: true }).returning({ id: tasks.id }).get();
+    TaskOccurrence.insert().values({
       task_id: id, raw: "invalid archived line", status: " ", position: 0, is_archived: true,
     }).run();
     return id;

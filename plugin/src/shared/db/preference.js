@@ -13,8 +13,8 @@ export class Preference extends RecordModel {
 
   static all() {
     return this.read(() => {
-      const rows = Preference.select({ key: this.table.key, value: this.table.value })
-        .from(this.table).where(eq(preferences.kind, this.kind)).all();
+      const rows = this.select({ key: this.table.key, value: this.table.value })
+        .where(eq(preferences.kind, this.kind)).all();
 
       return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
     });
@@ -25,7 +25,7 @@ export class Preference extends RecordModel {
       for (const [key, value] of Object.entries(values)) {
         // A JSON null is a saved preference and the column disallows SQL NULL.
         const encoded = value === null ? sql`'null'` : value;
-        Preference.insert(this.table).values({ kind: this.kind, key, value: encoded })
+        this.insert().values({ kind: this.kind, key, value: encoded })
           .onConflictDoUpdate({
             target: [preferences.kind, preferences.key], set: { value: encoded },
           }).run();

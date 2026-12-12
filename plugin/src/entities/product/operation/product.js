@@ -17,7 +17,7 @@ export class ProductOperations extends RecordOperations {
   }
 
   static #rows(condition = undefined) {
-    const rows = Product.select({ product: products, mark: marksTable.mark_id }).from(products)
+    const rows = Product.select({ product: products, mark: marksTable.mark_id })
       .leftJoin(marksTable, eq(marksTable.product_id, products.id)).where(condition)
       .orderBy(sql`${products}.rowid`, marksTable.position).all();
     const records = new Map();
@@ -38,8 +38,8 @@ export class ProductOperations extends RecordOperations {
       name, type, is_archived: deleted ?? null,
     };
 
-    if (current) Product.updateTable(products).set(fields).where(eq(products.id, id)).run();
-    else id = Product.insert(products).values({ id, ...fields })
+    if (current) Product.updateTable().set(fields).where(eq(products.id, id)).run();
+    else id = Product.insert().values({ id, ...fields })
       .returning({ id: products.id }).get().id;
 
     if (!isEqual(current?.marks, marks))
@@ -58,7 +58,7 @@ export class ProductOperations extends RecordOperations {
 
     await Product.transaction(() => {
       if (reuseName) {
-        const active = Product.select({ id: products.id, name: products.name }).from(products)
+        const active = Product.select({ id: products.id, name: products.name })
           .where(Product.available).orderBy(sql`rowid`).all();
         const name = record.name.trim().toLowerCase();
         id = active.find(row => row.name.trim().toLowerCase() === name)?.id;

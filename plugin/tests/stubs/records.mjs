@@ -3,9 +3,9 @@ export const fixtureRows = records => Object.entries(records)
 
 export function seedRecords(model, records) {
   return model.transaction(() => {
-    model.delete(model.table).run();
+    model.delete().run();
     const rows = fixtureRows(records);
-    if (rows.length) model.insert(model.table).values(rows).run();
+    if (rows.length) model.insert().values(rows).run();
     return true;
   });
 }

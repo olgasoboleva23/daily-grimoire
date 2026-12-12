@@ -1,4 +1,4 @@
-import { RecordModel } from "#/shared/lib/recordModel.js";
+import { DishType } from "#/shared/config/dishType.js";
 import { FinanceRule } from "#/entities/ledger/model/financeRule.js";
 import { Pomodoro } from "#/widgets/pomodoro/model/pomodoro.js";
 import { readConfig } from "#/shared/config/operation/settings.js";
@@ -6,7 +6,6 @@ import { seedTasks } from "./stubs/task-data.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig, writeRawSettings } from "./stubs/preferences.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { dish_types } from "#/shared/db/tables.js";
 import { TaskEdit } from "#/entities/task/index.js";
 // Settings validation, configuration writes and area moves against an in-memory vault.
 import { test } from "node:test";
@@ -184,7 +183,7 @@ test("recipe tabs keep their IDs and extra fields after reordering, removal and 
   const tea = { key: "tea", name: "Tea", imported: { icon: "cup" } };
   const cake = { key: "cake", name: "Cake" };
   await saveConfig({ dishTypes: [tea, cake] });
-  const types = () => Setting.read(() => RecordModel.select().from(dish_types).all());
+  const types = () => Setting.read(() => DishType.select().all());
   const get = (rows, key) => rows.find(row => row.key === key);
   const initial = await types();
   await saveConfig({ dishTypes: [cake, { key: "tea", name: "Hot tea" }] });

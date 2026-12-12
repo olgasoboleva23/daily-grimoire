@@ -15,12 +15,12 @@ export function logWeight(typed, id) {
 
   return Measurement.transaction(() => {
     // Imported history can have duplicates. Today's input edits the first measurement on that day.
-    const existing = id ?? Measurement.select({ id: weights.id }).from(weights)
+    const existing = id ?? Measurement.select({ id: weights.id })
       .where(eq(weights.date, date)).orderBy(weights.id).limit(1).get()?.id;
 
-    if (existing != null) return Boolean(Measurement.updateTable(weights).set({ kg })
+    if (existing != null) return Boolean(Measurement.updateTable().set({ kg })
       .where(and(eq(weights.id, existing), eq(weights.date, date))).returning().get());
-    Measurement.insert(weights).values({ date, kg }).run();
+    Measurement.insert().values({ date, kg }).run();
     return true;
   });
 }

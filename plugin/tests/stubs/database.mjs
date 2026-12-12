@@ -1,3 +1,5 @@
+import { MarketItem } from "#/entities/product/model/marketItem.js";
+import { ShoppingNeed } from "#/entities/product/model/shoppingNeed.js";
 import { RecordModel } from "#/shared/lib/recordModel.js";
 import { eq } from "drizzle-orm";
 import { shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
@@ -88,11 +90,11 @@ export const readMeasurements = () => database.read(db => {
 function saveShoppingEntry(id, record) {
   const fields = { product_id: record.item, purchased_on: record.done ?? null };
 
-  RecordModel.insert(entries).values({ id, ...fields })
+  MarketItem.insert().values({ id, ...fields })
     .onConflictDoUpdate({ target: entries.id, set: fields }).run();
-  RecordModel.delete(needs).where(eq(needs.list_id, id)).run();
+  ShoppingNeed.delete().where(eq(needs.list_id, id)).run();
   record.needs?.forEach(({ dish, amount }, position) =>
-    RecordModel.insert(needs).values({ list_id: id, position, dish, amount }).run());
+    ShoppingNeed.insert().values({ list_id: id, position, dish, amount }).run());
 }
 
 export async function seedMarket({ products = {}, dishes = {}, list = {} } = {}) {

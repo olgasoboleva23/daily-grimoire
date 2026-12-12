@@ -33,15 +33,19 @@ export class RecordModel extends Model {
     }
   }
 
-  static get select() { return RecordModel.#orm.select.bind(RecordModel.#orm); }
-  static get insert() { return RecordModel.#orm.insert.bind(RecordModel.#orm); }
-  static get updateTable() { return RecordModel.#orm.update.bind(RecordModel.#orm); }
-  static get delete() { return RecordModel.#orm.delete.bind(RecordModel.#orm); }
+  /** @template {import("drizzle-orm/sqlite-core").SelectedFields} Fields @param {Fields} fields */
+  static select(fields = undefined) {
+    return RecordModel.#orm.select(fields).from(this.table);
+  }
+
+  static insert() { return RecordModel.#orm.insert(this.table); }
+  static updateTable() { return RecordModel.#orm.update(this.table); }
+  static delete() { return RecordModel.#orm.delete(this.table); }
 
   static changedRows() { return RecordModel.#orm.get(sql`select changes() as count`).count; }
 
   static update(id, values, condition = undefined) {
-    return this.write(() => Boolean(this.updateTable(this.table).set(values)
+    return this.write(() => Boolean(this.updateTable().set(values)
       .where(and(eq(this.table.id, id), condition)).returning({ id: this.table.id }).get()));
   }
 
@@ -69,10 +73,10 @@ export class RecordModel extends Model {
   }
 
   static all() {
-    return this.read(() => this.select().from(this.table).orderBy(this.table.id).all());
+    return this.read(() => this.select().orderBy(this.table.id).all());
   }
 
   static find(id) {
-    return this.read(() => this.select().from(this.table).where(eq(this.table.id, id)).get());
+    return this.read(() => this.select().where(eq(this.table.id, id)).get());
   }
 }

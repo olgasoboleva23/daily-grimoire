@@ -16,7 +16,7 @@ export function patchConfig(changes) {
 
     if (!isEqual(current.dishTypes, dishTypes)) DishType.replace(dishTypes);
     // A stored non-list override is superseded by the editor's list.
-    Setting.delete(Setting.table).where(Setting.byKey("dishTypes")).run();
+    Setting.delete().where(Setting.byKey("dishTypes")).run();
     Setting.patch(preferences);
   } else Setting.patch(changes);
   return merged;

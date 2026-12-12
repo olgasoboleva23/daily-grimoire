@@ -7,7 +7,7 @@ export class Project extends RecordModel {
   static scope = "projects";
 
   static all() {
-    return this.read(() => Project.select().from(projects)
+    return this.read(() => Project.select()
       .orderBy(projects.position, projects.id).all());
   }
 

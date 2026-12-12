@@ -10,13 +10,13 @@ export class Goal extends RecordModel {
     perWeek: goals.per_week, min: goals.min, plan: goals.plan, remind: goals.remind };
 
   static all() {
-    return this.read(() => Goal.select(this.columns).from(goals).where(eq(goals.is_deleted, false))
+    return this.read(() => Goal.select(this.columns).where(eq(goals.is_deleted, false))
       .orderBy(goals.position).all().map(row => new Goal(row, row.id)));
   }
 
   static find(id) {
     return this.read(() => {
-      const row = Goal.select(this.columns).from(goals)
+      const row = Goal.select(this.columns)
         .where(and(eq(goals.id, id), eq(goals.is_deleted, false))).get();
 
       return row && new Goal(row, row.id);

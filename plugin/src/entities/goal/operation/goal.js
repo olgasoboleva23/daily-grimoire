@@ -23,7 +23,7 @@ class GoalOperations extends RecordOperations {
       const values = { ...record, per_week: perWeek ?? null };
 
       if (id == null) {
-        const inserted = Goal.insert(goals)
+        const inserted = Goal.insert()
           .values({ ...values, key: value.key, position: nextPosition(Goal) })
           .onConflictDoUpdate({ target: goals.key, setWhere: eq(goals.is_deleted, true),
             set: { ...values, position: sql`excluded.position`, is_deleted: false } })
@@ -32,7 +32,7 @@ class GoalOperations extends RecordOperations {
         if (!inserted) return this.say("that goal key is taken");
       } else {
         if (!this.current(id, before)) return false;
-        Goal.updateTable(goals).set(values).where(eq(goals.id, id)).run();
+        Goal.updateTable().set(values).where(eq(goals.id, id)).run();
       }
 
       return !linkTasks || linkTasks();
@@ -46,7 +46,7 @@ class GoalOperations extends RecordOperations {
 
   deleteGoal = (id, before) => Goal.transaction(() => {
     if (!this.current(id, before)) return false;
-    Goal.updateTable(goals).set({ is_deleted: true }).where(eq(goals.id, id)).run();
+    Goal.updateTable().set({ is_deleted: true }).where(eq(goals.id, id)).run();
     return true;
   });
 }

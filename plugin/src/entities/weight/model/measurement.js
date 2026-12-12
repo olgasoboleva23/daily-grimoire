@@ -11,12 +11,12 @@ export class Measurement extends RecordModel {
   // matches the original file, including which record supplies the latest value.
   static readRange({ from, to }) {
     return Measurement.read(() => {
-      const newest = where => Measurement.select().from(weights).where(where)
+      const newest = where => Measurement.select().where(where)
         .orderBy(desc(weights.date), desc(weights.id)).limit(1).get();
       const latest = newest();
 
       if (!latest) return [];
-      const rows = Measurement.select().from(weights).where(between(weights.date, from, to))
+      const rows = Measurement.select().where(between(weights.date, from, to))
         .orderBy(weights.date, weights.id).all();
       const prior = newest(lte(weights.date, addDays(latest.date, -7)));
 
@@ -30,7 +30,6 @@ export class Measurement extends RecordModel {
 
   /** @returns {Promise<{ id: number, date: string, kg: number }[]>} */
   static history() {
-    return this.read(() => Measurement.select()
-      .from(weights).orderBy(weights.date, weights.id).all());
+    return this.read(() => Measurement.select().orderBy(weights.date, weights.id).all());
   }
 }
