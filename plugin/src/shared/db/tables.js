@@ -130,7 +130,7 @@ const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
   start: text().notNull(),
   notes: text(),
-  is_archived: integer()
+  is_archived: integer({ mode: "boolean" })
 });
 const notes = sqliteTable("notes", {
   id: integer().primaryKey(),

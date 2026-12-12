@@ -1,5 +1,7 @@
 // Medicines are ordered within each course. A historical dose key survives medicine edits.
 import { and, eq } from "drizzle-orm";
+import omitBy from "lodash/omitBy.js";
+import isNull from "lodash/isNull.js";
 import { Collection } from "#/shared/db/collection.js";
 import { Records } from "#/shared/db/records.js";
 import {
@@ -10,10 +12,7 @@ import { Course } from "../course.js";
 
 class Courses extends Records {
   decode({ start, notes, is_archived }) {
-    return {
-      start, meds: [], ...(notes !== null && { notes }),
-      ...(is_archived !== null && { archived: Boolean(is_archived) }),
-    };
+    return omitBy({ start, meds: [], notes, archived: is_archived }, isNull);
   }
 
   schedules(orm, id) {
@@ -23,11 +22,7 @@ class Courses extends Records {
       .orderBy(medicines.course_id, medicines.position).all();
 
     for (const { course_id, name, code, dose, times, meal, ranges } of rows) {
-      records[course_id].meds.push({
-        name, ...(code !== null && { code }), ...(dose !== null && { dose }),
-        ...(times !== null && { times }), ...(meal !== null && { meal }),
-        ...(ranges !== null && { ranges }),
-      });
+      records[course_id].meds.push(omitBy({ name, code, dose, times, meal, ranges }, isNull));
     }
 
     return records;
@@ -70,7 +65,7 @@ class Courses extends Records {
 
   setArchived(id, archived) {
     return Collection.write(this.scope, ({ orm }) => Boolean(orm.update(courseTable)
-      .set({ is_archived: Number(archived) }).where(eq(courseTable.id, id))
+      .set({ is_archived: archived }).where(eq(courseTable.id, id))
       .returning({ id: courseTable.id }).get()));
   }
 
@@ -101,8 +96,7 @@ class Courses extends Records {
 
   // Create/import a whole course. Editors use the scoped writes above.
   save(orm, id, { start, notes, archived, meds, marks: history, dayNotes: notesByDay }) {
-    const fields = { start, notes: notes ?? null,
-      is_archived: archived == null ? null : Number(archived) };
+    const fields = { start, notes: notes ?? null, is_archived: archived ?? null };
 
     const row = orm.insert(courseTable).values({ id, ...fields })
       .onConflictDoUpdate({ target: courseTable.id, set: fields })

@@ -64,6 +64,8 @@ try {
   const bindings = generated.split("\n").map(line => {
     const owner = line.match(/sqliteTable\("([^"]+)"/);
     if (owner) table = owner[1];
+    if (table === "medication_courses" && line.trimStart().startsWith("is_archived: integer("))
+      return line.replace("integer()", "integer({ mode: 'boolean' })");
     const column = line.match(/^\s*(\w+): text\(/)?.[1];
     return jsonColumns.get(table)?.has(column)
       ? line.replace("text(", "text({ mode: 'json' }").replace(/\.default\(["']\[\]["']\)/, ".default([])")
