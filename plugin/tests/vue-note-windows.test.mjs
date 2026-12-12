@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { Notice, Platform } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
 import { testDatabase, readMeasurements } from "./stubs/database.mjs";
-import { purchases } from "#/entities/shop/model/repository/purchases.js";
+import { Purchase } from "#/entities/shop/model/purchase.js";
 
 // The Cmd+P windows of new notes, journals, the shop and the pomodoro's lengths
 // opened through the test frame as their openers do, and the commands that open them.
@@ -132,7 +132,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await w.submit();
   assert.equal(await poor, false);
   assert.equal(Notice.last, "✦ Not enough gold for Kite");
-  assert.deepEqual(await purchases.all(), {});
+  assert.deepEqual(await Purchase.all(), []);
 
   const rich = openWindow(win.buy);
   const again = await windows.next();
@@ -141,7 +141,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await inputs(again)[1].setValue("1");
   await again.submit();
   assert.equal(await rich, true);
-  assert.deepEqual(await purchases.get(1), { date: "2026-11-20", name: "Tea", price: 1 });
+  assert.deepEqual(await Purchase.find(1), { id: 1, date: "2026-11-20", name: "Tea", price: 1 });
   setMaster("");
   setTaskRecords({});
 });

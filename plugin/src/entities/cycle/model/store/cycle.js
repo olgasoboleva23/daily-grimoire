@@ -1,18 +1,18 @@
 // The recorded dates and configured period shared by the dashboard cards.
 import { Store } from "#/shared/lib/store.js";
 import { settingsStore } from "#/shared/config/index.js";
-import { cycles } from "../repository/cycle.js";
+import { CycleBoundary } from "../cycleBoundary.js";
 
 class CycleStore extends Store {
-  constructor({ repository }) {
+  constructor() {
     super({
       state: { log: null },
       getters: { period: () => settingsStore.cycle.period },
     });
-    repository.watchRows(rows => { this.state.log = rows; });
+    CycleBoundary.watch(rows => { this.state.log = rows; });
   }
 }
 
-const cycleStore = new CycleStore({ repository: cycles });
+const cycleStore = new CycleStore();
 
 export const useCycleStore = () => cycleStore.state;

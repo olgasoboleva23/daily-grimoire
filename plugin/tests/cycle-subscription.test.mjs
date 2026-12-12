@@ -9,40 +9,39 @@ import { settings } from "#/shared/db/tables.js";
 import { Collection } from "#/shared/db/collection.js";
 import { database } from "#/shared/db/connection.js";
 import { CycleLog } from "#/entities/cycle/model/cycleLog.js";
-import { cycles } from "#/entities/cycle/model/repository/cycle.js";
+import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
 import { testDatabase } from "./stubs/database.mjs";
 
 const boundary = { kind: "start", date: "2026-10-01" };
 
 test("scoped readers subscribe before or after startup and unsubscribe independently", async t => {
   const first = [], second = [];
-  const subscribe = values => Collection.watch({ scope: "cycle",
-    onChange: ({ orm }) => values.push(cycles.read(orm)) });
+  const subscribe = values => CycleBoundary.watch(rows => values.push(rows));
   const off = subscribe(first);
   t.after(off);
   assert.deepEqual(first, []);
   await testDatabase(t);
-  await seedRecords(cycles, { 1: boundary });
-  assert.deepEqual(first, [{}, { 1: boundary }]);
+  await seedRecords(CycleBoundary, { 1: boundary });
+  assert.deepEqual(first, [[], [{ id: 1, ...boundary }]]);
   const otherOff = subscribe(second);
   t.after(otherOff);
   const cancelled = [];
   subscribe(cancelled)();
   await database.read(() => {});
-  assert.deepEqual(second, [{ 1: boundary }]);
+  assert.deepEqual(second, [[{ id: 1, ...boundary }]]);
   assert.deepEqual(cancelled, []);
   off();
-  await cycles.remove(1);
-  assert.deepEqual(first, [{}, { 1: boundary }]);
-  assert.deepEqual(second, [{ 1: boundary }, {}]);
+  await seedRecords(CycleBoundary, {});
+  assert.deepEqual(first, [[], [{ id: 1, ...boundary }]]);
+  assert.deepEqual(second, [[{ id: 1, ...boundary }], []]);
   otherOff();
-  await seedRecords(cycles, { 1: boundary });
+  await seedRecords(CycleBoundary, { 1: boundary });
   assert.equal(second.length, 2);
 });
 
 test("Cycle subscribes after startup and keeps the same log when the period changes", async t => {
   await testDatabase(t);
-  await seedRecords(cycles, { 1: boundary });
+  await seedRecords(CycleBoundary, { 1: boundary });
   await saveConfig({ cycle: { period: 4 } });
   const { useCycleStore } = await import("#/entities/cycle/model/store/cycle.js");
   const cycleStore = useCycleStore();
@@ -62,7 +61,7 @@ test("Cycle follows database replacements and ignores reads from an unloaded plu
   const state = useCycleStore();
   const first = await testDatabase(t);
   const empty = first.image();
-  await seedRecords(cycles, { 1: boundary });
+  await seedRecords(CycleBoundary, { 1: boundary });
   await saveConfig({ cycle: { period: 6 } });
   const populated = first.image(), good = state.log;
 

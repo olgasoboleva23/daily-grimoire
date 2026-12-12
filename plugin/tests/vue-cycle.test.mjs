@@ -1,9 +1,9 @@
-import { seedRecords } from "./stubs/records.mjs";
+import { seedRecords, fixtureRows } from "./stubs/records.mjs";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { cycles } from "#/entities/cycle/model/repository/cycle.js";
+import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { testWindows } from "./stubs/windows.mjs";
 import { ref } from "vue";
@@ -27,7 +27,7 @@ test("Cycle: folded shows the head and the buttons; a click on the head unfolds 
   t.after(() => windows.restore());
   const records = { 1: { kind: "start", date: "2026-11-02" } };
   const { local } = await testDatabase(t);
-  await seedRecords(cycles, records);
+  await seedRecords(CycleBoundary, records);
   const w = mount(CycleWidget, { props: { state: { data } } });
   assert.ok(w.classes().includes("ui-cycle--folded"));
   assert.equal(w.find(".ui-cycle__day").text(), "day 3 · period");
@@ -42,10 +42,10 @@ test("Cycle: folded shows the head and the buttons; a click on the head unfolds 
   const modal = await windows.next();
   const date = modal.wrapper.get('input[type="date"]');
   assert.equal(date.element.value, "2026-11-02");
-  assert.deepEqual(await cycles.all(), records);
+  assert.deepEqual(await CycleBoundary.all(), fixtureRows(records));
   await date.setValue("2026-11-03");
   await modal.submit();
-  assert.deepEqual(await cycles.all(), { ...records, 2: { kind: "end", date: "2026-11-03" } });
+  assert.deepEqual(await CycleBoundary.all(), [...fixtureRows(records), { id: 2, kind: "end", date: "2026-11-03" }]);
 });
 
 test("Cycle shows the missing file or the empty journal when its data changes", async () => {
@@ -67,14 +67,14 @@ test("an end date cannot be applied to another period after the date field opens
   t.after(() => windows.restore());
   const old = { 1: { kind: "start", date: "2026-11-02" } };
   await testDatabase(t);
-  await seedRecords(cycles, old);
+  await seedRecords(CycleBoundary, old);
   const widget = mount(CycleWidget, { props: { state: { data } } });
   await widget.get(".ui-cycle__btns button").trigger("click");
   const modal = await windows.next();
   const changed = { ...old, 2: { kind: "start", date: data.day } };
-  await seedRecords(cycles, changed);
+  await seedRecords(CycleBoundary, changed);
   await modal.submit();
-  assert.deepEqual(await cycles.all(), changed);
+  assert.deepEqual(await CycleBoundary.all(), fixtureRows(changed));
   assert.ok(windows.all.includes(modal));
   widget.unmount();
 });
@@ -85,7 +85,7 @@ test("history edits saved start and end dates in place, including a one-day peri
   const { loadCycle } = await import("#/widgets/cycle/lib/cycle.js");
   const records = { 1: { kind: "start", date: "2026-11-01" }, 2: { kind: "end", date: "2026-11-03" } };
   await testDatabase(t);
-  await seedRecords(cycles, records);
+  await seedRecords(CycleBoundary, records);
   const state = { data: await loadCycle({ day: data.day }) };
   const widget = mount(CycleWidget, { props: { state } });
   for (const [key, date] of [[1, "2026-11-02"], [2, "2026-11-02"]]) {
@@ -101,7 +101,7 @@ test("history edits saved start and end dates in place, including a one-day peri
     await input.setValue(date);
     await modal.submit();
     records[key].date = date;
-    assert.deepEqual(await cycles.all(), records);
+    assert.deepEqual(await CycleBoundary.all(), fixtureRows(records));
     await widget.setProps({ state: { data: await loadCycle({ day: data.day }) } });
   }
   widget.unmount();

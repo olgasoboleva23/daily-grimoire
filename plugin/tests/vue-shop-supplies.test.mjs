@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import { editProduct } from "#/entities/product/index.js";
-import { rewards } from "#/entities/shop/model/repository/rewards.js";
-import { purchases } from "#/entities/shop/model/repository/purchases.js";
+import { Reward } from "#/entities/shop/model/reward.js";
+import { Purchase } from "#/entities/shop/model/purchase.js";
 import { useRewardStore, usePurchaseStore } from "#/entities/shop/index.js";
 import { Notice } from "obsidian";
 
@@ -27,7 +27,7 @@ const tick = () => new Promise(r => setTimeout(r));
 
 test("Shop: the balance, an affordable reward bought with a click (a purchase line, then drawn again), the rest greyed out", async t => {
   await testDatabase(t);
-  await seedRecords(purchases, { 1: { date: "2026-11-01", name: "Tea", price: 5 } });
+  await seedRecords(Purchase, { 1: { date: "2026-11-01", name: "Tea", price: 5 } });
   setMaster("- [x] 1 [completion:: 2026-11-01]\n");
   setTaskRecords({ 1: { name: "a quest", difficulty: "epic" } });
   rewardStore.rewards = [{ id: 1, name: "Coffee", cost: 20 }, { id: 2, name: "Trip", cost: 500 }];
@@ -36,10 +36,10 @@ test("Shop: the balance, an affordable reward bought with a click (a purchase li
   const [coffee, trip] = w.findAll(".ui-shop__item");
   assert.equal(trip.attributes("disabled"), "");
   await coffee.trigger("click"); await tick(); await tick();
-  assert.deepEqual(await purchases.all(), { 1: { date: "2026-11-01", name: "Tea", price: 5 }, 2: { date: "2026-11-05", name: "Coffee", price: 20 } });
+  assert.deepEqual(await Purchase.all(), [{ id: 1, date: "2026-11-01", name: "Tea", price: 5 }, { id: 2, date: "2026-11-05", name: "Coffee", price: 20 }]);
   assert.equal(Notice.last, "✨ Bought Coffee for 20 gold");
   await coffee.trigger("click"); await tick(); await tick();   // 0 gold left: not again
-  assert.equal(Object.keys(await purchases.all()).length, 2);
+  assert.equal((await Purchase.all()).length, 2);
   await tick();
   assert.equal(w.get(".ui-shop__balance-amount").text(), "0");
   assert.equal(coffee.element.disabled, true);
@@ -127,18 +127,18 @@ test("a reward can be added, edited and removed without changing its purchase hi
   await testDatabase(t);
   const id = await addReward({ name: " Sketch ", cost: "1 200,5" });
   const stored = { name: "Sketch", cost: 1200.5 };
-  assert.deepEqual(await rewards.get(id), stored);
+  assert.deepEqual(await Reward.find(id), { id, ...stored });
   assert.equal(await buy("Sketch", 1200.5, "2025-03-06"), true);
   assert.equal(await saveReward(id, { name: "Sketchbook", cost: "25" }, stored), true);
   assert.equal(await deleteReward(id, stored), false);
   assert.equal(await deleteReward(id, { name: "Sketchbook", cost: 25 }), true);
-  assert.deepEqual(await rewards.all(), {});
-  assert.deepEqual(await purchases.all(), { 1: { date: "2025-03-06", name: "Sketch", price: 1200.5 } });
+  assert.deepEqual(await Reward.all(), []);
+  assert.deepEqual(await Purchase.all(), [{ id: 1, date: "2025-03-06", name: "Sketch", price: 1200.5 }]);
 });
 
 test("Shop pencil opens an unaffordable reward and Save uses its current editable values", async t => {
   await testDatabase(t);
-  await seedRecords(rewards, { 9: { name: "Trip", cost: 150 } });
+  await seedRecords(Reward, { 9: { name: "Trip", cost: 150 } });
   const windows = testWindows();
   rewardStore.rewards = [{ id: 9, name: "Trip", cost: 150 }];
   const widget = mount(ShopPage);
@@ -150,11 +150,11 @@ test("Shop pencil opens an unaffordable reward and Save uses its current editabl
     assert.equal(name.element.value, "Trip"); assert.equal(cost.element.value, "150");
     await cost.setValue("80,5");
     await editor.submit();
-    assert.deepEqual(await rewards.get(9), { name: "Trip", cost: 80.5 });
+    assert.deepEqual(await Reward.find(9), { id: 9, name: "Trip", cost: 80.5 });
     await widget.get('[aria-label="New reward"]').trigger("click");
     const create = await windows.next();
     const fields = create.wrapper.findAll("input");
     await fields[0].setValue("Museum"); await fields[1].setValue("75"); await create.submit();
-    assert.deepEqual(await rewards.get(10), { name: "Museum", cost: 75 });
+    assert.deepEqual(await Reward.find(10), { id: 10, name: "Museum", cost: 75 });
   } finally { windows.restore(); widget.unmount(); }
 });

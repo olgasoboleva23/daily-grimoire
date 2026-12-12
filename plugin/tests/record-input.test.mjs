@@ -7,7 +7,7 @@ import { createDoc, KINDS } from "#/entities/doc/index.js";
 import { buy } from "#/entities/shop/index.js";
 import { logBody, logWeight, removeJournal } from "#/entities/weight/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
-import { cycles } from "#/entities/cycle/model/repository/cycle.js";
+import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
 
 globalThis.window ??= {};
 window.moment = () => ({ format: () => "2026-11-08" });
@@ -42,9 +42,9 @@ test("cycle buttons use the latest start and record each boundary only once", as
   ]), [true, true, false]);
   assert.equal(await markDay("start", day), false);
   assert.match(Notice.last, /уже есть/);
-  assert.deepEqual(await cycles.all(), {
-    1: { kind: "start", date: day }, 2: { kind: "end", date: day },
-  });
+  assert.deepEqual(await CycleBoundary.all(), [
+    { id: 1, kind: "start", date: day }, { id: 2, kind: "end", date: day },
+  ]);
 });
 
 test("zero weight leaves the existing measurement untouched", async t => {

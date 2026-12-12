@@ -1,26 +1,10 @@
-// Reward offers and completed purchases follow their own database writes.
 import { Store } from "#/shared/lib/store.js";
-import { rewards } from "../repository/rewards.js";
-import { purchases } from "../repository/purchases.js";
+import { Reward } from "../reward.js";
+import { Purchase } from "../purchase.js";
 
-class RewardStore extends Store {
-  constructor({ repository }) {
-    super({ state: { rewards: null } });
-    repository.watchRows(rows => { this.state.rewards = rows; });
-  }
-}
+const shop = new Store({ state: { rewards: null, purchases: null } });
+Reward.watch(rows => { shop.state.rewards = rows; });
+Purchase.watch(rows => { shop.state.purchases = rows; });
 
-const rewardStore = new RewardStore({ repository: rewards });
-
-export const useRewardStore = () => rewardStore.state;
-
-class PurchaseStore extends Store {
-  constructor({ repository }) {
-    super({ state: { purchases: null } });
-    repository.watchRows(rows => { this.state.purchases = rows; });
-  }
-}
-
-const purchaseStore = new PurchaseStore({ repository: purchases });
-
-export const usePurchaseStore = () => purchaseStore.state;
+export const useRewardStore = () => shop.state;
+export const usePurchaseStore = () => shop.state;
