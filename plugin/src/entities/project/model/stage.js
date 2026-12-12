@@ -1,33 +1,15 @@
 // One project stage and the task lines shown for it on Projects and Calendar.
 import { and, eq } from "drizzle-orm";
-import { DbModel } from "#/shared/db/dbModel.js";
-import { project_stages as stages, project_stage_tasks as members } from "#/shared/db/tables.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
+import { project_stages as stages } from "#/shared/db/tables.js";
 
-export class Stage extends DbModel {
+export class Stage extends RecordModel {
   static table = stages;
   static scope = "projects";
 
   static matches(project, expected) {
     return and(eq(stages.id, expected.id), eq(stages.project_id, project),
       eq(stages.name, expected.name));
-  }
-
-  static details(project, expected, transaction) {
-    return this.read(orm => {
-      const stage = orm.select({ id: stages.id, name: stages.name }).from(stages)
-        .where(this.matches(project, expected)).get();
-
-      if (!stage) return null;
-      const tasks = orm.select({ task: members.task_id }).from(members)
-        .where(eq(members.stage_id, stage.id)).orderBy(members.position).all();
-
-      return { ...stage, tasks: tasks.map(row => row.task) };
-    }, transaction);
-  }
-
-  static hasTask(id, orm) {
-    return !!orm.select({ stage: members.stage_id }).from(members)
-      .where(eq(members.task_id, id)).limit(1).get();
   }
 
   get id() { return this.record.id; }

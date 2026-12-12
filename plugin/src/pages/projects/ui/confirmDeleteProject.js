@@ -1,11 +1,11 @@
 // Confirm deletion against the current project and tell the page whether to close it.
-import { Project } from "#/entities/project/index.js";
+import { readProject } from "#/entities/project/index.js";
 import { confirm } from "#/shared/ui/Window/index.ts";
 import { deleteProject } from "../scenario/deleteProject.js";
 
 // asked with the project as it is on disk; one changed meanwhile is not deleted (deleteProject)
 export async function confirmDeleteProject(key) {
-  const before = await Project.find(key);
+  const before = await readProject(key);
 
   if (!before) return false;
   const kept = "Journal entries are deleted. Tasks, calendar and history stay."

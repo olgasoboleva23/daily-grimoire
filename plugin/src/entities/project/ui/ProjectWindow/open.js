@@ -3,8 +3,7 @@
 // now, so one changed meanwhile is not overwritten. Resolve to what the window gives, null closed.
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { openUi } from "#/shared/host/index.js";
-import { changedProject } from "../../operation/project.js";
-import { Project } from "../../model/project.js";
+import { changedProject, readProjectFields } from "../../operation/project.js";
 import ProjectWindow from "./index.vue";
 
 export async function openNewProject() {
@@ -15,7 +14,7 @@ export async function openNewProject() {
 }
 
 export async function openEditProject(key) {
-  const before = await Project.fields(key);
+  const before = await readProjectFields(key);
 
   if (!before) return void changedProject();
   return openWindow(ProjectWindow, { project: key, before });

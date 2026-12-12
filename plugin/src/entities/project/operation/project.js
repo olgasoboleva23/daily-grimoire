@@ -11,14 +11,80 @@ import { projects, project_links as links, project_stages as stages,
   project_stage_tasks as members } from "#/shared/db/tables.js";
 import { Stage } from "../model/stage.js";
 
-const changed = "project changed or was deleted; open it again";
-
-const editorFields = record => new Project(record).editableFields;
-
 class ProjectOperations extends RecordOperations {
-  missingRecordMessage = changed;
-  changedRecordMessage = changed;
-  changedProject = () => this.say(changed);
+  constructor() {
+    super(Project, record => new Project(record).editableFields);
+  }
+
+  missingRecordMessage = "project changed or was deleted; open it again";
+  changedRecordMessage = this.missingRecordMessage;
+  changedProject = () => this.say(this.changedRecordMessage);
+
+  projectFields({ id, position, is_shown_in_calendar, ...fields }) {
+    const record = Object.fromEntries(Object.entries(fields)
+      .filter(([field, value]) => field === "cover" || value !== null));
+
+    if (is_shown_in_calendar !== null) record.showInCalendar = is_shown_in_calendar;
+    return record;
+  }
+
+  projectRecords(orm, id) {
+    const byProject = column => id === undefined ? undefined : eq(column, id);
+    const rows = id === undefined ? Project.readAll(orm) : [Project.find(id, orm)].filter(Boolean);
+
+    if (!rows.length) return [];
+    const records = new Map(rows.map(row =>
+      [row.id, { id: row.id, ...this.projectFields(row), stages: [] }]));
+
+    for (const { id: linkId, project_id, title, url } of orm.select().from(links)
+      .where(byProject(links.project_id)).orderBy(links.project_id, links.position).all())
+      (records.get(project_id).links ??= []).push({ id: linkId, title, url });
+
+    const stageTasks = orm.select({
+      stageId: stages.id, projectId: stages.project_id, name: stages.name,
+      taskId: members.task_id,
+    }).from(stages).leftJoin(members, eq(members.stage_id, stages.id))
+      .where(byProject(stages.project_id))
+      .orderBy(stages.project_id, stages.position, members.position).all();
+    let stage;
+
+    for (const { stageId, projectId, name, taskId } of stageTasks) {
+      if (stage?.id !== stageId) {
+        stage = { id: stageId, name, tasks: [] };
+        records.get(projectId).stages.push(stage);
+      }
+
+      if (taskId !== null) stage.tasks.push(taskId);
+    }
+
+    return [...records.values()];
+  }
+
+  readProjectFields = (id, transaction) => Project.read(orm => {
+    const row = Project.find(id, orm);
+
+    return row && { id, ...this.projectFields(row) };
+  }, transaction);
+
+  readProjects = transaction => Project.read(orm => this.projectRecords(orm), transaction);
+
+  readProject = (id, transaction) =>
+    Project.read(orm => this.projectRecords(orm, id)[0] ?? null, transaction);
+
+  readStage = (project, expected, transaction) =>
+    Stage.read(orm => {
+      const stage = orm.select({ id: stages.id, name: stages.name }).from(stages)
+        .where(Stage.matches(project, expected)).get();
+
+      if (!stage) return null;
+      const tasks = orm.select({ task: members.task_id }).from(members)
+        .where(eq(members.stage_id, stage.id)).orderBy(members.position).all();
+
+      return { ...stage, tasks: tasks.map(row => row.task) };
+    }, transaction);
+
+  isProjectTask = (id, orm) => !!orm.select({ stage: members.stage_id }).from(members)
+    .where(eq(members.task_id, id)).limit(1).get();
 
   createProject = async values => this.apply(contract.project(values),
     value => this.addRecord(value));
@@ -39,7 +105,8 @@ class ProjectOperations extends RecordOperations {
 
   saveProject = (id, patch, before) => this.apply(contract.patch(patch), value =>
     Project.transaction(transaction => {
-      const check = this.checkRecord(Project.fields(id, transaction), ok, before ? { before } : {});
+      const current = this.readProjectFields(id, transaction);
+      const check = this.checkRecord(current, ok, before ? { before } : {});
 
       if (!check.valid) return this.say(check.problem);
       const { showInCalendar, ...fields } = value;
@@ -52,7 +119,7 @@ class ProjectOperations extends RecordOperations {
 
   editProject = (id, { name, description, cover: file, showInCalendar }, before,
     upload = importCover) => this.apply(contract.project({ name, description }), async fields => {
-      const check = this.checkRecord(await Project.fields(id), ok, { before });
+      const check = this.checkRecord(await this.readProjectFields(id), ok, { before });
 
       if (!check.valid) return this.say(check.problem);
       const patch = { name: fields.name, description: fields.description,
@@ -133,7 +200,7 @@ class ProjectOperations extends RecordOperations {
   };
 
   removeProjectRecord = (transaction, id, before) => {
-    if (!before || !RecordOperations.matches(Project.find(id, transaction), before)) {
+    if (!before || !RecordOperations.matches(this.readProject(id, transaction), before)) {
       this.changedProject();
       return null;
     }
@@ -146,7 +213,7 @@ class ProjectOperations extends RecordOperations {
   };
 
   removeStageRecord = (transaction, project, before, deleteTasks) => {
-    const stage = before && Stage.details(project, before, transaction);
+    const stage = before && this.readStage(project, before, transaction);
 
     if (!stage || !RecordOperations.matches(stage.tasks, before.tasks)) {
       this.changedProject();
@@ -156,18 +223,16 @@ class ProjectOperations extends RecordOperations {
     transaction.delete(stages).where(eq(stages.id, stage.id)).run();
     return new Set(deleteTasks ? stage.tasks : []);
   };
+
+  trashProjectCover = async (path, trash = file => vaultApp.fileManager.trashFile(file)) => {
+    const file = path && vaultApp.vault.getFileByPath(path);
+
+    if (file) await trash(file);
+  };
 }
 
 export const {
-  changedProject, createProject, newProject, saveProject, editProject, renameStage, addLink,
-  removeLink,
-  addStage, addTaskToStage, removeProjectRecord, removeStageRecord,
-} = new ProjectOperations(Project, editorFields);
-
-const trashCoverFile = file => vaultApp.fileManager.trashFile(file);
-
-export async function trashProjectCover(path, trash = trashCoverFile) {
-  const file = path && vaultApp.vault.getFileByPath(path);
-
-  if (file) await trash(file);
-}
+  readProjectFields, readProjects, readProject, readStage, isProjectTask, changedProject,
+  createProject, newProject, saveProject, editProject, renameStage, addLink, removeLink,
+  addStage, addTaskToStage, removeProjectRecord, removeStageRecord, trashProjectCover,
+} = new ProjectOperations();

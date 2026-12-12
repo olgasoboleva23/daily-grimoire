@@ -1,8 +1,7 @@
 import "./stubs/dom.mjs";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { seedProjectNotes, seedProjects } from "./stubs/project-data.mjs";
-import { JournalEntry } from "#/pages/projects/model/journalEntry.js";
-import { editNote } from "#/pages/projects/operation/journal.js";
+import { editNote, readNotes } from "#/pages/projects/operation/journal.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
@@ -129,7 +128,7 @@ test("+ Entry: About lists the project, its stages and tasks; the note is owned 
     await w.wrapper.find("textarea").setValue("chose beds");
     await w.submit();
   } finally { windows.restore(); }
-  const saved = (await JournalEntry.all()).at(-1);
+  const saved = (await readNotes()).at(-1);
 
   assert.deepEqual(saved.owner, { kind: "project", id: 1 });
   assert.deepEqual(saved.target, { kind: "stage", id: 1 });
@@ -178,8 +177,8 @@ test("✏️ an entry: its fields prefilled, About not asked again, the edit sav
     await w.submit();
     assert.equal(windows.all.length, 1);
   } finally { windows.restore(); }
-  assert.equal((await JournalEntry.all()).find(row => row.id === 2).title, "Dug the beds");
-  assert.equal((await JournalEntry.all()).find(row => row.id === 2).link, "Notes/soil.md");
+  assert.equal((await readNotes()).find(row => row.id === 2).title, "Dug the beds");
+  assert.equal((await readNotes()).find(row => row.id === 2).link, "Notes/soil.md");
 });
 
 test("the card: the count, the last entry in one line, Start and Final", () => {
@@ -206,7 +205,7 @@ test("saving an older journal editor preserves a newer entry", async t => {
     .setValue("My heading");
   await w.submit();
 
-  assert.deepEqual((await JournalEntry.all()).find(row => row.id === 2), { id: 2, ...newer });
+  assert.deepEqual((await readNotes()).find(row => row.id === 2), { id: 2, ...newer });
   assert.equal(windows.all.at(-1), w);
   assert.match(Notice.last, /entry changed/);
 });
@@ -253,11 +252,11 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
     assert.deepEqual(w.props, { title: "Delete entry?", submit: "Delete",
       lines: [{ name: "Entry", text: "Beds chosen" }] });
     await w.close();
-    assert.ok((await JournalEntry.all()).find(row => row.id === 3));
+    assert.ok((await readNotes()).find(row => row.id === 3));
     remove(1);
     await (await windows.next()).submit();
     await tick();
-    assert.deepEqual((await JournalEntry.all()).map(row => row.id), [1, 2, 4]);
+    assert.deepEqual((await readNotes()).map(row => row.id), [1, 2, 4]);
   } finally { windows.restore(); }
 });
 

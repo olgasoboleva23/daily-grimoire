@@ -9,7 +9,7 @@ import UiCard from "#/shared/ui/UiCard/index.vue";
 import { askValue, openWindow } from "#/shared/ui/Window/index.ts";
 import { newTask } from "#/features/new-task/index.js";
 import DeleteStageWindow from "../DeleteStageWindow/index.vue";
-import { Stage, renameStage } from "#/entities/project/index.js";
+import { readStage, renameStage } from "#/entities/project/index.js";
 import ProjectTask from "./ProjectTask.vue";
 
 const props = defineProps({
@@ -34,7 +34,7 @@ async function rename() {
 // asked with the stage as it is on disk: one that moved or changed meanwhile is not deleted
 async function remove() {
   const { project, stage: { id, name } } = props;
-  const stage = await Stage.details(project, { id, name });
+  const stage = await readStage(project, { id, name });
 
   if (stage) await openWindow(DeleteStageWindow, { project, stage });
 }
