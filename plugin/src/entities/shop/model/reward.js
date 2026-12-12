@@ -1,7 +1,7 @@
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { rewards } from "#/shared/db/tables.js";
 
-export class Reward extends DbModel {
+export class Reward extends RecordModel {
   static scope = "rewards";
   static table = rewards;
 }

@@ -1,9 +1,9 @@
 // Removing a tab leaves its key and ID available to existing recipes.
 import { and, eq, isNotNull } from "drizzle-orm";
-import { DbModel } from "../db/dbModel.js";
+import { RecordModel } from "../lib/recordModel.js";
 import { dish_types } from "../db/tables.js";
 
-export class DishType extends DbModel {
+export class DishType extends RecordModel {
   static scope = "settings";
   static table = dish_types;
 

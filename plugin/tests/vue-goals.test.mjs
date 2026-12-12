@@ -1,5 +1,5 @@
 import "./stubs/dom.mjs";
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { seedTasks, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { tasks as taskTable, goals as goalTable } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
@@ -80,7 +80,7 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     assert.deepEqual(await Goal.all(), []);
     assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
     await addGoal({ key: "swim", ...record, name: "Swim again" });
-    const { goalId, linkedGoalId } = await DbModel.read(orm => ({
+    const { goalId, linkedGoalId } = await RecordModel.read(orm => ({
       goalId: orm.select({ id: goalTable.id }).from(goalTable).get().id,
       linkedGoalId: orm.select({ id: taskTable.goal_id }).from(taskTable).get().id,
     }));

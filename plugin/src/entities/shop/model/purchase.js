@@ -1,8 +1,8 @@
 // A completed reward purchase and the gold left after all purchases.
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { reward_purchases } from "#/shared/db/tables.js";
 
-export class Purchase extends DbModel {
+export class Purchase extends RecordModel {
   static scope = "purchases";
   static table = reward_purchases;
 

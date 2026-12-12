@@ -15,13 +15,13 @@ class CycleOperations extends RecordOperations {
   }
 
   markDay = async (kind, date) => this.apply(contract.day(kind, date), async value =>
-    await CycleBoundary.transaction(transaction => this.insertBoundary(transaction, value))
+    await this.model.transaction(transaction => this.insertBoundary(transaction, value))
       || this.say("Такая отметка уже есть на эту дату"));
 
   saveCycleDate = async (boundary, date) =>
     this.apply(contract.day(boundary.kind, date), async value => {
-      const saved = await CycleBoundary.transaction(transaction => {
-        const limits = cycleDateLimits(CycleBoundary.readAll(transaction), boundary, todayYmd());
+      const saved = await this.model.transaction(transaction => {
+        const limits = cycleDateLimits(this.model.readAll(transaction), boundary, todayYmd());
 
         if (!limits || (limits.min && date < limits.min) || date > limits.max) return false;
         if (!boundary.date) return this.insertBoundary(transaction, value);
