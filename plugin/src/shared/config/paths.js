@@ -1,14 +1,15 @@
 // Vault locations shared by the plugin and its Obsidian integrations.
 export const DATA = "00 System/Data";
+
 export const DATABASE = `${DATA}/daily-grimoire.sqlite`;
 
 // Tasks' v1 commands accept a note path alongside each occurrence's native line.
 export const TASKS = `${DATA}/Tasks`;
+
 export const MASTER = `${TASKS}/Master.md`;
 
-export const FINANCE_PAGE = "02 Areas/Finance.md";
 export const LEDGER = `${DATA}/Finance/Ledger`;
-export const SUPPLIES = `${DATA}/Supplies`;
+
 export const SAVINGS = `${DATA}/Savings`;
 
 export const ASSETS = "00 System/Assets", STICKERS = `${ASSETS}/stickers`;

@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import { readState, saved, withParams, isStep } from "#/app/lib/router.js";
 import { pages } from "#/shared/config/index.js";
 
-test("readState: junk and old shapes become a whole state", () => {
+test("readState: unknown pages and invalid fields become a whole state", () => {
   assert.equal(readState({ page: "nope", calendar: { view: "x" } }).page, "dashboard");
   assert.equal(readState(null).calendar.view, "week");
   assert.equal(readState({ dashboard: { date: 5 } }).dashboard.date, null);
   for (const page of Object.keys(pages)) assert.equal(readState({ page }).page, page);
   assert.equal(readState({ page: "constructor" }).page, "dashboard");
-  assert.equal(readState({ page: "projects", projects: { open: "p1" } }).page, "projects");
-  assert.equal(readState({ projects: { open: "p1" } }).projects.open, 1);
+  assert.equal(readState({ page: "projects", projects: { open: 1 } }).page, "projects");
+  assert.equal(readState({ projects: { open: 1 } }).projects.open, 1);
 });
 
 test("saved: the calendar's area and picked day stay out", () => {
@@ -48,8 +48,8 @@ test("readState: the Recipes page's tab is a tag (⚙ Settings has the list), el
   assert.equal(readState(null).food.course, "all");
 });
 
-test("existing Food and Recipes leaves reopen on their matching Food tab", () => {
-  const recipes = readState({ page: "recipes", recipes: { course: "breakfast" } });
+test("Food keeps the selected tab and dish filter when saving and restoring the layout", () => {
+  const recipes = readState({ page: "food", food: { tab: "recipes", course: "breakfast" } });
 
   assert.equal(recipes.page, "food");
   assert.deepEqual(recipes.food, { tab: "recipes", course: "breakfast" });

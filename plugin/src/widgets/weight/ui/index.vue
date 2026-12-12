@@ -32,9 +32,7 @@ const overview = computed(() =>
   new WeightOverview(props.records, props.journals, cycleStore.log, props.today, props.day));
 const w = computed(() => overview.value.weight), logs = computed(() => overview.value.logs);
 const mode = ref("weight");   // or "log"
-const savedJournal = app.loadLocalStorage("ui-journal");
-// TODO: remove the old j-prefixed device selection after clients have upgraded to v7.
-const picked = ref(Number(String(savedJournal).replace(/^j/, "")));
+const picked = ref(Number(app.loadLocalStorage("ui-journal")));
 const log = computed(() => logs.value.find(l => l.id === picked.value) ?? logs.value[0]);
 const logging = computed(() => mode.value === "log" && !!log.value);
 

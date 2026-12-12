@@ -182,7 +182,7 @@ test("the calendar saves the repeats setting with the workspace", async () => {
 
   await ready;
   await leaf.setViewState({ state: { page: "calendar", calendar: {
-    view: "month", tab: "pool", showDone: true, showRepeats: false,
+    view: "month", taskList: "pool", showDone: true, showRepeats: false,
     date: "2026-12-09",
   } } });
   assert.deepEqual(view.getState().calendar, { date: "2026-12-09", view: "month",

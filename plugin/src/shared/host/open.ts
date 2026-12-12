@@ -1,6 +1,6 @@
 import { ItemView, Keymap, type WorkspaceLeaf } from "obsidian";
 import { app } from "./app.js";
-import { pageOf, UI_VIEW } from "#/shared/config/pages.js";
+import { UI_VIEW } from "#/shared/config/pages.js";
 
 interface UiView extends ItemView {
   go(page: string, params?: object, e?: MouseEvent | null): Promise<void>;
@@ -30,25 +30,9 @@ export async function openUi(page?: string, params = {}, newTab = false) {
   return leaf;
 }
 
-// the app tab in front, if it is one
-export const activeUi = (): UiView | null => {
-  const view = app.workspace.getActiveViewOfType(ItemView);
+export const inUi = () => app.workspace.getActiveViewOfType(ItemView)?.getViewType() === UI_VIEW;
 
-  return view?.getViewType() === UI_VIEW ? view as UiView : null;
-};
-
-// is an app tab the one in front?
-export const inUi = () => activeUi() !== null;
-
-// A link to a note: an app page's note (Finance, Shop, Supplies, Food) switches the page of the
-// app tab in front, in place (Cmd/Ctrl: in a new app tab); any other note opens as a note
-// does, in a new tab from an app tab, so that one stays where it is. `href` may be a short link
-// ("Finance").
-export function openNote(href: string, sourcePath: string, e?: MouseEvent | null,
-  tab: UiView | null = activeUi()) {
-  const path = app.metadataCache.getFirstLinkpathDest(href, sourcePath)?.path;
-  const page = path ? pageOf(path) : null;
-
-  if (tab && page) return void tab.go(page, {}, e);
-  return void app.workspace.openLinkText(href, sourcePath, Keymap.isModEvent(e) || tab !== null);
+// Preserve the app tab when following a note link.
+export function openNote(href: string, sourcePath: string, e?: MouseEvent | null) {
+  return void app.workspace.openLinkText(href, sourcePath, Keymap.isModEvent(e) || inUi());
 }

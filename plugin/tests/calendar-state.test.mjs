@@ -13,12 +13,6 @@ test("a saved state comes back whole, with the repeats setting", () => {
   assert.deepEqual(readState(s), s);
 });
 
-test("saved panel tabs reopen with their task list or recurrence filter", () => {
-  for (const key of ["nodate", "ahead", "pool"])
-    assert.deepEqual(readState({ tab: key }), { ...DEFAULT, taskList: key });
-  assert.deepEqual(readState({ tab: "regulars" }), { ...DEFAULT, recurrence: "regular" });
-});
-
 test("no date follows today", () => {
   assert.equal(baseDate(DEFAULT, "2026-10-28"), "2026-10-28");
   assert.deepEqual(shownDays(DEFAULT, "2026-10-28"), ["2026-10-26", "2026-10-27", "2026-10-28", "2026-10-29", "2026-10-30", "2026-10-31", "2026-11-01"]);
@@ -50,5 +44,5 @@ test("the Projects tab's state: a key and a known filter, else the defaults", as
   const projects = await import("#/pages/projects/lib/tabState.js");
   assert.deepEqual(projects.readState(undefined), projects.DEFAULT);
   assert.deepEqual(projects.readState({ open: -1, filter: "x" }), projects.DEFAULT);
-  assert.deepEqual(projects.readState({ open: "p2", filter: "paused" }), { open: 2, filter: "paused" });
+  assert.deepEqual(projects.readState({ open: 2, filter: "paused" }), { open: 2, filter: "paused" });
 });

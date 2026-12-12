@@ -12,19 +12,13 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function readState(saved) {
   const s = saved && typeof saved === "object" ? saved : {};
   const date = s.dashboard?.date;
-  // TODO: once desktop and phone layouts saved before the Food tabs are retired,
-  // remove the old Recipes page and filter fallbacks and their layout migration test.
-  const food = readFood(s.food ?? s.recipes);
-  const page = s.page === "recipes" ? "food" : s.page;
-
-  if (s.page === "recipes") food.tab = "recipes";
 
   return {
-    page: Object.keys(pages).includes(page) ? page : "dashboard",
+    page: Object.keys(pages).includes(s.page) ? s.page : "dashboard",
     dashboard: { date: typeof date === "string" && DATE.test(date) ? date : null },
     calendar: readCalendar(s.calendar),
     projects: readProjects(s.projects),
-    food,
+    food: readFood(s.food),
   };
 }
 

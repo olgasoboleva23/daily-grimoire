@@ -4,21 +4,17 @@ import { storedSettings } from "../contract.js";
 import { Setting } from "../setting.js";
 
 export function readConfig() {
-  return { dishTypes: DishType.all(), ...Setting.all() };
+  return { ...Setting.all(), dishTypes: DishType.all() };
 }
 
-export function patchConfig(changes) {
+export function patchConfig({ dishTypes, ...preferences }) {
   const current = readConfig();
-  const merged = { ...current, ...changes };
-  storedSettings(merged);
-  if (Array.isArray(changes.dishTypes)) {
-    const { dishTypes, ...preferences } = changes;
+  const merged = { ...current, ...preferences };
 
-    if (!isEqual(current.dishTypes, dishTypes)) DishType.replace(dishTypes);
-    // A stored non-list override is superseded by the editor's list.
-    Setting.delete().where(Setting.byKey("dishTypes")).run();
-    Setting.patch(preferences);
-  } else Setting.patch(changes);
+  if (Array.isArray(dishTypes)) merged.dishTypes = dishTypes;
+  storedSettings(merged);
+  if (!isEqual(current.dishTypes, merged.dishTypes)) DishType.replace(merged.dishTypes);
+  Setting.patch(preferences);
   return merged;
 }
 

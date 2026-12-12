@@ -74,47 +74,23 @@ test("useWhenIndexed: now when Dataview's index is ready (or Dataview is off), e
   assert.equal(n, 3);
 });
 
-// the notes the vault knows: a short link finds its full path, as Obsidian's link resolution does
-const vaultNotes = { Finance: "02 Areas/Finance.md", Ideas: "Notes/Ideas.md" };
-const resolve = (href) => { const p = vaultNotes[href.replace(/^.*\//, "")]; return p && { path: p }; };
+const clickIn = (href, { mod = false, ui = false } = {}) => {
+  const c = component();
 
-// a link clicked; `ui` is the tab in front (null: not an app tab), here one that notes its go()
-const clickIn = (href, { mod = false, ui = null } = {}) => {
-  const c = component(), went = [];
-
-  c.app.metadataCache.getFirstLinkpathDest = resolve;
+  c.app.workspace.getActiveViewOfType = () => ui ? { getViewType: () => "ui-app" } : null;
   setApp(c.app);
-  openNote(href, "", { mod }, ui ? { go: (...a) => went.push(a) } : null);
-  return { opened: c.app.workspace.opened, went };
+  openNote(href, "", { mod });
+  return c.app.workspace.opened;
 };
 
-test("openNote: a note link opens its note (Cmd/Ctrl: a new tab)", () => {
-  const plain = clickIn("Ideas"), mod = clickIn("Ideas", { mod: true });
-  assert.deepEqual(plain.opened, [["Ideas", false]]);
-  assert.deepEqual(mod.opened, [["Ideas", true]]);
+test("openNote follows note links and opens modified clicks in a new tab", () => {
+  assert.deepEqual(clickIn("Ideas"), [["Ideas", false]]);
+  assert.deepEqual(clickIn("Ideas", { mod: true }), [["Ideas", true]]);
 });
 
-test("openNote in an app tab: an ordinary note opens in a new tab", () => {
-  const { opened, went } = clickIn("Ideas", { ui: true });
-
-  assert.deepEqual(opened, [["Ideas", true]]);
-  assert.deepEqual(went, []);
-});
-
-test("openNote in an app tab: a short link to an app page's note switches the page", () => {
-  const short = clickIn("Finance", { ui: true });
-  const full = clickIn("02 Areas/Finance", { ui: true });
-  const mod = clickIn("Finance", { ui: true, mod: true });
-
-  for (const r of [short, full]) {
-    assert.deepEqual(r.went.map(a => [a[0], a[1]]), [["finance", {}]]);
-    assert.deepEqual(r.opened, []);
-  }
-  assert.equal(mod.went[0][2].mod, true);   // go() opens a new app tab for it
-});
-
-test("openNote outside an app tab: an app page's note opens as a note", () => {
-  assert.deepEqual(clickIn("Finance").opened, [["Finance", false]]);
+test("note links in an app tab open the note in a new tab", () => {
+  for (const note of ["Ideas", "Finance", "00 System/Data/Supplies"])
+    assert.deepEqual(clickIn(note, { ui: true }), [[note, true]]);
 });
 
 test("Recipes follows the currently linked notes on indexing, rename and deletion", async () => {

@@ -27,12 +27,9 @@ export function readState(saved) {
     showDone: pick(s.showDone, bool, false),
     showSkipped: pick(s.showSkipped, bool, DEFAULT.showSkipped),
     tab: s.tab === "projects" ? "projects" : "tasks",
-    // TODO: after support for pre-filter workspace layouts ends, remove the old list
-    // and regulars tab fallbacks together with their migration test.
-    taskList: pick(s.taskList ?? s.tab, v => LISTS.includes(v), "all"),
+    taskList: pick(s.taskList, v => LISTS.includes(v), "all"),
     taskStatus: pick(s.taskStatus, v => ["active", "paused", "archived"].includes(v), "active"),
-    recurrence: pick(s.recurrence, v => ["any", "regular", "once"].includes(v),
-      s.tab === "regulars" ? "regular" : "any"),
+    recurrence: pick(s.recurrence, v => ["any", "regular", "once"].includes(v), "any"),
     taskArea: pick(s.taskArea, v => typeof v === "string" && v.length > 0, null),
     showRepeats: pick(s.showRepeats, bool, DEFAULT.showRepeats),
     backlogOpen: pick(s.backlogOpen, bool, false),
