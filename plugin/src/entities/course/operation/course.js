@@ -11,7 +11,7 @@ import { Course } from "../model/course.js";
 
 const gone = "that course is gone";
 
-export function findCourseWithSchedule(id, transaction = undefined) {
+export function readCourse(id, transaction = undefined) {
   return Course.read(orm => {
     const row = Course.find(id, orm);
 
@@ -23,7 +23,7 @@ export function findCourseWithSchedule(id, transaction = undefined) {
   }, transaction);
 }
 
-export function readCoursesWithHistory(orm) {
+export function readCourses(orm) {
   const courses = new Map(Course.readAll(orm).map(row =>
     [row.id, { ...row, meds: [], marks: {}, dayNotes: {} }]));
 
@@ -58,7 +58,7 @@ export function createCourse(values) {
 export async function saveCourse(id, values, before) {
   let status = "gone";
   const saved = await Course.transaction(transaction => {
-    const course = findCourseWithSchedule(id, transaction);
+    const course = readCourse(id, transaction);
 
     if (!course) return say(gone);
     if (!isEqual(contract.formValues(course.record), before)) {
@@ -113,7 +113,7 @@ export function setCourseArchived(id, archived) {
 export async function markDose(courseId, date, key, mark, previous = { id: null, mark: "☐" }) {
   let unchanged;
   const saved = await Course.transaction(transaction => {
-    const course = findCourseWithSchedule(courseId, transaction);
+    const course = readCourse(courseId, transaction);
 
     if (!course) return say(gone);
     const result = contract.mark(course, { date, key, mark });
@@ -157,7 +157,7 @@ export async function markDose(courseId, date, key, mark, previous = { id: null,
 
 export function setDayNote(courseId, date, text, noteId = null) {
   return Course.transaction(transaction => {
-    const course = findCourseWithSchedule(courseId, transaction);
+    const course = readCourse(courseId, transaction);
 
     if (!course) return say(gone);
     const result = contract.dayNote(course, { date, text });

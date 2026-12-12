@@ -1,6 +1,6 @@
 import { Store } from "#/shared/lib/store.js";
 import { Course } from "../course.js";
-import { readCoursesWithHistory } from "../../operation/course.js";
+import { readCourses } from "../../operation/course.js";
 
 class CourseStore extends Store {
   constructor() {
@@ -9,7 +9,7 @@ class CourseStore extends Store {
 
   watch() {
     Course.watch(courses => { this.state.courses = courses; },
-      () => { this.state.courses = []; }, readCoursesWithHistory);
+      () => { this.state.courses = []; }, readCourses);
   }
 }
 

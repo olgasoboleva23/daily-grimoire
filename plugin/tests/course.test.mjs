@@ -1,13 +1,13 @@
 import { inRanges, parseRanges, rangesProblem } from "#/shared/lib/ranges.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Course, contract, readCoursesWithHistory } from "#/entities/course/index.js";
+import { Course, contract, readCourses } from "#/entities/course/index.js";
 import { dayLabel } from "#/shared/lib/dates.js";
 import { database } from "#/shared/db/connection.js";
 import { query } from "./stubs/query.mjs";
 import { markDose, setCourseArchived, setDayNote } from "#/entities/course/index.js";
 import { testDatabase } from "./stubs/database.mjs";
-import { seedCourses, readCourses } from "./stubs/courses.mjs";
+import { seedCourses, readCourses as storedCourses } from "./stubs/courses.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
 import { MedsSheet } from "#/pages/meds/model/medsSheet.js";
 import { courseList, next } from "#/pages/meds/lib/meds.js";
@@ -65,8 +65,8 @@ test("a record's course: a column per medicine and time, a row per day, today's 
 test("course operations clear an empty mark, day or note and preserve other entries", async t => {
   await testDatabase(t);
   await seedCourses({ 1: REC });
-  const course = async () => (await readCourses())[1];
-  const [loaded] = await Course.read(readCoursesWithHistory);
+  const course = async () => (await storedCourses())[1];
+  const [loaded] = await Course.read(readCourses);
   const copy = structuredClone(REC);
   const untouched = () => database.read(db => ({
     medicines: query(db, "SELECT * FROM course_medicines WHERE course_id=1 ORDER BY position"),
@@ -215,7 +215,7 @@ test("renaming a medicine updates its labels while table and Food retain its mar
   await testDatabase(t);
   await seedCourses({ 1: renamed });
   await markDose(1, "2026-11-14", data.columns[0].key, "✅");
-  const toggled = (await readCourses())[1];
+  const toggled = (await storedCourses())[1];
   assert.equal(toggled.marks["2026-11-14"]["НО🌙"], "✅");
 });
 
