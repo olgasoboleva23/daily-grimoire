@@ -40,6 +40,19 @@ const drags = computed(() => !Platform.isMobile && props.kind === "open"
   && !pendingTasks.has(key()));
 const source = useDragSource(view, key, () => props.kind === "open" ? props.day : null);
 const onto = useReorder(view, key, () => props.kind === "open" ? props.day : null);
+const neighbours = computed(() => {
+  if (!Platform.isMobile || props.kind !== "open" || !props.day) return {};
+  const task = view.task(key());
+
+  if (!task) return {};
+  const { model, shown } = view.ctx;
+  const targets = new Set(view.actions.reorderTargets(props.day, task));
+  const rows = model.byDay[props.day].filter(entry =>
+    (entry.t === task || targets.has(entry.t)) && !model.hiddenBy(entry, shown));
+  const index = rows.findIndex(entry => entry.t === task);
+
+  return index < 0 ? {} : { above: rows[index - 1]?.t, below: rows[index + 1]?.t };
+});
 
 function onTick() {
   const t = view.task(key());
@@ -126,6 +139,18 @@ function onTick() {
       </div>
       <slot />
       <TaskMenu v-if="actionable && !task.archived && !previewing" :task="task">
+        <TaskAction
+          v-if="neighbours.above"
+          title="На строку выше"
+          label="На строку выше"
+          @run="view.actions.reorder(view.task(key()), neighbours.above, false, day)"
+        >↑</TaskAction>
+        <TaskAction
+          v-if="neighbours.below"
+          title="На строку ниже"
+          label="На строку ниже"
+          @run="view.actions.reorder(view.task(key()), neighbours.below, true, day)"
+        >↓</TaskAction>
         <TaskButtons
           v-if="kind === 'open'"
           :task="task"

@@ -588,6 +588,31 @@ async function menu(root) {
   return Platform.isMobile ? root.closest("[data-v-app]").querySelector('[role="dialog"][aria-label="Действия с задачей"]') : root;
 }
 
+test("phone arrows move to the next visible task in the same time group", async t => {
+  phone(t);
+  const dated = text => task(" ", `${text} [due:: ${TODAY}]`);
+  const tasks = [dated("#area/body First"), dated("#area/mind Hidden"),
+    dated("#area/body Daily [repeat:: every day]"), dated("#area/body Last"),
+    dated("#area/body #time/evening Evening")];
+  const source = { tasks, poolLines: [] };
+  const { el, moved, view } = mount({ showRepeats: false }, {}, { ...source, area: "body" });
+  view.ctx.everything = new data.CalendarData({ ...source, days: view.ctx.days, today: TODAY });
+  const up = "На строку выше", down = "На строку ниже";
+  let drawer = await menu(row(el, "First"));
+  assert.equal(button(drawer, up), null);
+  assert.ok(button(drawer, down));
+  button(drawer, down).click();
+  await vue.nextTick();
+  drawer = await menu(row(el, "Last"));
+  assert.equal(button(drawer, down), null);
+  button(drawer, up).click();
+  assert.deepEqual(moved, [["First", "Last", true], ["Last", "First", false]]);
+  await vue.nextTick();
+  drawer = await menu(row(el, "Evening"));
+  assert.equal(button(drawer, up), null);
+  assert.equal(button(drawer, down), null);
+});
+
 test("phone: compare days without writing, then apply the visible day or cancel", async t => {
   phone(t);
   const { el, placed, st } = mount();
