@@ -1,8 +1,10 @@
 import "./stubs/dom.mjs";
-import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks } from "./stubs/task-data.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { taskDatabase } from "#/entities/task/index.js";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { MASTER, STICKERS, TASK_RECORDS } from "#/shared/config/index.js";
+import { STICKERS } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
 
 // A task as the calendar draws it (TaskText, TaskRow, TaskCard): draggable, its checkbox, its buttons
@@ -14,6 +16,7 @@ before(async () => {
   ({ TaskText } = await import("#/entities/task/index.js"));
   [TaskRow, TaskCard] = await Promise.all(["TaskRow.vue", "TaskCard/index.vue"].map(load));
 });
+const activeText = () => taskDatabase.read(tables => tables.rows().map(row => row.raw).join("\n"));
 const info = over => ({ key: "k7", area: "body", difficulty: "medium", text: "walk <fast>", label: "🌺 walk <fast>",
   sticker: "app://x/levi.png", canSkip: false, ...over });
 const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {}, view: "week" } } } };
@@ -104,12 +107,9 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
   const { makeActions } = await import("#/pages/calendar/ui/actions.js");
   const line = "- [ ] t1 [due:: 2026-11-11]";
   const records = { t1: { name: "Walk", area: "body" } };
-  const { app, files } = vault({
-    [MASTER]: line, [TASK_RECORDS]: JSON.stringify(records), [`${STICKERS}/leaf.webp`]: "",
-  });
+  const { app } = await testDatabase(t, vault({ [`${STICKERS}/leaf.webp`]: "" }));
   app.vault.getResourcePath = file => `app://x/${file.name}`;
-  setMaster(line);
-  setTaskRecords(records);
+  await seedTasks(records, line);
   const asked = [];
   const TASKS = { editTaskLineModal: async l => {
     asked.push(l);
@@ -135,20 +135,20 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
     await sticker.trigger("click");
     await w.submit();
     assert.deepEqual(asked, ["- [ ] Walk [due:: 2026-11-11]"]);
-    assert.equal(files[MASTER], "- [ ] t1 [due:: 2026-11-12]\n- [-] t1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
-    const stored = JSON.parse(files[TASK_RECORDS]).t1;
+    assert.equal(await activeText(), "- [ ] t1 [due:: 2026-11-12]\n- [-] t1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
+    const stored = await taskDatabase.read(tables => tables.record("t1"));
     assert.equal(stored.name, "Walk outside");
     assert.equal(stored.sticker, "leaf.webp");
   } finally { windows.restore(); row.unmount(); }
 });
 
-test("the Pool pencil opens Name and Save and updates the record directly", async () => {
+test("the Pool pencil opens Name and Save and updates the record directly", async t => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
   const records = { t1: { name: "Water herbs", pool: true } };
-  const { files } = vault({ [TASK_RECORDS]: JSON.stringify(records) });
+  await testDatabase(t);
   const { taskStore } = await import("#/entities/task/index.js");
-  setTaskRecords(records);
+  await seedTasks(records);
   const calendar = { task: () => taskStore.pool[0], ctx: { TASKS: null } };
   const windows = testWindows();
   const card = mount(TaskCard, {
@@ -167,7 +167,7 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
     assert.equal(name.element.value, "Water herbs");
     await name.setValue("Feed herbs");
     await w.submit();
-    assert.equal(JSON.parse(files[TASK_RECORDS]).t1.name, "Feed herbs");
+    assert.equal((await taskDatabase.read(tables => tables.record("t1"))).name, "Feed herbs");
   } finally { windows.restore(); card.unmount(); }
 });
 
@@ -180,9 +180,8 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
   const line = "- [ ] t1 [repeat:: every week] [due:: 2026-12-04]";
   const history = "- [x] t1 [completion:: 2026-11-27]";
   const records = { t1: { name: "Тренировка", area: "body" } };
-  const { files } = vault({ [MASTER]: line + "\n" + history, [TASK_RECORDS]: JSON.stringify(records) });
-  setMaster(files[MASTER]);
-  setTaskRecords(records);
+  await testDatabase(t);
+  await seedTasks(records, line + "\n" + history);
   const task = taskStore.tasks[0], ctx = { TASKS: null, today: "2026-12-02" };
   const actions = makeActions(ctx);
   const calendar = { task: () => task, ctx, actions };
@@ -195,13 +194,12 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     await row.get(".ui-task__menu").trigger("click");
     const action = row.get('[aria-label="В архив всю задачу"]');
     await action.trigger("click");
-    assert.equal(files[MASTER], line + "\n" + history);
+    assert.equal(await activeText(), line + "\n" + history);
     t.mock.timers.tick(5000);
     await flushPromises();
-    setTaskRecords(JSON.parse(files[TASK_RECORDS]));
     const [archived] = taskStore.archived;
     assert.equal(archived.id, "t1");
-    assert.equal(files[MASTER].trim(), history);
+    assert.equal(await activeText(), history);
     t.mock.timers.reset();
 
     let selectDay;
@@ -215,14 +213,14 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     assert.equal(dialog.title, "Вернуть из архива");
     await dialog.submit();
     await pending;
-    assert.equal(files[MASTER].trim(), history);
-    assert.ok(JSON.parse(files[TASK_RECORDS]).t1.archived);
+    assert.equal(await activeText(), history);
+    assert.ok((await taskDatabase.read(tables => tables.record("t1"))).archived);
     t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
     await selectDay("2026-12-11");
     t.mock.timers.tick(5000);
     await flushPromises();
-    assert.match(files[MASTER], /\[repeat:: every week\].*\[due:: 2026-12-11\]/);
-    assert.ok(files[MASTER].includes(history));
+    assert.match(await activeText(), /\[repeat:: every week\].*\[due:: 2026-12-11\]/);
+    assert.ok((await activeText()).includes(history));
   } finally { windows.restore(); row.unmount(); }
 });
 

@@ -1,13 +1,13 @@
 import "./stubs/dom.mjs";
-import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks } from "./stubs/task-data.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { taskDatabase } from "#/entities/task/index.js";
 import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
-import { vault } from "./stubs/vault.mjs";
-import { TASKS, TASK_RECORDS } from "#/shared/config/index.js";
 
 let QuestsCard, loadQuests;
-const MASTER = `${TASKS}/Master.md`;
+const activeLines = () => taskDatabase.read(tables => tables.rows().map(row => row.raw));
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -21,36 +21,35 @@ const NOTE = [
   "- [ ] t3 [due:: 2026-11-09]", "- [ ] t2 [due:: 2026-11-09]", "- [ ] t1 [due:: 2026-11-10]",
   "- [x] t4 [due:: 2026-11-09] [completion:: 2026-11-09]",
 ].join("\n");
-const seed = () => {
-  setMaster(NOTE);
-  setTaskRecords({
+const seed = () => seedTasks({
     t1: { name: "later" }, t2: { name: "Walk", area: "body" },
     t3: { name: "Read", area: "mind" }, t4: { name: "Tea", area: "rest" },
-  });
-};
+}, NOTE);
 
-test("loadQuests: the day's open tasks (by area, then name), then its done ones", async () => {
-  seed();
+test("loadQuests: the day's open tasks (by area, then name), then its done ones", async t => {
+  await testDatabase(t);
+  await seed();
   const q = await loadQuests({ dv: dv("2026-11-09") });
   assert.equal(q.day, "2026-11-09");
   assert.deepEqual(q.open.map(r => r.label), ["🌺 Walk", "🔮 Read"]);
   assert.deepEqual(q.done.map(r => [r.label, r.done]), [["🌙 Tea", true]]);
 });
 
-test("loadQuests: a task with a time carries its mark and goes after the untimed ones", async () => {
-  setMaster("- [ ] t1 [due:: 2026-11-09]\n- [ ] t2 [due:: 2026-11-09]\n- [ ] t3 [due:: 2026-11-09]");
-  setTaskRecords({ t1: { name: "Eve", daytime: "evening" }, t2: { name: "Dawn", daytime: "morning" }, t3: { name: "Any" } });
+test("loadQuests: a task with a time carries its mark and goes after the untimed ones", async t => {
+  await testDatabase(t);
+  await seedTasks({ t1: { name: "Eve", daytime: "evening" }, t2: { name: "Dawn", daytime: "morning" }, t3: { name: "Any" } },
+    "- [ ] t1 [due:: 2026-11-09]\n- [ ] t2 [due:: 2026-11-09]\n- [ ] t3 [due:: 2026-11-09]");
   const q = await loadQuests({ dv: dv("2026-11-09") });
   assert.deepEqual(q.open.map(r => r.label), ["🌅 Dawn", "Any", "🌙 Eve"]);
 });
 
 test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empty day says so", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
-  const { files, app } = vault({ [MASTER]: NOTE });
+  const { app } = await testDatabase(t);
   app.plugins = { plugins: { "obsidian-tasks-plugin": { apiV1: {
     executeToggleTaskDoneCommand: line => line.replace("[ ]", "[x]"),
   } } } };
-  seed();
+  await seed();
   const data = await loadQuests({ dv: dv("2026-11-09") });
   const w = mountCard(QuestsCard, data);
   assert.equal(w.findAll(".ui-quests__row").length, 3);
@@ -58,7 +57,7 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   await w.find(".ui-quests__row .ui-check").trigger("click");
   assert.match(w.text(), /5 с.*Отменить/);
   t.mock.timers.tick(5000); await tick(); await tick();
-  assert.equal(files[MASTER].split("\n")[1], "- [x] t2 [due:: 2026-11-09]");
+  assert.equal((await activeLines())[1], "- [x] t2 [due:: 2026-11-09]");
   const empty = mountCard(QuestsCard, { day: "x", open: [], done: [] });
   assert.ok(empty.find(".ui-empty").exists());
 });
@@ -73,9 +72,8 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
   const other = `- [ ] t4 [due:: ${day}]`;
   const text = [daily, parent, child, other, child].join("\n");
   const records = { t2: { subtasks: ["t3"] }, t3: { name: "Walk" } };
-  const { app, files } = vault({ [MASTER]: text, [TASK_RECORDS]: JSON.stringify(records) });
-  setMaster(text);
-  setTaskRecords(records);
+  const { app } = await testDatabase(t);
+  await seedTasks(records, text);
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { executeToggleTaskDoneCommand(line) {
     const done = taskLine.place(line, day, true);
     return line.includes("[repeat::") ? line.replace(day, next) + "\n" + done : done;
@@ -86,12 +84,11 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
   deferTick(second);
   t.mock.timers.tick(4000);
   await tick();
-  setMaster(files[MASTER]);
   const shifted = taskStore.tasks.find(task => task.id === "t3");
   const canCancel = pendingTasks.has(shifted.sourceKey);
   t.mock.timers.tick(1000);
   await tick();
-  assert.deepEqual(files[MASTER].split("\n"), [
+  assert.deepEqual((await activeLines()), [
     daily.replace(day, next), taskLine.place(daily, day, true),
     parent.replace(day, next), child.replace(day, next),
     taskLine.place(parent, day, true), taskLine.place(child, day, true), other, child,
@@ -106,34 +103,50 @@ test("two sibling checkboxes queued together close their parent once", async t =
   const lines = ["- [ ] t1", "    - [ ] t2", "    - [ ] t3"];
   const text = lines.join("\n"), day = "2026-11-09";
   const records = { t1: { subtasks: ["t2", "t3"] }, t2: {}, t3: {} };
-  const { app, files } = vault({ [MASTER]: text, [TASK_RECORDS]: JSON.stringify(records) });
-  setMaster(text);
-  setTaskRecords(records);
+  const { app } = await testDatabase(t);
+  await seedTasks(records, text);
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
     executeToggleTaskDoneCommand: line => taskLine.place(line, day, true),
   } };
   taskStore.tasks.slice(1).forEach(deferTick);
   t.mock.timers.tick(5000);
   await tick();
-  assert.deepEqual(files[MASTER].split("\n"), lines.map(line => taskLine.place(line, day, true)));
+  assert.deepEqual((await activeLines()), lines.map(line => taskLine.place(line, day, true)));
 });
 
-test("a pending completion protects edited lines, changed parents and ambiguous copies", async () => {
+test("a pending completion protects edited, reparented and replaced occurrences", async t => {
   const { tickTask } = await import("#/features/complete-task/index.js");
   const { taskStore } = await import("#/entities/task/index.js");
   const parent = "- [ ] t1", child = "    - [ ] t2";
-  for (const [original, selected, changed] of [
-    [[parent, child], 1, [parent, child + " [start:: 2026-11-10]"]],
-    [[parent, child], 1, ["- [ ] t3", child]],
-    [[parent, child], 1, [parent, child, child]],
-    [[parent, child, child], 2, ["# Tasks", parent, child, child]],
-  ]) {
-    const { files } = vault({ [MASTER]: original.join("\n") });
-    setMaster(files[MASTER]);
-    setTaskRecords({});
-    const target = taskStore.tasks[selected];
-    files[MASTER] = changed.join("\n");
-    assert.equal(await tickTask(target), null);
-    assert.equal(files[MASTER], changed.join("\n"));
+  for (const change of ["edit", "reparent", "replace by two identical copies", "remove second identical copy"]) {
+    await t.test(change, async t => {
+      const { app } = await testDatabase(t);
+      const original = change === "remove second identical copy" ? [parent, child, child] : [parent, child];
+      await seedTasks({ t1: {}, t2: {}, t3: {} }, original.join("\n"));
+      const target = taskStore.tasks.at(-1);
+      let toggled = 0;
+      app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
+        executeToggleTaskDoneCommand: line => { toggled++; return line.replace("[ ]", "[x]"); },
+      } };
+      await taskDatabase.write(tables => {
+        const row = tables.row(target.src.dbId);
+        if (change === "edit") tables.updateOccurrence(row, { raw: child + " [start:: 2026-11-10]", parent: row.parent, archived: false });
+        else if (change === "reparent") {
+          const newParent = tables.insert("- [ ] t3", null, 3);
+          tables.updateOccurrence(row, { raw: child, parent: newParent, archived: false });
+        } else {
+          tables.replace([row], []);
+          if (change === "replace by two identical copies") {
+            tables.insert(child, row.parent, 3);
+            tables.insert(child, row.parent, 4);
+          }
+        }
+        return true;
+      });
+      const changed = await activeLines();
+      assert.equal(await tickTask(target), false);
+      assert.deepEqual(await activeLines(), changed);
+      assert.equal(toggled, 0);
+    });
   }
 });

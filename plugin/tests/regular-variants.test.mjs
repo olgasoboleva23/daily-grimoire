@@ -5,7 +5,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { Task } from "#/entities/task/index.js";
-import { MASTER, TASK_RECORDS } from "#/shared/config/index.js";
+import { MASTER } from "#/shared/config/index.js";
 
 let mount, reactive, shallowReactive, nextTick, Panel, CalendarData, calendarTaskInfo;
 const DAY = "2026-11-13";
