@@ -1,5 +1,7 @@
 // @ts-check
 // Save timer state and finished sessions in order, retaining minutes after a failed write.
+import { eq } from "drizzle-orm";
+import { pomodoro } from "#/shared/db/tables.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { Pomodoro } from "../model/pomodoro.js";
 
@@ -40,7 +42,9 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
 
     try {
       await Pomodoro.transaction(transaction => {
-        const data = Pomodoro.readAll(transaction);
+        const row = transaction.select({ stats: pomodoro.value }).from(pomodoro)
+          .where(eq(pomodoro.key, "stats")).get();
+        const data = /** @type {PomodoroData} */ (row ?? {});
         const today = todayYmd();
         addStats(data, 0, today);
         for (const s of sessions) addStats(data, s.min, today, s.kind);

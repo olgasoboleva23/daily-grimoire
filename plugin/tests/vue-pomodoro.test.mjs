@@ -4,9 +4,6 @@ import assert from "node:assert/strict";
 import { testDatabase } from "./stubs/database.mjs";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
-import { Collection } from "#/shared/db/collection.js";
-import { writePreferences } from "#/shared/db/preferences.js";
-import { pomodoro } from "#/shared/db/tables.js";
 import { Pomodoro } from "#/widgets/pomodoro/model/pomodoro.js";
 
 let mount, nextTick, PomodoroTimer;
@@ -30,6 +27,17 @@ const draw = (saved = { settings: { focusMin: 25, breakMin: 5 } }) => {
 // a save done: the queue's turn, the read, the write (setImmediate isn't mocked: every microtask runs)
 const saved = () => new Promise(r => setImmediate(r));
 
+test("two timer cards start from the same saved session after a scoped write", async t => {
+  const { pomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
+  const reads = t.mock.method(Pomodoro, "readAll");
+  await Pomodoro.transaction(orm => Pomodoro.patch(orm, { mini: false }));
+  const [first, second] = await Promise.all([pomodoroStore.loadSession(), pomodoroStore.loadSession()]);
+
+  assert.equal(first.saved.mini, false);
+  assert.equal(first.saved, second.saved);
+  assert.equal(reads.mock.callCount(), 1);
+});
+
 test("▶ runs the clock, a second later the time moves; ⏸ stops it; ↺ starts over; each is saved", async () => {
   const { w, json } = draw();
   await nextTick();
@@ -50,18 +58,18 @@ test("▶ runs the clock, a second later the time moves; ⏸ stops it; ↺ start
 test("sync restores the changed timer and layout, while a replacement with the same timer keeps it running", async () => {
   const remote = { settings: { focusMin: 34 }, mini: false,
     current: { date: "2027-01-15", sessionType: "focus", elapsed: 60000, sessions: 2 } };
-  await Collection.write("pomodoro", reader => writePreferences(reader, pomodoro, remote));
+  await Pomodoro.transaction(orm => Pomodoro.patch(orm, remote));
   const remoteImage = fixture.image();
   const { w } = draw();
   try {
     await w.find(".ui-pomodoro__btn--play").trigger("click"); await saved();
-    await Collection.write("pomodoro", reader => writePreferences(reader, pomodoro, { mini: true }));
+    await Pomodoro.transaction(orm => Pomodoro.patch(orm, { mini: true }));
     const current = (await Pomodoro.all()).current;
-    await Collection.write("fixture", reader => writePreferences(reader, pomodoro, {
+    await Pomodoro.transaction(orm => Pomodoro.patch(orm, {
       current: Object.fromEntries(Object.entries(current).reverse()),
-    }));
+    }), "fixture");
     const running = fixture.image();
-    await Collection.write("fixture", reader => writePreferences(reader, pomodoro, { other: 1 }));
+    await Pomodoro.transaction(orm => Pomodoro.patch(orm, { other: 1 }), "fixture");
     fixture.files[DATABASE] = running;
     await database.refresh();
     mock.timers.tick(2000); await nextTick();

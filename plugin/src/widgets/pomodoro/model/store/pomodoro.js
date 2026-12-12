@@ -4,13 +4,15 @@ import { Notice } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
 import { app, keepAwake } from "#/shared/host/index.js";
 import { Pomodoro } from "../pomodoro.js";
-import { currentSession } from "../../lib/pomodoro.js";
+import { todayYmd } from "#/shared/lib/dates.js";
 import { Timer } from "../timer.js";
 import { save } from "../../operation/pomodoro.js";
 import { bell, ding } from "../../lib/sound.js";
 import { syncMusic } from "../../lib/music.js";
 import { isMuted } from "#/shared/lib/sounds.js";
 import { Radio, playerDefaults, playerSettings, sources } from "../../lib/player.js";
+
+const currentSession = saved => saved.current?.date === todayYmd() ? saved.current : null;
 
 class PomodoroStore extends Store {
   #timer;
@@ -28,10 +30,12 @@ class PomodoroStore extends Store {
       preferences: playerDefaults } });
     Pomodoro.watch((saved, event) => {
       const mini = saved.mini ?? true;
+
       if (event.kind === "fileReplaced") {
         if (this.#views && mini !== (this.#saved?.mini ?? true)) {
           this.state.syncedLayout = { mini };
         }
+
         if (!isEqual(saved.settings, this.#saved?.settings)
           || !isEqual(saved.current, this.#saved?.current)) {
           if (this.#views) {
@@ -41,9 +45,16 @@ class PomodoroStore extends Store {
           } else this.#timer = null;
         }
       }
+
       this.#saved = saved;
     }, () => { this.#sessionApp = null; this.#saved = undefined; });
   }
+
+  loadSession = () => {
+    const snapshot = () => ({ saved: this.#saved, current: currentSession(this.#saved) });
+    // A late subscription queues its initial read on the open connection.
+    return this.#saved ? snapshot() : Pomodoro.read(snapshot);
+  };
 
   get mode() {
     if (this.state.player) return "player";

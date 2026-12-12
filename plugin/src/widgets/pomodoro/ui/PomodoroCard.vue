@@ -5,7 +5,6 @@ import { Menu } from "obsidian";
 import { modes } from "../lib/player.js";
 import { pomodoroStore as store } from "../model/store/pomodoro.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { loadPomodoro } from "../lib/pomodoro.js";
 import PomodoroTimer from "./index.vue";
 
 const mini = ref(true);
@@ -27,7 +26,7 @@ function menu(event) {
 <template>
   <UiWidget
     :card="{ title: 'Pomodoro' }"
-    :load="loadPomodoro"
+    :load="store.loadSession"
     :follows="false"
   >
     <template #title="{ ready }">
