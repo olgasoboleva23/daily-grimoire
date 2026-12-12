@@ -1,7 +1,6 @@
 // A course editor owns its schedule. Dose marks and daily notes each change their own row.
 import { and, eq, inArray, sql } from "drizzle-orm";
-import isEqual from "lodash/isEqual.js";
-import { say } from "#/shared/ui/notice.js";
+import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import {
   medication_courses, course_medicines, course_marks, course_day_notes,
@@ -9,73 +8,82 @@ import {
 import * as contract from "../contract/course.js";
 import { Course } from "../model/course.js";
 
-const gone = "that course is gone";
+export class CourseOperations extends RecordOperations {
+  missingRecordMessage = "that course is gone";
 
-export function readCourse(id, transaction = undefined) {
-  return Course.read(orm => {
-    const row = Course.find(id, orm);
+  static show(id, transaction = undefined) {
+    return Course.read(orm => {
+      const row = Course.find(id, orm);
 
-    if (!row) return null;
-    const meds = orm.select().from(course_medicines).where(eq(course_medicines.course_id, id))
-      .orderBy(course_medicines.position).all();
+      if (!row) return null;
+      const meds = orm.select().from(course_medicines).where(eq(course_medicines.course_id, id))
+        .orderBy(course_medicines.position).all();
 
-    return new Course({ ...row, meds }, row.id);
-  }, transaction);
-}
-
-export function readCourses(orm) {
-  const courses = new Map(Course.all(orm).map(row =>
-    [row.id, { ...row, meds: [], marks: {}, dayNotes: {} }]));
-
-  for (const row of orm.select().from(course_medicines).orderBy(course_medicines.position).all())
-    courses.get(row.course_id).meds.push(row);
-  for (const row of orm.select().from(course_marks).all()) {
-    const history = courses.get(row.course_id).marks;
-    (history[row.date] ??= {})[row.dose_key] = { id: row.id, mark: row.mark };
+      return new Course({ ...row, meds }, row.id);
+    }, transaction);
   }
 
-  for (const row of orm.select().from(course_day_notes).all())
-    courses.get(row.course_id).dayNotes[row.date] = { id: row.id, note: row.note };
-  return [...courses.values()].map(row => new Course(row, row.id));
-}
+  static index(transaction = undefined) {
+    return Course.read(orm => {
+      const courses = new Map(Course.all(orm).map(row =>
+        [row.id, { ...row, meds: [], marks: {}, dayNotes: {} }]));
 
-export function createCourse(values) {
-  const result = contract.course(values);
+      const medicines = orm.select().from(course_medicines)
+        .orderBy(course_medicines.position).all();
 
-  if (!result.valid) return say(result.problem);
-  const { start, meds, notes } = contract.courseOf(result.value, todayYmd());
+      for (const row of medicines)
+        courses.get(row.course_id).meds.push(row);
+      for (const row of orm.select().from(course_marks).all()) {
+        const history = courses.get(row.course_id).marks;
+        (history[row.date] ??= {})[row.dose_key] = { id: row.id, mark: row.mark };
+      }
 
-  return Course.transaction(transaction => {
-    const { id } = transaction.insert(medication_courses).values({ start, notes })
-      .returning({ id: medication_courses.id }).get();
+      for (const row of orm.select().from(course_day_notes).all())
+        courses.get(row.course_id).dayNotes[row.date] = { id: row.id, note: row.note };
+      return [...courses.values()].map(row => new Course(row, row.id));
+    }, transaction);
+  }
 
-    for (const [position, { id: _id, ...medicine }] of meds.entries())
-      transaction.insert(course_medicines).values({ ...medicine, course_id: id, position }).run();
-    return id;
+  createCourse = values => this.apply(contract.course(values), value => {
+    const { start, meds, notes } = contract.courseOf(value, todayYmd());
+
+    return Course.transaction(transaction => {
+      const { id } = transaction.insert(medication_courses).values({ start, notes })
+        .returning({ id: medication_courses.id }).get();
+
+      for (const [position, { id: _id, ...medicine }] of meds.entries())
+        transaction.insert(course_medicines).values({ ...medicine, course_id: id, position }).run();
+      return id;
+    });
   });
-}
 
-export async function saveCourse(id, values, before) {
-  let status = "gone";
-  const saved = await Course.transaction(transaction => {
-    const course = readCourse(id, transaction);
+  saveCourse = async (id, values, before) => {
+    let status = "gone";
+    const saved = await Course.transaction(transaction => {
+      const course = CourseOperations.show(id, transaction);
 
-    if (!course) return say(gone);
-    if (!isEqual(contract.formValues(course.record), before)) {
-      status = "changed";
-      return say("the course changed meanwhile: open its window again");
-    }
+      if (!course) return this.say(this.missingRecordMessage);
+      if (!RecordOperations.matches(contract.formValues(course.record), before)) {
+        status = "changed";
+        return this.say("the course changed meanwhile: open its window again");
+      }
 
-    status = null;
-    const result = contract.course(values);
+      status = null;
+      return this.apply(contract.course(values),
+        value => this.saveSchedule(transaction, course, value));
+    });
 
-    if (!result.valid) return say(result.problem);
-    const { start, meds, notes } = contract.edited(course.record, result.value);
+    return saved ? "saved" : status;
+  };
+
+  saveSchedule(transaction, course, value) {
+    const { id } = course;
+    const { start, meds, notes } = contract.edited(course.record, value);
     const existing = new Map(course.record.meds.map(row => [row.id, row]));
     const kept = meds.flatMap(m => m.id == null ? [] : [m.id]);
 
     if (kept.some(key => !existing.has(key)) || new Set(kept).size !== kept.length)
-      return say("that medicine is no longer in the course");
+      return this.say("that medicine is no longer in the course");
     const removed = [...existing.keys()].filter(key => !kept.includes(key));
     const moved = meds.filter((m, i) => m.id != null && existing.get(m.id).position !== i);
 
@@ -89,93 +97,87 @@ export async function saveCourse(id, values, before) {
       const fields = { ...medicine, position, course_id: id };
 
       if (key == null) transaction.insert(course_medicines).values(fields).run();
-      else if (!isEqual(existing.get(key), { id: key, ...fields }))
+      else if (!RecordOperations.matches(existing.get(key), { id: key, ...fields }))
         transaction.update(course_medicines).set(fields).where(eq(course_medicines.id, key)).run();
     }
 
     transaction.update(medication_courses).set({ start, notes })
       .where(eq(medication_courses.id, id)).run();
     return true;
-  });
+  }
 
-  return saved ? "saved" : status;
-}
+  setCourseArchived = async (id, archived) =>
+    await Course.update(id, { is_archived: archived }) || this.say(this.missingRecordMessage);
 
-export function setCourseArchived(id, archived) {
-  return Course.transaction(transaction => {
-    const row = transaction.update(medication_courses).set({ is_archived: archived })
-      .where(eq(medication_courses.id, id)).returning({ id: medication_courses.id }).get();
+  markDose = async (courseId, date, key, mark, previous = { id: null, mark: "☐" }) => {
+    let unchanged;
+    const saved = await Course.transaction(transaction => {
+      const course = CourseOperations.show(courseId, transaction);
+      const result = this.checkRecord(course,
+        current => contract.mark(current, { date, key, mark }));
 
-    return Boolean(row) || say(gone);
-  });
-}
+      if (!result.valid) return this.say(result.problem);
+      const columns = { id: course_marks.id, mark: course_marks.mark };
+      const empty = { id: null, mark: "☐" };
 
-export async function markDose(courseId, date, key, mark, previous = { id: null, mark: "☐" }) {
-  let unchanged;
-  const saved = await Course.transaction(transaction => {
-    const course = readCourse(courseId, transaction);
+      if (previous.id == null) {
+        if (mark !== "☐") {
+          const inserted = transaction.insert(course_marks)
+            .values({ course_id: courseId, date, dose_key: key, mark })
+            .onConflictDoNothing().returning(columns).get();
 
-    if (!course) return say(gone);
-    const result = contract.mark(course, { date, key, mark });
+          if (inserted) return inserted;
+        }
 
-    if (!result.valid) return say(result.problem);
-    const columns = { id: course_marks.id, mark: course_marks.mark };
-    const empty = { id: null, mark: "☐" };
-
-    if (previous.id == null) {
-      if (mark !== "☐") {
-        const inserted = transaction.insert(course_marks)
-          .values({ course_id: courseId, date, dose_key: key, mark })
-          .onConflictDoNothing().returning(columns).get();
-
-        if (inserted) return inserted;
+        unchanged = transaction.select(columns).from(course_marks).where(and(
+          eq(course_marks.course_id, courseId), eq(course_marks.date, date),
+          eq(course_marks.dose_key, key),
+        )).get() ?? empty;
+        return false;
       }
 
-      unchanged = transaction.select(columns).from(course_marks).where(and(
-        eq(course_marks.course_id, courseId), eq(course_marks.date, date),
-        eq(course_marks.dose_key, key),
-      )).get() ?? empty;
-      return false;
-    }
+      const row = and(eq(course_marks.id, previous.id), eq(course_marks.mark, previous.mark));
 
-    const row = and(eq(course_marks.id, previous.id), eq(course_marks.mark, previous.mark));
+      if (mark === "☐") {
+        if (transaction.delete(course_marks).where(row).returning(columns).get()) return empty;
+      } else {
+        const updated = transaction.update(course_marks).set({ mark })
+          .where(row).returning(columns).get();
 
-    if (mark === "☐") {
-      if (transaction.delete(course_marks).where(row).returning(columns).get()) return empty;
-    } else {
-      const updated = transaction.update(course_marks).set({ mark })
-        .where(row).returning(columns).get();
+        if (updated) return updated;
+      }
 
-      if (updated) return updated;
-    }
+      return this.say("that dose mark changed meanwhile");
+    });
 
-    return say("that dose mark changed meanwhile");
-  });
+    return saved || unchanged || false;
+  };
 
-  return saved || unchanged || false;
+  setDayNote = (courseId, date, text, noteId = null) => {
+    return Course.transaction(transaction => {
+      const course = CourseOperations.show(courseId, transaction);
+      const result = this.checkRecord(course,
+        current => contract.dayNote(current, { date, text }));
+
+      if (!result.valid) return this.say(result.problem);
+      const note = result.value.text;
+      const columns = { id: course_day_notes.id, note: course_day_notes.note };
+
+      if (noteId == null) {
+        if (!note) return true;
+        return transaction.insert(course_day_notes).values({ course_id: courseId, date, note })
+          .onConflictDoNothing().returning(columns).get()
+          || this.say("that day note changed meanwhile");
+      }
+
+      const query = note ? transaction.update(course_day_notes).set({ note })
+        : transaction.delete(course_day_notes);
+
+      return query.where(eq(course_day_notes.id, noteId)).returning(columns).get()
+        || this.say("that day note changed meanwhile");
+    });
+  };
 }
 
-export function setDayNote(courseId, date, text, noteId = null) {
-  return Course.transaction(transaction => {
-    const course = readCourse(courseId, transaction);
-
-    if (!course) return say(gone);
-    const result = contract.dayNote(course, { date, text });
-
-    if (!result.valid) return say(result.problem);
-    const note = result.value.text;
-    const columns = { id: course_day_notes.id, note: course_day_notes.note };
-
-    if (noteId == null) {
-      if (!note) return true;
-      return transaction.insert(course_day_notes).values({ course_id: courseId, date, note })
-        .onConflictDoNothing().returning(columns).get() || say("that day note changed meanwhile");
-    }
-
-    const query = note ? transaction.update(course_day_notes).set({ note })
-      : transaction.delete(course_day_notes);
-
-    return query.where(eq(course_day_notes.id, noteId)).returning(columns).get()
-      || say("that day note changed meanwhile");
-  });
-}
+export const { createCourse, saveCourse, setCourseArchived, markDose, setDayNote } =
+  new CourseOperations(Course);

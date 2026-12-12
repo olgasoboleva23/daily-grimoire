@@ -38,7 +38,7 @@ export class RecordOperations {
     return this.apply(result, value => this.model.add(value), rejected);
   }
 
-  checkRecord(record, check, options) {
+  checkRecord(record, check, options = {}) {
     if (!record) return fail(this.missingRecordMessage);
     if ("before" in options) {
       const { before } = options;

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedCourses, readCourses as storedCourses } from "./stubs/courses.mjs";
 import {
-  createCourse, contract, markDose, Course, readCourse, readCourses,
+  createCourse, contract, markDose, Course, CourseOperations,
   saveCourse, setDayNote,
 } from "#/entities/course/index.js";
 import { pickCourse } from "#/pages/meds/index.js";
@@ -43,7 +43,7 @@ test("markDose and setDayNote save the day's data and keep the medicines", async
   assert.equal(typeof (await markDose(1, "2026-11-08", "АЕ", "✅")).id, "number");
   assert.equal((await storedCourses())[1].marks["2026-11-08"].АЕ, "✅");
   assert.deepEqual((await storedCourses())[1].meds, REC.meds);
-  const [loaded] = await Course.read(readCourses);
+  const [loaded] = await CourseOperations.index();
   await setDayNote(1, "2026-11-08", "", loaded.dayNotes["2026-11-08"].id);
   assert.equal("2026-11-08" in (await storedCourses())[1].dayNotes, false);
 });
@@ -59,7 +59,7 @@ test("markDose: a corrupt replacement database rejects a write and leaves its by
 
 test("saveCourse updates the dose and keeps the recorded marks and day notes", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await readCourse(1)).record);
+  const values = contract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const meds = values.meds.map(m => m.code === "МГ" ? { ...m, dose: "1 таблетка" } : m);
 
@@ -73,7 +73,7 @@ test("saveCourse updates the dose and keeps the recorded marks and day notes", a
 test("saveCourse reports a deleted course and leaves the file unchanged", async t => {
   await stored(t, { 1: REC, 2: REC });
   Notice.last = "";
-  const values = contract.formValues((await readCourse(1)).record);
+  const values = contract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const remaining = { 2: REC };
   await seedCourses(remaining);
@@ -85,7 +85,7 @@ test("saveCourse reports a deleted course and leaves the file unchanged", async 
 
 test("saveCourse rejects a stale edit and keeps the newer dose", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await readCourse(1)).record);
+  const values = contract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const newer = structuredClone(REC);
   newer.meds[1].dose = "новая доза";
@@ -98,11 +98,11 @@ test("saveCourse rejects a stale edit and keeps the newer dose", async t => {
 
 test("saveCourse preserves marks and day notes added since reading the course", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await readCourse(1)).record);
+  const values = contract.formValues((await CourseOperations.show(1)).record);
   const before = values;
 
   await markDose(1, "2026-11-08", "МГ🌙", "✅");
-  const [loaded] = await Course.read(readCourses);
+  const [loaded] = await CourseOperations.index();
   await setDayNote(1, "2026-11-08", "новая заметка дня", loaded.dayNotes["2026-11-08"].id);
   const next = { ...values, notes: "новая заметка курса" };
   assert.equal(await saveCourse(1, next, before), "saved");
@@ -121,7 +121,7 @@ test("createCourse returns a new ID and writes the course with today's default s
   assert.equal(id, 2);
   const course = await Course.find(id);
   assert.deepEqual(course, { id, start: "2026-11-08", notes: "Test", is_archived: null });
-  const { record: saved } = await readCourse(id);
+  const { record: saved } = await CourseOperations.show(id);
   assert.deepEqual(saved.meds[0].times, ["morning"]);
   assert.deepEqual(saved.meds[0].ranges, [{ from: 1, to: 3 }]);
   assert.deepEqual((await storedCourses())[1], REC);
@@ -154,7 +154,7 @@ for (const [label, action] of [
   ["nonexistent calendar date", () => setDayNote(1, "2026-11-07a", "text")],
   ["invalid new course", () => createCourse({ meds: [{ name: "Test", ranges: "x" }] })],
   ["invalid course edit", async () => saveCourse(1, { meds: [{ name: "Test", ranges: "x" }] },
-    contract.formValues((await readCourse(1)).record))],
+    contract.formValues((await CourseOperations.show(1)).record))],
 ]) {
   test(`course operation refuses ${label} and preserves the database`, async t => {
     const { image } = await stored(t, { 1: REC });
@@ -174,7 +174,7 @@ test("mark row identity survives updates, collisions and stale clicks after a re
   ]);
   assert.ok(Number.isInteger(created.id));
   assert.deepEqual(collision, created);
-  const [course] = await Course.read(readCourses);
+  const [course] = await CourseOperations.index();
   assert.deepEqual(course.marks[date][key], created);
   const updated = await markDose(1, date, key, "❌", created);
   assert.deepEqual(updated, { id: created.id, mark: "❌" });
@@ -187,15 +187,15 @@ test("mark row identity survives updates, collisions and stale clicks after a re
   io.failing = 1;
   await assert.rejects(markDose(1, date, key, "❌", replacement), /disk/);
   assert.equal(image(), before);
-  assert.deepEqual((await Course.read(readCourses))[0].marks[date][key], replacement);
+  assert.deepEqual((await CourseOperations.index())[0].marks[date][key], replacement);
 });
 
 test("editing a course reorders the same medicine rows and assigns an ID to an added medicine", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await readCourse(1)).record);
+  const values = contract.formValues((await CourseOperations.show(1)).record);
   const [first, second] = values.meds;
   assert.equal(await saveCourse(1, { ...values, meds: [second, { name: "Чай" }, first] }, values), "saved");
-  const { meds } = (await readCourse(1)).record;
+  const { meds } = (await CourseOperations.show(1)).record;
   assert.deepEqual(meds.map(m => m.id), [second.id, Math.max(first.id, second.id) + 1, first.id]);
   assert.equal(meds[1].name, "Чай");
   assert.deepEqual((await storedCourses())[1].marks, REC.marks);
