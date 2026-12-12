@@ -1,5 +1,6 @@
-import { and, between, countDistinct, desc, eq, notExists, sql } from "drizzle-orm";
+import { and, between, countDistinct, eq, notExists, sql } from "drizzle-orm";
 import { Collection } from "#/shared/db/collection.js";
+import { nextPosition } from "#/shared/db/query.js";
 import { dishes, food_days as days, food_meals as meals, products } from "#/shared/db/tables.js";
 import { FoodDay } from "../foodDay.js";
 
@@ -46,11 +47,9 @@ export function appendMeal({ date, kind, id }) {
     const created = orm.insert(days).values({ date }).onConflictDoNothing()
       .returning({ id: days.id }).get();
     const day = created ?? orm.select({ id: days.id }).from(days).where(eq(days.date, date)).get();
-    const last = orm.select({ position: meals.position }).from(meals)
-      .where(eq(meals.food_day_id, day.id))
-      .orderBy(desc(meals.position)).limit(1).get();
+    const position = nextPosition(orm, meals, eq(meals.food_day_id, day.id));
 
-    orm.insert(meals).values({ food_day_id: day.id, position: (last?.position ?? -1) + 1,
+    orm.insert(meals).values({ food_day_id: day.id, position,
       ...(kind === "product" ? { product_id: id } : { dish_id: id }) }).run();
     return true;
   });
