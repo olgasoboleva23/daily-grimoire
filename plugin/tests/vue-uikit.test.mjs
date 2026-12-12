@@ -51,20 +51,16 @@ test("UiFoldablePanel keeps its heading and only mounts rows while expanded", as
   }
 });
 
-test("UiNoteLink: a short link to an app page's note switches the page in place", async () => {
+test("UiNoteLink opens the note in Obsidian and preserves the app tab", async () => {
   const { setApp } = await import("#/shared/host/index.js");
-  const went = [], opened = [];
-  const tab = { go: (...a) => went.push(a) };
-  const { UiView } = await import("#/app/tab/view.ts");
-  const front = Object.assign(Object.create(UiView.prototype), tab);
-
-  setApp({
-    metadataCache: { getFirstLinkpathDest: () => ({ path: "02 Areas/Finance.md" }) },
-    workspace: { getActiveViewOfType: () => front, openLinkText: (...a) => opened.push(a) },
-  });
-  await mount(ui.UiNoteLink, { props: { path: "Finance" } }).find("button").trigger("click");
-  assert.deepEqual(went.map(a => [a[0], a[1]]), [["finance", {}]]);
-  assert.deepEqual(opened, []);
+  const opened = [];
+  setApp({ workspace: {
+    getActiveViewOfType: () => ({ getViewType: () => "ui-app" }),
+    openLinkText: (...args) => opened.push(args),
+  } });
+  const link = mount(ui.UiNoteLink, { props: { path: "Finance" } });
+  await link.get("button").trigger("click");
+  assert.deepEqual(opened, [["Finance", "", true]]);
 });
 
 test("UiNoteLink, UiEmpty, UiMissing, UiFailed, UiGroupHeader, UiAddForm, UiCard", () => {
