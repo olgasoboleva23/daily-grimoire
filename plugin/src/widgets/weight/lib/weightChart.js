@@ -1,4 +1,5 @@
 // Chart.js configurations for weight measurements and journal levels.
+import { t } from "#/shared/i18n/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
 
@@ -9,7 +10,7 @@ export function weightChart(days, vals) {
   return seen.length ? {
     type: "line",
     data: { labels: days.map(dm), datasets: [{
-      label: "⚖️ Weight", data: vals, spanGaps: true, tension: 0.3,
+      label: t("widgets.weight.chartTitle"), data: vals, spanGaps: true, tension: 0.3,
       borderColor: chartColor("--ui-accent"),
       backgroundColor: chartColor("--ui-accent", 0.3),
     }] },
@@ -31,11 +32,11 @@ export function logChart(days, entries, period) {
     type: "bar",
     data: { labels: days.map(dm), datasets: [
       {
-        label: "level", data: entries.map(e => e?.level ?? null),
+        label: t("widgets.journal.levelChart"), data: entries.map(e => e?.level ?? null),
         backgroundColor: chartColor("--ui-accent"), borderRadius: 4, order: 1,
       },
       {
-        label: "period",
+        label: t("widgets.cycle.chartPeriod"),
         data: period.map(p => p ? 3 : null),
         backgroundColor: chartColor("--ui-primary", 0.18),
         barPercentage: 1, categoryPercentage: 1, grouped: false, order: 2,

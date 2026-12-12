@@ -5,6 +5,7 @@
      amount (productsToList), and says how many went on and how many were there already (those
      got the amount); nothing ticked: the notice, the window stays. Resolves { added, joined } -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
@@ -22,8 +23,9 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 
 const COLUMNS = [
-  { key: "on", name: "Buy", title: "", narrow: true }, { key: "name", name: "Product" },
-  { key: "amount", name: "Amount", wide: true },
+  { key: "on", name: tr("planning.market.buy"), title: "", narrow: true },
+  { key: "name", name: tr("planning.market.product") },
+  { key: "amount", name: tr("common.fields.amount"), wide: true },
 ];
 const v = reactive({ lines: props.dish.ingredients.flatMap(i => [
   { item: i.item, on: true, name: i.name, amount: i.amount },
@@ -35,39 +37,42 @@ const add = () => run(async () => {
   const lines = v.lines.filter(l => l.on)
     .map(l => ({ item: l.item, amount: l.amount?.trim() ?? "", dish: props.dish.name }));
 
-  if (!lines.length) return void say("nothing ticked, nothing added");
+  if (!lines.length) return void say(tr("planning.market.cartEmpty"));
   const counts = await productsToList(lines);
   const { added, joined } = counts;
-  const said = [added && `${added} → Celestial Market`, joined && `${joined} on the list already`];
+  const said = [
+    added && tr("planning.market.cartAdded", { count: added }),
+    joined && tr("planning.market.cartJoined", { count: joined }),
+  ];
 
-  say(`${said.filter(Boolean).join(", ") || "all of it is on the list already"}`
-    + (joined ? " (amount added)" : ""));
+  say(`${said.filter(Boolean).join(", ") || tr("planning.market.cartAlreadyAdded")}`
+    + (joined ? tr("planning.market.amountAdded") : ""));
   return counts;
 });
 </script>
 
 <template>
   <UiWindow
-    title="To the shopping list?"
-    submit="Add"
+    :title="tr('planning.market.confirmCart')"
+    :submit="tr('common.actions.add')"
     :busy="busy"
     @submit="add"
   >
-    <UiField name="Dish" :text="dish.name" />
+    <UiField :name="tr('planning.market.dish')" :text="dish.name" />
     <UiFieldList
       v-model="v.lines"
-      name="Products"
+      :name="tr('common.fields.products')"
       :columns="COLUMNS"
       fixed
     >
       <template #on="{ group }">
-        <input v-model="group.on" type="checkbox" aria-label="Buy">
+        <input v-model="group.on" type="checkbox" :aria-label="tr('planning.market.buy')">
       </template>
       <template #name="{ group }">
         <span class="ui-field__label">{{ group.name }}</span>
       </template>
       <template #amount="{ group }">
-        <UiFieldText v-model="group.amount" placeholder="500 г" />
+        <UiFieldText v-model="group.amount" :placeholder="tr('planning.market.amountExample')" />
       </template>
     </UiFieldList>
   </UiWindow>

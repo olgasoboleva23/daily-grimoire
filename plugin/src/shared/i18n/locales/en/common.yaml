@@ -1,0 +1,57 @@
+common:
+  actions:
+    create: Create
+    open: Open
+    reload: Reload
+    editDate: Edit date
+    deleteHint: delete
+    deleteAgain: Click again to delete
+    confirm: Confirm
+    add: Add
+    delete: Delete
+    save: Save
+    clear: Clear
+    choose: Choose…
+    remove: Remove
+    oneMore: One more
+    close: Close
+    unlink: Remove link · {name}
+    chooseTask: Choose a task…
+    retry: retry
+    createAt: Create {path}
+    newItem: "+ new: {name}"
+    undo: Undo
+    cancel: Cancel
+    edit: Edit
+    copy: Copy
+    ok: OK
+  fields:
+    url: URL
+    xp: XP
+    name: Name
+    notes: Notes
+    title: Title
+    titleHint: title
+    type: Type
+    optional: optional
+    status: Status
+    icon: Icon
+    area: Area
+    note: Note
+    gold: Gold
+    key: Key
+    difficulty: Difficulty
+    amount: Amount
+    ingredients: Ingredients
+    marks: Marks
+    products: Products
+    other: Other
+  status:
+    noEntries: No entries yet
+    empty: Nothing here yet
+    saveFailed: Not saved ({error})
+    done: Done
+  dates:
+    today: today
+    morning: Morning
+    evening: Evening

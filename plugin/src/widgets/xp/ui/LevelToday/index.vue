@@ -1,6 +1,7 @@
 <!-- Level and XP: the level, total XP, progress to the next level; HP and MP bars, their reasons in
      the tooltip (v-tip) -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { useTaskStore } from "#/entities/task/index.js";
@@ -20,13 +21,17 @@ const data = computed(() =>
 </script>
 
 <template>
-  <UiCard title="Level">
+  <UiCard :title="t('widgets.xp.level')">
     <div class="ui-level ui-row ui-gap-3xl">
       <div class="ui-level__icon ui-center" />
       <div class="ui-level__body ui-grow ui-col ui-gap-xs">
-        <div class="ui-level__text">Level: {{ data.level }} |
-          Total XP: {{ data.total }}</div>
-        <div class="ui-level__text">Progress: {{ data.progress }}/{{ data.cost }}</div>
+        <div class="ui-level__text">
+          {{ t("widgets.xp.levelLabel") }} {{ data.level }}
+          | {{ t("widgets.xp.total") }} {{ data.total }}
+        </div>
+        <div class="ui-level__text">
+          {{ t("widgets.xp.progress") }} {{ data.progress }}/{{ data.cost }}
+        </div>
         <div class="ui-level__progress">
           <div class="ui-level__progress-fill" :style="`width:${data.fill}%`" />
         </div>

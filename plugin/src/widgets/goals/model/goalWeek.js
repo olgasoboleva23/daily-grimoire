@@ -1,4 +1,5 @@
 // One goal's progress during the selected week and its completion history.
+import { t } from "#/shared/i18n/index.js";
 import { dm, weekday, weekOf } from "#/shared/lib/dates.js";
 
 export class GoalWeek {
@@ -20,12 +21,13 @@ export class GoalWeek {
     const count = week.filter(day => done.has(day)).length;
     const last = dates.reduce((latest, day) => day > latest ? day : latest, "");
 
-    this.count = `${count} of ${goal.weeklyTarget}`;
+    this.count = t("widgets.goals.weekTarget", { count, target: goal.weeklyTarget });
     this.dots = week.map(day => ({
       day, status: this.statusOn(day, done, today), sel: day === selected,
     }));
-    const minimum = goal.min && `min: ${goal.min}`;
-    const history = dates.length && `done ${dates.length}× · last ${dm(last)}`;
+    const minimum = goal.min && t("widgets.goals.minHint", { min: goal.min });
+    const history = dates.length
+      && t("widgets.goals.lastDone", { count: dates.length, date: dm(last) });
 
     this.min = [minimum, history].filter(Boolean).join("  ·  ");
   }

@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { JournalEntry } from "../model/journalEntry.js";
 import { JournalReason } from "../model/journalReason.js";
 import { JournalReasonOption } from "../model/journalReasonOption.js";
@@ -108,11 +109,11 @@ export async function logBody(id, level, selectedReasons, date = todayYmd(), ent
       JournalEntry.updateTable().set({ level }).where(eq(entries.id, row.id)).run();
     saveReasons(JournalEntryReason, selections.entry_id, row.id, labels);
     return true;
-  }) || say("that journal is gone");
+  }) || say(t("widgets.journal.gone"));
 }
 
 export const removeJournal = async id =>
   await Journal.transaction(() =>
     Boolean(Journal.updateTable()
       .set({ is_deleted: true }).where(and(eq(journals.id, id), active))
-    .returning({ id: journals.id }).get())) || say("that journal is gone");
+    .returning({ id: journals.id }).get())) || say(t("widgets.journal.gone"));

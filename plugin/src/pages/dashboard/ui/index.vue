@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, provide, ref, shallowReactive } from "vue";
 import { Platform } from "obsidian";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
@@ -37,7 +38,7 @@ provide("dashboardLoads", pending);
     :class="{ 'ui-dash--busy': pending.size }"
   >
     <div class="ui-busy">
-      <div class="ui-busy__pill" title="Обновление виджетов…">
+      <div class="ui-busy__pill" :title="t('widgets.dashboard.refresh')">
         <span class="ui-busy__star">✦</span>
       </div>
     </div>
@@ -68,7 +69,7 @@ provide("dashboardLoads", pending);
           <XpTodayCard :day="date" />
           <QuestsCard />
           <MarketCard :today="today" />
-          <UiCard title="Finance" class="ui-dash__finance">
+          <UiCard :title="t('widgets.finance.title')" class="ui-dash__finance">
             <FinanceMonthCard />
             <SavingsCard />
           </UiCard>

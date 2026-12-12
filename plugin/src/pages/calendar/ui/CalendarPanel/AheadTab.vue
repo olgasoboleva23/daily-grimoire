@@ -1,5 +1,7 @@
 <!-- One card per month, with a date heading over each day's first task. -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import { computed, inject } from "vue";
 import GroupCard from "./GroupCard.vue";
 import PanelTask from "./PanelTask.vue";
@@ -15,17 +17,18 @@ const months = computed(() => {
     const month = t.date.slice(0, 7);
 
     if (groups.at(-1)?.key !== month) {
-      const format = month.startsWith(today.slice(0, 4)) ? "MMMM" : "MMMM YYYY";
-      groups.push({ key: month, title: window.moment(t.date).format(format), cards: [] });
+      const year = month.startsWith(today.slice(0, 4)) ? undefined : "numeric";
+      groups.push({ key: month, title: calendarDate(t.date, { month: "long", year }), cards: [] });
     }
 
     const cards = groups.at(-1).cards;
     const day = cards.at(-1)?.task.date === t.date
-      ? null : window.moment(t.date).format("D MMM · ddd");
-    const area = t.isBirthday ? "🎂 Birthday" : areas.title(t.area);
+      ? null : calendarDate(t.date, { day: "numeric", month: "short", weekday: "short" });
+    const area = t.isBirthday ? tr("planning.calendar.birthday") : areas.title(t.area);
 
     cards.push({
-      task: t, date: day && `📅 ${day}`, meta: `${area} · in ${diffDays(t.date, today)} d`,
+      task: t, date: day && `📅 ${day}`,
+      meta: `${area} · ${tr("planning.calendar.inDays", { days: diffDays(t.date, today) })}`,
     });
   }
 

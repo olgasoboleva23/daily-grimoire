@@ -1,5 +1,6 @@
 <!-- Dashboard Pomodoro card and its refresh sources. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { ref } from "vue";
 import { Menu } from "obsidian";
 import { modes } from "../lib/player.js";
@@ -10,7 +11,11 @@ import PomodoroTimer from "./index.vue";
 const store = usePomodoroStore();
 
 const mini = ref(true);
-const titles = { pomodoro: "Pomodoro", meditation: "Meditation", player: "Player" };
+const titles = {
+  pomodoro: t("widgets.timer.pomodoro"),
+  meditation: t("widgets.timer.meditation"),
+  player: t("widgets.timer.player"),
+};
 
 function menu(event) {
   const picker = new Menu();
@@ -27,7 +32,7 @@ function menu(event) {
 
 <template>
   <UiWidget
-    :card="{ title: 'Pomodoro' }"
+    :card="{ title: t('widgets.timer.pomodoro') }"
     :load="store.loadSession"
     :follows="false"
   >
@@ -36,7 +41,7 @@ function menu(event) {
         v-if="mini && ready"
         class="ui-pomodoro__title"
         type="button"
-        title="Выбрать режим"
+        :title="t('widgets.timer.chooseMode')"
         aria-haspopup="menu"
         @click="menu"
       >{{ titles[store.mode] }} ▾</button>

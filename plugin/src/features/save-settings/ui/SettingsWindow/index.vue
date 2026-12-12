@@ -1,5 +1,6 @@
 <!-- Edits a copy of the five settings tabs and keeps invalid values open for correction. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import cloneDeep from "lodash/cloneDeep.js";
 import { computed, reactive } from "vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -16,32 +17,35 @@ const settingsStore = useSettingsStore();
 const props = defineProps({ values: { type: Object, required: true } });
 const emit = defineEmits(["done"]);
 const v = reactive(cloneDeep(props.values));
-const xpTab = "XP Today & Level";
-const xpSlot = `tab:${xpTab}`;
-const tabs = ["Appearance", "Difficulties", "Areas", xpTab, "Recipes"];
+const tabs = [t("app.settings.appearance"), t("app.settings.difficulties"), t("app.settings.areas"),
+  t("app.settings.xp"), t("food.recipes")];
+const [appearanceSlot, difficultySlot, areaSlot, xpSlot, recipesSlot] =
+  tabs.map(tab => `tab:${tab}`);
 const difficulties = [
-  { key: "label", name: "Difficulty" },
-  { key: "xp", name: "XP", wide: true },
-  { key: "gold", name: "Gold", wide: true },
+  { key: "label", name: t("common.fields.difficulty") },
+  { key: "xp", name: t("app.settings.xpPoints"), wide: true },
+  { key: "gold", name: t("common.fields.gold"), wide: true },
 ];
 const areas = [
-  { key: "key", name: "Key", wide: true },
-  { key: "icon", name: "Icon", wide: true },
-  { key: "title", name: "Name", wide: true },
-  { key: "name", name: "On the radar", wide: true },
-  { key: "color", name: "Colour", narrow: true },
-  { key: "apply", name: "Apply", narrow: true, title: "a changed key: move its tasks to it" },
+  { key: "key", name: t("common.fields.key"), wide: true },
+  { key: "icon", name: t("common.fields.icon"), wide: true },
+  { key: "title", name: t("common.fields.name"), wide: true },
+  { key: "name", name: t("app.settings.radar"), wide: true },
+  { key: "color", name: t("app.settings.colour"), narrow: true },
+  { key: "apply", name: t("app.settings.apply"), narrow: true,
+    title: t("app.settings.changedKey") },
 ];
 const dishTypes = [
-  { key: "key", name: "Key", wide: true }, { key: "name", name: "Name", wide: true },
+  { key: "key", name: t("common.fields.key"), wide: true },
+  { key: "name", name: t("common.fields.name"), wide: true },
 ];
 const [, spark, glow, aura, top] = settingsStore.levels.map(level => level.name);
 const numbers = [
-  { key: "spark", name: `XP Today · ${spark} up to`, placeholder: "10" },
-  { key: "glow", name: `XP Today · ${glow} up to`, placeholder: "20" },
-  { key: "aura", name: `XP Today · ${aura} up to (above: ${top})`, placeholder: "30" },
-  { key: "base", name: "Level · the first one costs", placeholder: "100" },
-  { key: "step", name: "Level · each next one costs more by", placeholder: "25" },
+  { key: "spark", name: t("app.settings.upTo", { level: spark }), placeholder: "10" },
+  { key: "glow", name: t("app.settings.upTo", { level: glow }), placeholder: "20" },
+  { key: "aura", name: t("app.settings.top", { level: aura, top }), placeholder: "30" },
+  { key: "base", name: t("app.settings.firstLevel"), placeholder: "100" },
+  { key: "step", name: t("app.settings.nextLevel"), placeholder: "25" },
 ];
 const ready = computed(() => groupsFilled(v.difficulties, ["xp", "gold"])
   && groupsFilled(v.areas, ["key", "icon", "title"])
@@ -53,19 +57,19 @@ const save = () => run(() => saveSettings(v));
 
 <template>
   <UiWindow
-    title="✦ Settings"
-    submit="Save"
+    :title="t('app.settings.heading')"
+    :submit="t('common.actions.save')"
     :tabs="tabs"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <template #tab:Appearance>
-      <UiField name="Theme">
+    <template #[appearanceSlot]>
+      <UiField :name="t('app.settings.theme')">
         <UiFieldChoice v-model="v.theme" :choices="THEMES" />
       </UiField>
     </template>
-    <template #tab:Difficulties>
+    <template #[difficultySlot]>
       <UiFieldList v-model="v.difficulties" :columns="difficulties" fixed>
         <template #label="{ group }">
           <span class="ui-field__label">{{ group.label }}</span>
@@ -74,16 +78,20 @@ const save = () => run(() => saveSettings(v));
           <UiFieldText
             v-model="group.xp"
             type="number"
-            placeholder="XP"
+            :placeholder="t('app.settings.xpPoints')"
             :readonly="group.key === 'none'"
           />
         </template>
         <template #gold="{ group }">
-          <UiFieldText v-model="group.gold" type="number" placeholder="gold" />
+          <UiFieldText
+            v-model="group.gold"
+            type="number"
+            :placeholder="t('app.settings.goldHint')"
+          />
         </template>
       </UiFieldList>
     </template>
-    <template #tab:Areas>
+    <template #[areaSlot]>
       <UiFieldList v-model="v.areas" :columns="areas">
         <template #key="{ group }">
           <UiFieldText v-model="group.key" placeholder="body" />
@@ -92,16 +100,16 @@ const save = () => run(() => saveSettings(v));
           <UiFieldText v-model="group.icon" placeholder="🌺" />
         </template>
         <template #title="{ group }">
-          <UiFieldText v-model="group.title" placeholder="Body" />
+          <UiFieldText v-model="group.title" :placeholder="t('app.settings.exampleBody')" />
         </template>
         <template #name="{ group }">
-          <UiFieldText v-model="group.name" placeholder="Vitality" />
+          <UiFieldText v-model="group.name" :placeholder="t('app.settings.exampleVitality')" />
         </template>
         <template #color="{ group }">
           <UiFieldText v-model="group.color" type="color" placeholder="#e8609a" />
         </template>
         <template #apply="{ group }">
-          <input v-model="group.apply" type="checkbox" aria-label="Apply">
+          <input v-model="group.apply" type="checkbox" :aria-label="t('app.settings.apply')">
         </template>
       </UiFieldList>
     </template>
@@ -110,10 +118,10 @@ const save = () => run(() => saveSettings(v));
         <UiFieldText v-model="v[field.key]" type="number" :placeholder="field.placeholder" />
       </UiField>
     </template>
-    <template #tab:Recipes>
+    <template #[recipesSlot]>
       <UiFieldList
         v-model="v.dishTypes"
-        name="Dish types"
+        :name="t('app.settings.dishTypes')"
         :columns="dishTypes"
         start-empty
       >
@@ -121,7 +129,7 @@ const save = () => run(() => saveSettings(v));
           <UiFieldText v-model="group.key" placeholder="soup" />
         </template>
         <template #name="{ group }">
-          <UiFieldText v-model="group.name" placeholder="Soups" />
+          <UiFieldText v-model="group.name" :placeholder="t('app.settings.exampleSoups')" />
         </template>
       </UiFieldList>
     </template>

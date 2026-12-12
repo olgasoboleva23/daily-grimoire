@@ -1,4 +1,6 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import { computed, ref } from "vue";
 import { Task } from "#/entities/task/index.js";
 import { isDate } from "#/shared/lib/dates.js";
@@ -31,31 +33,35 @@ function choose() {
 
 <template>
   <UiWindow
-    title="Вернуть из архива"
-    :submit="editDates ? 'Восстановить' : 'Выбрать дату'"
+    :title="tr('planning.calendar.restoreTask')"
+    :submit="editDates ? tr('planning.calendar.restore') : tr('planning.calendar.chooseDate')"
     :ready="ready"
     @submit="choose"
   >
-    <UiField name="Задача" :text="task.name" />
+    <UiField :name="tr('planning.calendar.task')" :text="task.name" />
     <template v-if="copies.length > 1">
-      <p v-if="editDates">Оставьте поле пустым, чтобы вернуть эту копию без даты.</p>
+      <p v-if="editDates">{{ tr("planning.calendar.restoreUndated") }}</p>
       <UiField
         v-for="(previous, index) in copies"
         :key="index"
-        :name="`Копия ${index + 1}`"
-        :description="previous ? `Была запланирована на ${previous}` : 'Раньше без даты'"
+        :name="tr('planning.calendar.copyNumber', { number: index + 1 })"
+        :description="previous ? tr('planning.calendar.previousDate', {
+          date: calendarDate(previous, { day: 'numeric', month: 'short', year: 'numeric' }),
+        }) : tr('planning.calendar.previouslyUndated')"
       >
         <UiFieldText
           v-if="editDates"
           v-model="dates[index]"
           type="date"
           :min="today"
-          :aria-label="`Новая дата для копии ${index + 1}`"
+          :aria-label="tr('planning.calendar.copyDate', { number: index + 1 })"
         />
       </UiField>
     </template>
     <template #footer>
-      <UiButton kind="chip" @click="$emit('done', 'later')">Поставить дату позже</UiButton>
+      <UiButton kind="chip" @click="$emit('done', 'later')">
+        {{ tr("planning.calendar.dateLater") }}
+      </UiButton>
     </template>
   </UiWindow>
 </template>

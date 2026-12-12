@@ -18,12 +18,6 @@ export const diffDays = (a, b) => Math.round((toMs(a) - toMs(b)) / DAY_MS);
 
 export const weekday  = date => new Date(toMs(date)).getUTCDay() || 7;
 
-const MONTHS = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-const DAYS = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
-
-export const dayLabel = date =>
-  `${+date.slice(8, 10)} ${MONTHS[+date.slice(5, 7) - 1]}, ${DAYS[weekday(date) - 1]}`;
-
 export const weekOf   = date => {
   const monday = addDays(date, 1 - weekday(date));
 

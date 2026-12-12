@@ -3,6 +3,7 @@
      each, all alike (a journal, not a progress list), its date and what it is about, the heading,
      the text, the linked note, ✏️ and × -->
 <script setup>
+import { t as tr, d } from "#/shared/i18n/index.js";
 import { useNoteStore } from "../../model/store/journal.js";
 import { removeNote } from "../../operation/journal.js";
 import { useProjectStore } from "#/entities/project/index.js";
@@ -22,9 +23,16 @@ const taskStore = useTaskStore();
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ project: { type: Number, required: true } });
 const ctx = inject(WINDOW);
-const title = `🕒 Journal · ${projectStore.projects?.get(props.project)?.name ?? ""}`;
+const title = tr("planning.projects.journalTitle", {
+  name: projectStore.projects?.get(props.project)?.name ?? "",
+});
 
-const KINDS = [["all", "All"], ["project", "Project"], ["stage", "Stages"], ["task", "Tasks"]];
+const KINDS = [
+  ["all", tr("planning.projects.status.all")],
+  ["project", tr("planning.projects.project")],
+  ["stage", tr("planning.projects.stages")],
+  ["task", tr("planning.projects.tasks")],
+];
 const kind = ref("all");
 const entries = computed(() => journalOf(props.project, {
   projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records,
@@ -34,7 +42,10 @@ const tabs = computed(() =>
   KINDS.map(([key, name]) => ({ key, text: `${name} · ${of(key).length}` })));
 const shown = computed(() => of(kind.value));
 
-const when = at => window.moment(at).format("D MMM YYYY, HH:mm");
+const when = at => d(new Date(at), {
+  day: "numeric", month: "short", year: "numeric",
+  hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
 const noteName = path => path.split("/").pop().replace(/\.md$/i, "");
 
 function open(e, event) {
@@ -47,7 +58,9 @@ const entryWindow = (entry = null) =>
   openWindow(JournalEntryWindow, { project: props.project, entry });
 
 async function remove(e) {
-  if (await confirm("Delete entry?", [{ name: "Entry", text: e.heading }])) await removeNote(e.id);
+  const fields = [{ name: tr("planning.projects.entry"), text: e.heading }];
+
+  if (await confirm(tr("planning.projects.confirmDeleteEntry"), fields)) await removeNote(e.id);
 }
 </script>
 
@@ -56,9 +69,11 @@ async function remove(e) {
     <div class="ui-journal">
       <div class="ui-journal__bar">
         <UiTabs v-model="kind" :tabs="tabs" />
-        <button class="mod-cta" @click="entryWindow()">+ Entry</button>
+        <button class="mod-cta" @click="entryWindow()">
+          {{ tr("planning.projects.addEntry") }}
+        </button>
       </div>
-      <div v-if="!shown.length" class="ui-journal__empty">No entries yet</div>
+      <div v-if="!shown.length" class="ui-journal__empty">{{ tr("common.status.noEntries") }}</div>
       <ol class="ui-journal__list">
         <li
           v-for="e in shown"
@@ -73,8 +88,16 @@ async function remove(e) {
             <button v-if="e.link" class="ui-journal__link" @click="open(e, $event)">
               📄 {{ noteName(e.link) }}
             </button>
-            <button class="clickable-icon" title="Edit" @click="entryWindow(e)">✏️</button>
-            <button class="clickable-icon" title="Delete" @click="remove(e)">×</button>
+            <button
+              class="clickable-icon"
+              :title="tr('common.actions.edit')"
+              @click="entryWindow(e)"
+            >✏️</button>
+            <button
+              class="clickable-icon"
+              :title="tr('common.actions.delete')"
+              @click="remove(e)"
+            >×</button>
           </div>
         </li>
       </ol>

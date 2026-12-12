@@ -51,34 +51,34 @@ test("MedsPage: a tab per course in one row, the running one first and shown", a
   const tabs = w.findAll(".ui-tabs__tab");
 
   assert.ok(w.find(".ui-tabs").classes("ui-tabs--scroll"));
-  assert.deepEqual(tabs.map(t => t.text()), ["7 ноя", "1 окт"]);
+  assert.deepEqual(tabs.map(t => t.text()), ["Nov 7", "Oct 1"]);
   assert.equal(tabs[0].attributes("data-tip"), "ui-tooltip");
   assert.ok(tabs[0].classes("ui-tabs__tab--on"));
   assert.equal(w.find(".ui-meds__sum").text().replace(/\s+/g, " "),
-    "день 2 из 3 · принято 3 из 6");
+    "day 2 of 3 · taken 3 of 6");
   await tabs[1].trigger("click");
   assert.equal(w.find(".ui-meds__sum").text().replace(/\s+/g, " "),
-    "день 3 из 2 · принято 1 из 2");
+    "day 3 of 2 · taken 1 of 2");
 });
 
 test("MedsCourse: Приём, Заметки when there are notes, the counts, chips, grid and legend", async t => {
   const { w } = await page(t);
 
   assert.deepEqual(w.findAll(".ui-meds__intake").map(e => e.text()),
-    ["☀️ утро, перед едой: Магний 2 таблетки", "🌙 на ночь, перед едой: Магний 2 таблетки",
-      "в любое время, после еды: Аевит 1 таблетка"]);
-  assert.ok(w.findAll(".ui-card__title-inner").map(e => e.text()).includes("Заметки"));
+    ["☀️ morning, before meals: Магний 2 таблетки", "🌙 bedtime, before meals: Магний 2 таблетки",
+      "any time, after meals: Аевит 1 таблетка"]);
+  assert.ok(w.findAll(".ui-card__title-inner").map(e => e.text()).includes("Notes"));
   assert.equal(w.find(".ui-meds__notes").element.textContent, C1.notes);
   assert.deepEqual(w.findAll(".ui-meds__chip").map(c => [c.text(), c.attributes("data-mark")]),
     [["Магний", "✅"], ["Магний", "☐"], ["Аевит", "☐"]]);
   assert.equal(w.findAll(".ui-table__row").length, 3);
   assert.deepEqual(w.findAll(".ui-meds__legend")[0].findAll("span")
-    .map(e => e.text().replace(/\s+/g, " ")), ["АЕ Аевит", "МА Магний", "☀️ утро", "🌙 на ночь"]);
+    .map(e => e.text().replace(/\s+/g, " ")), ["АЕ Аевит", "МА Магний", "☀️ morning", "🌙 bedtime"]);
   assert.equal(w.findAll(".ui-meds__row--today").length, 1);
   assert.equal(w.findAll(".ui-meds__tick").length, 8);   // Аевит's last day is blank
   assert.equal(w.find(".ui-meds__row--past .ui-meds__tick").classes("ui-check--on"), true);
   await w.findAll(".ui-tabs__tab")[1].trigger("click");
-  assert.ok(!w.findAll(".ui-card__title-inner").map(e => e.text()).includes("Заметки"));
+  assert.ok(!w.findAll(".ui-card__title-inner").map(e => e.text()).includes("Notes"));
 });
 
 test("MedsCourse: a tick or a chip goes round at once and writes its key; a note as typed", async t => {
@@ -132,7 +132,7 @@ test("MedsCourse: a course deleted meanwhile: the mark goes back, said", async t
   await tick();
   files[DATABASE] = replacement;
   await w.find(".ui-meds__row--future .ui-meds__tick").trigger("click"); await tick(); await tick();
-  assert.equal(w.get(".ui-tabs__tab--on").text(), "1 окт");
+  assert.equal(w.get(".ui-tabs__tab--on").text(), "Oct 1");
   assert.equal(Notice.last, "✦ that course is gone");
 });
 
@@ -161,21 +161,21 @@ test("MedsPage: no courses yet says how to make one", async t => {
 
 test("archive and restore a course through its card, including the last active course", async t => {
   const { w } = await page(t, { 1: C1, 2: { ...C2, archived: true } });
-  const archive = w.get('.ui-card__title [aria-label="В архив"]');
+  const archive = w.get('.ui-card__title [aria-label="Archive course"]');
   assert.equal(archive.element.previousElementSibling.getAttribute("aria-label"), "edit course");
   assert.equal(archive.text(), "🗃️");
   await archive.trigger("click");
   await tick();
   assert.deepEqual((await readCourses())[1], { ...C1, archived: true });
-  assert.equal(w.get('.ui-tabs__tab--on').text(), "Архив");
+  assert.equal(w.get('.ui-tabs__tab--on').text(), "Archive");
   await w.get('[data-tab="2"]').trigger("click");
   assert.equal(w.get(".ui-meds__tick").attributes("data-mark"), "✅");
-  const restore = w.get('.ui-card__title [aria-label="Вернуть из архива"]');
+  const restore = w.get('.ui-card__title [aria-label="Restore from archive"]');
   assert.equal(restore.text(), "↩️");
   await restore.trigger("click");
   await tick();
   await w.get('[data-tab="2"]').trigger("click");
-  assert.equal(w.get('.ui-card__title [aria-label="В архив"]').text(), "🗃️");
+  assert.equal(w.get('.ui-card__title [aria-label="Archive course"]').text(), "🗃️");
   assert.deepEqual((await readCourses())[2], { ...C2, archived: false });
 });
 

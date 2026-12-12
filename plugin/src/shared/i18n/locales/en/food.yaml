@@ -2,16 +2,13 @@ food:
   title: Food
   diary: Diary
   recipes: Recipes
-  saveFailed: "Not saved ({error})"
   week:
     previous: previous week
     next: next week
     current: this week
-    today: today
   journal:
     archivedItem: "{name} (deleted)"
     day: Day
-    note: Note
     medicines: Medication
     medicinesOnDay: Medication course on this day
     notTaken: "{name}: not taken"
@@ -28,8 +25,6 @@ food:
     all: All
     other: Other
     dish: Dish
-    ingredients: Ingredients
-    marks: Marks
     search: dish or ingredient…
     addDish: ＋ Dish
     noDishes: No dishes yet

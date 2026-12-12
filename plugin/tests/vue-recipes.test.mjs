@@ -202,12 +202,12 @@ test("portions scale main and alternative amounts and keep qualified amounts and
   t.after(() => market.unmount());
   const viewer = await showDish(windows, 1);
   const amounts = () => viewer.findAll(".ui-dish__amount").map(el => el.text());
-  const portions = viewer.get('select[aria-label="Порции"]');
+  const portions = viewer.get('select[aria-label="Servings"]');
   assert.equal(portions.element.value, "1");
   await portions.setValue("3");
-  assert.deepEqual(amounts(), ["450–600 г", "1,5–3 ч. л.", "600 г (1 упаковка) · исходное количество"]);
+  assert.deepEqual(amounts(), ["450–600 г", "1,5–3 ч. л.", "600 г (1 упаковка) · original amount"]);
   await portions.setValue("4");
-  assert.deepEqual(amounts(), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка) · исходное количество"]);
+  assert.deepEqual(amounts(), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка) · original amount"]);
   const [, shown] = await cart(viewer.get(".ui-dish__cart"), line => ({ ...line, on: true }));
   assert.deepEqual(shown.lines.map(line => line.amount), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка)"]);
   assert.deepEqual(await storedList(), {
@@ -217,9 +217,9 @@ test("portions scale main and alternative amounts and keep qualified amounts and
     3: { item: 2, done: null, needs: [{ dish: "Porridge", amount: "600 г (1 упаковка)" }] },
   });
   assert.equal(market.findAll(".ui-market__need")[0].attributes("aria-label"),
-    "• Stew — 400 g\n• Porridge — 600–800 г\nИтого: 1000–1200 г");
+    "• Stew — 400 g\n• Porridge — 600–800 г\nTotal: 1000–1200 г");
   await portions.setValue("0.5");
-  assert.deepEqual(amounts(), ["75–100 г", "0,25–0,5 ч. л.", "600 г (1 упаковка) · исходное количество"]);
+  assert.deepEqual(amounts(), ["75–100 г", "0,25–0,5 ч. л.", "600 г (1 упаковка) · original amount"]);
   await portions.setValue("1");
   assert.deepEqual(amounts(), ["150–200 г", "½–1 ч. л.", "600 г (1 упаковка)"]);
   assert.deepEqual(await storedDishes(), saved);

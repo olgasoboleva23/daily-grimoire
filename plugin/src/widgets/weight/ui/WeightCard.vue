@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, watch } from "vue";
 import { useDashboardLoad } from "#/shared/lib/useDashboardLoad.js";
 import { addDays } from "#/shared/lib/dates.js";
@@ -34,7 +35,7 @@ function retry() {
 </script>
 
 <template>
-  <UiCard title="Weight">
+  <UiCard :title="t('widgets.weight.title')">
     <UiFailed v-if="error" :text="error" @retry="retry" />
     <div v-else-if="!ready" class="ui-card__skeleton" />
     <KeepAlive>

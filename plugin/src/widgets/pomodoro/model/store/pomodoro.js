@@ -1,4 +1,5 @@
 // All open cards share one timer, one end-of-session alarm and one displayed value.
+import { t } from "#/shared/i18n/index.js";
 import isEqual from "lodash/isEqual.js";
 import { Notice } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
@@ -8,7 +9,7 @@ import { todayYmd } from "#/shared/lib/dates.js";
 import { Timer } from "../timer.js";
 import { save } from "../../operation/pomodoro.js";
 import { bell, ding } from "../../lib/sound.js";
-import { syncMusic } from "../../lib/music.js";
+import { MUSIC, syncMusic } from "../../lib/music.js";
 import { isMuted } from "#/shared/lib/sounds.js";
 import { Radio, playerDefaults, playerSettings, sources } from "../../lib/player.js";
 
@@ -71,9 +72,9 @@ class PomodoroStore extends Store {
     return stations[station];
   }
   get track() {
-    if (this.mode === "meditation") return this.settings.music || "Тишина";
+    if (this.mode === "meditation") return MUSIC[this.settings.music] || t("widgets.music.silence");
     if (this.prefs.source === "youtube") return this.prefs.clips[this.prefs.clip]?.name;
-    return this.prefs.source === "radio" ? this.station?.name : "Без музыки";
+    return this.prefs.source === "radio" ? this.station?.name : t("widgets.music.none");
   }
   get sourceLabel() { return sources.find(s => s.value === this.prefs.source)?.label; }
   get canStep() {
@@ -87,7 +88,7 @@ class PomodoroStore extends Store {
 
   get wantsMusic() {
     if (this.state.player) return this.state.playerOn;
-    return this.display?.mode === "Focus" && this.display.running;
+    return !!this.display?.running && this.#timer?.type === "focus";
   }
   #syncPlayer() {
     const { source, volume } = this.prefs;
@@ -200,7 +201,7 @@ class PomodoroStore extends Store {
       await this.#save(minutes, kind);
     } catch (error) {
       console.error(error);
-      new Notice("Pomodoro: not saved, the next save will try again");
+      new Notice(t("widgets.timer.saveFailed"));
     }
   };
 

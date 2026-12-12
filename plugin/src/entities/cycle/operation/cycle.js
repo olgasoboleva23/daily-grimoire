@@ -1,4 +1,5 @@
 // Add a dated boundary once and keep an edited boundary between its original neighbours.
+import { t } from "#/shared/i18n/index.js";
 import { eq } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -16,7 +17,7 @@ class CycleOperations extends RecordOperations {
 
   markDay = async (kind, date) => this.apply(contract.day(kind, date), async value =>
     await this.model.transaction(() => this.insertBoundary(value))
-      || this.say("Такая отметка уже есть на эту дату"));
+      || this.say(t("widgets.cycle.duplicate")));
 
   saveCycleDate = async (boundary, date) =>
     this.apply(contract.day(boundary.kind, date), async value => {
@@ -30,7 +31,7 @@ class CycleOperations extends RecordOperations {
           .returning({ id: cycle_boundaries.id }).get());
       });
 
-      return saved || this.say("Проверьте дату и соседние записи цикла");
+      return saved || this.say(t("widgets.cycle.checkDates"));
     });
 }
 

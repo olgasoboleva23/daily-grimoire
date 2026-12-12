@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { Platform } from "obsidian";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -10,12 +11,27 @@ const props = defineProps({
 });
 const view = inject("calendar"), state = view.state;
 const tabs = computed(() => [
-  { key: "tasks", text: `Задачи · ${props.lists.all.length}` },
-  { key: "projects", text: `Проекты · ${props.projects.reduce((n, p) => n + p.open, 0)}` },
+  { key: "tasks", text: tr("planning.calendar.tasksCount", { count: props.lists.all.length }) },
+  { key: "projects", text: tr("planning.calendar.projectsCount", {
+    count: props.projects.reduce((n, p) => n + p.open, 0),
+  }) },
 ]);
-const pills = { all: "Все задачи", nodate: "Без даты", ahead: "Впереди", pool: "Pool" };
-const statuses = { active: "Активные", paused: "На паузе", archived: "Архивные" };
-const recurrences = { any: "Любые", regular: "Регулярные", once: "Разовые" };
+const pills = {
+  all: tr("planning.calendar.allTasks"),
+  nodate: tr("planning.calendar.withoutDate"),
+  ahead: tr("planning.calendar.ahead"),
+  pool: tr("planning.calendar.pool"),
+};
+const statuses = {
+  active: tr("planning.calendar.active"),
+  paused: tr("planning.calendar.paused"),
+  archived: tr("planning.calendar.archived"),
+};
+const recurrences = {
+  any: tr("planning.calendar.anyRecurrence"),
+  regular: tr("planning.calendar.regular"),
+  once: tr("planning.calendar.once"),
+};
 const areas = computed(() => view.ctx.settingsStore.areas);
 const summary = computed(() => [
   statuses[state.taskStatus],
@@ -30,7 +46,7 @@ const summary = computed(() => [
     <div
       v-if="state.tab === 'tasks'"
       class="ui-row ui-wrap ui-gap-s"
-      aria-label="Список задач"
+      :aria-label="tr('planning.calendar.taskList')"
       role="group"
     >
       <UiButton
@@ -44,22 +60,22 @@ const summary = computed(() => [
     </div>
     <component
       :is="Platform.isMobile ? UiFoldablePanel : 'div'"
-      v-bind="Platform.isMobile ? { title: 'Фильтры · ' + summary } : {}"
+      v-bind="Platform.isMobile ? { title: tr('planning.calendar.filters', { summary }) } : {}"
     >
       <div class="ui-row ui-wrap ui-gap-m">
-        <label>Статус
+        <label>{{ tr("common.fields.status") }}
           <select v-model="state.taskStatus" class="dropdown">
             <option v-for="(label, key) in statuses" :key="key" :value="key">{{ label }}</option>
           </select>
         </label>
-        <label>Повторение
+        <label>{{ tr("planning.calendar.recurrence") }}
           <select v-model="state.recurrence" class="dropdown">
             <option v-for="(label, key) in recurrences" :key="key" :value="key">{{ label }}</option>
           </select>
         </label>
-        <label>Сфера
+        <label>{{ tr("common.fields.area") }}
           <select v-model="state.taskArea" class="dropdown">
-            <option :value="null">Все сферы</option>
+            <option :value="null">{{ tr("planning.calendar.allAreas") }}</option>
             <option v-for="a in areas" :key="a.key" :value="a.key">{{ a.label }}</option>
           </select>
         </label>

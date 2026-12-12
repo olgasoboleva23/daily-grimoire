@@ -1,4 +1,5 @@
 // Apply journal changes to the current page-owned SQLite records.
+import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import * as contract from "../contract/journal.js";
 import { and, eq } from "drizzle-orm";
@@ -11,7 +12,7 @@ export class JournalOperations extends RecordOperations {
       [title ?? "", text ?? "", link ?? "", at ?? ""]);
   }
 
-  changedRecordMessage = "journal entry changed meanwhile: open its window again";
+  changedRecordMessage = tr("planning.projects.entryChanged");
 
   static #noteFields({ owner_kind, owner_id, target_kind, target_id, ...fields }) {
     return { ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null)),

@@ -1,5 +1,6 @@
 <!-- XP Today: the day's XP and aura, ↑/↓ against the 7-day average, the month as a heatmap -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { useTaskStore } from "#/entities/task/index.js";
@@ -12,14 +13,14 @@ const data = computed(() => new XpToday(taskStore.tasks, props.day));
 </script>
 
 <template>
-  <UiCard title="XP Today">
+  <UiCard :title="t('widgets.xp.today')">
     <div class="ui-xp">
       <div class="ui-xp__header ui-flex ui-between">
         <div class="ui-xp__aura">
           <span class="ui-xp__icon" aria-hidden="true">🔮</span>
-          {{ data.aura }} • {{ data.todayXP }} XP
+          {{ data.aura }} • {{ data.todayXP }} {{ t("common.fields.xp") }}
         </div>
-        <div>{{ data.trend }} 7d</div>
+        <div>{{ data.trend }} {{ t("widgets.xp.sevenDays") }}</div>
       </div>
       <div class="ui-xp__grid">
         <div

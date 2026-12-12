@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { watch } from "vue";
 import IMask from "imask/holder";
 import "imask/esm/masked/regexp";
@@ -56,7 +57,7 @@ watch(range, enabled => {
   <UiFieldText
     v-range-mask
     :model-value="quantity"
-    aria-label="Количество"
+    :aria-label="tr('planning.recipes.quantity')"
     placeholder="150–200"
     @update:model-value="!range && (quantity = $event)"
     @paste="paste"

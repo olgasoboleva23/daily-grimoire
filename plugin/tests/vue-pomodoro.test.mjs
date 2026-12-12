@@ -127,7 +127,7 @@ test("a running session keeps the screen awake: ▶ asks for the wake lock, ⏸ 
 test("🧘 switches to meditation: its own clock, no stars; at its end a bell, the clock stops, its minutes counted apart", async () => {
   const { w, json } = draw();
   await nextTick();
-  await w.find('button[aria-label="Медитация"]').trigger("click"); await nextTick(); await saved();
+  await w.find('button[aria-label="Meditation"]').trigger("click"); await nextTick(); await saved();
   assert.deepEqual([w.find(".ui-pomodoro__time").text(), w.find(".ui-pomodoro__mode-text").text()], ["10:00", "Meditation"]);
   assert.equal(w.find(".ui-pomodoro__settings-info").text(), "10m");
   assert.ok(!w.find(".ui-pomodoro__stars").exists());
@@ -139,7 +139,7 @@ test("🧘 switches to meditation: its own clock, no stars; at its end a bell, t
   assert.deepEqual((await json()).stats.meditation, { sessions: 1, minutes: 10 });
   assert.equal((await json()).stats.sessions, 0);
   // back to the pomodoro
-  await w.find('button[aria-label="Помодоро"]').trigger("click"); await nextTick();
+  await w.find('button[aria-label="Pomodoro"]').trigger("click"); await nextTick();
   assert.deepEqual([w.find(".ui-pomodoro__time").text(), w.find(".ui-pomodoro__mode-text").text()], ["25:00", "Focus"]);
   w.unmount();
 });
@@ -309,22 +309,22 @@ test("desktop player and focus share the same station across tabs; break stops t
   (await import("#/shared/host/index.js")).app.saveLocalStorage("ui-mute", null);
   const other = mount(PomodoroTimer, { props: w.props() });
   t.after(() => { w.unmount(); other.unmount(); });
-  await w.find('button[aria-label="Плеер"]').trigger("click");
+  await w.find('button[aria-label="Player"]').trigger("click");
   await other.find(".ui-pomodoro__mini-play").trigger("click");
   assert.equal(streams.length, 1);
   assert.equal(streams[0].url, custom.url);
   assert.equal(streams[0].volume, 0.6);
-  await w.find('button[aria-label="Следующая запись"]').trigger("click");
+  await w.find('button[aria-label="Next track"]').trigger("click");
   await saved();
   assert.deepEqual((await json()).settings.player.stations[4], custom);
   assert.equal(other.find(".ui-pomodoro__mini-time").text(), "Groove Salad");
-  await w.find('button[aria-label="Заглушить звук"]').trigger("click");
+  await w.find('button[aria-label="Mute"]').trigger("click");
   assert.equal(streams[1].volume, 0);
-  await w.find('button[aria-label="Предыдущая запись"]').trigger("click");
+  await w.find('button[aria-label="Previous track"]').trigger("click");
   assert.equal(streams[1].paused, true);
   assert.equal(streams[2].url, streams[0].url);
   assert.equal(streams[2].volume, 0);
-  await w.find('button[aria-label="Помодоро"]').trigger("click");
+  await w.find('button[aria-label="Pomodoro"]').trigger("click");
   assert.equal(streams[2].paused, true);
   await w.find(".ui-pomodoro__mini-play").trigger("click");
   assert.equal(streams[3].volume, 0);
@@ -332,7 +332,7 @@ test("desktop player and focus share the same station across tabs; break stops t
   await saved();
   assert.equal(streams[3].paused, true);
   assert.equal(other.find(".ui-pomodoro__mode-text").text(), "Break");
-  await w.find('button[aria-label="Включить звук"]').trigger("click");
+  await w.find('button[aria-label="Unmute"]').trigger("click");
 });
 
 test("YouTube follows the timer only in a visible card and hands off at the same timestamp", async t => {

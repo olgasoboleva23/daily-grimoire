@@ -3,6 +3,7 @@
      while it's there). The shown month lives here; FinanceTotals, FinanceCategories, FinanceTrend,
      FinanceLatest draw it. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import FinanceTotals from "./FinanceTotals.vue";
@@ -24,7 +25,7 @@ const m = computed(() => {
   <div class="ui-fin ui-col ui-gap-2xl">
     <UiEmpty
       v-if="state.data.empty"
-      :text="`The ledger is empty: a note per month goes to ${state.data.path}`"
+      :text="t('widgets.finance.empty', { path: state.data.path })"
     />
     <template v-else>
       <div class="ui-fin__head ui-row ui-between ui-gap-m">
@@ -38,7 +39,9 @@ const m = computed(() => {
       <div
         v-if="m.transfers"
         class="ui-fin__section"
-      >transfers {{ m.transfers }} — not counted as spending</div>
+      >
+        {{ t("widgets.finance.transfers") }} {{ m.transfers }} {{ t("widgets.finance.excluded") }}
+      </div>
       <FinanceCategories v-if="m.categories.length" :categories="m.categories" />
       <FinanceTrend v-if="m.trend.length" :trend="m.trend" />
       <FinanceLatest v-if="m.latest.length" :latest="m.latest" />

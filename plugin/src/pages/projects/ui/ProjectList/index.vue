@@ -3,6 +3,7 @@
      progress (none without tasks) and next task (the first open one of the first stage not
      complete), its box ticks it; a click elsewhere on the card opens the project -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { PendingTask } from "#/entities/task/index.js";
 import { useProjectStore, Stage, openNewProject } from "#/entities/project/index.js";
 import { computed, inject } from "vue";
@@ -25,7 +26,7 @@ const projectStore = useProjectStore();
 const props = defineProps({ stageEntries: { type: Map, required: true } });
 const projects = inject("projects");
 const state = projects.state;
-const label = s => `${s[0].toUpperCase()}${s.slice(1)}`;
+const label = s => tr(`planning.projects.status.${s}`);
 
 // every project as its card shows it (read again when the tasks or projects change)
 const all = computed(() => Array.from(projectStore.projects?.values() ?? [], p => {
@@ -51,17 +52,21 @@ const tabs = computed(() => FILTERS.map(f => ({
   <div class="ui-projects">
     <div class="ui-projects__header ui-row ui-between ui-wrap ui-gap-m">
       <div class="ui-row ui-wrap ui-gap-m">
-        <h1 class="ui-projects__title">Projects</h1>
-        <UiButton kind="chip" @click="openNewProject()">✦ New project</UiButton>
-        <UiButton kind="chip" @click="openWindow(PromptsWindow)">Промпты</UiButton>
+        <h1 class="ui-projects__title">{{ tr("planning.projects.title") }}</h1>
+        <UiButton kind="chip" @click="openNewProject()">
+          {{ tr("planning.projects.newProject") }}
+        </UiButton>
+        <UiButton kind="chip" @click="openWindow(PromptsWindow)">
+          {{ tr("planning.projects.prompts") }}
+        </UiButton>
       </div>
       <UiTabs v-model="state.filter" :tabs="tabs" on-background />
     </div>
-    <UiEmpty v-if="!all.length" on-background text="No projects yet" />
+    <UiEmpty v-if="!all.length" on-background :text="tr('planning.projects.noProjects')" />
     <UiEmpty
       v-else-if="!shown.length"
       on-background
-      :text="`No ${label(state.filter).toLowerCase()} projects`"
+      :text="tr(`planning.projects.empty.${state.filter}`)"
     />
     <div class="ui-projects__grid">
       <UiCard
@@ -71,7 +76,7 @@ const tabs = computed(() => FILTERS.map(f => ({
         class="ui-projects__card"
         :title="p.name"
         :cover="p.cover"
-        placeholder="project"
+        :placeholder="tr('planning.projects.placeholder')"
         @click="projects.open(p.key, $event)"
       >
         <template #button>

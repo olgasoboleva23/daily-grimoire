@@ -1,6 +1,7 @@
 <!-- the full ring: ↺ ▶ ⏭ around the time (a click on it folds back to the small row), the mode and
      session, the stars (not for a meditation), 🧘 / 🍅 (the mode), the lengths and ⚙ -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -31,26 +32,28 @@ defineEmits(["toggle", "play", "reset", "skip", "gear"]);
       </div>
       <div class="ui-pomodoro__controls ui-center ui-gap-xl">
         <button
-          v-tip="player ? 'Предыдущая запись' : 'Сбросить таймер'"
+          v-tip="player ? t('widgets.music.previous') : t('widgets.timer.reset')"
           class="ui-pomodoro__btn ui-pomodoro__btn--reset"
-          :aria-label="player ? 'Предыдущая запись' : 'Сбросить таймер'"
+          :aria-label="player ? t('widgets.music.previous') : t('widgets.timer.reset')"
           :disabled="player && !store.canStep"
           :class="{ 'ui-pomodoro__prev': player }"
           @click="player ? store.step(-1) : $emit('reset')"
           v-html="player ? ICON.skip : ICON.reset"
         />
         <button
-          v-tip="(player ? store.state.playerOn : shown.running) ? 'Пауза' : 'Старт'"
+          v-tip="(player ? store.state.playerOn : shown.running) ? t('widgets.timer.pause')
+            : t('widgets.timer.start')"
           class="ui-pomodoro__btn ui-pomodoro__btn--play"
-          :aria-label="(player ? store.state.playerOn : shown.running) ? 'Пауза' : 'Старт'"
+          :aria-label="(player ? store.state.playerOn : shown.running) ? t('widgets.timer.pause')
+            : t('widgets.timer.start')"
           :disabled="player && store.prefs.source === 'off'"
           @click="$emit('play')"
           v-html="(player ? store.state.playerOn : shown.running) ? ICON.pause : ICON.play"
         />
         <button
-          v-tip="player ? 'Следующая запись' : 'Следующий интервал'"
+          v-tip="player ? t('widgets.music.nextTrack') : t('widgets.timer.nextInterval')"
           class="ui-pomodoro__btn ui-pomodoro__btn--skip"
-          :aria-label="player ? 'Следующая запись' : 'Следующий интервал'"
+          :aria-label="player ? t('widgets.music.nextTrack') : t('widgets.timer.nextInterval')"
           :disabled="player && !store.canStep"
           @click="player ? store.step(1) : $emit('skip')"
           v-html="ICON.skip"
@@ -66,7 +69,7 @@ defineEmits(["toggle", "play", "reset", "skip", "gear"]);
     <div class="ui-pomodoro__bottom ui-center ui-wrap ui-gap-m">
       <UiFieldChoice
         grouped
-        label="Режим виджета"
+        :label="t('widgets.timer.mode')"
         :choices="modes"
         :model-value="store.mode"
         @update:model-value="store.chooseMode($event)"
@@ -74,13 +77,13 @@ defineEmits(["toggle", "play", "reset", "skip", "gear"]);
       <UiButton
         v-if="player"
         kind="text"
-        :title="store.state.muted ? 'Включить звук' : 'Заглушить звук'"
+        :title="store.state.muted ? t('widgets.music.unmute') : t('widgets.music.mute')"
         @click="store.toggleMute()"
       >{{ store.state.muted ? "🔇" : "🔊" }}</UiButton>
       <span v-else class="ui-pomodoro__settings-info">{{ shown.lengths }}</span>
       <button
-        v-tip="'Настройки Помодоро'"
-        aria-label="Настройки Помодоро"
+        v-tip="t('widgets.timer.settings')"
+        :aria-label="t('widgets.timer.settings')"
         class="ui-pomodoro__gear"
         @click="$emit('gear')"
         v-html="ICON.gear"

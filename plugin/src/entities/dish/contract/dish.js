@@ -1,4 +1,5 @@
 // Check editable dish fields and shape ingredients for storage.
+import { t as tr } from "#/shared/i18n/index.js";
 import * as schema from "./dish.yaml";
 import { check, fail } from "#/shared/lib/check.js";
 import { isNoteLink } from "#/shared/vault/index.js";
@@ -16,7 +17,7 @@ export function dish(input) {
   if (!result.valid) return result;
   const { link, ingredients } = result.value;
 
-  if (!isNoteLink(link)) return fail("link: Choose an existing Markdown note");
+  if (!isNoteLink(link)) return fail(tr("planning.recipes.recipeNoteMissing"));
   for (const line of ingredients) {
     const choices = line.alt?.filter(choice => choice?.item);
 

@@ -1,5 +1,6 @@
 <!-- Hidden tasks by status, with their names in the tooltip. -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject } from "vue";
@@ -17,7 +18,8 @@ const marks = computed(() => [
   .map(([symbol, entries]) => {
     const labels = entries.map(e => view.info(e.t).label);
 
-    if (symbol === "skipped") labels.unshift(`Пропущено: ${entries.length}`);
+    if (symbol === "skipped")
+      labels.unshift(tr("planning.calendar.skippedCount", { count: entries.length }));
 
     return { symbol, count: entries.length, title: labels.join("\n") };
   }));

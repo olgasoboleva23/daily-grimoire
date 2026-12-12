@@ -1,5 +1,6 @@
 // Table rows, dose counts and intake instructions for the selected course and date.
-import { addDays, dayLabel } from "#/shared/lib/dates.js";
+import { d } from "#/shared/i18n/index.js";
+import { addDays } from "#/shared/lib/dates.js";
 import { inRanges } from "#/shared/lib/ranges.js";
 import { MEAL_TEXT } from "#/entities/course/index.js";
 import * as meds from "../lib/meds.js";
@@ -16,7 +17,7 @@ export class MedsSheet {
       const date = addDays(start, i);
 
       return {
-        date, label: dayLabel(date),
+        date, label: d(date, { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }),
         when: date < today ? "past" : date === today ? "today" : "future",
         marks: columns.map(c => {
           if (!inRanges(c.ranges, i + 1)) return null;

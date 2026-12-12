@@ -1,9 +1,10 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject } from "vue";
 import { TaskText } from "#/entities/task/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { PendingTask } from "#/entities/task/index.js";
-import { dm } from "#/shared/lib/dates.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import { ruleText } from "../../lib/calendar.js";
 import TaskAction from "../TaskAction.vue";
 import TaskCard from "../TaskCard/index.vue";
@@ -17,13 +18,17 @@ const parent = computed(() => !!props.task.rec?.subtasks?.length);
 const variants = computed(() => props.task.isRecurring && props.task.variants.length);
 const paused = computed(() => flipped.has(info.value.key)
   ? !props.task.isPaused : props.task.isPaused);
-const resumeTitle = "resume: from today, on the first day its rule allows";
+const resumeTitle = tr("planning.calendar.resumeHint");
 const model = computed(() => view.ctx.everything ?? view.ctx.model);
 const when = computed(() => {
   const { date, plannedVariant } = props.task;
 
-  if (plannedVariant) return `next: ${plannedVariant} · ${date ? dm(date) : "⏸ paused"}`;
-  return date ? `next ${dm(date)}` : "⏸ paused";
+  const when = date ? calendarDate(date, { day: "numeric", month: "short" })
+    : tr("planning.calendar.pausedMark");
+
+  if (plannedVariant)
+    return tr("planning.calendar.nextVariant", { variant: plannedVariant, date: when });
+  return date ? tr("planning.calendar.nextDate", { date: when }) : when;
 });
 const pause = () => {
   const t = view.task(info.value.key);
@@ -44,9 +49,11 @@ const pause = () => {
     <PendingTask :task-key="info.key">
       <div class="ui-task-card__text ui-task__content ui-grow">
         <TaskText :task="info" />
-        <small v-if="parent">составная задача</small>
+        <small v-if="parent">{{ tr("planning.calendar.compositeTask") }}</small>
       </div>
-      <UiButton kind="chip" @click="view.actions.restore(task, pick)">Вернуть из архива</UiButton>
+      <UiButton kind="chip" @click="view.actions.restore(task, pick)">
+        {{ tr("planning.calendar.restoreTask") }}
+      </UiButton>
     </PendingTask>
   </div>
   <TaskCard
@@ -58,7 +65,7 @@ const pause = () => {
     <template #text>
       <TaskText :task="variants ? { ...info, text: task.name } : info" />
       <template v-if="variants"> · {{ task.variants.join(" ↔ ") }}</template>
-      <small v-if="parent">составная задача</small>
+      <small v-if="parent">{{ tr("planning.calendar.compositeTask") }}</small>
     </template>
     <template v-if="task.isRecurring" #meta>
       <span v-if="meta">{{ meta }} · </span>{{ ruleText(task.rule) }} ·
@@ -67,8 +74,8 @@ const pause = () => {
     </template>
     <template v-if="task.isRecurring" #extra>
       <TaskAction
-        :label="paused ? 'Resume' : 'Pause'"
-        :title="paused ? resumeTitle : 'pause: drop its dates'"
+        :label="paused ? tr('planning.calendar.resume') : tr('planning.calendar.pause')"
+        :title="paused ? resumeTitle : tr('planning.calendar.pauseDates')"
         :disabled="flipped.has(info.key)"
         @run="pause"
       >{{ paused ? "▶" : "⏸" }}</TaskAction>

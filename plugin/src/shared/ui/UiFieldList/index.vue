@@ -8,6 +8,7 @@
      its cell, a pick there has no Clear. Without columns the groups are stacked, the default
      slot { group, index } in each (UiField rows). Its look: index.scss -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, provide } from "vue";
 
 const props = defineProps({
@@ -55,17 +56,17 @@ provide("inField", props.columns ? "cell" : null);
         <slot :name="c.key" :group="g" :index="n" />
       </div>
       <div v-if="!fixed" class="ui-field-list__cell ui-field-list__cell--narrow">
-        <button title="Remove" @click="remove(n)">×</button>
+        <button :title="t('common.actions.remove')" @click="remove(n)">×</button>
       </div>
     </div>
   </div>
   <div v-else class="ui-field-list">
     <div v-for="(g, n) in groups" :key="n" class="ui-field-list__group">
       <slot :group="g" :index="n" />
-      <button v-if="!fixed" title="Remove" @click="remove(n)">×</button>
+      <button v-if="!fixed" :title="t('common.actions.remove')" @click="remove(n)">×</button>
     </div>
   </div>
   <div v-if="!fixed" class="ui-field-list__more">
-    <button title="One more" @click="add">+</button>
+    <button :title="t('common.actions.oneMore')" @click="add">+</button>
   </div>
 </template>

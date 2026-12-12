@@ -1,4 +1,5 @@
 // A reward bought from the shop page plays its sound and reports the result.
+import { t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import { ASSETS } from "#/shared/config/index.js";
@@ -11,7 +12,7 @@ export async function buy(name, cost) {
   void star.play();
   const bought = await logPurchase(name, cost);
 
-  if (bought) new Notice(`✨ Bought ${name} for ${cost} gold`);
-  else say(`Not enough gold for ${name}`);
+  if (bought) new Notice(t("widgets.shop.bought", { name, cost }));
+  else say(t("widgets.shop.notEnough", { name }));
   return bought;
 }

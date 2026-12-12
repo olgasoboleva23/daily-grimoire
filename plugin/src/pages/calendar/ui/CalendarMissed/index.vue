@@ -1,4 +1,6 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { Platform } from "obsidian";
 import TaskMenu from "../TaskMenu.vue";
@@ -9,7 +11,6 @@ import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
 import { TaskText, PendingTask, pendingTasks, deferTaskAction } from "#/entities/task/index.js";
 import TaskButtons from "../TaskButtons.vue";
 import { useDragSource } from "../drag.js";
-import { dm } from "#/shared/lib/dates.js";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
 
@@ -24,7 +25,8 @@ const rows = computed(() => {
     const task = view.info(t), day = t.date;
 
     return {
-      t, task, day, shortDay: dm(day), drag: useDragSource(view, () => task.key),
+      t, task, day, shortDay: calendarDate(day, { day: "numeric", month: "short" }),
+      drag: useDragSource(view, () => task.key),
       repeats: t.isRecurring ? "🔁 " : "", done: !!TASKS,
     };
 
@@ -35,7 +37,9 @@ function doneOnItsDay(r) {
   const t = view.task(r.task.key);
 
   if (!t) return;
-  deferTaskAction(r.task.key, `${t.text} · Выполнение за ${r.shortDay}`, () => {
+  const label = tr("planning.calendar.completeOnNotice", { name: t.text, date: r.shortDay });
+
+  deferTaskAction(r.task.key, label, () => {
     doneSound.play({ gain: 0.25 });
     return view.actions.doneOnItsDay(t);
   });
@@ -47,7 +51,7 @@ function doneOnItsDay(r) {
     v-if="rows.length"
     class="ui-missed"
     data-part="missed"
-    title="Missed?"
+    :title="tr('planning.calendar.missed')"
     :count="rows.length"
   >
     <div
@@ -63,8 +67,8 @@ function doneOnItsDay(r) {
       <PendingTask :task-key="r.task.key">
         <TaskAction
           v-if="Platform.isMobile && r.done"
-          :title="`done on ${r.day}`"
-          label="Done"
+          :title="tr('planning.calendar.doneOn', { date: calendarDate(r.day) })"
+          :label="tr('common.status.done')"
           class="ui-task__primary"
           check
           @run="doneOnItsDay(r)"
@@ -75,7 +79,7 @@ function doneOnItsDay(r) {
         <em class="ui-missed__date">{{ r.shortDay }}</em>
         <UiButton
           v-if="!Platform.isMobile && r.done"
-          :title="`done on ${r.day}`"
+          :title="tr('planning.calendar.doneOn', { date: calendarDate(r.day) })"
           tip="pink"
           @click="doneOnItsDay(r)"
         ><UiIcon name="done" /></UiButton>

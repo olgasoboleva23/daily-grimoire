@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { onMounted, provide, ref } from "vue";
 import { Scope } from "obsidian";
 import { app } from "#/shared/host/index.js";
@@ -88,7 +89,7 @@ function keydown(event) {
           <UiButton
             kind="text"
             class="ui-window__close"
-            title="Закрыть"
+            :title="t('common.actions.close')"
             @click="emit('done', null)"
           >×</UiButton>
         </header>

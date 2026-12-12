@@ -41,7 +41,7 @@ test("cycle buttons use the latest start and record each boundary only once", as
     markDay("start", day), saveCycleDate(boundary, day), saveCycleDate(boundary, day),
   ]), [true, true, false]);
   assert.equal(await markDay("start", day), false);
-  assert.match(Notice.last, /уже есть/);
+  assert.match(Notice.last, /already has this mark/);
   assert.deepEqual(await CycleBoundary.all(), [
     { id: 1, kind: "start", date: day }, { id: 2, kind: "end", date: day },
   ]);

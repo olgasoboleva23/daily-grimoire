@@ -5,6 +5,7 @@
      in a list's line (UiFieldList: the line's × takes the group off). v-model: the value. Its
      look: index.scss -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, inject, ref } from "vue";
 
 const props = defineProps({
@@ -31,12 +32,12 @@ const choose = async () => {
 
 <template>
   <button :key="drawn" class="ui-field-pick__button" @click="choose">
-    {{ picked ? (show?.(modelValue) ?? modelValue) : "Choose…" }}
+    {{ picked ? (show?.(modelValue) ?? modelValue) : t("common.actions.choose") }}
   </button>
   <button
     v-if="modelValue && clear && !cell"
     class="ui-field-pick__clear"
-    title="Clear"
+    :title="t('common.actions.clear')"
     @click="emit('update:modelValue', '')"
   >×</button>
 </template>

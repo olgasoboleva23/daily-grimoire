@@ -1,4 +1,5 @@
 // @ts-check
+import { t } from "#/shared/i18n/index.js";
 import { and, eq } from "drizzle-orm";
 import { weight_measurements as weights } from "#/shared/db/tables.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -20,7 +21,7 @@ export function logWeight(typed, id, date = todayYmd()) {
 
     if (existing != null) return Boolean(Measurement.updateTable().set({ kg })
       .where(and(eq(weights.id, existing), eq(weights.date, date))).returning().get())
-      || say("Измерение уже изменилось или удалено");
+      || say(t("widgets.weight.changed"));
     Measurement.insert().values({ date, kg }).run();
     return true;
   });

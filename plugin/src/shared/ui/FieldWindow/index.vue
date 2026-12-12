@@ -3,6 +3,7 @@
      `required`: the button greyed until the value is filled. Resolves the value (text trimmed,
      a number a Number); its opener does the writing -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -18,7 +19,7 @@ const props = defineProps({
   type: { type: String, default: "text" },   // text, number, lines
   choices: { type: Array, default: null },
   required: { type: Boolean, default: false },
-  submit: { type: String, default: "Save" },
+  submit: { type: String, default: () => t("common.actions.save") },
 });
 
 defineEmits(["done"]);

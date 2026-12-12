@@ -1,5 +1,6 @@
 <!-- the top row: the date field, ＋ task -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { Platform } from "obsidian";
@@ -26,8 +27,8 @@ const newTask = () => app.commands.executeCommandById("daily-grimoire:new-task")
     <div class="ui-date"><input type="date" :value="base" @change="onDate"></div>
     <UiButton
       kind="chip"
-      :title="`new task (${APP_NAME}: New task)`"
+      :title="tr('planning.calendar.newTaskTooltip', { app: APP_NAME })"
       @click="newTask"
-    >＋ task</UiButton>
+    >{{ tr("planning.calendar.addTask") }}</UiButton>
   </div>
 </template>

@@ -1,4 +1,5 @@
 // Read shopping entries with their recipe needs and maintain the open list.
+import { t as tr } from "#/shared/i18n/index.js";
 import { ShoppingNeed } from "../model/shoppingNeed.js";
 import { and, eq, isNull } from "drizzle-orm";
 import {
@@ -10,7 +11,7 @@ import * as contract from "../contract/product.js";
 import { Product } from "../model/product.js";
 import { MarketItem } from "../model/marketItem.js";
 
-const changed = "The item changed meanwhile, nothing written";
+const changed = tr("planning.market.staleItem");
 
 export class MarketItemOperations extends RecordOperations {
   static index() {

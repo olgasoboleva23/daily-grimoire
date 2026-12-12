@@ -105,7 +105,7 @@ const columns = computed(() => [
       tip: training.value.name }] : []),
   { key: "courses", label: "💊", align: "center", mobileLabel: t("food.journal.medicines"),
     tip: t("food.journal.medicinesOnDay") },
-  { key: "note", label: t("food.journal.note"), class: "ui-food__note" },
+  { key: "note", label: t("common.fields.note"), class: "ui-food__note" },
 ]);
 
 const editMarks = async () => openWindow(MarksWindow, { marks: await readMarks() });
@@ -114,7 +114,7 @@ const editMarks = async () => openWindow(MarksWindow, { marks: await readMarks()
 const act = async (write) => {
   try { await write(); } catch (e) {
     console.error(e);
-    say(t("food.saveFailed", { error: e.message }));
+    say(t("common.status.saveFailed", { error: e.message }));
   }
 };
 </script>
@@ -137,7 +137,7 @@ const act = async (write) => {
         @click="step(1)"
       >‹</UiButton>
       <UiButton kind="chip" :title="t('food.week.current')" @click="step(0)">
-        {{ t("food.week.today") }}
+        {{ t("common.dates.today") }}
       </UiButton>
       <span class="ui-grow" />
       <UiButton kind="text" :title="t('food.journal.trainingTask')" @click="act(pickTrainingTask)">

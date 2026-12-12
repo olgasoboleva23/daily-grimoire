@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import TaskAction from "./TaskAction.vue";
 import { inject } from "vue";
 import { deferTaskAction } from "#/entities/task/index.js";
@@ -8,7 +9,7 @@ const props = defineProps({
   task: { type: Object, required: true },
   canPause: Boolean,
   editTitle: {
-    type: String, default: "edit: difficulty, area, time, sticker, then text and dates",
+    type: String, default: tr("planning.calendar.editTaskHint"),
   },
 });
 const view = inject("calendar");
@@ -28,24 +29,24 @@ function later(label, action) {
 <template>
   <TaskAction
     v-if="task.canSkip"
-    label="Skip"
-    title="skip this time"
-    @run="later('Пропуск', view.actions.skip)"
+    :label="tr('planning.calendar.skip')"
+    :title="tr('planning.calendar.skipOnce')"
+    @run="later(tr('planning.calendar.skipping'), view.actions.skip)"
   >⏭</TaskAction>
   <TaskAction
     v-if="canPause"
-    label="На паузу"
-    title="Поставить повторяющуюся задачу на паузу"
-    @run="later('Пауза', view.actions.pauseOrResume)"
+    :label="tr('planning.calendar.pauseTask')"
+    :title="tr('planning.calendar.pauseRecurring')"
+    @run="later(tr('planning.calendar.pausing'), view.actions.pauseOrResume)"
   >⏸</TaskAction>
   <TaskAction
     v-if="task.canUnplan"
-    label="No date"
-    title="remove date"
-    @run="later('Снятие даты', view.actions.unplan)"
+    :label="tr('planning.calendar.noDate')"
+    :title="tr('planning.calendar.removeDate')"
+    @run="later(tr('planning.calendar.removingDate'), view.actions.unplan)"
   >↩</TaskAction>
   <TaskAction
-    label="Edit"
+    :label="tr('common.actions.edit')"
     :title="editTitle"
     @run="edit"
   >
@@ -53,13 +54,13 @@ function later(label, action) {
   </TaskAction>
   <TaskAction
     v-if="task.canArchive"
-    label="В архив всю задачу"
-    title="В архив всю задачу"
-    @run="later('В архив', view.actions.archive)"
+    :label="tr('planning.calendar.archiveTask')"
+    :title="tr('planning.calendar.archiveTask')"
+    @run="later(tr('planning.calendar.archiving'), view.actions.archive)"
   >🗃</TaskAction>
   <TaskAction
-    label="Delete"
-    title="delete task"
-    @run="later('Удаление', view.actions.remove)"
+    :label="tr('common.actions.delete')"
+    :title="tr('planning.calendar.deleteTask')"
+    @run="later(tr('planning.calendar.deleting'), view.actions.remove)"
   >🗑</TaskAction>
 </template>

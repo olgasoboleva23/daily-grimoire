@@ -1,5 +1,6 @@
 // "New task", first step: search every task done or planned before (by area, the most done first)
 // or type a new one.
+import { t as tr } from "#/shared/i18n/index.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { useSettingsStore } from "#/shared/config/index.js";
 import { dm } from "#/shared/lib/dates.js";
@@ -20,11 +21,13 @@ export async function pickExistingTask(accept, unavailable = () => "", create = 
     .filter(([id]) => accept(id))
     .map(([id]) => ({ id, name: taskName(id), reason: unavailable(id) }))
     .sort(byName);
-  const hint = create ? "Найти или создать подзадачу…" : "Найти задачу по названию…";
+  const hint = create ? tr("planning.tasks.findOrCreateSubtask") : tr("planning.tasks.findTask");
   const available = c => !c.isNew || (create && !names.has(c.name.toLowerCase()));
   const picked = await Search.pick(app, hint, q => findChoices(choices, q).filter(available),
     (item, el) => {
-      el.createSpan({ text: item.isNew ? `＋ Создать «${item.name}»` : item.name });
+      el.createSpan({
+        text: item.isNew ? tr("planning.tasks.createNamed", { name: item.name }) : item.name,
+      });
       if (item.reason) el.createDiv({ cls: "ui-search__note", text: item.reason });
     }, item => !!item.reason);
 
@@ -36,15 +39,16 @@ export function pickTask(project = null) {
     taskStore.tasks, taskStore.records, settingsStore.areas.map(a => a.key),
   );
 
-  return Search.pickGrouped(app, "Find a past task or type a new one…",
+  return Search.pickGrouped(app, tr("planning.tasks.findPastTask"),
     q => findChoices(choices, q, { allowSameName: !!project }), {
       groupOf: c => c.area,
       label: area => area
         ? `${settingsStore.areaIcons[area] ?? "✦"} ${settingsStore.areaMap[area] ?? area}`
-        : "✦ other",
-      note: c => c.done ? `×${c.done} · ${dm(c.last)}` : "not done yet",
+        : tr("planning.tasks.searchOther"),
+      note: c => c.done ? `×${c.done} · ${dm(c.last)}` : tr("planning.tasks.notDoneYet"),
       title: project ? c => {
-        if (c.isNew) return `＋ Создать «${c.name}» в проекте «${project.name}»`;
+        if (c.isNew)
+          return tr("planning.tasks.createInProject", { name: c.name, project: project.name });
         const names = project.taskProjects.get(c.id);
 
         return names?.length ? `${c.name} · ${names.join(", ")}` : c.name;

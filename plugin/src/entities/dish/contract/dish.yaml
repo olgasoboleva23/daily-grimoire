@@ -8,20 +8,20 @@ definitions:
     additionalProperties: false
     required: [name, ingredients]
     properties:
-      name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter the dish name } }
+      name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: app.validation.dishName } }
       type: { type: string, default: '', transform: [trim] }
       link: { type: string, default: '' }
       ingredients:
         type: array
         minItems: 1
-        errorMessage: { minItems: choose an ingredient }
+        errorMessage: { minItems: app.validation.ingredient }
         items:
           type: object
           additionalProperties: false
           required: [item]
           properties:
             id: { type: integer, minimum: 1 }
-            item: { type: integer, minimum: 1, errorMessage: { type: choose a product, minimum: choose a product } }
+            item: { type: integer, minimum: 1, errorMessage: { type: app.validation.product, minimum: app.validation.product } }
             amount: &amount
               default: null
               anyOf:

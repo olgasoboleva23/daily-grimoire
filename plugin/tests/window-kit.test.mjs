@@ -76,7 +76,7 @@ test("closing a nested window restores focus and keeps the parent open", async (
   assert.equal(await child, null);
   assert.equal(activeDialog(), first);
   assert.equal(document.activeElement, trigger);
-  first.querySelector('[aria-label="Закрыть"]').click();
+  first.querySelector('[aria-label="Close"]').click();
   assert.equal(await parent, null);
 });
 
@@ -149,7 +149,7 @@ test("the test frame keeps two windows open and answers them in order; restore p
     open.openWindow(Probe, { name: "Spade" });
     await tick();
     assert.equal(activeDialog().getAttribute("aria-label"), "✦ Spade");
-    activeDialog().querySelector('[aria-label="Закрыть"]').click();
+    activeDialog().querySelector('[aria-label="Close"]').click();
   });
 
 // a window written in a test: the kit's components, its values `v`; the frame's context faked

@@ -4,6 +4,7 @@
      (a new tab), the phone's round icons with their names; ⚙ Settings last (its window, no page).
      A click goes there (Cmd-click: a new tab) -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { inject, ref } from "vue";
 import { Platform } from "obsidian";
 import UiNav from "#/shared/ui/UiNav/index.vue";
@@ -21,7 +22,7 @@ const entries = Object.entries(pages);
 const rest = entries.filter(([, p]) => !p.main).map(item);
 const items = [
   ...entries.filter(([, p]) => p.main).map(item),
-  ...(rest.length ? [{ key: "other", icon: "⋯", text: "Other" }] : []),
+  ...(rest.length ? [{ key: "other", icon: "⋯", text: t("app.nav.other") }] : []),
 ];
 
 function go(key, event) {
@@ -55,7 +56,7 @@ function settings() {
     class="ui-menu__drawer"
     :open="other"
     :side="phone ? 'bottom' : 'left'"
-    label="Other pages"
+    :label="t('app.nav.pages')"
     @close="other = false"
   >
     <div v-if="!phone" class="ui-menu__head ui-row">
@@ -89,8 +90,8 @@ function settings() {
         <button
           type="button"
           class="ui-menu__open-tab ui-center"
-          :title="`${p.text} in a new tab`"
-          :aria-label="`${p.text} in a new tab`"
+          :title="t('app.nav.newTab', { page: p.text })"
+          :aria-label="t('app.nav.newTab', { page: p.text })"
           @click="openTab(p.key)"
         >
           ↗
@@ -104,12 +105,12 @@ function settings() {
       @click="settings"
     >
       <span class="ui-menu__tile-icon ui-center">⚙</span>
-      <span class="ui-menu__label">Settings</span>
+      <span class="ui-menu__label">{{ t("app.commands.settings") }}</span>
     </button>
     <div v-else class="ui-menu__row ui-menu__row--last ui-row">
       <button type="button" class="ui-menu__go ui-row ui-grow" @click="settings">
         <span class="ui-menu__icon ui-center">⚙</span>
-        <span>Settings</span>
+        <span>{{ t("app.commands.settings") }}</span>
       </button>
     </div>
   </UiDrawer>

@@ -1,6 +1,6 @@
+import "./stubs/dom.mjs";
 import { DEFAULT } from "#/pages/calendar/lib/tabState.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
-import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
@@ -45,10 +45,10 @@ test("Regulars shows one task, its variants, the upcoming name and common histor
   assert.equal(w.findAll(".ui-task-card").length, 1);
   assert.match(w.find(".ui-task-card__text").text(), /Training/);
   assert.match(w.text(), /Core ↔ Arms/);
-  assert.match(w.text(), /next: Core · 13.11/);
+  assert.match(w.text(), /next: Core · Nov 13/);
   assert.match(w.text(), /done 1×/);
   update("Arms"); await nextTick();
-  assert.match(w.text(), /next: Arms · 13.11/);
+  assert.match(w.text(), /next: Arms · Nov 13/);
   update("Arms", records, true); await nextTick();
   assert.match(w.text(), /next: Arms · ⏸ paused/);
   w.unmount();

@@ -5,11 +5,11 @@ definitions:
     additionalProperties: false
     required: [name, type]
     properties:
-      name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter an item name } }
+      name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: app.validation.itemName } }
       type:
         type: string
         enum: [food, care, pet, home, health, other]
-        errorMessage: { enum: choose a category }
+        errorMessage: { enum: app.validation.category }
       marks: { type: array, items: { type: integer, minimum: 1 } }
   requests:
     type: array

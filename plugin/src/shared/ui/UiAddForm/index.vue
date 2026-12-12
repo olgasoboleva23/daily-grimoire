@@ -3,11 +3,12 @@
      ({ name, type, placeholder, … }); onBackground: a whiter field, a darker placeholder
      directly on the page background (a project's "+ stage") -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 
 defineProps({
   input: { type: Object, default: () => ({}) },
-  submit: { type: String, default: "Add" },
+  submit: { type: String, default: () => t("common.actions.add") },
   onBackground: { type: Boolean, default: false },
 });
 defineEmits(["submit"]);

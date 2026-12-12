@@ -2,13 +2,14 @@
      rows, the button (`submit`, "Delete" by default). Resolves true on the button or Enter; its
      opener does the deleting -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 
 defineProps({
   title: { type: String, required: true },
   lines: { type: Array, default: () => [] },
-  submit: { type: String, default: "Delete" },
+  submit: { type: String, default: () => t("common.actions.delete") },
 });
 defineEmits(["done"]);
 </script>

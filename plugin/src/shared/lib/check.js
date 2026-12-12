@@ -1,4 +1,6 @@
 // Contract results keep the first problem and its path for the caller.
+import localizeRu from "ajv-i18n/localize/ru/index.js";
+import { locale, t } from "#/shared/i18n/index.js";
 import cloneDeep from "lodash/cloneDeep.js";
 
 /** @template T @param {T} value @returns {{ valid: true, value: T }} */
@@ -27,8 +29,10 @@ export function check(validator, input, message = undefined) {
   } else if (validator(input)) return ok(input);
   const [issue] = validator.errors;
   const custom = issue.parentSchema?.errorMessage;
-  const problem = message ?? (typeof custom === "string" ? custom : custom?.[issue.keyword])
-    ?? issue.message;
+  const key = typeof custom === "string" ? custom : custom?.[issue.keyword];
+
+  if (!key && !message && locale === "ru") localizeRu([issue]);
+  const problem = message ?? (key ? t(key) : issue.message);
   const path = issue.instancePath.split("/").slice(1)
     .map(key => key.replace(/~1/g, "/").replace(/~0/g, "~"));
 

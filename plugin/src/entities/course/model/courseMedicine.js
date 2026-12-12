@@ -1,4 +1,5 @@
 // One medicine prescribed in a course, with its dose, schedule and stored mark code.
+import { t } from "#/shared/i18n/index.js";
 import { RecordModel } from "#/shared/lib/recordModel.js";
 import { course_medicines } from "#/shared/db/index.js";
 import { rangesOf } from "#/shared/lib/ranges.js";
@@ -7,7 +8,10 @@ export const WHEN = { morning: ["☀️"], day: ["🌤"], evening: ["🌙"] };
 
 export const TIME_KEYS = ["morning", "day", "evening"];
 
-export const MEAL_TEXT = { before: "перед едой", after: "после еды", sleep: "перед сном" };
+export const MEAL_TEXT = {
+  before: t("widgets.course.before"), after: t("widgets.course.after"),
+  sleep: t("widgets.course.bedtime"),
+};
 
 export class CourseMedicine extends RecordModel {
   static scope = "courses";

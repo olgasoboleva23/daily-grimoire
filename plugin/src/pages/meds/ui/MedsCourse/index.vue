@@ -6,6 +6,7 @@
      round ☐ → ✅ → ❌ on a click (UiCheckbox, with its sound): the cell changes at once, the
      record is written, and the page is drawn again from it -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { computed, reactive, shallowReactive } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -35,12 +36,12 @@ const times = computed(() =>
   [...new Set(sheet.value.columns.map(c => c.time).filter(Boolean))].map(t => meds.TIMES[t]));
 // the grid's columns: the date, a medicine (its code and time) each, the day's note
 const columns = computed(() => [
-  { key: "label", label: "Дата", class: "ui-meds__date" },
+  { key: "label", label: t("widgets.meds.date"), class: "ui-meds__date" },
   ...sheet.value.columns.map((c, col) => ({
     key: `m${col}`, label: c.code + c.time, align: "center", col,
     tip: `${c.name}, ${meds.TIMES[c.time]}`,
   })),
-  { key: "note", label: "Заметки", class: "ui-meds__note" },
+  { key: "note", label: t("common.fields.notes"), class: "ui-meds__note" },
 ]);
 
 // a cell shown at once, then written; a write that fails, or a course deleted meanwhile, puts it
@@ -52,7 +53,7 @@ async function write(save, undo) {
   } catch (e) {
     console.error(e);
     undo?.();
-    say(`Not saved (${e.message}): try again`);
+    say(t("widgets.meds.saveFailed", { error: e.message }));
   }
 }
 
@@ -65,7 +66,7 @@ function toggle(row, col) {
   const saved = previous.then(before => before && before.mark === beforeMark
     && markDose(courseId, row.date, cell.key, mark, before)).catch(error => {
     console.error(error);
-    say(`Not saved (${error.message}): try again`);
+    say(t("widgets.meds.saveFailed", { error: error.message }));
     return false;
   });
 
@@ -96,30 +97,31 @@ const note = (r, el) => {
 
 <template>
   <div class="ui-meds">
-    <UiCard title="Приём">
+    <UiCard :title="t('widgets.meds.intake')">
       <div v-for="line in sheet.intake" :key="line" class="ui-meds__intake">{{ line }}</div>
     </UiCard>
-    <UiCard v-if="notes" title="Заметки">
+    <UiCard v-if="notes" :title="t('common.fields.notes')">
       <div class="ui-meds__notes">{{ notes }}</div>
     </UiCard>
-    <UiCard title="Курс">
+    <UiCard :title="t('widgets.meds.course')">
       <template #button>
         <UiButton
           kind="add"
-          title="edit course"
+          :title="t('widgets.meds.edit')"
           class="ui-card__add"
           @click="openEditCourse(id)"
         ><span class="ui-pencil">✎</span></UiButton>
         <UiButton
           kind="add"
-          :title="course.archived ? 'Вернуть из архива' : 'В архив'"
+          :title="course.archived ? t('widgets.meds.restore') : t('widgets.meds.archiveCourse')"
           class="ui-card__add"
           @click="write(() => setCourseArchived(id, !course.archived))"
         >{{ course.archived ? "↩️" : "🗃️" }}</UiButton>
       </template>
       <div class="ui-meds__sum">
-        день {{ sheet.day }} из {{ sheet.days }}
-        · принято {{ sheet.taken }} из {{ sheet.due }}
+        {{ t("widgets.cycle.day") }} {{ sheet.day }} {{ t("widgets.meds.of") }} {{ sheet.days }}
+        {{ t("widgets.meds.takenCount") }} {{ sheet.taken }}
+        {{ t("widgets.meds.of") }} {{ sheet.due }}
       </div>
       <div class="ui-meds__bar">
         <span
@@ -130,7 +132,7 @@ const note = (r, el) => {
       <div v-if="groups" class="ui-meds__today ui-col ui-gap-m">
         <div v-for="g in groups" :key="g.label" class="ui-meds__zone">
           <div class="ui-meds__zone-label">
-            <b v-if="g === groups[0]">Сегодня</b> {{ g.label }}
+            <b v-if="g === groups[0]">{{ t("common.dates.today") }}</b> {{ g.label }}
           </div>
           <div class="ui-flex ui-wrap ui-gap-m">
             <button
@@ -172,12 +174,12 @@ const note = (r, el) => {
       </UiTable>
       <div class="ui-meds__legend ui-center ui-wrap ui-gap-xl">
         <span v-for="[code, name] in codes" :key="code"><b>{{ code }}</b> {{ name }}</span>
-        <span v-for="t in times" :key="t">{{ t }}</span>
+        <span v-for="time in times" :key="time">{{ time }}</span>
       </div>
       <div class="ui-meds__legend ui-center ui-wrap ui-gap-xl">
-        <span><UiCheckbox mark="☐" size="s" static /> не отмечено</span>
-        <span><UiCheckbox mark="✅" size="s" static /> принято</span>
-        <span><UiCheckbox mark="❌" size="s" static /> пропущено намеренно</span>
+        <span><UiCheckbox mark="☐" size="s" static /> {{ t("widgets.meds.unmarked") }}</span>
+        <span><UiCheckbox mark="✅" size="s" static /> {{ t("widgets.meds.taken") }}</span>
+        <span><UiCheckbox mark="❌" size="s" static /> {{ t("widgets.meds.skipped") }}</span>
       </div>
     </UiCard>
   </div>

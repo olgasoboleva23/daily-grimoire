@@ -3,7 +3,7 @@ definitions:
     type: string
     pattern: '\S'
     transform: [trim]
-    errorMessage: { pattern: enter a name }
+    errorMessage: { pattern: app.validation.name }
   project:
     type: object
     required: [name]
@@ -34,4 +34,4 @@ definitions:
         type: string
         pattern: '^\s*[hH][tT][tT][pP][sS]?://\S+\s*$'
         transform: [trim]
-        errorMessage: { pattern: a link must be a web address }
+        errorMessage: { pattern: app.validation.url }

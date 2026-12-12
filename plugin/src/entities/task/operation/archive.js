@@ -1,4 +1,5 @@
 // Archive open occurrences in place. Closed descendants remain in history.
+import { t as tr } from "#/shared/i18n/index.js";
 import { isDate, todayYmd } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
@@ -6,7 +7,7 @@ import { TaskEdit } from "./taskEdit.js";
 import { withSubtasks } from "../model/taskGroup.js";
 import * as taskLine from "../model/taskLine.js";
 
-const changed = () => say("task changed, try again");
+const changed = () => say(tr("planning.tasks.taskChanged"));
 
 export const archiveTask = t => TaskEdit.transaction(tables => {
   const record = tables.record(t.id);
@@ -44,7 +45,7 @@ export const restoreTask = (t, when) => TaskEdit.transaction(tables => {
   const days = Array.isArray(when) ? when : when === null ? Array(count).fill(null) : [when];
 
   if (days.length !== count || days.some(day => day !== null && !isDate(day)))
-    return say("Choose a day or leave each copy without a date");
+    return say(tr("planning.tasks.chooseDay"));
   for (const [i, block] of tables.archivedCopies(t.id).entries()) {
     for (const row of block) tables.updateOccurrence(row, {
       archived: false, parent: row.parent, raw: taskLine.setDue(taskLine.pause(row.raw), days[i]),

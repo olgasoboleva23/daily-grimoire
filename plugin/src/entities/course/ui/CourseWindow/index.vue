@@ -5,6 +5,7 @@
      resolves the new course's id (createCourse); edit "saved", "changed" or "gone" (saveCourse,
      against `before`: the values as read when the window opened; the notices are the write's) -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import cloneDeep from "lodash/cloneDeep.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../../contract/course.js";
@@ -25,12 +26,14 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 
 const TIMES = [
-  { key: "morning", name: "Утром", description: "Ничего не отмечено — один приём в любое время" },
-  { key: "day", name: "Днём", description: "" },
-  { key: "evening", name: "Вечером", description: "" },
+  { key: "morning", name: t("common.dates.morning"), description: t("widgets.course.anyTimeHint") },
+  { key: "day", name: t("widgets.course.daytime"), description: "" },
+  { key: "evening", name: t("common.dates.evening"), description: "" },
 ];
-const MEALS = [["перед едой", "before"], ["после еды", "after"], ["перед сном", "sleep"],
-  ["неважно", "any"]].map(([label, value]) => ({ label, value }));
+const MEALS = [
+  [t("widgets.course.before"), "before"], [t("widgets.course.after"), "after"],
+  [t("widgets.course.bedtime"), "sleep"], [t("widgets.course.anyMeal"), "any"],
+].map(([label, value]) => ({ label, value }));
 // a copy (the values are JSON data): the window never changes what it was given
 const v = reactive(props.values ? cloneDeep(props.values)
   : { meds: [], start: "", notes: "" });
@@ -47,43 +50,43 @@ const save = () => run(() => {
 
 <template>
   <UiWindow
-    :title="id ? '✦ Edit medication course' : '✦ New medication course'"
-    :submit="id ? 'Save' : 'Create'"
+    :title="id ? t('widgets.course.edit') : t('widgets.course.new')"
+    :submit="id ? t('common.actions.save') : t('common.actions.create')"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <UiFieldList v-slot="{ group }" v-model="v.meds" name="Medicines">
-      <UiField name="Name">
-        <UiFieldText v-model="group.name" placeholder="Мастодинон" />
+    <UiFieldList v-slot="{ group }" v-model="v.meds" :name="t('widgets.course.medicines')">
+      <UiField :name="t('common.fields.name')">
+        <UiFieldText v-model="group.name" :placeholder="t('widgets.course.nameExample')" />
       </UiField>
-      <UiField name="Dose">
-        <UiFieldText v-model="group.dose" placeholder="30 капель" />
+      <UiField :name="t('widgets.course.dose')">
+        <UiFieldText v-model="group.dose" :placeholder="t('widgets.course.doseExample')" />
       </UiField>
       <UiField
-        v-for="t in TIMES"
-        :key="t.key"
-        :name="t.name"
-        :description="t.description"
+        v-for="time in TIMES"
+        :key="time.key"
+        :name="time.name"
+        :description="time.description"
         toggle
       >
-        <input v-model="group[t.key]" type="checkbox" :aria-label="t.name">
+        <input v-model="group[time.key]" type="checkbox" :aria-label="time.name">
       </UiField>
-      <UiField name="Meal">
+      <UiField :name="t('widgets.course.meal')">
         <UiFieldChoice v-model="group.meal" :choices="MEALS" />
       </UiField>
-      <UiField name="Days">
-        <UiFieldText v-model="group.ranges" placeholder="1-30, 45-60 (empty: 1-90)" />
+      <UiField :name="t('widgets.course.days')">
+        <UiFieldText v-model="group.ranges" :placeholder="t('widgets.course.rangesHint')" />
       </UiField>
     </UiFieldList>
-    <UiField name="Start">
-      <UiFieldText v-model="v.start" placeholder="YYYY-MM-DD (empty: today)" />
+    <UiField :name="t('widgets.course.start')">
+      <UiFieldText v-model="v.start" :placeholder="t('widgets.course.startHint')" />
     </UiField>
-    <UiField name="Notes">
+    <UiField :name="t('common.fields.notes')">
       <UiFieldText
         v-model="v.notes"
         type="lines"
-        placeholder="доп. информация: от врача, как принимать…"
+        :placeholder="t('widgets.course.notesPlaceholder')"
       />
     </UiField>
   </UiWindow>

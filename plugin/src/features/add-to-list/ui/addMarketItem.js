@@ -1,4 +1,5 @@
 // Add an existing or newly named item to the shopping list from the market or its command.
+import { t as tr } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { app } from "#/shared/host/index.js";
 import { dm } from "#/shared/lib/dates.js";
@@ -11,16 +12,21 @@ import { addToMarket } from "../scenario/addItem.js";
 
 export async function addMarketItem() {
   const choices = await readMarketChoices();
-  const pick = await Search.pickGrouped(app, "Find or add an item…", q => findChoices(choices, q), {
+  const search = q => findChoices(choices, q);
+  const pick = await Search.pickGrouped(app, tr("planning.market.findOrAdd"), search, {
     groupOf: c => c.type,
     label: catLabel,
-    note: c => c.onList ? "on the list" : c.buys ? `×${c.buys} · ${dm(c.last)}` : "not bought yet",
+    note: c => {
+      if (c.onList) return tr("planning.market.onList");
+      return c.buys ? `×${c.buys} · ${dm(c.last)}` : tr("planning.market.notBought");
+    },
   });
 
   if (!pick) return;
-  if (pick.onList) return void say(`${pick.name} is on the list already`);
+  if (pick.onList) return void say(tr("planning.market.alreadyOnList", { name: pick.name }));
   const type = pick.isNew ? await askValue({
-    title: `✦ ${pick.name}`, name: "Category", required: true, submit: "Add",
+    title: `✦ ${pick.name}`, name: tr("planning.market.category"), required: true,
+    submit: tr("common.actions.add"),
     choices: marketCats.map(c => ({ label: c.label, value: c.type })),
   }) : pick.type;
 

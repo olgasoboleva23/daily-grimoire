@@ -5,6 +5,7 @@
      food (`marks` is empty otherwise); Save greyed until a name and a category; resolves true
      (editProduct, against `before`: the record as it was on disk when it opened) -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -46,16 +47,19 @@ const save = () => run(() => {
 
 <template>
   <UiWindow
-    :title="editing ? 'Edit item' : 'New product'"
-    :submit="editing ? 'Save' : 'Add'"
+    :title="editing ? tr('planning.market.editItem') : tr('planning.market.newProduct')"
+    :submit="editing ? tr('common.actions.save') : tr('common.actions.add')"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <UiField name="Name">
-      <UiFieldText v-model="v.name" :placeholder="editing ? 'Item name' : 'Product name'" />
+    <UiField :name="tr('common.fields.name')">
+      <UiFieldText
+        v-model="v.name"
+        :placeholder="editing ? tr('planning.market.itemName') : tr('planning.market.productName')"
+      />
     </UiField>
-    <UiField v-if="editing" name="Category">
+    <UiField v-if="editing" :name="tr('planning.market.category')">
       <UiFieldChoice v-model="v.type" :choices="CATEGORIES" />
     </UiField>
     <UiField

@@ -2,6 +2,7 @@
      the picked day (today, or the month's first) as a day card under it. Month: a click on a day's
      number or empty space opens its week; on the phone it picks the day shown under the grid -->
 <script setup>
+import { calendarDate } from "../../lib/calendarDate.js";
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import CalendarDay from "../CalendarDay.vue";
@@ -26,7 +27,7 @@ const picked = computed(() => pickedDay(state, ctx.value));
 
 const weekdays = computed(() =>
   ctx.value.days.slice(0, 7)
-    .map(d => window.moment(d).format(phone ? "dd" : "ddd")));
+    .map(d => calendarDate(d, { weekday: "short" }).slice(0, phone ? 2 : undefined)));
 
 // a month's cell: today, the phone's picked day, a day of another month; on the phone a dot per
 // task (open pink, done gold), 3 at most and "+N"
@@ -79,7 +80,7 @@ function pick(d) {
       :focus="layout === 'week'"
       :ring="layout === 'week'"
       :allow-create="!movingTask"
-      format="dddd D MMMM"
+      :format="{ weekday: 'long', day: 'numeric', month: 'long' }"
     >
       <div v-if="picker.previewDay.value" class="ui-cal__task ui-cal__pick-preview">
         <template v-if="picked < ctx.today">

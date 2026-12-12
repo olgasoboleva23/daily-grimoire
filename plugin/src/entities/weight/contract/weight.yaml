@@ -14,4 +14,4 @@ definitions:
   weight:
     type: number
     exclusiveMinimum: 0
-    errorMessage: enter a weight greater than zero
+    errorMessage: app.validation.weight

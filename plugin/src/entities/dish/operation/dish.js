@@ -1,4 +1,5 @@
 // Read and write a dish together with its type, ingredients and alternatives.
+import { t as tr } from "#/shared/i18n/index.js";
 import { DishIngredient } from "../model/dishIngredient.js";
 import { DishIngredientAlternative } from "../model/dishIngredientAlternative.js";
 import { DishType } from "#/shared/config/index.js";
@@ -15,9 +16,9 @@ import * as contract from "../contract/dish.js";
 import { Dish } from "../model/dish.js";
 
 const alternative = alias(ingredientTable, "replacement");
-const changed = "dish could not be saved. Open it again to edit.";
-const changedIngredient = "Ingredient changed. Open the dish again.";
-const missingDishProduct = "An ingredient or alternative product no longer exists";
+const changed = tr("planning.recipes.dishChanged");
+const changedIngredient = tr("planning.recipes.ingredientChanged");
+const missingDishProduct = tr("planning.recipes.missingProduct");
 
 export class DishOperations extends RecordOperations {
   static #foreignKeyErrorCode = "SQLITE_CONSTRAINT_FOREIGNKEY";

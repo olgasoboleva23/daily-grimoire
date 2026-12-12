@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import { pages } from "#/shared/config/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -27,7 +28,7 @@ const groups = computed(() => {
     <h2>{{ pages.supplies.title }}</h2>
     <UiCard :meta="['hero']">
       <div class="ui-supplies">
-        <UiEmpty v-if="!groups.length" text="Nothing bought twice yet" />
+        <UiEmpty v-if="!groups.length" :text="t('widgets.supplies.empty')" />
         <template v-for="g in groups" :key="g.label">
           <UiGroupHeader :label="g.label" />
           <div
@@ -37,14 +38,18 @@ const groups = computed(() => {
           >
             <span class="ui-supplies__name ui-grow">{{ r.name }}</span>
             <span class="ui-supplies__info">{{ r.info }}</span>
-            <UiButton v-if="r.id" title="edit item" @click="openEditItem(r.id, readMarks)">
+            <UiButton
+              v-if="r.id"
+              :title="t('widgets.market.editItem')"
+              @click="openEditItem(r.id, readMarks)"
+            >
               <span class="ui-pencil">✎</span>
             </UiButton>
             <UiButton
               v-if="!r.listed"
               kind="pill"
               @click="runsLow(r.name, r.type, r.id)"
-            >running low</UiButton>
+            >{{ t("widgets.supplies.runningLow") }}</UiButton>
           </div>
         </template>
       </div>

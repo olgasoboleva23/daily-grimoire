@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // A topic window's submit, the rule in one place: `run(write)` runs the window's write once at a
 // time (`busy` greys UiWindow's button meanwhile) and emits done(result) when it gives one. A
 // write that gives nothing (it said why in a notice: a stale project, a cover not imported) or
@@ -16,7 +17,7 @@ export function useWrite(emit) {
 
       if (result) emit("done", result);
     } catch (error) {
-      say(`Not saved (${error.message})`);
+      say(t("common.status.saveFailed", { error: error.message }));
     } finally {
       busy.value = false;
     }

@@ -1,4 +1,5 @@
 // Merge task records, reorder siblings and move the areas changed by Settings.
+import { t as tr } from "#/shared/i18n/index.js";
 import { TaskStep } from "../model/taskStep.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { Goal } from "#/entities/goal/@x/task.js";
@@ -101,7 +102,8 @@ export class TaskOperations extends RecordOperations {
     const rows = entries.map(fields => {
       const before = existing.get(fields[key]);
 
-      if (before && retained.has(before.id)) throw new Error("Duplicate task composition row");
+      if (before && retained.has(before.id))
+        throw new Error(tr("planning.tasks.duplicateComposition"));
 
       if (before) retained.add(before.id);
       return { fields, before };
@@ -176,7 +178,7 @@ export class TaskOperations extends RecordOperations {
 
     if (expected && Object.entries(expected).some(([id, rec]) =>
       !RecordOperations.matches(all[id], rec))) {
-      this.say("task record changed, try again");
+      this.say(tr("planning.tasks.recordChanged"));
       return null;
     }
 
@@ -191,7 +193,7 @@ export class TaskOperations extends RecordOperations {
 
       if (added?.length && (added.some(child => all[child]?.subtasks?.length)
         || Object.values(all).some(r => r.subtasks?.includes(id)))) {
-        this.say("Для подзадачи нельзя создавать подзадачи");
+        this.say(tr("planning.tasks.noNestedSubtasks"));
         return null;
       }
 
@@ -199,7 +201,7 @@ export class TaskOperations extends RecordOperations {
         (all[child].archived && !before[id]?.subtasks?.includes(child)) ||
         Task.contains(child, id, key => all[key])) ||
         (p === null && Object.values(all).some(rec => rec.subtasks?.includes(id)))) {
-        this.say("Проверьте подзадачи: связь изменилась или образует круг.");
+        this.say(tr("planning.tasks.invalidSubtasks"));
         return null;
       }
     }
@@ -220,7 +222,7 @@ export class TaskOperations extends RecordOperations {
       )).returning({ id: tasks.id }).get();
 
       if (!updated || (to && from && from !== to))
-        return this.say("Связь задачи изменилась. Откройте цель заново.");
+        return this.say(tr("planning.tasks.goalLinkChanged"));
     }
 
     return true;

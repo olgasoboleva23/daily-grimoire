@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // Check input and editor snapshots against current records before a model write.
 import isEqual from "lodash/isEqual.js";
 import { fail } from "./check.js";
@@ -8,8 +9,8 @@ const wholeRecord = record => record;
 /** @template Model */
 export class RecordOperations {
   say = say;
-  missingRecordMessage = "that record is gone";
-  changedRecordMessage = "that record changed";
+  missingRecordMessage = t("app.status.gone");
+  changedRecordMessage = t("app.status.changed");
 
   /** @param {Model} model */
   constructor(model, editorFields = wholeRecord) {

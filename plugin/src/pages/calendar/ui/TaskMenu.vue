@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { inject, onDeactivated, provide, ref, watch } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -84,7 +85,7 @@ provide("closeTaskMenu", dismiss);
 <template>
   <UiButton
     ref="trigger"
-    title="Действия с задачей"
+    :title="tr('planning.calendar.taskActions')"
     :tip="mobile ? undefined : 'none'"
     class="ui-task__menu"
     :kind="mobile ? 'round' : 'text'"
@@ -106,15 +107,15 @@ provide("closeTaskMenu", dismiss);
       class="ui-task__actions"
       :class="{ 'ui-menu__drawer': mobile }"
       v-bind="mobile
-        ? { side: 'bottom', open, label: 'Действия с задачей' }
-        : { role: 'group', 'aria-label': 'Действия с задачей', popover: 'manual' }"
+        ? { side: 'bottom', open, label: tr('planning.calendar.taskActions') }
+        : { role: 'group', 'aria-label': tr('planning.calendar.taskActions'), popover: 'manual' }"
       @close="dismiss"
       @keydown.esc.stop.prevent="!mobile && dismiss()"
     >
       <TaskAction
         ref="moveButton"
-        title="В календарь"
-        label="В календарь"
+        :title="tr('planning.calendar.toCalendar')"
+        :label="tr('planning.calendar.toCalendar')"
         @click.stop
         @run="move"
       >📅</TaskAction>

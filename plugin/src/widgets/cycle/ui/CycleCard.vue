@@ -1,5 +1,6 @@
 <!-- Dashboard Cycle card and its refresh sources. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import { loadCycle } from "../lib/cycle.js";
 import { useCycleStore } from "#/entities/cycle/index.js";
@@ -11,7 +12,7 @@ const cycleStore = useCycleStore();
 <template>
   <UiWidget
     v-slot="state"
-    :card="{ title: 'Cycle' }"
+    :card="{ title: t('widgets.cycle.title') }"
     :load="loadCycle"
     :stores="[() => cycleStore.log, () => cycleStore.period]"
   >

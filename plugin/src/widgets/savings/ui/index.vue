@@ -19,11 +19,12 @@ async function loadSavings({ app }) {
     };
   });
 
-  return { jars, empty: `A goal: a note in ${SAVINGS}` };
+  return { jars, empty: t("widgets.savings.note", { path: SAVINGS }) };
 }
 </script>
 
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -34,8 +35,11 @@ import { deposit } from "../operation/savings.js";
 
 // ✓ done: the jar's per_payday; without one ("your part") the sum is asked
 async function done(path) {
-  const sum = paydaySum(path) ?? await askValue({ title: "✦ Deposit", name: "Sum", type: "number",
-    placeholder: "how much", required: true, submit: "Put in" });
+  const sum = paydaySum(path) ?? await askValue({
+    title: t("widgets.savings.depositTitle"), name: t("widgets.savings.sum"),
+    type: "number", placeholder: t("widgets.savings.amountHint"), required: true,
+    submit: t("widgets.savings.putIn"),
+  });
 
   if (sum !== null) await deposit(path, sum);
 }
@@ -79,12 +83,17 @@ async function done(path) {
           >✦</span>
         </div>
         <div v-if="j.due" class="ui-jar__due ui-row ui-between ui-gap-m">
-          <span>{{ j.due.when }}: <b class="ui-jar__due-sum">put in {{ j.due.sum }}</b></span>
+          <span>
+            {{ j.due.when }}:
+            <b class="ui-jar__due-sum">{{ t("widgets.savings.deposit") }} {{ j.due.sum }}</b>
+          </span>
           <UiButton kind="pill" @click="done(j.path)">
-            <UiIcon name="done" /> done
+            <UiIcon name="done" /> {{ t("widgets.savings.done") }}
           </UiButton>
         </div>
-        <div class="ui-jar__next ui-text-center">next payday: {{ j.next }}</div>
+        <div class="ui-jar__next ui-text-center">
+          {{ t("widgets.savings.nextPayday") }} {{ j.next }}
+        </div>
       </div>
     </div>
   </UiWidget>

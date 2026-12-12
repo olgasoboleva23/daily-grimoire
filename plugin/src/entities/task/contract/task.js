@@ -1,4 +1,5 @@
 // Validate the task editor's record fields and the ordered variants it offers.
+import { t as tr } from "#/shared/i18n/index.js";
 import * as schema from "./task.yaml";
 import { check, fail, ok } from "#/shared/lib/check.js";
 
@@ -23,7 +24,8 @@ export function variants(names, current_variant) {
   const distinct = check(schema.distinctNames, keys);
 
   if (!distinct.valid) return distinct;
-  if (names.length && !schema.selection(queue.value)) return fail("Choose the next variant");
+  if (names.length && !schema.selection(queue.value))
+    return fail(tr("planning.tasks.chooseVariant"));
   return queue;
 }
 

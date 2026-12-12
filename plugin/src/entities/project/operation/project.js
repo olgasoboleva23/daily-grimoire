@@ -1,4 +1,5 @@
 // Apply project, stage and link changes to current records and manage project covers.
+import { t as tr } from "#/shared/i18n/index.js";
 import { ProjectLink } from "../model/projectLink.js";
 import { ProjectStageTask } from "../model/projectStageTask.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
@@ -19,7 +20,7 @@ export class ProjectOperations extends RecordOperations {
     super(Project, record => new Project(record).editableFields);
   }
 
-  missingRecordMessage = "project changed or was deleted; open it again";
+  missingRecordMessage = tr("planning.projects.projectChanged");
   changedRecordMessage = this.missingRecordMessage;
   changedProject = () => this.say(this.changedRecordMessage);
 
@@ -145,7 +146,7 @@ export class ProjectOperations extends RecordOperations {
     return Stage.transaction(() => !!Stage.updateTable()
       .set({ name: checked.value })
       .where(Stage.matches(project, stage)).returning({ id: stages.id }).get()
-      || this.say("project changed, try again"));
+      || this.say(tr("planning.projects.retryProject")));
   };
 
   append(project, model, values) {
@@ -190,7 +191,7 @@ export class ProjectOperations extends RecordOperations {
       return { added: this.insertMembership(stage.id, task) };
     });
 
-    if (!saved) return this.say("project changed, try again");
+    if (!saved) return this.say(tr("planning.projects.retryProject"));
     if (saved.added && onLinked) {
       const id = saved.added.id;
 

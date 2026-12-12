@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { Platform } from "obsidian";
 import TaskAction from "./TaskAction.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
@@ -57,7 +58,10 @@ const neighbours = computed(() => {
 function onTick() {
   const t = view.task(key());
 
-  if (t) deferTaskAction(key(), `${t.text} · Выполнение`, () => view.actions.tick(t),
+  if (!t) return;
+  const label = `${t.text} · ${tr("planning.tasks.completion")}`;
+
+  deferTaskAction(key(), label, () => view.actions.tick(t),
     { completing: true });
 }
 </script>
@@ -85,8 +89,8 @@ function onTick() {
     <PendingTask :task-key="kind === 'ghost' ? null : task.key">
       <TaskAction
         v-if="!grouped && Platform.isMobile && live && box"
-        title="complete task"
-        label="Done"
+        :title="tr('planning.calendar.completeTask')"
+        :label="tr('common.status.done')"
         class="ui-task__primary"
         check
         :checked="completing"
@@ -97,7 +101,7 @@ function onTick() {
         <input
           type="checkbox"
           class="task-list-item-checkbox"
-          :aria-label="`Выполнить: ${task.text}`"
+          :aria-label="tr('planning.calendar.completeNamed', { name: task.text })"
           :checked="kind === 'done' || completing"
           :disabled="kind === 'done' || completing"
           :data-goal="task.goal || null"
@@ -116,7 +120,7 @@ function onTick() {
             v-if="kind === 'done'"
             type="checkbox"
             class="task-list-item-checkbox"
-            aria-label="done"
+            :aria-label="tr('planning.calendar.doneFilter')"
             checked
             disabled
           >
@@ -125,7 +129,7 @@ function onTick() {
             :hidden="Platform.isMobile"
             type="checkbox"
             class="task-list-item-checkbox"
-            aria-label="done"
+            :aria-label="tr('planning.calendar.doneFilter')"
             :data-goal="task.goal || null"
             :checked="completing"
             :disabled="completing"
@@ -141,14 +145,14 @@ function onTick() {
       <TaskMenu v-if="actionable && !task.archived && !previewing" :task="task">
         <TaskAction
           v-if="neighbours.above"
-          title="На строку выше"
-          label="На строку выше"
+          :title="tr('planning.calendar.moveUp')"
+          :label="tr('planning.calendar.moveUp')"
           @run="view.actions.reorder(view.task(key()), neighbours.above, false, day)"
         >↑</TaskAction>
         <TaskAction
           v-if="neighbours.below"
-          title="На строку ниже"
-          label="На строку ниже"
+          :title="tr('planning.calendar.moveDown')"
+          :label="tr('planning.calendar.moveDown')"
           @run="view.actions.reorder(view.task(key()), neighbours.below, true, day)"
         >↓</TaskAction>
         <TaskButtons

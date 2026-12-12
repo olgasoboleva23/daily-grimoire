@@ -1,6 +1,8 @@
 <!-- the navigation: ‹ the shown week or month ›, today (when it isn't shown), week / month,
      ✓ done, 🔁 repeats -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
@@ -8,7 +10,6 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import { dateFor, goTo, pickedDay } from "../../lib/tabState.js";
 import { addDays, addMonths } from "#/shared/lib/dates.js";
 
-const M = d => window.moment(d);
 const view = inject("calendar");
 const ctx = computed(() => view.ctx);
 const state = view.state;
@@ -19,9 +20,10 @@ const nav = computed(() => {
   return {
     v, other: v === "week" ? "month" : "week",
     title: v === "week"
-      ? `${M(days[0]).format("D MMM")} – ${M(days.at(-1)).format("D MMM YYYY")}`
-      : M(base).format("MMMM YYYY"),
-    toToday: days.includes(today) ? null : (Platform.isMobile ? "☀️" : "today"),
+      ? `${calendarDate(days[0], { day: "numeric", month: "short" })} – `
+        + calendarDate(days.at(-1), { day: "numeric", month: "short", year: "numeric" })
+      : calendarDate(base, { month: "long", year: "numeric" }),
+    toToday: days.includes(today) ? null : (Platform.isMobile ? "☀️" : tr("common.dates.today")),
   };
 });
 
@@ -57,41 +59,43 @@ const repeats = () => { state.showRepeats = !state.showRepeats; };
 
 <template>
   <div class="ui-nav ui-row ui-gap-l" data-part="header">
-    <UiButton kind="nav" title="previous" @click="step(-1)">‹</UiButton>
+    <UiButton kind="nav" :title="tr('planning.calendar.previous')" @click="step(-1)">‹</UiButton>
     <span class="ui-nav__title ui-text-center">{{ nav.title }}</span>
     <UiButton
       kind="nav"
-      title="next"
+      :title="tr('planning.calendar.next')"
       mirrored
       @click="step(1)"
     >›</UiButton>
     <UiButton
       v-if="nav.toToday"
       kind="chip"
-      title="today"
+      :title="tr('common.dates.today')"
       @click="go(null)"
     >{{ nav.toToday }}</UiButton>
     <UiButton
       kind="chip"
-      :title="`switch to the ${nav.other} view`"
+      :title="tr('planning.calendar.switchView', {
+        view: tr(`planning.calendar.view.${nav.other}`),
+      })"
       @click="switchView"
-    >{{ nav.v }}</UiButton>
+    >{{ tr(`planning.calendar.view.${nav.v}`) }}</UiButton>
     <UiButton kind="toggle" :on="state.showDone" @click="showDone">
-      <UiIcon name="done" /> done
+      <UiIcon name="done" /> {{ tr("planning.calendar.doneFilter") }}
     </UiButton>
     <UiButton
       kind="toggle"
       :on="state.showSkipped"
       :aria-pressed="state.showSkipped"
-      title="Показывать пропущенные задачи"
+      :title="tr('planning.calendar.showSkipped')"
       @click="state.showSkipped = !state.showSkipped"
     ><UiIcon name="skipped" aria-hidden="true" /></UiButton>
     <UiButton
       kind="toggle"
       :on="state.showRepeats"
       :aria-pressed="state.showRepeats"
-      title="show repeating tasks"
+      :title="tr('planning.calendar.showRepeating')"
       @click="repeats"
-    >🔁 repeats</UiButton>
+    >{{ tr("planning.calendar.repeats") }}</UiButton>
   </div>
 </template>

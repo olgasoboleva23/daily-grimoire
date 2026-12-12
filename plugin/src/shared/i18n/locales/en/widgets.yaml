@@ -1,0 +1,342 @@
+widgets:
+  course:
+    missingDose: that dose is no longer in the course
+    courseDate: choose a date of this course
+    before: before meals
+    after: after meals
+    bedtime: before bed
+    missing: that course is gone
+    changed: "the course changed meanwhile: open its window again"
+    missingMedicine: that medicine is no longer in the course
+    markChanged: that dose mark changed meanwhile
+    noteChanged: that day note changed meanwhile
+    anyTimeHint: Leave all unchecked for one dose at any time
+    daytime: Daytime
+    anyMeal: any time
+    edit: ✦ Edit medication course
+    new: ✦ New medication course
+    medicines: Medicines
+    nameExample: Mastodynon
+    dose: Dose
+    doseExample: 30 drops
+    meal: Meal
+    days: Days
+    rangesHint: "1-30, 45-60 (empty: 1-90)"
+    start: Start
+    startHint: "YYYY-MM-DD (empty: today)"
+    notesPlaceholder: Instructions from your doctor, how to take the medicine…
+    invalidRange: "days of «{name}»: can't read «{bad}» "
+    rangeExample: (like 1-30, 45-60, 70; up to {max})
+  cycle:
+    chooseBoundary: choose a cycle boundary and date
+    duplicate: This date already has this mark
+    checkDates: Check the date and the adjacent cycle entries
+    day: day
+    finish: End period
+    changeEnd: Edit end date
+    started: started today
+    start: Start
+    end: End
+    chartTitle: cycle
+    periodTitle: period
+    title: Cycle
+    firstDay: First day of the period
+    lastDay: Last day of bleeding
+    entryChanged: The entry changed. Open it again.
+    fold: fold
+    show: show the cycles
+    next: next ~
+    history: Cycle history
+    noData: No data yet
+    days: days
+    stats: stats
+    dates: dates
+    chartPeriod: period
+    rise: " · ↑{value} in {days} d"
+    mana: MP {value}/{max} · {phase}{rise}
+    phaseRow: day {from}–{to} · {phase} · MP {value}
+    average: avg {avg} d
+    until: in {days} d
+    late: "{days} d late"
+    duration: "{period}{days} d"
+    soFar: " so far"
+    periodDays: "{count} d period · "
+    phases:
+      period: period
+      follicular: follicular
+      ovulation: ovulation
+      luteal: luteal
+      pre-period: pre-period
+  collection:
+    chooseTemplate: "choose a note template"
+    chooseStatus: "values.status: choose a status"
+    chooseMediaType: "values.media_type: choose a media type"
+    newWatch: New watch item
+    movie: Movie
+    movieSeries: Movie series
+    cartoon: Cartoon
+    animatedSeries: Animated series
+    tv: TV Show
+    anime: Anime
+    documentary: Documentary
+    toWatch: to watch
+    watching: watching
+    completed: completed
+    dropped: dropped
+    newRead: New read item
+    fanfiction: Fanfiction
+    fiction: Fiction
+    manga: Manga
+    science: Scientific pop
+    it: IT
+    toRead: to read
+    reading: reading
+    newGame: New game
+    toPlay: to play
+    playing: playing
+    paused: paused
+    newRecipe: New recipe
+    newWorkTask: New work task
+    genre: Genre
+    rating: Rating
+  goals:
+    changed: "the goal changed meanwhile: open its window again"
+    gone: that goal is gone
+    keyTaken: that goal key is taken
+    weekdays: Weekdays
+    weeklyCount: Times per week
+    confirmDelete: Delete this goal?
+    links: Linked tasks
+    keepKey: Tasks will keep their saved goal key.
+    edit: Edit goal
+    new: New goal
+    tasks: Goal tasks
+    schedule: Schedule
+    minimum: Minimum
+    plan: Plan
+    remindAt: Remind at
+    delete: Delete goal
+    title: Goals
+    week: this week
+    weekTarget: "{count} of {target}"
+    minHint: "min: {min}"
+    lastDone: done {count}× · last {date}
+    alreadyLinked: Already linked to “{name}”. Unlink the task there first.
+  day:
+    mon: Mon
+    tue: Tue
+    wed: Wed
+    thu: Thu
+    fri: Fri
+    sat: Sat
+    sun: Sun
+  shop:
+    gone: that reward is gone
+    changed: "the reward changed meanwhile: open its window again"
+    edit: Edit reward
+    new: New reward
+    cost: Cost
+    coins: coins
+    delete: Delete reward
+    buyTitle: ✦ Buy reward
+    buy: Buy
+    purchaseName: what you bought
+    notEnough: Not enough gold for {name}
+    bought: ✨ Bought {name} for {cost} gold
+  journal:
+    gone: that journal is gone
+    reason: Reason
+    new: ✦ New journal
+    example: Breakouts
+    reasons: Reasons
+    reasonExample: 🍰 sweets
+    daysAfterMeal: Days after a meal
+    levelChart: level
+    edit: Edit entry
+    list: ✦ list
+    delete: delete the journal
+    level: Level
+    newJournal: new journal
+    deletePrompt: ✦ Delete the journal «{name}»?
+  weight:
+    changed: This measurement has changed or was deleted
+    chartTitle: ⚖️ Weight
+    title: Weight
+    history: Weight history
+    edit: Edit weight
+    kg: kg
+    kgField: Weight, kg
+    todayKg: today, kg
+    weekChange: vs week ago
+    mode: ⚖️ weight
+    amount: "{kg} kg"
+  date:
+    previous: previous
+    next: next
+    now: now
+  dashboard:
+    refresh: Updating widgets…
+  finance:
+    title: Finance
+    spent: Spent
+    received: Received
+    net: Net
+    categories: Categories
+    recent: Recent transactions
+    trend: Spending by month
+    transfers: transfers
+    excluded: — not counted as spending
+    spentLabel: ": spent"
+    incomeLabel: · income
+    open: 💰 open finance
+    empty: "The ledger is empty: a note per month goes to {path}"
+  food:
+    marksTitle: ✦ Marks
+    example: cocoa
+    pick: What was eaten…
+    trainingHint: pick a task you already have
+    newItem: "+ new {kind}: {name}"
+    kinds:
+      product: product
+      dish: dish
+  meds:
+    morning: ☀️ morning
+    daytime: 🌤 daytime
+    night: 🌙 bedtime
+    any: any time
+    date: Date
+    intake: Intake
+    course: Course
+    edit: edit course
+    restore: Restore from archive
+    archiveCourse: Archive course
+    of: of
+    takenCount: · taken
+    unmarked: unmarked
+    taken: taken
+    skipped: intentionally skipped
+    archive: Archive
+    archivedCourses: Archived courses
+    allArchived: All courses are in the Archive tab
+    noCourse: no medication course yet
+    which: Which course…
+    saveFailed: "Not saved ({error}): try again"
+    noCoursesHint: "No courses yet: {app}: New medication course"
+  supplies:
+    inList: on the shopping list ✦
+    empty: Nothing bought twice yet
+    runningLow: running low
+    since: "{since} of ~{avg} days{due}"
+    buys: bought {count} times
+  market:
+    historyTitle: Market history
+    editItem: edit item
+    addItem: add item
+    empty: Merchant inventory cleared
+    remove: off the list
+    bought: bought
+    runningLow: "⏳ running low soon:"
+    history: ✦ history
+    supplies: ✦ supplies
+    itemsLeft: "{count} item left | {count} items left"
+    total: "Total: {total}"
+  daily:
+    sound: sounds on/off
+    openNote: open the day's note
+    open: ✦ Open
+  dish:
+    confirmDelete: Delete dish?
+    dish: Dish
+    gone: This dish is gone
+    portions: Servings
+    original: · original amount
+    toList: 🛒 To the list
+    edit: ✏️ Edit
+  music:
+    trackFrom: Recording from {time}
+    pad: Pad
+    bells: Bells
+    harp: Harp
+    silence: Silence
+    none: No music
+    unavailable: Source unavailable
+    next: Next
+    connecting: Connecting…
+    unmute: Unmute
+    mute: Mute
+    previous: Previous track
+    nextTrack: Next track
+    chooseAction: Choose an action
+    removeFromList: Remove from the list
+    station: Station
+    addStation: ＋ Add station
+    stationName: Station name
+    streamUrl: Direct audio stream URL
+    invalidUrl: Enter an HTTP or HTTPS URL
+    savedLinks: Saved links
+    addLink: ＋ Add link
+    trackName: Track name
+    newLink: New link
+    youtubeUrl: YouTube URL
+    videoHint: Enter a YouTube video URL
+    focusMusic: Music for focus and player mode
+    source: Music source
+    volume: Volume
+    meditationMusic: Meditation music
+  timer:
+    pomodoro: Pomodoro
+    meditation: Meditation
+    player: Player
+    radio: Radio
+    off: Off
+    youtubeTitle: Pomodoro · YouTube
+    focus: Focus
+    saveFailed: "Pomodoro: not saved, the next save will try again"
+    break: Break
+    chooseMode: Choose mode
+    settings: Pomodoro settings
+    pause: Pause
+    start: Start
+    reset: Reset timer
+    nextInterval: Next interval
+    mode: Widget mode
+    settingsTitle: ✦ Pomodoro & Meditation
+    minutes: minutes
+    youtubeError: Could not open the YouTube window.
+    youtubeInUse: The video is open in another card
+    session: Session {count}
+    duration: "{minutes}m"
+    focusBreak: "{focus}m · {pause}m"
+  quests:
+    title: Quests
+    empty: Nothing planned for this day
+  savings:
+    paydayToday: payday today
+    yourPart: your part
+    depositTitle: ✦ Deposit
+    sum: Sum
+    amountHint: how much
+    putIn: Put in
+    deposit: put in
+    done: done
+    nextPayday: "next payday:"
+    left: left {sum}
+    deposits: saved · {count} deposit | saved · {count} deposits
+    percent: "{pct}% of {sum}"
+    payday: payday {day}
+    note: "A goal: a note in {path}"
+  xp:
+    level: Level
+    levelLabel: "Level:"
+    progress: "Progress:"
+    areas: Life Areas
+    recentWeeks: last 4 weeks
+    today: XP Today
+    sevenDays: 7d
+    areasChart: Areas
+    healthChange: missed tasks −{damage}, done today +{heal}
+    manaHint: |-
+      {line} (day {day} of the cycle)
+
+      {table}
+    total: "Total XP:"

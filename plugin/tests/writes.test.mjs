@@ -493,7 +493,7 @@ test("a task placed on a day says where, and Undo puts it back", async t => {
     await setup(t, before, { 1: { name: "walk" } });
     await makeActions({ today: "2026-11-02" }).place(taskStore.tasks[0], "2026-11-05", false);
     assert.equal(lines(), "- [ ] 1 [due:: 2026-11-05]\n- [-] 1 [due:: 2026-11-02] [cancelled:: 2026-11-02]");
-    assert.equal(parts[0], "↪ 05.11 walk  ");
+    assert.equal(parts[0], "↪ Nov 5 walk  ");
     await parts[1].onclick();
     assert.equal(lines(), before);
   } finally { delete globalThis.document; }
@@ -512,7 +512,7 @@ test("placing a repeat in the past after Tasks is switched off keeps it open and
     const actions = makeActions({ today: "2026-11-02", TASKS: api });
     delete registry["obsidian-tasks-plugin"];
     assert.ok(!await actions.place(taskStore.tasks[line], "2026-11-01", true));
-    assert.match(Notice.last, /Включите.*Tasks/);
+    assert.match(Notice.last, /Enable.*Tasks/);
     assert.equal(lines(), before);
     assert.deepEqual(definitions(), records);
   }

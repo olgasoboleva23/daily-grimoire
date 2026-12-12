@@ -101,9 +101,9 @@ test("theme XP names follow the same custom thresholds and survive settings roun
   const expected = {
     winx: ["VOID", "SPARK", "GLOW", "AURA", "TRANSFORMATION"],
     "winx-dark": ["VOID", "SPARK", "GLOW", "AURA", "TRANSFORMATION"],
-    gothic: ["Затишье", "Искра", "Поток", "Разряд", "Буря"],
-    "heavenly-delusion": ["Тишина", "Эхо", "Сигнал", "Контакт", "Горизонт"],
-    da2: ["Покой", "Пробуждение", "Пламя", "Сияние", "Справедливость"],
+    gothic: ["Lull", "Spark", "Flow", "Discharge", "Storm"],
+    "heavenly-delusion": ["Silence", "Echo", "Signal", "Contact", "Horizon"],
+    da2: ["Calm", "Awakening", "Flame", "Radiance", "Justice"],
   };
   try {
     for (const [theme, names] of Object.entries(expected)) {

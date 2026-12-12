@@ -1,4 +1,5 @@
 // Cycle day, forecast and recent periods shown in the dashboard card.
+import { t } from "#/shared/i18n/index.js";
 import { CycleLog, Mana } from "#/entities/cycle/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { chart, pill } from "../lib/cycleChart.js";
@@ -18,19 +19,21 @@ export class CycleSummary {
       if (!end) {
         const startId = this.log.find(e => e.kind === "start" && e.date === start)?.id;
 
-        return { kind: "end", start, startId, day: this.day, text: "Завершить месячные" };
+        return { kind: "end", start, startId, day: this.day, text: t("widgets.cycle.finish") };
       }
 
       const entry = this.log.find(e => e.kind === "end" && e.date === end);
 
-      return { ...entry, text: "Изменить окончание" };
+      return { ...entry, text: t("widgets.cycle.changeEnd") };
     }
 
-    return { kind: "start", text: "started today" };
+    return { kind: "start", text: t("widgets.cycle.started") };
   }
 
   get history() {
-    return this.log.map(entry => ({ ...entry, value: entry.kind === "start" ? "Start" : "End" }));
+    return this.log.map(entry => ({
+      ...entry, value: entry.kind === "start" ? t("widgets.cycle.start") : t("widgets.cycle.end"),
+    }));
   }
 
   get head() {
@@ -40,10 +43,12 @@ export class CycleSummary {
     const mana = Mana.fromCycle(cycle);
 
     return {
-      day: cycle.day, period: cycle.isPeriod, phase: mana.phase,
+      day: cycle.day, period: cycle.isPeriod, phase: mana.phaseLabel,
       title: `${mana.line}\n\n${mana.table}`,
       next: dm(cycle.nextStart),
-      when: cycle.daysUntil >= 0 ? `in ${cycle.daysUntil} d` : `${-cycle.daysUntil} d late`,
+      when: cycle.daysUntil >= 0
+        ? t("widgets.cycle.until", { days: cycle.daysUntil })
+        : t("widgets.cycle.late", { days: -cycle.daysUntil }),
     };
   }
 
@@ -55,9 +60,10 @@ export class CycleSummary {
 
       return {
         start: c.start,
-        when: `${dm(c.start)} – ${c.current ? "now" : dm(c.end)}`,
-        length: `${c.period ? `${c.period} d period · ` : ""}${c.days} d`
-          + (c.current ? " so far" : ""),
+        when: `${dm(c.start)} – ${c.current ? t("widgets.date.now") : dm(c.end)}`,
+        length: t("widgets.cycle.duration", { period: c.period
+          ? t("widgets.cycle.periodDays", { count: c.period }) : "", days: c.days })
+          + (c.current ? t("widgets.cycle.soFar") : ""),
         pills: Array.from({ length: c.days }, (_, i) => pill(c, i + 1)),
       };
     });
@@ -69,8 +75,8 @@ export class CycleSummary {
     const periods = stats.filter(c => c.period).map(c => c.period);
 
     return [
-      lengths.length && { title: "cycle", kind: "len", ...chart(lengths) },
-      periods.length && { title: "period", kind: "per", ...chart(periods) },
+      lengths.length && { title: t("widgets.cycle.chartTitle"), kind: "len", ...chart(lengths) },
+      periods.length && { title: t("widgets.cycle.periodTitle"), kind: "per", ...chart(periods) },
     ].filter(Boolean);
   }
 }

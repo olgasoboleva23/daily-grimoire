@@ -1,4 +1,5 @@
 // Pick or enter a task, ask for any missing fields, then open the native Tasks dialog.
+import { t as tr } from "#/shared/i18n/index.js";
 import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { addTaskToStage, useProjectStore } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
@@ -42,7 +43,7 @@ export async function newTask(stage, day = null) {
   const api = tasksApi();
 
   if (!api) {
-    say("Tasks plugin is off — task not saved");
+    say(tr("planning.tasks.tasksDisabled"));
     return null;
   }
 
@@ -60,9 +61,11 @@ export async function newTask(stage, day = null) {
   if (!id) return null;
   if (stage) await addTaskToStage(stage.project, stage, id,
     change => { setLink = change; });
-  undoNotice("Создано ·", taskLine.fromEditor(edited, id).name || found.name, async () => {
+  const name = taskLine.fromEditor(edited, id).name || found.name;
+
+  undoNotice(tr("planning.tasks.created"), name, async () => {
     if (!setLink) return undo();
-    if (!await setLink(false)) return say("Project changed — undo not applied");
+    if (!await setLink(false)) return say(tr("planning.tasks.cannotUndo"));
     let restored = false;
 
     try {

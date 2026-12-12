@@ -2,6 +2,7 @@
      calendar's TaskText, and on an open one ✏️ (the task window) and 📅 (a menu: today, tomorrow,
      a date from the row's hidden date field) -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { PendingTask } from "#/entities/task/index.js";
 import { computed, ref } from "vue";
 import { undoNotice } from "#/shared/ui/undoNotice.js";
@@ -32,9 +33,11 @@ function dateMenu(e) {
   const t = props.entry.t, today = todayYmd();
 
   new Menu()
-    .addItem(i => i.setTitle("Today").onClick(() => schedule(t, today)))
-    .addItem(i => i.setTitle("Tomorrow").onClick(() => schedule(t, addDays(today, 1))))
-    .addItem(i => i.setTitle("Pick a date…").onClick(() => picker.value.showPicker()))
+    .addItem(i => i.setTitle(tr("planning.projects.today")).onClick(() => schedule(t, today)))
+    .addItem(i => i.setTitle(tr("planning.projects.tomorrow"))
+      .onClick(() => schedule(t, addDays(today, 1))))
+    .addItem(i => i.setTitle(tr("planning.projects.pickDate"))
+      .onClick(() => picker.value.showPicker()))
     .showAtMouseEvent(e);
 }
 </script>
@@ -49,10 +52,10 @@ function dateMenu(e) {
       <UiCheckbox v-else :static="!canTick" @tick="deferTick(entry.t)" />
       <span class="ui-project__task-text ui-grow"><TaskText :task="info" /></span>
       <template v-if="!entry.done">
-        <UiButton title="edit" @click="editTask(entry.t)">
+        <UiButton :title="tr('common.actions.edit')" @click="editTask(entry.t)">
           <span class="ui-pencil">✏️</span>
         </UiButton>
-        <UiButton title="to the calendar" @click="dateMenu">📅</UiButton>
+        <UiButton :title="tr('planning.projects.toCalendar')" @click="dateMenu">📅</UiButton>
         <input
           ref="picker"
           type="date"

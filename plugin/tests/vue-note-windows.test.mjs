@@ -93,7 +93,7 @@ test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed 
     assert.deepEqual(w.wrapper.findAll(".ui-field-list__line--head .ui-field-list__cell")
       .map(c => c.text()), ["Reason", ""]);
     assert.deepEqual(inputs(w).map(i => i.attributes("placeholder")),
-      ["Высыпания", "🍰 сладкое", "0"]);
+      ["Breakouts", "🍰 sweets", "0"]);
     assert.equal(inputs(w)[2].element.value, "0");
     assert.equal(button(w).text(), "Create");
     assert.equal(greyed(w), true);
@@ -157,19 +157,19 @@ test("Mobile Pomodoro & Meditation: lengths from the settings, Save greyed while
     assert.equal(w.title, "✦ Pomodoro & Meditation");
     const durations = w.wrapper.findAll('input[type="number"]');
     assert.deepEqual(durations.map(i => i.element.value), ["25", "5", "10"]);
-    assert.ok(w.wrapper.get('[aria-label="Станция"]').text().includes("Радио 7"));
+    assert.ok(w.wrapper.get('[aria-label="Station"]').text().includes("Радио 7"));
     const bells = w.wrapper.get('button[title="Bells"]');
     assert.ok(bells.classes("mod-cta"));
     await w.wrapper.get('button[title="—"]').trigger("click");
     await w.wrapper.get('button[aria-label="YouTube"]').trigger("click");
-    assert.ok(w.wrapper.get('[aria-label="Ссылка YouTube"]').element.value.includes("youtube.com"));
-    const clips = w.wrapper.get('[aria-label="Сохранённые ссылки"]');
+    assert.ok(w.wrapper.get('[aria-label="YouTube URL"]').element.value.includes("youtube.com"));
+    const clips = w.wrapper.get('[aria-label="Saved links"]');
     await clips.setValue("add");
-    await w.wrapper.get('[aria-label="Название записи"]').setValue("Quiet music");
-    await w.wrapper.get('[aria-label="Ссылка YouTube"]').setValue("https://radio.example/live");
+    await w.wrapper.get('[aria-label="Track name"]').setValue("Quiet music");
+    await w.wrapper.get('[aria-label="YouTube URL"]').setValue("https://radio.example/live");
     assert.equal(greyed(w), true);
     const url = "https://youtu.be/CG6DV2tH2SI?t=138";
-    await w.wrapper.get('[aria-label="Ссылка YouTube"]').setValue(url);
+    await w.wrapper.get('[aria-label="YouTube URL"]').setValue(url);
     assert.equal(greyed(w), false);
     await durations[1].setValue("");
     assert.equal(greyed(w), true);
@@ -191,13 +191,13 @@ test("mobile radio settings accept a named stream, restore it on reopen and allo
   const settings = { focusMin: 25, breakMin: 5, meditationMin: 10, player: { source: "radio", station: 3 } };
   const opening = openWindow(win.pomodoro, { settings });
   const w = await windows.next();
-  const select = w.wrapper.get('[aria-label="Станция"]');
+  const select = w.wrapper.get('[aria-label="Station"]');
   assert.match(select.element.selectedOptions[0].textContent, /Радио 7/);
   await select.setValue("add");
-  const stream = w.wrapper.get('[aria-label="Прямая ссылка на аудиопоток"]');
+  const stream = w.wrapper.get('[aria-label="Direct audio stream URL"]');
   await stream.setValue("https://radio.example/live");
   assert.equal(greyed(w), true);
-  await w.wrapper.get('[aria-label="Название станции"]').setValue("My Radio");
+  await w.wrapper.get('[aria-label="Station name"]').setValue("My Radio");
   await stream.setValue("file:///private/music");
   assert.equal(greyed(w), true);
   await stream.setValue("https://radio.example/live");
@@ -208,10 +208,10 @@ test("mobile radio settings accept a named stream, restore it on reopen and allo
   assert.deepEqual(result.player.stations.slice(4), [{ name: "My Radio", url: "https://radio.example/live" }]);
   const reopening = openWindow(win.pomodoro, { settings: result });
   const again = await windows.next();
-  const savedStations = again.wrapper.get('[aria-label="Станция"]');
+  const savedStations = again.wrapper.get('[aria-label="Station"]');
   assert.equal(savedStations.element.selectedOptions[0].textContent.trim(), "My Radio");
   await savedStations.setValue("add");
-  await again.wrapper.get('[aria-label="Название станции"]').setValue("Incomplete");
+  await again.wrapper.get('[aria-label="Station name"]').setValue("Incomplete");
   await savedStations.setValue("3");
   assert.equal(greyed(again), false);
   await again.submit();
@@ -232,20 +232,20 @@ test("removing a saved media link selects its neighbor or turns off empty YouTub
     player: { source: "youtube", clips, clip: 1, station: stations.length - 1, stations } };
   const opening = openWindow(win.pomodoro, { settings });
   const w = await windows.next();
-  const remove = () => w.wrapper.get('button[aria-label="Удалить из списка"]').trigger("click");
-  const selectedClip = () => w.wrapper.get('[aria-label="Название записи"]').element.value;
+  const remove = () => w.wrapper.get('button[aria-label="Remove from the list"]').trigger("click");
+  const selectedClip = () => w.wrapper.get('[aria-label="Track name"]').element.value;
 
   await remove();
   assert.equal(selectedClip(), "Third");
   await remove();
   assert.equal(selectedClip(), "First");
-  await w.wrapper.get('button[aria-label="Радио"]').trigger("click");
+  await w.wrapper.get('button[aria-label="Radio"]').trigger("click");
   await remove();
-  assert.match(w.wrapper.get('[aria-label="Станция"]').element.selectedOptions[0].textContent,
+  assert.match(w.wrapper.get('[aria-label="Station"]').element.selectedOptions[0].textContent,
     /Радио 7/);
   await w.wrapper.get('button[aria-label="YouTube"]').trigger("click");
   await remove();
-  assert.equal(w.wrapper.get('button[aria-label="Выкл"]').attributes("aria-pressed"), "true");
+  assert.equal(w.wrapper.get('button[aria-label="Off"]').attributes("aria-pressed"), "true");
   await w.submit();
 
   const result = await opening;
@@ -261,9 +261,9 @@ test("removing a saved media link selects its neighbor or turns off empty YouTub
   const again = await windows.next();
   await again.wrapper.get('button[aria-label="YouTube"]').trigger("click");
   assert.equal(greyed(again), true);
-  await again.wrapper.get('[aria-label="Сохранённые ссылки"]').setValue("add");
-  await again.wrapper.get('[aria-label="Название записи"]').setValue("Back");
-  await again.wrapper.get('[aria-label="Ссылка YouTube"]').setValue(clips[0].url);
+  await again.wrapper.get('[aria-label="Saved links"]').setValue("add");
+  await again.wrapper.get('[aria-label="Track name"]').setValue("Back");
+  await again.wrapper.get('[aria-label="YouTube URL"]').setValue(clips[0].url);
   assert.equal(greyed(again), false);
   await again.submit();
   assert.deepEqual((await reopening).player.clips, [{ name: "Back", url: clips[0].url }]);
@@ -277,9 +277,9 @@ test("the radio list can delete default stations and stay empty across saves", a
     ] } };
   const opening = openWindow(win.pomodoro, { settings });
   const w = await windows.next();
-  const remove = () => w.wrapper.get('button[aria-label="Удалить из списка"]').trigger("click");
+  const remove = () => w.wrapper.get('button[aria-label="Remove from the list"]').trigger("click");
   await remove();
-  assert.equal(w.wrapper.get('[aria-label="Название станции"]').element.value, "Groove Salad");
+  assert.equal(w.wrapper.get('[aria-label="Station name"]').element.value, "Groove Salad");
   await remove();
   await w.submit();
   const result = await opening;
@@ -288,11 +288,11 @@ test("the radio list can delete default stations and stay empty across saves", a
 
   const reopening = openWindow(win.pomodoro, { settings: result });
   const again = await windows.next();
-  await again.wrapper.get('button[aria-label="Радио"]').trigger("click");
+  await again.wrapper.get('button[aria-label="Radio"]').trigger("click");
   assert.equal(greyed(again), true);
-  await again.wrapper.get('[aria-label="Станция"]').setValue("add");
-  await again.wrapper.get('[aria-label="Название станции"]').setValue("Fresh");
-  await again.wrapper.get('[aria-label="Прямая ссылка на аудиопоток"]').setValue("https://radio.example/live");
+  await again.wrapper.get('[aria-label="Station"]').setValue("add");
+  await again.wrapper.get('[aria-label="Station name"]').setValue("Fresh");
+  await again.wrapper.get('[aria-label="Direct audio stream URL"]').setValue("https://radio.example/live");
   await again.submit();
   assert.deepEqual((await reopening).player.stations,
     [{ name: "Fresh", url: "https://radio.example/live" }]);

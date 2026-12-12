@@ -3,6 +3,7 @@
      Amount), + one more, × one off. OK resolves the lines with a product ([{ item, amount }]);
      the dish form keeps them on the line, the dish's write saves them -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
@@ -21,9 +22,10 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 
 const COLUMNS = [
-  { key: "item", name: "Product", wide: true },
+  { key: "item", name: tr("planning.recipes.product"), wide: true },
   { key: "range", name: "", narrow: true },
-  { key: "amount", name: "Amount", wide: true }, { key: "unit", name: "Unit" },
+  { key: "amount", name: tr("common.fields.amount"), wide: true },
+  { key: "unit", name: tr("planning.recipes.unit") },
 ];
 const v = reactive({ alt: props.alt.map(editIngredient) });
 
@@ -32,12 +34,12 @@ const ok = () => emit("done", v.alt.filter(line => line.item).map(saveIngredient
 
 <template>
   <UiWindow
-    :title="`Instead of ${item ?? '…'}`"
-    submit="OK"
+    :title="tr('planning.recipes.insteadOf', { name: item ?? '…' })"
+    :submit="tr('common.actions.ok')"
     :ready="v.alt.every(line => !line.item || completeAmount(line))"
     @submit="ok"
   >
-    <UiFieldList v-model="v.alt" name="Products" :columns="COLUMNS">
+    <UiFieldList v-model="v.alt" :name="tr('common.fields.products')" :columns="COLUMNS">
       <template #item="{ group }">
         <UiFieldPick v-model="group.item" :pick="() => pick(group)" :show="show" />
       </template>

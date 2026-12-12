@@ -4,6 +4,7 @@
      first; ✏️ the dish form, 📄 the recipe note, 🗑), then the note's steps drawn by Obsidian
      (without its properties). An ordered dish has no note -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { computed, inject, nextTick, ref, watch } from "vue";
 import { MarkdownRenderer } from "obsidian";
@@ -56,7 +57,10 @@ watch(() => d.value?.link, draw, { immediate: true });
 
 // a write: a failure said
 const act = async write => {
-  try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
+  try { await write(); } catch (e) {
+    console.error(e);
+    say(t("common.status.saveFailed", { error: e.message }));
+  }
 };
 
 const cart = () => act(() => openCart(d.value, ingredients.value));
@@ -69,7 +73,9 @@ function open(e) {
 }
 
 const remove = () => act(async () => {
-  const yes = await confirm("Delete dish?", [{ name: "Dish", text: d.value.name }]);
+  const yes = await confirm(t("widgets.dish.confirmDelete"), [
+    { name: t("widgets.dish.dish"), text: d.value.name },
+  ]);
 
   if (yes && await removeDish(props.dish)) ctx.close();
 });
@@ -77,13 +83,16 @@ const remove = () => act(async () => {
 
 <template>
   <UiWindow :title="d ? `🍲 ${d.name}` : '🍲'" frame-class="ui-dish-window">
-    <div v-if="data && !d" class="ui-dish__empty">This dish is gone</div>
+    <div v-if="data && !d" class="ui-dish__empty">{{ t("widgets.dish.gone") }}</div>
     <div v-else-if="d" class="ui-dish">
       <div v-if="marks.length" class="ui-dish__marks">
         <span v-for="m in marks" :key="m.id" class="ui-dish__mark">{{ m.icon }} {{ m.name }}</span>
       </div>
-      <UiField v-if="ingredients.some(i => i.amount || i.alt.some(a => a.amount))" name="Порции">
-        <select v-model="factor" class="dropdown" aria-label="Порции">
+      <UiField
+        v-if="ingredients.some(i => i.amount || i.alt.some(a => a.amount))"
+        :name="t('widgets.dish.portions')"
+      >
+        <select v-model="factor" class="dropdown" :aria-label="t('widgets.dish.portions')">
           <option v-for="n in portions" :key="n" :value="n">×{{ n === 0.5 ? "½" : n }}</option>
         </select>
       </UiField>
@@ -94,22 +103,36 @@ const remove = () => act(async () => {
           :class="['ui-dish__ingredient', { 'ui-dish__ingredient--gone': i.missing }]"
         >
           <span class="ui-dish__product">{{ i.name }}</span>
-          <span v-if="i.amount" class="ui-dish__amount">{{ i.amount }} <small v-if="i.original">· исходное количество</small></span>
+          <span
+            v-if="i.amount"
+            class="ui-dish__amount"
+          >{{ i.amount }} <small
+            v-if="i.original"
+          >{{ t("widgets.dish.original") }}</small></span>
           <div
             v-for="(a, k) in i.alt"
             :key="k"
             :class="['ui-dish__alt', { 'ui-dish__alt--gone': a.missing }]"
           >
             ↳ <span class="ui-dish__product">{{ a.name }}</span>
-            <span v-if="a.amount" class="ui-dish__amount">{{ a.amount }} <small v-if="a.original">· исходное количество</small></span>
+            <span
+              v-if="a.amount"
+              class="ui-dish__amount"
+            >{{ a.amount }} <small
+              v-if="a.original"
+            >{{ t("widgets.dish.original") }}</small></span>
           </div>
         </li>
       </ul>
       <div class="ui-dish__bar">
-        <button class="mod-cta ui-dish__cart" @click="cart">🛒 To the list</button>
-        <button class="ui-dish__edit" @click="edit">✏️ Edit</button>
+        <button class="mod-cta ui-dish__cart" @click="cart">{{ t("widgets.dish.toList") }}</button>
+        <button class="ui-dish__edit" @click="edit">{{ t("widgets.dish.edit") }}</button>
         <button v-if="d.link" class="ui-dish__note" @click="open">📄 {{ noteName(d.link) }}</button>
-        <button class="ui-dish__delete" title="Delete" @click="remove">🗑</button>
+        <button
+          class="ui-dish__delete"
+          :title="t('common.actions.delete')"
+          @click="remove"
+        >🗑</button>
       </div>
       <div v-if="d.link" ref="steps" class="ui-dish__steps markdown-rendered" />
     </div>

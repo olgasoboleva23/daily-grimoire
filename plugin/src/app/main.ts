@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { Platform, Plugin } from "obsidian";
 import { UI_VIEW, UiView } from "./tab/view.ts";
 import { openUi, setApp } from "#/shared/host/index.js";
@@ -25,11 +26,11 @@ export default class UiPlugin extends Plugin {
     // the app tab (its pages: shared/config/pages.js); ✨ and the command go to the one used
     // last, or open it, pinned, on the dashboard
     this.registerView(UI_VIEW, leaf => new UiView(leaf));
-    this.addCommand({ id: "open", name: "Open", callback: () => openUi() });
+    this.addCommand({ id: "open", name: t("common.actions.open"), callback: () => openUi() });
     this.addRibbonIcon("sparkles", this.manifest.name, () => openUi());
     this.addCommand({   // after a rebuild: load the new main.js without restarting Obsidian
       id: "reload",
-      name: "Reload",
+      name: t("common.actions.reload"),
       callback: async () => {
         const plugins = (this.app as any).plugins;
         await plugins.disablePlugin(this.manifest.id);
@@ -44,7 +45,7 @@ export default class UiPlugin extends Plugin {
         cls: "ui-syncing", attr: { style: "display: none" },
       });
       badge.createSpan({ cls: "ui-syncing__star", text: "✦" });
-      badge.appendText("syncing");
+      badge.appendText(t("app.status.syncing"));
       this.register(() => badge.remove());
       const syncing = () => (this.app as any).plugins.plugins["remotely-save"]?.isSyncing;
       this.registerInterval(window.setInterval(() => {

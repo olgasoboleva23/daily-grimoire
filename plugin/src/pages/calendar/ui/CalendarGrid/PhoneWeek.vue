@@ -1,4 +1,5 @@
 <script setup>
+import { calendarDate } from "../../lib/calendarDate.js";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
@@ -9,7 +10,7 @@ const props = defineProps({
 defineEmits(["pick"]);
 const view = inject("calendar");
 const cells = computed(() => props.days.map(day => ({
-  day, weekday: window.moment(day).format("dd"), num: Number(day.slice(8)),
+  day, weekday: calendarDate(day, { weekday: "short" }).slice(0, 2), num: Number(day.slice(8)),
   ...view.ctx.model.dayProgress(day),
 })));
 </script>

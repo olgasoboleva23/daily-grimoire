@@ -1,4 +1,5 @@
 // The goal form edits its own fields and just the task links changed in that form.
+import { t } from "#/shared/i18n/index.js";
 import { addGoal, GoalWindow, saveGoal, useGoalStore } from "#/entities/goal/index.js";
 import {
   changeGoalLinks, pickExistingTask, taskName, useTaskStore,
@@ -32,7 +33,7 @@ export function openGoal(goal) {
     if (!key || key === goal?.key) return "";
     const name = useGoalStore().goals?.find(goal => goal.key === key)?.name ?? key;
 
-    return `Уже в цели «${name}». Сначала отвяжите задачу там.`;
+    return t("widgets.goals.alreadyLinked", { name });
   }
 
   return openWindow(GoalWindow, {

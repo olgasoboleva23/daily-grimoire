@@ -3,6 +3,7 @@
      adds one) | the Journal (ProjectJournal), Links (+ link, × removes), Result and Notes,
      each with Edit (a one-field window). One column on the phone -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import {
   useProjectStore, Stage, openEditProject, addStage, saveProject, removeLink,
 } from "#/entities/project/index.js";
@@ -27,8 +28,11 @@ const projectStore = useProjectStore();
 const props = defineProps({ stageEntries: { type: Map, required: true } });
 const projects = inject("projects");
 const state = projects.state;
-const label = s => `${s[0].toUpperCase()}${s.slice(1)}`;
-const SIDE = [{ key: "result", name: "Result" }, { key: "notes", name: "Notes" }];
+const label = s => tr(`planning.projects.status.${s}`);
+const SIDE = [
+  { key: "result", name: tr("planning.projects.result") },
+  { key: "notes", name: tr("common.fields.notes") },
+];
 
 // the project and its stages' tasks (read again when the tasks or projects change)
 const page = computed(() => {
@@ -60,7 +64,7 @@ function statusMenu(e) {
 async function edit({ key: field, name }) {
   const project = state.open;  // kept before the window: the page may be gone when it answers
   const text = await askValue({ title: `✦ ${name}`, name, type: "lines",
-    value: page.value.p[field] ?? "", submit: "Save" });
+    value: page.value.p[field] ?? "", submit: tr("common.actions.save") });
 
   if (text !== null) await saveProject(project, { [field]: text });
 }
@@ -83,20 +87,20 @@ async function remove() {
 <template>
   <div v-if="page" class="ui-project">
     <UiButton kind="chip" class="ui-project__back" @click="projects.open(null, $event)">
-      ← Projects
+      ← {{ tr("planning.projects.title") }}
     </UiButton>
     <UiCard
       :wings="false"
       class="ui-project__header"
       :title="page.p.name"
       :cover="page.cover"
-      placeholder="project"
+      :placeholder="tr('planning.projects.placeholder')"
     >
       <template #button>
         <UiButton
           kind="text"
           class="ui-project__status"
-          title="Status"
+          :title="tr('common.fields.status')"
           @click="statusMenu"
         >
           <ProjectStatus :status="page.p.status" />
@@ -107,14 +111,18 @@ async function remove() {
         :class="{ 'ui-project__visibility--hidden': page.p.showInCalendar === false }"
       >
         <span aria-hidden="true">📅</span>
-        {{ page.p.showInCalendar === false ? "Скрыт из списка" : "В списке календаря" }}
+        {{ page.p.showInCalendar === false
+          ? tr("planning.projects.hiddenFromCalendar")
+          : tr("planning.projects.inCalendar") }}
       </span>
       <div v-if="page.p.description" class="ui-project__description">{{
         page.p.description }}</div>
       <UiProgress v-if="page.total" :value="page.done" :max="page.total" />
       <div class="ui-row ui-gap-s">
-        <UiButton kind="chip" @click="openEditProject(page.key)">Edit project</UiButton>
-        <UiButton kind="chip" @click="remove">Delete project</UiButton>
+        <UiButton kind="chip" @click="openEditProject(page.key)">
+          {{ tr("planning.projects.editProject") }}
+        </UiButton>
+        <UiButton kind="chip" @click="remove">{{ tr("planning.projects.deleteProject") }}</UiButton>
       </div>
     </UiCard>
     <div class="ui-project__body">
@@ -128,15 +136,15 @@ async function remove() {
         />
         <UiAddForm
           v-model="stageName"
-          :input="{ placeholder: 'New stage' }"
-          submit="+ stage"
+          :input="{ placeholder: tr('planning.projects.newStage') }"
+          :submit="tr('planning.projects.addStage')"
           on-background
           @submit="newStage"
         />
       </div>
       <div class="ui-col ui-gap-l">
         <ProjectJournal :project="page.key" />
-        <UiCard :wings="false" class="ui-project__links" title="Links">
+        <UiCard :wings="false" class="ui-project__links" :title="tr('planning.projects.links')">
           <div
             v-for="l in page.p.links ?? []"
             :key="l.id"
@@ -148,11 +156,14 @@ async function remove() {
               target="_blank"
               rel="noopener"
             >{{ l.title }}</a>
-            <UiButton title="remove" @click="removeLink(page.key, l)">×</UiButton>
+            <UiButton
+              :title="tr('common.actions.remove')"
+              @click="removeLink(page.key, l)"
+            >×</UiButton>
           </div>
           <div class="ui-row ui-gap-s">
             <UiButton kind="chip" class="ui-project__edit" @click="newLink">
-              + link
+              {{ tr("planning.projects.addLink") }}
             </UiButton>
           </div>
         </UiCard>
@@ -165,7 +176,9 @@ async function remove() {
         >
           <div class="ui-project__text">{{ page.p[f.key] }}</div>
           <div class="ui-row ui-gap-s">
-            <UiButton kind="chip" class="ui-project__edit" @click="edit(f)">Edit</UiButton>
+            <UiButton kind="chip" class="ui-project__edit" @click="edit(f)">
+              {{ tr("common.actions.edit") }}
+            </UiButton>
           </div>
         </UiCard>
       </div>

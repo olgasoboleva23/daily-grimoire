@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { ItemView, Keymap, Notice, Platform, type ViewStateResult } from "obsidian";
 import { reactive, watch } from "vue";
 import { closeWindows } from "#/shared/ui/Window/index.ts";
@@ -60,7 +61,9 @@ export class UiView extends ItemView {
         provide: { ui: this },
         onError: error => {
           console.error(error);
-          new Notice(`${this.getDisplayText()}: couldn't draw: ${error.message}`);
+          const message = t("app.status.drawFailed", { text: error.message });
+
+          new Notice(`${this.getDisplayText()}: ${message}`);
         },
       });
     }

@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted,
   ref, shallowRef, watch } from "vue";
 import { Platform } from "obsidian";
@@ -42,7 +43,7 @@ function send(message) {
 function closePanel(error) {
   panel.value?.close();
   panel.value = null;
-  if (error) say("Не удалось открыть окно YouTube.");
+  if (error) say(t("widgets.timer.youtubeError"));
 }
 
 function openPanel(win) {
@@ -201,7 +202,7 @@ onBeforeUnmount(() => {
       allowfullscreen
       @load="listen"
     />
-    <span v-else-if="visible && store.state.videoOwner">Видео открыто в другой карточке</span>
+    <span v-else-if="visible && store.state.videoOwner">{{ t("widgets.timer.youtubeInUse") }}</span>
     <span v-else>{{ store.track }}</span>
   </div>
 </template>

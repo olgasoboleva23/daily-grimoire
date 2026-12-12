@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { FuzzySuggestModal, Platform, type Plugin, type TFile } from "obsidian";
 import { APP_NAME } from "#/shared/config/index.js";
 import { CollectionItemWindow, createDoc, KINDS } from "#/entities/doc/index.js";
@@ -22,16 +23,18 @@ export function registerCommands(plugin: Plugin) {
   // a past task (its difficulty, area, time and sticker come along) or a new one: then difficulty,
   // area, time of day, sticker (or "to pool") in one window; then the Tasks modal for the text and
   // dates
-  add("new-task", "New task", async () => void await newTask());
+  add("new-task", t("app.commands.newTask"), async () => void await newTask());
 
-  add("new-journal", "New journal", async () => void await openWindow(NewJournalWindow));
+  add("new-journal", t("app.commands.newJournal"),
+    async () => void await openWindow(NewJournalWindow));
 
   // Notes open in a new tab after creation. Recipes and work tasks only ask for a title.
   const newNote = async (key: string, kind: any, dir: string) => {
     if (kind.statuses) return openWindow(CollectionItemWindow, { kind: key, dir });
     const title = await askValue({
-      title: `✦ ${kind.name}`, name: "Title", placeholder: "title", required: true,
-      submit: "Create",
+      title: `✦ ${kind.name}`, name: t("common.fields.title"),
+      placeholder: t("common.fields.titleHint"), required: true,
+      submit: t("common.actions.create"),
     });
 
     return title && createDoc(kind, { title }, dir);
@@ -47,40 +50,41 @@ export function registerCommands(plugin: Plugin) {
   }
 
   // a project: name, description, status, an optional cover; then the Projects tab opens on it
-  add("new-project", "New project", async () => void await openNewProject());
+  add("new-project", t("app.commands.newProject"), async () => void await openNewProject());
 
   // a medication course, then the Medication page opens; edited: the only one, or
   // the one picked (the ✎ on its card does the same)
-  add("new-meds", "New medication course", async () => void await openNewCourse());
-  add("edit-meds", "Edit medication course", async () => {
+  add("new-meds", t("app.commands.newCourse"), async () => void await openNewCourse());
+  add("edit-meds", t("app.commands.editCourse"), async () => {
     const id = await pickCourse();
 
     if (id) await openEditCourse(id);
   });
 
-  // a purchase, logged to Purchases.md (the wallet's spent) when the gold covers it
-  add("buy-reward", "Buy reward", async () => void await openWindow(BuyRewardWindow));
+  // Record a purchase when the wallet has enough gold.
+  add("buy-reward", t("app.commands.buyReward"),
+    async () => void await openWindow(BuyRewardWindow));
 
   // a shopping item in the Celestial Market: one bought before, or a new one with its category
-  add("new-market-item", "New market item", addMarketItem);
+  add("new-market-item", t("app.commands.newItem"), addMarketItem);
 
   // the phone: the synced obsidian-mobile/ copied into the real config folder .obsidian-mobile
   // (then restart)
-  if (Platform.isMobile) add("update-mobile-config", "Update mobile config", mirrorMobileConfig);
+  if (Platform.isMobile) add("update-mobile-config", t("app.commands.mobile"), mirrorMobileConfig);
 
   // ⚙ the numbers and areas; the app tab's drawer opens it too
-  add("settings", "Settings", async () => void await openSettings());
+  add("settings", t("app.commands.settings"), async () => void await openSettings());
 
   // every Daily Grimoire command in one list to pick from (Alt+T in this vault's hotkeys.json)
   plugin.addCommand({
-    id: "menu", name: "Menu",
+    id: "menu", name: t("app.commands.menu"),
     callback: () => new UiMenu(app).open(),
   });
 }
 
 class UiMenu extends FuzzySuggestModal<any> {
   onOpen() {
-    super.onOpen();
+    void super.onOpen();
     this.modalEl.addClass("ui-picker");
   }
   getItems() {

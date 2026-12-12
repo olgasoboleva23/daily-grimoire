@@ -1,4 +1,5 @@
 // Validate course input and convert between window values and plain stored records.
+import { t } from "#/shared/i18n/index.js";
 import omitBy from "lodash/omitBy.js";
 import isNil from "lodash/isNil.js";
 import * as schema from "./course.yaml";
@@ -23,8 +24,8 @@ export function course(input) {
     const ranges = Array.isArray(group.ranges) ? formatRanges(group.ranges) : group.ranges;
     const bad = rangesProblem(ranges);
 
-    if (bad) return fail(`days of «${name}»: can't read «${bad}» ` +
-      `(like 1-30, 45-60, 70; up to ${MAX_DAY})`);
+    if (bad) return fail(t("widgets.course.invalidRange", { name, bad }) +
+      t("widgets.course.rangeExample", { max: MAX_DAY }));
     meds[i] = {
       ...(group.id == null ? {} : { id: group.id }), name, code: codes[i], dose,
       times: TIME_KEYS.filter(key => group[key]), meal, ranges: parseRanges(ranges),
@@ -43,16 +44,16 @@ export function mark(course, input) {
   const column = course.columns.find(column => column.key === key);
 
   if (!column)
-    return fail("that dose is no longer in the course");
+    return fail(t("widgets.course.missingDose"));
   return inRanges(column.ranges, diffDays(date, course.start) + 1)
-    ? result : fail("choose a date of this course");
+    ? result : fail(t("widgets.course.courseDate"));
 }
 
 export function dayNote(course, input) {
   const result = check(schema.dayNote, input);
 
   if (!result.valid) return result;
-  return course.isRunning(result.value.date) ? result : fail("choose a date of this course");
+  return course.isRunning(result.value.date) ? result : fail(t("widgets.course.courseDate"));
 }
 
 export const courseOf = (v, today) => ({

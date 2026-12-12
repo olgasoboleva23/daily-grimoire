@@ -1,5 +1,8 @@
 // Calendar panel projects, task limits and recurrence labels.
+import { t as tr } from "#/shared/i18n/index.js";
 import { Project, Stage } from "#/entities/project/index.js";
+
+const weekdays = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
 
 export const SHOWN = 8;   // No date: the first 8 until "show all"
 
@@ -30,12 +33,19 @@ export const ruleText = rule => {
   const monthly = base.match(/^every month on the (\w+)$/);
   let text = base;
 
-  if (weekly) text = weekly[1].split(/,\s*|\s+and\s+/).map(d => d.slice(0, 3)).join(" · ");
-  else if (interval) text = `every ${interval[1]} ${interval[2]}s`;
-  else if (unit) text = unit[1] === "day" ? "daily" : `${unit[1]}ly`;
-  else if (monthly) text = `monthly, the ${monthly[1]}`;
+  if (weekly) text = weekly[1].split(/,\s*|\s+and\s+/).map(day => {
+    const key = day.slice(0, 3).toLowerCase();
 
-  return after ? `${text} after done` : text;
+    return weekdays.has(key) ? tr(`planning.calendar.repeat.weekday.${key}`) : day.slice(0, 3);
+  }).join(" · ");
+  else if (interval) {
+    const count = Number(interval[1]);
+    text = tr(`planning.calendar.repeat.interval.${interval[2]}`, { count }, count);
+  }
+  else if (unit) text = tr(`planning.calendar.repeat.single.${unit[1]}`);
+  else if (monthly) text = tr("planning.calendar.repeat.monthlyOn", { day: monthly[1] });
+
+  return after ? tr("planning.calendar.repeat.afterDone", { rule: text }) : text;
 };
 
 // A calendar view caches presentation within one draw and adds its own available actions.

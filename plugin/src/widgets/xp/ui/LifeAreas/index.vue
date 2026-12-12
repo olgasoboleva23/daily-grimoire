@@ -1,5 +1,6 @@
 <!-- Life Areas: the radar of XP per area, the caption under it -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, onErrorCaptured, onMounted, ref, shallowRef, watch } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { useTaskStore } from "#/entities/task/index.js";
@@ -25,11 +26,11 @@ onMounted(() => {
 </script>
 
 <template>
-  <UiCard title="Life Areas">
+  <UiCard :title="t('widgets.xp.areas')">
     <UiFailed v-if="error" :text="error" @retry="error = null" />
     <template v-else>
       <UiChart :config="chart" />
-      <div class="ui-areas__caption ui-text-center">last 4 weeks</div>
+      <div class="ui-areas__caption ui-text-center">{{ t("widgets.xp.recentWeeks") }}</div>
     </template>
   </UiCard>
 </template>

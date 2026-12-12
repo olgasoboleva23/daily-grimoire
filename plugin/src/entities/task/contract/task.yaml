@@ -24,13 +24,13 @@ definitions:
         items:
           type: string
           pattern: '\S'
-          errorMessage: { pattern: Variant names must be non-empty text }
+          errorMessage: { pattern: app.validation.variantName }
       current_variant: { type: [string, 'null'] }
   distinctNames:
     type: array
     items: { type: string }
     uniqueItems: true
-    errorMessage: { uniqueItems: Each variant needs a different name }
+    errorMessage: { uniqueItems: app.validation.uniqueVariants }
   selection:
     type: object
     required: [variants, current_variant]

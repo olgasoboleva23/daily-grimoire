@@ -1,4 +1,5 @@
 // Save the edited goal and the task links that changed in its window in one transaction.
+import { t } from "#/shared/i18n/index.js";
 import { eq, sql } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ok } from "#/shared/lib/check.js";
@@ -7,8 +8,8 @@ import * as contract from "../contract/goal.js";
 import { Goal } from "../model/goal.js";
 
 class GoalOperations extends RecordOperations {
-  changedRecordMessage = "the goal changed meanwhile: open its window again";
-  missingRecordMessage = "that goal is gone";
+  changedRecordMessage = t("widgets.goals.changed");
+  missingRecordMessage = t("widgets.goals.gone");
 
   current(id, before) {
     const goal = Goal.find(id);
@@ -29,7 +30,7 @@ class GoalOperations extends RecordOperations {
             set: { ...values, position: sql`excluded.position`, is_deleted: false } })
           .returning({ id: goals.id }).get();
 
-        if (!inserted) return this.say("that goal key is taken");
+        if (!inserted) return this.say(t("widgets.goals.keyTaken"));
       } else {
         if (!this.current(id, before)) return false;
         Goal.updateTable().set(values).where(eq(goals.id, id)).run();

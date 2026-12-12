@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import { pages } from "#/shared/config/index.js";
 import { Task, useTaskStore } from "#/entities/task/index.js";
@@ -20,7 +21,7 @@ const balance = computed(() => Purchase.balance(earnedGold.value, shopStore.purc
     <div class="ui-shop">
       <div class="ui-shop__balance ui-center ui-gap-l">
         <span class="ui-shop__balance-icon">✨</span>
-        <span>Gold</span>
+        <span>{{ t("common.fields.gold") }}</span>
         <span class="ui-shop__balance-amount">{{ balance }}</span>
       </div>
       <div class="ui-shop__items ui-col ui-gap-xl">
@@ -34,13 +35,17 @@ const balance = computed(() => Purchase.balance(earnedGold.value, shopStore.purc
             <span class="ui-shop__item-cost">{{ reward.cost }} ✨</span>
           </button>
           <UiButton
-            title="Edit reward"
+            :title="t('widgets.shop.edit')"
             @click="openWindow(RewardWindow, { id: reward.id, before: reward })"
           >
             <span class="ui-pencil">✎</span>
           </UiButton>
         </div>
-        <UiButton kind="add" title="New reward" @click="openWindow(RewardWindow)">+</UiButton>
+        <UiButton
+          kind="add"
+          :title="t('widgets.shop.new')"
+          @click="openWindow(RewardWindow)"
+        >+</UiButton>
       </div>
     </div>
   </div>

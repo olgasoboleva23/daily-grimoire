@@ -62,5 +62,5 @@ test("copyStartPrompt copies the filled template with the supplied task", async 
 
   await copyStartPrompt(1, "Choose seeds");
   assert.deepEqual(values, ["Garden\nA plan\nChoose seeds"]);
-  assert.equal(Notice.last, "Промпт скопирован");
+  assert.equal(Notice.last, "Prompt copied");
 });

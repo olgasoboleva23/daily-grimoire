@@ -2,7 +2,6 @@ import { inRanges, parseRanges, rangesProblem } from "#/shared/lib/ranges.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Course, contract, CourseOperations } from "#/entities/course/index.js";
-import { dayLabel } from "#/shared/lib/dates.js";
 import { database } from "#/shared/db/connection.js";
 import { query } from "./stubs/query.mjs";
 import { markDose, setCourseArchived, setDayNote } from "#/entities/course/index.js";
@@ -12,10 +11,8 @@ import { forFood } from "#/pages/food/lib/food.js";
 import { MedsSheet } from "#/pages/meds/model/medsSheet.js";
 import { courseList, next } from "#/pages/meds/lib/meds.js";
 
-test("a mark goes round ☐ → ✅ → ❌ → ☐; a day's label in Russian", () => {
+test("a mark goes round ☐ → ✅ → ❌ → ☐", () => {
   assert.deepEqual(["☐", "✅", "❌"].map(next), ["✅", "❌", "☐"]);
-  assert.equal(dayLabel("2026-11-08"), "8 ноя, вс");
-  assert.equal(dayLabel("2027-02-04"), "4 фев, чт");
 });
 
 // a course record: made-up medicines, two days ticked, a stray key
@@ -48,6 +45,7 @@ test("a record's course: a column per medicine and time, a row per day, today's 
   const d = new MedsSheet(asCourse(REC), "2026-11-08");
 
   assert.equal(d.rows.length, 3);
+  assert.deepEqual(d.rows.map(row => row.label), ["Sat, Nov 7", "Sun, Nov 8", "Mon, Nov 9"]);
   assert.deepEqual(d.rows[2].marks.map(cell => cell?.mark), [undefined, "☐", "☐"]);   // Аевит's 2 days are over
   assert.deepEqual(d.rows[1].marks.map(cell => cell.mark), ["☐", "✅", "☐"]);
   assert.equal(d.rows[1].note, "сегодня");
@@ -55,7 +53,7 @@ test("a record's course: a column per medicine and time, a row per day, today's 
   assert.deepEqual(d.columns[1], { key: "МГ☀️", code: "МА", time: "☀️", name: "Магний" });
   // the stray ХХ isn't counted
   assert.deepEqual([d.day, d.days, d.taken, d.due], [2, 3, 3, 6]);
-  assert.deepEqual(d.today.map(g => g.label), ["☀️ утро", "🌙 на ночь", "в любое время"]);
+  assert.deepEqual(d.today.map(g => g.label), ["☀️ morning", "🌙 bedtime", "any time"]);
   assert.deepEqual(d.today[0].items, [{ col: 1, key: "МГ☀️", name: "Магний", mark: "✅" }]);
   // before and after the course
   assert.deepEqual([new MedsSheet(asCourse(REC), "2026-11-01").day, new MedsSheet(asCourse(REC), "2026-11-01").today], [0, null]);
@@ -91,9 +89,9 @@ test("course operations clear an empty mark, day or note and preserve other entr
 
 test("intake: the Приём lines by time of day and meal, the doses", () => {
   assert.deepEqual(new MedsSheet(asCourse(REC), "2026-11-08").intake, [
-    "☀️ утро, перед едой: Магний 2 таблетки",
-    "🌙 на ночь, перед едой: Магний 2 таблетки",
-    "в любое время, после еды: Аевит 1 таблетка",
+    "☀️ morning, before meals: Магний 2 таблетки",
+    "🌙 bedtime, before meals: Магний 2 таблетки",
+    "any time, after meals: Аевит 1 таблетка",
   ]);
 });
 
@@ -183,14 +181,14 @@ test("forFood: the codes taken by day; courseList: running first, then the newes
 
   assert.deepEqual(list.map(c => c.id), [1, 2, 3]);
   assert.deepEqual(list.map(c => c.running), [true, false, false]);
-  assert.deepEqual(list.map(c => c.label), ["7 ноя", "9 ноя", "1 окт"]);
-  assert.equal(list[0].title, "Аевит, Магний · 7 ноя");
+  assert.deepEqual(list.map(c => c.label), ["Nov 7", "Nov 9", "Oct 1"]);
+  assert.equal(list[0].title, "Аевит, Магний · Nov 7");
   // two courses that start one day: the name tells them apart
   const twin = courseList([
     asCourse(REC, 1), asCourse({ ...REC, meds: [REC.meds[0]] }, 2),
   ], "2026-11-08");
 
-  assert.deepEqual(twin.map(c => c.label).sort(), ["7 ноя · Аевит", "7 ноя · Аевит, Магний"]);
+  assert.deepEqual(twin.map(c => c.label).sort(), ["Nov 7 · Аевит", "Nov 7 · Аевит, Магний"]);
 });
 
 test("renaming a medicine updates its labels while table and Food retain its marked history", async t => {

@@ -281,7 +281,7 @@ test("+ task labels same-named tasks by project and attaches the selected ID", a
   button(stages(el)[1], "+ task").click();
   await until(() => saved().stages[1].tasks.includes(10));
   assert.deepEqual(labels, [
-    "Проверить · Проект Б", "Проверить · Проект А", "＋ Создать «Проверить» в проекте «Проект Б»",
+    "Проверить · Проект Б", "Проверить · Проект А", "＋ Create “Проверить” in “Проект Б”",
   ]);
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 10]);
   assert.match(taskLines(), /^- \[ \] 10 \[created:: 2026-11-12\]/);
@@ -296,7 +296,7 @@ test("+ task labels same-named tasks by project and attaches the selected ID", a
 test("+ task creates a distinct same-named task after choosing difficulty and area", async t => {
   await seedSameNamedTasks();
   const windows = testWindows();
-  const labels = pickTaskSuggestion(t, "＋ Создать «Проверить» в проекте «Проект Б»");
+  const labels = pickTaskSuggestion(t, "＋ Create “Проверить” in “Проект Б”");
   const native = [];
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { editTaskLineModal: async l => {
     native.push(l);
@@ -307,7 +307,7 @@ test("+ task creates a distinct same-named task after choosing difficulty and ar
     const { el } = mount({ open: 1 });
     button(stages(el)[1], "+ task").click();
     await until(() => windows.all.length);
-    assert.ok(labels.includes("＋ Создать «Проверить» в проекте «Проект Б»"));
+    assert.ok(labels.includes("＋ Create “Проверить” in “Проект Б”"));
     assert.equal(windows.all.length, 1);
     const [w] = windows.all;
     const submit = w.wrapper.get(".ui-window__submit");
@@ -504,9 +504,9 @@ test("Edit project: its values from disk and the calendar checkbox; Save writes 
     const w = await windows.next();
     assert.equal(w.title, "✦ Edit project");
     assert.deepEqual(fieldNames(w),
-      ["Name", "Description", "Cover", "Показывать во вкладке Projects календаря"]);
+      ["Name", "Description", "Cover", "Show in the calendar’s Projects tab"]);
     assert.equal(w.wrapper.find(".mod-toggle .setting-item-description").text(),
-      "Запланированные задачи остаются в своих днях");
+      "Scheduled tasks keep their dates");
     assert.equal(w.wrapper.find("input.ui-field-text__input").element.value, "Garden");
     assert.equal(w.wrapper.find("textarea").element.value, "beds by the wall");
     const check = w.wrapper.find("input[type=checkbox]");
@@ -541,10 +541,10 @@ test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox dele
     stages(el)[0].querySelector("[aria-label=delete]").click();
     const a = await windows.next();
     assert.equal(a.title, "Delete stage?");
-    assert.deepEqual(fieldNames(a), ["Stage", "Также удалить задачи этапа"]);
+    assert.deepEqual(fieldNames(a), ["Stage", "Also delete stage tasks"]);
     assert.equal(a.wrapper.find(".ui-field__label").text(), "A");
     assert.equal(a.wrapper.find(".mod-toggle .setting-item-description").text(),
-      "Только открытые копии без даты. Задачи других этапов сохранятся.");
+      "Only open, undated copies. Tasks in other stages are kept.");
     assert.equal(a.wrapper.find("input[type=checkbox]").element.checked, false);
     assert.equal(submitButton(a).text(), "Delete");
     await a.close();
@@ -598,17 +598,17 @@ test("Промпты: tabs Start and Final, a text and its variables each; Со�
   t.after(() => { applyConfig({ promptStart, promptFinal }); windows.restore(); });
   await saveConfig({ promptStart: "Start {Project_Name}", promptFinal: "Final" });
   const { el } = mount();
-  button(el, "Промпты").click();
+  button(el, "Prompts").click();
   const w = await windows.next();
-  assert.equal(w.title, "Промпты проекта");
+  assert.equal(w.title, "Project prompts");
   assert.deepEqual(w.wrapper.findAll(".ui-tabs__tab").map(b => b.text()), ["Start", "Final"]);
   const [start, final] = w.wrapper.findAll(".ui-window__pane");
-  assert.deepEqual(start.findAll(".setting-item-name").map(n => n.text()), ["Start", "Переменные"]);
-  assert.deepEqual(final.findAll(".setting-item-name").map(n => n.text()), ["Final", "Переменные"]);
+  assert.deepEqual(start.findAll(".setting-item-name").map(n => n.text()), ["Start", "Variables"]);
+  assert.deepEqual(final.findAll(".setting-item-name").map(n => n.text()), ["Final", "Variables"]);
   assert.equal(start.find(".ui-field__label").text(), PROMPT_VARIABLES);
-  assert.equal(final.find(".ui-field__label").text(), "нет: копируется как есть");
+  assert.equal(final.find(".ui-field__label").text(), "None. Copied as written.");
   assert.equal(start.find("textarea").element.value, "Start {Project_Name}");
-  assert.equal(submitButton(w).text(), "Сохранить");
+  assert.equal(submitButton(w).text(), "Save");
 
   await final.find("textarea").setValue("");
   assert.equal(submitButton(w).element.disabled, true);

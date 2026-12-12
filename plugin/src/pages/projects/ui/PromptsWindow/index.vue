@@ -2,6 +2,7 @@
      a tab each, the text and its variables (Start's: PROMPT_VARIABLES; Final has none). Сохранить
      greyed until both are written. Resolves true once savePrompts wrote -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -12,6 +13,8 @@ import { PROMPT_VARIABLES } from "../../lib/projects.js";
 import { savePrompts } from "../../scenario/savePrompts.js";
 
 const settingsStore = useSettingsStore();
+const start = tr("planning.projects.start"), final = tr("planning.projects.final");
+const startTab = `tab:${start}`, finalTab = `tab:${final}`;
 
 const emit = defineEmits(["done"]);
 
@@ -29,24 +32,27 @@ const save = () => run(async () => {
 
 <template>
   <UiWindow
-    title="Промпты проекта"
-    submit="Сохранить"
-    :tabs="['Start', 'Final']"
+    :title="tr('planning.projects.projectPrompts')"
+    :submit="tr('common.actions.save')"
+    :tabs="[start, final]"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <template #tab:Start>
-      <UiField name="Start">
+    <template #[startTab]>
+      <UiField :name="tr('planning.projects.start')">
         <UiFieldText v-model="v.promptStart" type="lines" />
       </UiField>
-      <UiField name="Переменные" :text="PROMPT_VARIABLES" />
+      <UiField :name="tr('planning.projects.variables')" :text="PROMPT_VARIABLES" />
     </template>
-    <template #tab:Final>
-      <UiField name="Final">
+    <template #[finalTab]>
+      <UiField :name="tr('planning.projects.final')">
         <UiFieldText v-model="v.promptFinal" type="lines" />
       </UiField>
-      <UiField name="Переменные" text="нет: копируется как есть" />
+      <UiField
+        :name="tr('planning.projects.variables')"
+        :text="tr('planning.projects.noVariables')"
+      />
     </template>
   </UiWindow>
 </template>

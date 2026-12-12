@@ -51,8 +51,8 @@ const tabs = computed(() => courses.value.map(({ key, text }) =>
 const shown = computed(() => found.value.filter(r => inCourse(r, course.value)));
 const columns = [
   { key: "name", label: t("food.book.dish"), class: "ui-recipes__dish" },
-  { key: "ingredients", label: t("food.book.ingredients") },
-  { key: "icons", label: t("food.book.marks"), align: "center" },
+  { key: "ingredients", label: t("common.fields.ingredients") },
+  { key: "icons", label: t("common.fields.marks"), align: "center" },
   { key: "actions", label: "" },
 ];
 
@@ -60,7 +60,7 @@ const columns = [
 const act = async write => {
   try { await write(); } catch (e) {
     console.error(e);
-    say(t("food.saveFailed", { error: e.message }));
+    say(t("common.status.saveFailed", { error: e.message }));
   }
 };
 

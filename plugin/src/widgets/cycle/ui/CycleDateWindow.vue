@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import { cycleDateLimits, saveCycleDate, useCycleStore } from "#/entities/cycle/index.js";
 import { addDays, isDate, todayYmd } from "#/shared/lib/dates.js";
@@ -16,15 +17,15 @@ const suggested = addDays(limits.value?.max ?? todayYmd(), -2);
 const { start } = props.boundary;
 const date = ref(props.boundary.date ?? (suggested < start ? start : suggested));
 const label = props.boundary.kind === "start"
-  ? "Первый день месячных" : "Последний день с выделениями";
+  ? t("widgets.cycle.firstDay") : t("widgets.cycle.lastDay");
 const ready = computed(() => limits.value && isDate(date.value)
   && (!limits.value.min || date.value >= limits.value.min) && date.value <= limits.value.max);
 </script>
 
 <template>
   <UiWindow
-    :title="boundary.date ? 'Изменить дату' : 'Завершить месячные'"
-    submit="Сохранить"
+    :title="boundary.date ? t('common.actions.editDate') : t('widgets.cycle.finish')"
+    :submit="t('common.actions.save')"
     :ready="!!ready"
     :busy="busy"
     @submit="run(() => saveCycleDate(boundary, date))"
@@ -38,6 +39,6 @@ const ready = computed(() => limits.value && isDate(date.value)
         :max="limits?.max"
       />
     </UiField>
-    <p v-if="!limits" role="status">Запись изменилась. Откройте её заново.</p>
+    <p v-if="!limits" role="status">{{ t("widgets.cycle.entryChanged") }}</p>
   </UiWindow>
 </template>

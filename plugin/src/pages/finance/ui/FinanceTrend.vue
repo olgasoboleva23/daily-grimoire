@@ -1,10 +1,12 @@
 <!-- spending by month: a column per month, the shown one --current -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
+
 defineProps({ trend: { type: Array, required: true } });
 </script>
 
 <template>
-  <div class="ui-fin__section">Spending by month</div>
+  <div class="ui-fin__section">{{ t("widgets.finance.trend") }}</div>
   <div class="ui-fin__trend">
     <div
       v-for="b in trend"

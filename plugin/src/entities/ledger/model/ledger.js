@@ -1,9 +1,6 @@
 // The transaction totals and non-transfer rows of one month.
 import { Model } from "#/shared/lib/model.js";
 
-export const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August",
-  "September", "October", "November", "December"];
-
 // transfers move money between your own accounts or split bills: not spending or income
 const TRANSFER = "Переводы";
 

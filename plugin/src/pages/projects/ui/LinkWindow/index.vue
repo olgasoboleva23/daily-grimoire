@@ -2,6 +2,7 @@
      until the URL. Resolves true once addLink wrote; not a web address: its notice, the window
      stays -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -19,16 +20,16 @@ const { busy, run } = useWrite(emit);
 
 <template>
   <UiWindow
-    title="✦ New link"
-    submit="Add"
+    :title="tr('planning.projects.newLink')"
+    :submit="tr('common.actions.add')"
     :ready="ready"
     :busy="busy"
     @submit="run(() => addLink(props.project, v))"
   >
-    <UiField name="Title">
-      <UiFieldText v-model="v.title" placeholder="what it is" />
+    <UiField :name="tr('common.fields.title')">
+      <UiFieldText v-model="v.title" :placeholder="tr('planning.projects.whatItIs')" />
     </UiField>
-    <UiField name="URL">
+    <UiField :name="tr('common.fields.url')">
       <UiFieldText v-model="v.url" placeholder="https://…" />
     </UiField>
   </UiWindow>

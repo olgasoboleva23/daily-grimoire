@@ -6,6 +6,7 @@
      greyed until a name and every line has a product. Resolves the dish's id (addDish; editDish
      against `before`: the dish as it was on disk when the window opened) -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -34,9 +35,11 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 
 const COLUMNS = [
-  { key: "item", name: "Product", wide: true }, { key: "alt", name: "Or", wide: true },
+  { key: "item", name: tr("planning.recipes.product"), wide: true },
+  { key: "alt", name: tr("planning.recipes.or"), wide: true },
   { key: "range", name: "", narrow: true },
-  { key: "amount", name: "Amount", wide: true }, { key: "unit", name: "Unit" },
+  { key: "amount", name: tr("common.fields.amount"), wide: true },
+  { key: "unit", name: tr("planning.recipes.unit") },
 ];
 const TYPES = [{ label: "—", value: "" }, ...props.types];
 const names = reactive(new Map(props.products));
@@ -89,18 +92,18 @@ const save = () => run(async () => {
 
 <template>
   <UiWindow
-    :title="id ? 'Edit dish' : 'New dish'"
-    submit="Save"
+    :title="id ? tr('planning.recipes.editDish') : tr('planning.recipes.newDish')"
+    :submit="tr('common.actions.save')"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <UiField name="Name">
-      <UiFieldText v-model="v.name" placeholder="Dish name" />
+    <UiField :name="tr('common.fields.name')">
+      <UiFieldText v-model="v.name" :placeholder="tr('planning.recipes.dishName')" />
     </UiField>
     <UiFieldList
       v-model="v.ingredients"
-      name="Ingredients"
+      :name="tr('common.fields.ingredients')"
       :columns="COLUMNS"
       :fresh="() => ({ alt: [] })"
     >
@@ -124,10 +127,10 @@ const save = () => run(async () => {
         <IngredientUnit v-model="group.unit" />
       </template>
     </UiFieldList>
-    <UiField name="Type">
+    <UiField :name="tr('common.fields.type')">
       <UiFieldChoice v-model="v.type" :choices="TYPES" />
     </UiField>
-    <UiField name="Note">
+    <UiField :name="tr('common.fields.note')">
       <UiFieldPick v-model="v.link" :pick="() => pickRecipeNote(v.name)" :show="noteName" />
     </UiField>
   </UiWindow>

@@ -1,4 +1,5 @@
 // Total XP through the selected date and health and mana for today.
+import { t } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
 import { CycleLog, Mana } from "#/entities/cycle/index.js";
 import { levelInfo, vitals } from "../lib/xp.js";
@@ -21,9 +22,9 @@ export class LevelToday {
 
     Object.assign(this, { total, level, progress, cost, fill: (progress / cost * 100).toFixed(1) });
     this.vitals = [
-      vital("HP", v.hp, v.hpMax, `missed tasks −${v.damage}, done today +${v.heal}`),
+      vital("HP", v.hp, v.hpMax, t("widgets.xp.healthChange", { damage: v.damage, heal: v.heal })),
       mp && vital("MP", mp.value, mp.max,
-        `${mp.line} (day ${mp.day} of the cycle)\n\n${mp.table}`),
+        t("widgets.xp.manaHint", { line: mp.line, day: mp.day, table: mp.table })),
     ].filter(Boolean);
   }
 }

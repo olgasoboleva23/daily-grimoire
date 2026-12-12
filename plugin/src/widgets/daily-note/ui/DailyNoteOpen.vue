@@ -1,5 +1,6 @@
 <!-- "✦ Open": the day's note (made if it's missing) -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { Platform } from "obsidian";
 import { ref } from "vue";
 import { isMuted, toggleMute } from "#/shared/lib/sounds.js";
@@ -15,7 +16,7 @@ const mute = () => { toggleMute(); muted.value = isMuted(); };
   <div class="ui-row ui-gap-s">
     <UiButton
       kind="chip"
-      title="sounds on/off"
+      :title="t('widgets.daily.sound')"
       :aria-pressed="muted"
       @click="mute"
     >
@@ -24,10 +25,10 @@ const mute = () => { toggleMute(); muted.value = isMuted(); };
     <UiButton
       v-if="date"
       kind="pill"
-      title="open the day's note"
+      :title="t('widgets.daily.openNote')"
       @click="openDaily(date)"
     >
-      {{ Platform.isMobile ? "✦" : "✦ Open" }}
+      {{ Platform.isMobile ? "✦" : t('widgets.daily.open') }}
     </UiButton>
   </div>
 </template>

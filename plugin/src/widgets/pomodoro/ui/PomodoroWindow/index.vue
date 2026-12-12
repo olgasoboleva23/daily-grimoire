@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import cloneDeep from "lodash/cloneDeep.js";
 import { computed, inject, reactive, ref } from "vue";
 import { isStreamUrl, playerSettings, sources, youtubeVideo } from "../../lib/player.js";
@@ -20,14 +21,17 @@ const MUSICS = [
   ...Object.entries(MUSIC).map(([value, label]) => ({ label, value })),
 ];
 const stationLabels = {
-  list: "Станция", add: "＋ Добавить станцию", name: "Название станции",
-  url: "Прямая ссылка на аудиопоток", placeholder: "https://radio.example/stream",
-  invalid: "Нужна ссылка HTTP или HTTPS",
+  list: t("widgets.music.station"), add: t("widgets.music.addStation"),
+  name: t("widgets.music.stationName"),
+  url: t("widgets.music.streamUrl"), placeholder: "https://radio.example/stream",
+  invalid: t("widgets.music.invalidUrl"),
 };
 const clipLabels = {
-  list: "Сохранённые ссылки", add: "＋ Добавить ссылку", name: "Название записи",
-  unnamed: "Новая ссылка", url: "Ссылка YouTube", placeholder: "https://youtu.be/…",
-  invalid: "Нужна ссылка на видео YouTube",
+  list: t("widgets.music.savedLinks"), add: t("widgets.music.addLink"),
+  name: t("widgets.music.trackName"),
+  unnamed: t("widgets.music.newLink"), url: t("widgets.music.youtubeUrl"),
+  placeholder: "https://youtu.be/…",
+  invalid: t("widgets.music.videoHint"),
 };
 const { focusMin, breakMin, meditationMin, music } = props.settings;
 const v = reactive({ focusMin, breakMin, meditationMin, music: music ?? null });
@@ -108,28 +112,32 @@ const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
 
 <template>
   <UiWindow
-    title="✦ Pomodoro & Meditation"
-    submit="Save"
+    :title="t('widgets.timer.settingsTitle')"
+    :submit="t('common.actions.save')"
     :ready="ready"
     @submit="submit"
   >
     <div class="ui-pomodoro-window__lengths">
-      <UiField name="Focus">
-        <UiFieldText v-model="v.focusMin" type="number" placeholder="minutes" />
+      <UiField :name="t('widgets.timer.focus')">
+        <UiFieldText v-model="v.focusMin" type="number" :placeholder="t('widgets.timer.minutes')" />
       </UiField>
-      <UiField name="Break">
-        <UiFieldText v-model="v.breakMin" type="number" placeholder="minutes" />
+      <UiField :name="t('widgets.timer.break')">
+        <UiFieldText v-model="v.breakMin" type="number" :placeholder="t('widgets.timer.minutes')" />
       </UiField>
-      <UiField name="Meditation">
-        <UiFieldText v-model="v.meditationMin" type="number" placeholder="minutes" />
+      <UiField :name="t('widgets.timer.meditation')">
+        <UiFieldText
+          v-model="v.meditationMin"
+          type="number"
+          :placeholder="t('widgets.timer.minutes')"
+        />
       </UiField>
     </div>
     <hr>
-    <UiField class="ui-wrap" name="Музыка для фокуса и плеера">
+    <UiField class="ui-wrap" :name="t('widgets.music.focusMusic')">
       <UiFieldChoice
         v-model="prefs.source"
         grouped
-        label="Источник музыки"
+        :label="t('widgets.music.source')"
         :choices="sources"
       />
     </UiField>
@@ -153,22 +161,22 @@ const ready = computed(() => [v.focusMin, v.breakMin, v.meditationMin]
       @choose="chooseClip"
       @remove="removeClip"
     />
-    <UiField class="ui-wrap" name="Громкость">
+    <UiField class="ui-wrap" :name="t('widgets.music.volume')">
       <input
         v-model.number="prefs.volume"
         type="range"
         min="0"
         max="100"
-        aria-label="Громкость"
+        :aria-label="t('widgets.music.volume')"
       >
       <output>{{ prefs.volume }}%</output>
     </UiField>
     <hr>
-    <UiField class="ui-wrap" name="Музыка для медитации">
+    <UiField class="ui-wrap" :name="t('widgets.music.meditationMusic')">
       <UiFieldChoice v-model="v.music" :choices="MUSICS" />
     </UiField>
     <template #footer>
-      <button type="button" @click="frame.close()">Отмена</button>
+      <button type="button" @click="frame.close()">{{ t("common.actions.cancel") }}</button>
     </template>
   </UiWindow>
 </template>

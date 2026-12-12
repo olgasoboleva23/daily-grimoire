@@ -125,7 +125,7 @@ test("a row's amounts: one shows after the name, several show a ⚖ count with a
     assert.equal(need(1).text(), "2 cups");
     assert.equal(need(2).exists(), false);
     assert.equal(need(3).exists(), false);
-    assert.equal(need(0).attributes("aria-label"), "• Pilaf — 900 g\n• Soup — 400 g\nИтого: 1300 г");
+    assert.equal(need(0).attributes("aria-label"), "• Pilaf — 900 g\n• Soup — 400 g\nTotal: 1300 г");
     assert.equal(need(1).attributes("aria-label"), "Pilaf — 2 cups");
   });
 
@@ -141,13 +141,13 @@ test("the hover total adds compatible ranges and keeps separate units and litera
     return document.body.querySelector(".tooltip.ui-tooltip");
   };
   assert.equal((await hover()).querySelector("strong").textContent,
-    "Итого: 1,15–1,25 кг + 2 шт + по вкусу + 1 банка по 400 г");
+    "Total: 1,15–1,25 кг + 2 шт + по вкусу + 1 банка по 400 г");
   await badge.trigger("pointerleave");
   shoppingListStore.entries = { 1: { item: 1, done: null, needs: [
     { dish: "A", amount: "½ л" }, { dish: "B", amount: "250 мл" },
   ] } };
   await nextTick();
-  assert.equal((await hover()).querySelector("strong").textContent, "Итого: ¾ л");
+  assert.equal((await hover()).querySelector("strong").textContent, "Total: ¾ л");
   await badge.trigger("pointerleave");
   shoppingListStore.entries = { 1: { item: 1, done: null, needs: [
     { dish: "A", amount: "200 г" }, { dish: "A", amount: "150 г" },

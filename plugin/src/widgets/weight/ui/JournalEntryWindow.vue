@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { ref } from "vue";
 import { logBody } from "#/entities/weight/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -35,11 +36,11 @@ function save() {
 <template>
   <UiWindow
     :title="title"
-    submit="Сохранить"
+    :submit="t('common.actions.save')"
     :busy="busy"
     @submit="save"
   >
-    <UiField name="Уровень">
+    <UiField :name="t('widgets.journal.level')">
       <div class="ui-flex ui-wrap ui-gap-s">
         <UiButton
           v-for="n in [0, 1, 2, 3]"
@@ -51,7 +52,7 @@ function save() {
         >{{ n }}</UiButton>
       </div>
     </UiField>
-    <UiField v-if="options.length" name="Причины">
+    <UiField v-if="options.length" :name="t('widgets.journal.reasons')">
       <div class="ui-flex ui-wrap ui-gap-s">
         <UiButton
           v-for="reason in options"

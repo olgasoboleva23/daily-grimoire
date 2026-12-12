@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import { quantityKind } from "#/entities/dish/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
@@ -20,11 +21,11 @@ function toggle(event) {
 
 <template>
   <button
-    v-tip="'Диапазон'"
+    v-tip="tr('planning.recipes.range')"
     type="button"
     class="clickable-icon"
     role="switch"
-    aria-label="Диапазон"
+    :aria-label="tr('planning.recipes.range')"
     :aria-checked="range"
     :disabled="!canToggle"
     @click="toggle"
@@ -50,7 +51,7 @@ function toggle(event) {
         :stroke-width="range ? 1.75 : 0.75"
       />
       <g
-        transform="translate(3 4)"
+        transform="tr(3 4)"
         stroke-width="1.75"
         stroke-linecap="round"
         stroke-linejoin="round"

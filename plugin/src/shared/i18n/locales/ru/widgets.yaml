@@ -1,0 +1,342 @@
+widgets:
+  course:
+    missingDose: Такой дозы больше нет в курсе
+    courseDate: Выберите дату в пределах курса
+    before: перед едой
+    after: после еды
+    bedtime: перед сном
+    missing: Этого курса больше нет
+    changed: Курс изменился. Откройте его заново.
+    missingMedicine: Этого лекарства больше нет в курсе
+    markChanged: Отметка приёма изменилась
+    noteChanged: Заметка за день изменилась
+    anyTimeHint: Ничего не отмечено — один приём в любое время
+    daytime: Днём
+    anyMeal: неважно
+    edit: ✦ Изменить курс лекарств
+    new: ✦ Новый курс лекарств
+    medicines: Лекарства
+    nameExample: Мастодинон
+    dose: Доза
+    doseExample: 30 капель
+    meal: Приём пищи
+    days: Дни
+    rangesHint: 1–30, 45–60 (по умолчанию 1–90)
+    start: Начало
+    startHint: ГГГГ-ММ-ДД (по умолчанию сегодня)
+    notesPlaceholder: Дополнительная информация от врача, как принимать…
+    invalidRange: "Дни приёма «{name}»: не удалось прочитать «{bad}» "
+    rangeExample: (например, 1-30, 45-60, 70; максимум {max})
+  cycle:
+    chooseBoundary: выберите отметку начала или конца цикла и дату
+    duplicate: Такая отметка уже есть на эту дату
+    checkDates: Проверьте дату и соседние записи цикла
+    day: день
+    finish: Завершить месячные
+    changeEnd: Изменить окончание
+    started: начались сегодня
+    start: Начало
+    end: Окончание
+    chartTitle: цикл
+    periodTitle: месячные
+    title: Цикл
+    firstDay: Первый день месячных
+    lastDay: Последний день с выделениями
+    entryChanged: Запись изменилась. Откройте её заново.
+    fold: свернуть
+    show: показать циклы
+    next: следующие около
+    history: История циклов
+    noData: Пока нет записей
+    days: дни
+    stats: статистика
+    dates: даты
+    chartPeriod: месячные
+    rise: " · ↑{value} через {days} дн."
+    mana: MP {value}/{max} · {phase}{rise}
+    phaseRow: дни {from}–{to} · {phase} · MP {value}
+    average: в среднем {avg} дн.
+    until: через {days} дн.
+    late: задержка {days} дн.
+    duration: "{period}{days} дн."
+    soFar: " на сегодня"
+    periodDays: "{count} дн. месячных · "
+    phases:
+      period: месячные
+      follicular: фолликулярная фаза
+      ovulation: овуляция
+      luteal: лютеиновая фаза
+      pre-period: перед месячными
+  collection:
+    chooseTemplate: "выберите шаблон заметки"
+    chooseStatus: "выберите статус"
+    chooseMediaType: "выберите тип произведения"
+    newWatch: Добавить в список просмотра
+    movie: Фильм
+    movieSeries: Серия фильмов
+    cartoon: Мультфильм
+    animatedSeries: Мультсериал
+    tv: Сериал
+    anime: Аниме
+    documentary: Документальный фильм
+    toWatch: хочу посмотреть
+    watching: смотрю
+    completed: завершено
+    dropped: заброшено
+    newRead: Добавить в список чтения
+    fanfiction: Фанфик
+    fiction: Художественная литература
+    manga: Манга
+    science: Научпоп
+    it: ИТ
+    toRead: хочу прочитать
+    reading: читаю
+    newGame: Новая игра
+    toPlay: хочу поиграть
+    playing: играю
+    paused: на паузе
+    newRecipe: Новый рецепт
+    newWorkTask: Новая рабочая задача
+    genre: Жанр
+    rating: Оценка
+  goals:
+    changed: Цель изменилась. Откройте её заново.
+    gone: Этой цели больше нет
+    keyTaken: Такой ключ цели уже занят
+    weekdays: Дни недели
+    weeklyCount: Раз в неделю
+    confirmDelete: Удалить эту цель?
+    links: Связанные задачи
+    keepKey: У задач сохранится ключ этой цели.
+    edit: Изменить цель
+    new: Новая цель
+    tasks: Задачи цели
+    schedule: Расписание
+    minimum: Минимум
+    plan: План
+    remindAt: Напомнить в
+    delete: Удалить цель
+    title: Цели
+    week: на этой неделе
+    weekTarget: "{count} из {target}"
+    minHint: "минимум: {min}"
+    lastDone: выполнено {count}× · последний раз {date}
+    alreadyLinked: Уже в цели «{name}». Сначала отвяжите задачу там.
+  day:
+    mon: Пн
+    tue: Вт
+    wed: Ср
+    thu: Чт
+    fri: Пт
+    sat: Сб
+    sun: Вс
+  shop:
+    gone: Этой награды больше нет
+    changed: Награда изменилась. Откройте её заново.
+    edit: Изменить награду
+    new: Новая награда
+    cost: Цена
+    coins: монеты
+    delete: Удалить награду
+    buyTitle: ✦ Купить награду
+    buy: Купить
+    purchaseName: что купили
+    notEnough: Недостаточно золота для покупки «{name}»
+    bought: "✨ Куплено: {name} за {cost} золота"
+  journal:
+    gone: Этого журнала больше нет
+    reason: Причина
+    new: ✦ Новый журнал
+    example: Высыпания
+    reasons: Причины
+    reasonExample: 🍰 сладкое
+    daysAfterMeal: Дней после еды
+    levelChart: уровень
+    edit: Изменить запись
+    list: ✦ список
+    delete: удалить журнал
+    level: Уровень
+    newJournal: новый журнал
+    deletePrompt: ✦ Удалить журнал «{name}»?
+  weight:
+    changed: Измерение уже изменилось или удалено
+    chartTitle: ⚖️ Вес
+    title: Вес
+    history: История веса
+    edit: Изменить вес
+    kg: кг
+    kgField: Вес, кг
+    todayKg: вес сегодня, кг
+    weekChange: к прошлой неделе
+    mode: ⚖️ вес
+    amount: "{kg} кг"
+  date:
+    previous: назад
+    next: вперёд
+    now: сейчас
+  dashboard:
+    refresh: Обновление виджетов…
+  finance:
+    title: Финансы
+    spent: Расходы
+    received: Доходы
+    net: Итого
+    categories: Категории
+    recent: Последние операции
+    trend: Расходы по месяцам
+    transfers: переводы
+    excluded: — не входят в расходы
+    spentLabel: ": расходы"
+    incomeLabel: · доходы
+    open: 💰 открыть финансы
+    empty: Учёт пуст. Добавьте заметку за месяц в {path}
+  food:
+    marksTitle: ✦ Метки
+    example: какао
+    pick: Что съедено…
+    trainingHint: выберите существующую задачу
+    newItem: "+ создать: {name} ({kind})"
+    kinds:
+      product: продукт
+      dish: блюдо
+  meds:
+    morning: ☀️ утро
+    daytime: 🌤 днём
+    night: 🌙 на ночь
+    any: в любое время
+    date: Дата
+    intake: Приём
+    course: Курс
+    edit: Изменить курс
+    restore: Вернуть из архива
+    archiveCourse: В архив
+    of: из
+    takenCount: · принято
+    unmarked: не отмечено
+    taken: принято
+    skipped: пропущено намеренно
+    archive: Архив
+    archivedCourses: Архив курсов
+    allArchived: Все курсы во вкладке «Архив»
+    noCourse: Пока нет ни одного курса
+    which: Какой курс…
+    saveFailed: Не удалось сохранить ({error}). Попробуйте ещё раз.
+    noCoursesHint: "Курсов пока нет. Используйте «{app}: Новый курс лекарств»"
+  supplies:
+    inList: в списке покупок ✦
+    empty: Пока ничего не куплено дважды
+    runningLow: заканчивается
+    since: "{since} из ~{avg} дн.{due}"
+    buys: "Покупок: {count}"
+  market:
+    historyTitle: История покупок
+    editItem: изменить товар
+    addItem: добавить товар
+    empty: Список покупок пуст
+    remove: убрать из списка
+    bought: куплено
+    runningLow: "⏳ скоро закончатся:"
+    history: ✦ история
+    supplies: ✦ запасы
+    itemsLeft: "Осталось в списке: {count}"
+    total: "Итого: {total}"
+  daily:
+    sound: включить или выключить звуки
+    openNote: открыть заметку дня
+    open: ✦ Открыть
+  dish:
+    confirmDelete: Удалить блюдо?
+    dish: Блюдо
+    gone: Этого блюда больше нет
+    portions: Порции
+    original: · исходное количество
+    toList: 🛒 В список
+    edit: ✏️ Изменить
+  music:
+    trackFrom: Запись с {time}
+    pad: Синтезатор
+    bells: Колокольчики
+    harp: Арфа
+    silence: Тишина
+    none: Без музыки
+    unavailable: Источник недоступен
+    next: Следующий
+    connecting: Подключение…
+    unmute: Включить звук
+    mute: Заглушить звук
+    previous: Предыдущая запись
+    nextTrack: Следующая запись
+    chooseAction: Выбери действие
+    removeFromList: Удалить из списка
+    station: Станция
+    addStation: ＋ Добавить станцию
+    stationName: Название станции
+    streamUrl: Прямая ссылка на аудиопоток
+    invalidUrl: Нужна ссылка HTTP или HTTPS
+    savedLinks: Сохранённые ссылки
+    addLink: ＋ Добавить ссылку
+    trackName: Название записи
+    newLink: Новая ссылка
+    youtubeUrl: Ссылка YouTube
+    videoHint: Нужна ссылка на видео YouTube
+    focusMusic: Музыка для фокуса и плеера
+    source: Источник музыки
+    volume: Громкость
+    meditationMusic: Музыка для медитации
+  timer:
+    pomodoro: Помодоро
+    meditation: Медитация
+    player: Плеер
+    radio: Радио
+    off: Выкл
+    youtubeTitle: Помодоро · YouTube
+    focus: Фокус
+    saveFailed: "Помодоро: не удалось сохранить. Следующая попытка будет при следующем сохранении."
+    break: Перерыв
+    chooseMode: Выбрать режим
+    settings: Настройки Помодоро
+    pause: Пауза
+    start: Старт
+    reset: Сбросить таймер
+    nextInterval: Следующий интервал
+    mode: Режим виджета
+    settingsTitle: ✦ Помодоро и медитация
+    minutes: минуты
+    youtubeError: Не удалось открыть окно YouTube.
+    youtubeInUse: Видео открыто в другой карточке
+    session: Сеанс {count}
+    duration: "{minutes} мин"
+    focusBreak: "{focus} мин · {pause} мин"
+  quests:
+    title: Квесты
+    empty: На этот день ничего не запланировано
+  savings:
+    paydayToday: сегодня день зарплаты
+    yourPart: ваша часть
+    depositTitle: ✦ Пополнение
+    sum: Сумма
+    amountHint: сколько
+    putIn: Пополнить
+    deposit: пополнить
+    done: готово
+    nextPayday: "следующая зарплата:"
+    left: осталось {sum}
+    deposits: "накоплено · пополнений: {count}"
+    percent: "{pct}% от {sum}"
+    payday: зарплата {day}
+    note: Для цели нужна заметка в {path}
+  xp:
+    level: Уровень
+    levelLabel: "Уровень:"
+    progress: "Прогресс:"
+    areas: Сферы жизни
+    recentWeeks: последние 4 недели
+    today: Опыт сегодня
+    sevenDays: 7д
+    areasChart: Сферы
+    healthChange: пропущено задач −{damage}, выполнено сегодня +{heal}
+    manaHint: |-
+      {line} (день цикла: {day})
+
+      {table}
+    total: "Всего XP:"

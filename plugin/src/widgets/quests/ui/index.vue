@@ -1,6 +1,7 @@
 <!-- Quests: the tab's day, what is left of its plan (open tasks due that day), then what was done
      that day; a box ticks a task through the Tasks plugin, a done one's box takes it back -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { PendingTask } from "#/entities/task/index.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import { loadQuests } from "../lib/quests.js";
@@ -17,7 +18,7 @@ const taskStore = useTaskStore();
 <template>
   <UiWidget
     v-slot="{ data }"
-    :card="{ title: 'Quests', meta: ['scroll'] }"
+    :card="{ title: t('widgets.quests.title'), meta: ['scroll'] }"
     :load="loadQuests"
     :dataview="[]"
     :stores="[() => settingsStore.areas, () => taskStore.tasks]"
@@ -25,7 +26,7 @@ const taskStore = useTaskStore();
     <div class="ui-quests">
       <UiEmpty
         v-if="!data.open.length && !data.done.length"
-        text="Nothing planned for this day"
+        :text="t('widgets.quests.empty')"
       />
       <div
         v-for="r in [...data.open, ...data.done]"

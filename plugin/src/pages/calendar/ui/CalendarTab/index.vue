@@ -1,13 +1,13 @@
-<!-- The calendar tab's page (view.ts mounts it): the header's rows, "Missed?", the days, the bottom
-     panel; the words while there's nothing to draw ("waiting for Dataview…") -->
+<!-- The calendar tab shows its header, missed tasks, days and task panel. -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import { computed, inject, onDeactivated, provide, shallowRef, watch } from "vue";
 import { AudioEngine } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
 import { clearDrag } from "../drag.js";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { dayLabel } from "#/shared/lib/dates.js";
 import { dateFor, pickedDay } from "../../lib/tabState.js";
 import CalendarHeader from "../CalendarHeader/index.vue";
 import CalendarMissed from "../CalendarMissed/index.vue";
@@ -27,9 +27,9 @@ const applyLabel = computed(() => {
   const day = previewDay.value;
 
   if (!day) return "";
-  if (day === ctx.value.today) return "Запланировать на сегодня";
-  if (day < ctx.value.today) return `Отметить выполненной за ${dayLabel(day)}`;
-  return `Запланировать на ${dayLabel(day)}`;
+  if (day === ctx.value.today) return tr("planning.calendar.planToday");
+  if (day < ctx.value.today) return tr("planning.calendar.completeOn", { date: calendarDate(day) });
+  return tr("planning.calendar.planOn", { date: calendarDate(day) });
 });
 let back = null;
 
@@ -118,10 +118,10 @@ onDeactivated(() => { clearDrag(view); pick.cancel(); });
     v-if="previewDay"
     class="ui-cal__pick-actions ui-menu__rail ui-rail ui-rail--phone"
     role="group"
-    aria-label="Перенос задачи"
+    :aria-label="tr('planning.calendar.moveTask')"
     @keydown.esc="pick.cancel"
   >
-    <UiButton kind="chip" @click="pick.cancel">Отмена</UiButton>
+    <UiButton kind="chip" @click="pick.cancel">{{ tr("common.actions.cancel") }}</UiButton>
     <UiButton kind="chip" class="ui-grow" @click="pick.place(previewDay)">
       {{ applyLabel }}
     </UiButton>

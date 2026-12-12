@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { Platform } from "obsidian";
 import TaskAction from "../TaskAction.vue";
 import TaskMenu from "../TaskMenu.vue";
@@ -7,7 +8,7 @@ import { TaskText, PendingTask, pendingTasks, deferTaskAction } from "#/entities
 import TaskButtons from "../TaskButtons.vue";
 import { useDragSource } from "../drag.js";
 
-const POOL_EDIT = "edit pool task";
+const POOL_EDIT = tr("planning.calendar.editPoolTask");
 const props = defineProps({
   task: { type: Object, required: true },
   meta: { type: String, default: "" },
@@ -22,7 +23,9 @@ function complete() {
   const t = view.task(key());
 
   if (!t || !view.ctx.TASKS) return;
-  deferTaskAction(key(), `${t.text} · Выполнение`, () => view.actions.tick(t));
+  const label = `${t.text} · ${tr("planning.tasks.completion")}`;
+
+  deferTaskAction(key(), label, () => view.actions.tick(t));
 }
 </script>
 
@@ -40,8 +43,8 @@ function complete() {
     <PendingTask :task-key="task.key">
       <TaskAction
         v-if="Platform.isMobile && !task.pool && view.ctx.TASKS"
-        title="complete task"
-        label="Done"
+        :title="tr('planning.calendar.completeTask')"
+        :label="tr('common.status.done')"
         class="ui-task__primary"
         check
         @run="complete"

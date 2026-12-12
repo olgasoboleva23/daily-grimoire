@@ -1,6 +1,8 @@
 // Calendar history and entries for the days and panels drawn by the calendar.
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../lib/calendarDate.js";
 import { Task } from "#/entities/task/index.js";
-import { addDays, diffDays, dm, weekday } from "#/shared/lib/dates.js";
+import { addDays, diffDays, weekday } from "#/shared/lib/dates.js";
 
 function progress(entries) {
   return {
@@ -57,13 +59,15 @@ function chain(list) {
   return out;
 }
 
-const doneText = h => `done ${h.count}× · last ${dm(h.last)}`;
+const doneText = h => tr("planning.calendar.doneHistory", {
+  count: h.count, date: calendarDate(h.last, { day: "numeric", month: "short" }),
+});
 
 // What the calendar shows, worked out once per draw from the tasks, the pool's records, the shown
 // days, today and the areas' order (keys; unknown areas last):
 //   byDay    open, overdue and skipped on their planned date; done on their completion date;
 //            projected repeats only on future dates
-//   missed   "Missed?": open tasks whose day has passed, the latest first
+//   missed   open tasks whose day has passed, most recent first
 //   backlog  No date: open one-offs with no date (not a project's: those are in Projects), by
 //            area, then the longest waiting (created) first
 //   pool     the pool's records, each { id, pool: true, rec, path } with its Task: by area, then
@@ -284,17 +288,26 @@ export class CalendarData {
   backlogMeta(t) {
     const created = t.created, h = this.doneBy.get(t.key);
 
-    return [created && `waiting ${diffDays(this.today, created)} d`, h && doneText(h)]
+    const waiting = created && tr("planning.calendar.waitingSince", {
+      days: diffDays(this.today, created),
+    });
+
+    return [waiting, h && doneText(h)]
       .filter(Boolean).join("  ·  ");
   }
   poolMeta(t) {
     const h = this.doneBy.get(t.key);
 
-    return h ? `${doneText(h)} · ${diffDays(this.today, h.last)} d ago` : "never done";
+    return h ? tr("planning.calendar.doneDaysAgo", {
+      history: doneText(h), days: diffDays(this.today, h.last),
+    }) : tr("planning.calendar.neverDone");
   }
   regularHistory(t) {
     const h = this.doneBy.get(t.key), s = this.skipsBy.get(t.key);
 
-    return [h ? doneText(h) : "never done", s && `skipped ${s.count}×`].filter(Boolean).join(" · ");
+    const skipped = s && tr("planning.calendar.skippedHistory", { count: s.count });
+
+    return [h ? doneText(h) : tr("planning.calendar.neverDone"), skipped]
+      .filter(Boolean).join(" · ");
   }
 }

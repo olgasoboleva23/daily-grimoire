@@ -1,4 +1,5 @@
 <script setup>
+import { calendarDate } from "../../lib/calendarDate.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { useDropZone } from "../drag.js";
@@ -10,10 +11,9 @@ const days = computed(() => {
   const { days: dates, today } = view.ctx;
 
   return dates.map((date, i) => {
-    const day = window.moment(date);
-
     return {
-      date, weekday: day.format("dd"), number: day.format("D"), today: date === today,
+      date, weekday: calendarDate(date, { weekday: "short" }).slice(0, 2),
+      number: date.slice(8).replace(/^0/, ""), today: date === today,
       angle: fan.value.angles[i],
       done: date < today, zone: useDropZone(view, () => date),
     };

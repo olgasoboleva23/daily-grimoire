@@ -1,6 +1,7 @@
 <!-- a task's difficulty stars (in the area's colour), its text, its sticker (withIcon: the area's
      icon in front) -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { Task } from "../model/task.js";
 import { computed } from "vue";
@@ -19,7 +20,7 @@ const text = computed(() =>
 <template>
   <span
     v-if="task.difficulty && task.difficulty !== 'none'"
-    v-tip="'difficulty'"
+    v-tip="t('common.fields.difficulty')"
     class="tag"
     :data-difficulty="task.difficulty"
   />

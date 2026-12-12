@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // Image Converter 1.4.4's imageProcessor owns conversion; Obsidian picks a free attachment path.
 import { Notice } from "obsidian";
 import { serial } from "./files.js";
@@ -8,7 +9,7 @@ export async function importCover(app, file) {
   const converter = app.plugins.plugins["image-converter"];
 
   if (!converter?.imageProcessor || !converter?.supportedImageFormats) {
-    new Notice("Enable the image-converter plugin to upload a cover.");
+    new Notice(t("app.status.converter"));
     return null;
   }
 
@@ -18,7 +19,7 @@ export async function importCover(app, file) {
       p.name === settings.selectedConversionPreset && p.outputFormat === "WEBP")
       ?? settings.conversionPresets.find(p => p.outputFormat === "WEBP");
 
-    if (!preset) throw new Error("Choose a WebP preset in Image Converter.");
+    if (!preset) throw new Error(t("app.status.webp"));
     const data = await converter.imageProcessor.processImage(
       file, "WEBP", preset.quality / 100, preset.colorDepth, preset.resizeMode,
       preset.desiredWidth, preset.desiredHeight, preset.desiredLongestEdge,
@@ -29,7 +30,7 @@ export async function importCover(app, file) {
     // Keep the converter's smallest result, which may use the original format instead of WebP.
     const extension = converter.supportedImageFormats.getExtensionsFromMimeType(mime)?.[0];
 
-    if (!extension || !data.byteLength) throw new Error("The converted image format is unknown.");
+    if (!extension || !data.byteLength) throw new Error(t("app.status.format"));
     return await write(async () => {
       const name = `${file.name.replace(/\.[^.]+$/, "")}.${extension}`;
       const path = await app.fileManager.getAvailablePathForAttachment(name);
@@ -38,7 +39,7 @@ export async function importCover(app, file) {
       return saved.path;
     });
   } catch (error) {
-    new Notice(`Cover not saved: ${error.message}`);
+    new Notice(t("app.status.coverFailed", { error: error.message }));
     return null;
   }
 }

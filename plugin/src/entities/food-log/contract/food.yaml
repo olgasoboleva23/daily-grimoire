@@ -1,6 +1,6 @@
 title: FoodLog
 definitions:
-  date: { type: string, format: date, errorMessage: { format: choose a date } }
+  date: { type: string, format: date, errorMessage: { format: app.validation.date } }
   id: { type: integer, minimum: 1 }
   eaten:
     type: object
@@ -24,7 +24,7 @@ definitions:
     properties:
       date: { $ref: '#/definitions/date' }
       text: { type: string, transform: [trim] }
-  markText: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter an icon and a name } }
+  markText: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: app.validation.iconName } }
   marks:
     type: array
     items:

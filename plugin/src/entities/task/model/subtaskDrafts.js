@@ -1,4 +1,5 @@
 // Resolve form-only child records when the parent is saved, against current IDs and names.
+import { t as tr } from "#/shared/i18n/index.js";
 import { Task } from "./task.js";
 import * as contract from "../contract/task.js";
 import { fail, ok } from "#/shared/lib/check.js";
@@ -19,11 +20,11 @@ export class SubtaskDrafts {
       const name = child.name?.trim();
 
       if (!name || !contract.hasRequiredFields(child) || child.subtasks?.length)
-        return fail("Проверьте название, сложность и сферу новой подзадачи.");
+        return fail(tr("planning.tasks.checkSubtask"));
       const sameName = rec => !rec.archived && Task.nameKey(rec.name ?? "") === Task.nameKey(name);
 
       if (known.some(sameName))
-        return fail(`«${name}» уже существует. Выберите задачу по названию.`);
+        return fail(tr("planning.tasks.duplicateSubtask", { name }));
       const fields = contract.task(child);
 
       if (!fields.valid) return fields;

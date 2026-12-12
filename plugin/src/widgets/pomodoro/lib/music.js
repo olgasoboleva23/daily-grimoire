@@ -1,5 +1,6 @@
 // @ts-check
 // Meditation loop playback shared across the timers open in different tabs.
+import { t } from "#/shared/i18n/index.js";
 import { AudioEngine, isMuted } from "#/shared/lib/sounds.js";
 import { SOUNDS } from "#/shared/config/index.js";
 
@@ -7,7 +8,11 @@ import { SOUNDS } from "#/shared/config/index.js";
 
 // The music choices shared by the settings window and meditation loop playback.
 /** @type {Record<string, string>} */
-export const MUSIC = { pad: "Pad", bells: "Bells", harp: "Harp" };
+export const MUSIC = {
+  pad: t("widgets.music.pad"),
+  bells: t("widgets.music.bells"),
+  harp: t("widgets.music.harp"),
+};
 
 // "<name>|<start>" for a running meditation with music and sound on, otherwise null.
 /** @param {Timer} timer @param {boolean} muted */

@@ -1,3 +1,5 @@
+import { t as tr } from "#/shared/i18n/index.js";
+
 // Stored recipe amounts have numeric endpoints, literal text, or no value.
 export const amountUnits = {
   g: ["г"], kg: ["кг"], ml: ["мл"], l: ["л"], pc: ["шт"], tsp: ["ч. л."], tbsp: ["ст. л."],
@@ -66,14 +68,13 @@ export function amountFields(amount) {
   return { quantity: quantityText(amount, 1), unit: amount.unit ?? "", range: amount.to != null };
 }
 
-function countedUnit(unit, value) {
+export function amountUnitLabel(unit, value = 1) {
   if (!Object.hasOwn(amountUnits, unit)) return unit;
-  const forms = amountUnits[unit];
-
-  if (forms.length === 1) return forms[0];
   const plural = plurals.select(value);
+  const form = amountUnits[unit].length === 1 || plural === "one" ? "one"
+    : plural === "many" ? "many" : "few";
 
-  return forms[plural === "one" ? 0 : plural === "many" ? 2 : 1];
+  return tr(`planning.recipes.units.${unit}.${form}`);
 }
 
 export function scaleAmount(amount, factor) {
@@ -81,7 +82,7 @@ export function scaleAmount(amount, factor) {
     return { amount: amount?.text ?? "", original: !!amount?.text && factor !== 1 };
   }
 
-  const unit = countedUnit(amount.unit, (amount.to ?? amount.value) * factor);
+  const unit = amountUnitLabel(amount.unit, (amount.to ?? amount.value) * factor);
   const text = [quantityText(amount, factor), unit].filter(Boolean).join(" ");
 
   return { amount: text, original: false };
@@ -119,7 +120,7 @@ export function totalAmounts(amounts) {
     const number = inputQuantity(start < 0 ? text : text.slice(0, start));
 
     if (!number || unit === undefined) {
-      parts.push(text || "без количества");
+      parts.push(text || tr("planning.recipes.noQuantity"));
       continue;
     }
 

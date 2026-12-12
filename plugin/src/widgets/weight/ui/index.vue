@@ -4,6 +4,7 @@
      A level saves the day at once, a reason too (once there's a level). The mode, the typed weight
      and the picks live here; WeightMode and BodyLogMode draw them. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 // @ts-check
 import { computed, ref, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -70,7 +71,7 @@ const newJournal = async () => {
 // 🗑 a journal: ask before removing it from the list
 /** @param {{ id: number, name: string }} journal */
 const deleteJournal = async ({ id, name }) => {
-  if (await confirm(`✦ Delete the journal «${name}»?`)) await removeJournal(id);
+  if (await confirm(t("widgets.journal.deletePrompt", { name }))) await removeJournal(id);
 };
 
 // Reload the picks when the journal, selected day or saved entry changes.
@@ -99,7 +100,7 @@ const saveLog = () =>
         kind="toggle"
         :on="mode === 'weight'"
         @click="mode = 'weight'"
-      >⚖️ weight</UiButton>
+      >{{ t("widgets.weight.mode") }}</UiButton>
       <UiButton
         v-if="log"
         kind="toggle"
@@ -108,7 +109,7 @@ const saveLog = () =>
       >{{ log.name }}</UiButton>
       <UiButton
         kind="add"
-        title="new journal"
+        :title="t('widgets.journal.newJournal')"
         class="ui-weight__new"
         @click="newJournal"
       >+</UiButton>

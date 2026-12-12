@@ -3,6 +3,7 @@
      interviewer, with the project's context and the task asked for first) and 📝 Final (the
      archivist's summary) -->
 <script setup>
+import { t as tr, d } from "#/shared/i18n/index.js";
 import { useNoteStore } from "../../model/store/journal.js";
 import { useProjectStore } from "#/entities/project/index.js";
 import { computed } from "vue";
@@ -23,22 +24,25 @@ const entries = computed(() => journalOf(props.project, {
   projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records,
 }));
 const last = computed(() => entries.value[0]);
-const day = at => window.moment(at).format("D MMM");
+const day = at => d(new Date(at), { day: "numeric", month: "short" });
 
 async function start() {
-  const task = await askValue({ title: "Start", name: "Task for this session", submit: "Copy" });
+  const task = await askValue({
+    title: tr("planning.projects.start"), name: tr("planning.projects.sessionTask"),
+    submit: tr("common.actions.copy"),
+  });
 
   if (task !== null) await copyStartPrompt(props.project, task);
 }
 </script>
 
 <template>
-  <UiCard :wings="false" class="ui-project__journal" title="Journal">
+  <UiCard :wings="false" class="ui-project__journal" :title="tr('planning.projects.journal')">
     <template #button>
       <UiButton
         kind="chip"
         class="ui-project__journal-open"
-        title="Open the journal"
+        :title="tr('planning.projects.openJournal')"
         @click="openJournal(project)"
       >🕒 {{ entries.length }}</UiButton>
     </template>
@@ -49,8 +53,10 @@ async function start() {
       @click="openJournal(project)"
     >{{ day(last.at) }} · {{ last.heading }}</div>
     <div class="ui-row ui-wrap ui-gap-s">
-      <UiButton kind="chip" @click="start">🚀 Start</UiButton>
-      <UiButton kind="chip" @click="copyFinalPrompt()">📝 Final</UiButton>
+      <UiButton kind="chip" @click="start">{{ tr("planning.projects.startPrompt") }}</UiButton>
+      <UiButton kind="chip" @click="copyFinalPrompt()">
+        {{ tr("planning.projects.finalPrompt") }}
+      </UiButton>
     </div>
   </UiCard>
 </template>

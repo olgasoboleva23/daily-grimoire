@@ -1,6 +1,7 @@
 // Something eaten, the food page's flows. ＋ on a day: a fuzzy search of the products and dishes
 // (recently eaten first), or a new product / dish typed (its window first), then logged on that
 // day. An eaten one's name: its own window (a product: Edit item; a dish: its form).
+import { t } from "#/shared/i18n/index.js";
 import { prepareFuzzySearch } from "obsidian";
 import { app } from "#/shared/host/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
@@ -17,7 +18,7 @@ export async function addEaten(date) {
   const today = todayYmd();
   const frequency = await readFoodFrequency(addDays(today, -6), today);
   const choices = new FoodJournal(foodCatalogStore.available).choices(frequency);
-  const pick = await Search.pick(app, "What was eaten…", query => {
+  const pick = await Search.pick(app, t("widgets.food.pick"), query => {
     const q = query.trim();
 
     if (!q) return choices;
@@ -27,7 +28,8 @@ export async function addEaten(date) {
       { name: q, create: "product" }, { name: q, create: "dish" }];
   }, (c, el) => {
     const ingredients = c.kind === "dish" ? ` (${c.ingredients.join(", ")})` : "";
-    el.createSpan({ text: c.create ? `+ new ${c.create}: ${c.name}`
+    el.createSpan({ text: c.create ? t("widgets.food.newItem",
+      { kind: t(`widgets.food.kinds.${c.create}`), name: c.name })
       : `${c.kind === "dish" ? "🍲 " : ""}${c.name}${ingredients} ${c.icons}`.trim() });
   });
 

@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // Convert and validate settings form values, save them and move tasks for checked area changes.
 import { say } from "#/shared/ui/notice.js";
 import { moveAreas, useTaskStore } from "#/entities/task/index.js";
@@ -23,7 +24,7 @@ export async function saveSettings(values) {
   const saved = await Setting.transaction(() => {
     const problem = settingsProblem(values, taskStore.records, settingsStore);
 
-    if (problem) return say(`Settings not saved: ${problem}`);
+    if (problem) return say(t("app.settings.invalid", { problem }));
     const patch = toConfig(values);
     const moved = moveAreas(areaMoves(values, patch.areas));
 
@@ -32,6 +33,7 @@ export async function saveSettings(values) {
     return { moved };
   }, scopes);
 
-  if (saved) say(`Settings saved${saved.moved ? ` · ${saved.moved} tasks moved` : ""}`);
+  if (saved) say(saved.moved ? t("app.settings.moved", { count: saved.moved })
+    : t("app.settings.saved"));
   return saved;
 }

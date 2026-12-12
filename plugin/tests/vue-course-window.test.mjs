@@ -49,19 +49,19 @@ test("New medication course: a medicine's rows stacked, Start, Notes; Create gre
   const w = await windows.next();
 
   assert.equal(w.title, "✦ New medication course");
-  assert.deepEqual(names(w), ["Medicines", "Name", "Dose", "Утром", "Днём", "Вечером", "Meal",
+  assert.deepEqual(names(w), ["Medicines", "Name", "Dose", "Morning", "Daytime", "Evening", "Meal",
     "Days", "Start", "Notes"]);
   assert.deepEqual(w.wrapper.findAll(".setting-item-description").map(d => d.text()),
-    ["Ничего не отмечено — один приём в любое время", "", ""]);
+    ["Leave all unchecked for one dose at any time", "", ""]);
   assert.deepEqual(w.wrapper.findAll("input.ui-field-text__input")
     .map(i => i.attributes("placeholder")),
-  ["Мастодинон", "30 капель", "1-30, 45-60 (empty: 1-90)", "YYYY-MM-DD (empty: today)"]);
+  ["Mastodynon", "30 drops", "1-30, 45-60 (empty: 1-90)", "YYYY-MM-DD (empty: today)"]);
   assert.equal(w.wrapper.find("textarea").attributes("placeholder"),
-    "доп. информация: от врача, как принимать…");
+    "Instructions from your doctor, how to take the medicine…");
   assert.deepEqual(meals(group(w)).map(c => c.text()),
-    ["перед едой", "после еды", "перед сном", "неважно"]);
+    ["before meals", "after meals", "before bed", "any time"]);
   assert.deepEqual(checks(group(w)).map(c => c.attributes("aria-label")),
-    ["Утром", "Днём", "Вечером"]);
+    ["Morning", "Daytime", "Evening"]);
   assert.equal(w.wrapper.find(".ui-window__submit").text(), "Create");
   assert.equal(greyed(w), true);
 
@@ -124,7 +124,7 @@ test("Edit medication course: its values (times checked, days as text); Save kee
     ["Аевит", "1 таблетка", "1-2"]);
   assert.deepEqual(checks(group(w)).map(c => c.element.checked), [true, false, true]);
   assert.deepEqual(meals(group(w)).filter(c => c.classes("mod-cta")).map(c => c.text()),
-    ["после еды"]);
+    ["after meals"]);
   assert.equal(text(w.wrapper, 3).element.value, "2026-11-07");
   assert.equal(w.wrapper.find("textarea").element.value, "после еды");
 

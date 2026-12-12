@@ -1,5 +1,7 @@
 <script setup>
-const labels = { skipped: "Пропущено", overdue: "Просрочено" };
+import { t } from "#/shared/i18n/index.js";
+
+const labels = { skipped: t("app.status.skipped"), overdue: t("app.status.overdue") };
 defineProps({
   name: {
     type: String, required: true,
@@ -24,7 +26,13 @@ defineProps({
     :aria-label="labels[name]"
   >
     <title>{{ labels[name] }}</title>
-    <rect x="2.5" y="2.5" width="19" height="19" rx="4" />
+    <rect
+      x="2.5"
+      y="2.5"
+      width="19"
+      height="19"
+      rx="4"
+    />
     <path d="M8 12h8" stroke="#d45656" stroke-width="2.5" />
   </svg>
 </template>

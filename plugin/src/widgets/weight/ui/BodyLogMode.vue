@@ -1,6 +1,7 @@
 <!-- The selected day's level and reasons are saved on click. Below them: the 30-day chart,
      ✦ list (the journal's history) and 🗑 (@delete). -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory, openWindow } from "#/shared/ui/Window/index.ts";
@@ -19,7 +20,9 @@ async function history() {
   const rows = entries.map(entry => ({ ...entry,
     dateLabel: dm(entry.date), value: [entry.level, ...entry.reasons].join(" · "),
   }));
-  const entry = await openHistory(name, rows, { editable: true, editTitle: "Изменить запись" });
+  const entry = await openHistory(name, rows, {
+    editable: true, editTitle: t("widgets.journal.edit"),
+  });
 
   if (entry) await openWindow(JournalEntryWindow, {
     title: `${name} · ${entry.dateLabel}`, journalId: id, entry, reasons,
@@ -64,9 +67,9 @@ const pick = r => {
       kind="pill"
       class="ui-weight__list"
       @click="history"
-    >✦ list</UiButton>
+    >{{ t("widgets.journal.list") }}</UiButton>
     <UiButton
-      title="delete the journal"
+      :title="t('widgets.journal.delete')"
       class="ui-weight__delete"
       @click="$emit('delete')"
     >🗑</UiButton>

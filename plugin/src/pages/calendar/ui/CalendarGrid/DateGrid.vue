@@ -1,6 +1,8 @@
 <!-- Desktop month cells: a day's number, its load and its tasks; while a task is picked, 📅 and
      ✓ mark each day's action; dragging reveals its drop target. -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../../lib/calendarDate.js";
 import { computed, inject } from "vue";
 import { newTask } from "#/features/new-task/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -16,7 +18,6 @@ const view = inject("calendar");
 const movingTask = inject("movingTask");
 const pick = inject("pick");
 const zones = computed(() => view.drag.active && !view.drag.fan);
-const dayLabel = day => window.moment(day).format("D MMMM");
 </script>
 
 <template>
@@ -46,7 +47,7 @@ const dayLabel = day => window.moment(day).format("D MMMM");
           v-else-if="!view.drag.active"
           kind="add"
           class="ui-cal__day-add"
-          :title="`Создать задачу на ${dayLabel(c.d)}`"
+          :title="tr('planning.calendar.createOn', { date: calendarDate(c.d) })"
           @click.stop="newTask(null, c.d)"
         >+</UiButton>
       </div>

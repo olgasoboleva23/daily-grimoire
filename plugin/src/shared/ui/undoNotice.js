@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // Short task feedback, with Undo for actions that support it.
 import { Notice } from "obsidian";
 
@@ -26,7 +27,7 @@ export function undoNotice(mark, label, undo) {
   frag.append(message(mark, label, "  "));
   const button = frag.appendChild(document.createElement("button"));
 
-  button.textContent = "Undo";
+  button.textContent = t("common.actions.undo");
   button.onclick = async () => {
     if (button.disabled) return;
     button.disabled = true;

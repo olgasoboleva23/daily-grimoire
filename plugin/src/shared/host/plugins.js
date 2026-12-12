@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // The other plugins' APIs the app uses (undefined while one is off)
 import { app } from "./app.js";
 
@@ -6,7 +7,7 @@ export const dataview = () => app.plugins.plugins.dataview?.api;
 export const tasksApi = () => app.plugins.plugins["obsidian-tasks-plugin"]?.apiV1;
 
 export class TasksUnavailable extends Error {
-  constructor() { super("Включите плагин Tasks в Obsidian, чтобы отметить задачу выполненной."); }
+  constructor() { super(t("app.status.enableTasks")); }
 }
 
 export function requireTasks(api = tasksApi()) {

@@ -1,4 +1,6 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
+import { calendarDate } from "../lib/calendarDate.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -8,9 +10,13 @@ const view = inject("calendar");
 const pick = inject("pick");
 const done = computed(() => props.day < view.ctx.today);
 const title = computed(() => {
-  if (pick.previewDay.value) return `Посмотреть дела · ${props.day}`;
-  if (pick.restoring.value) return `Восстановить · ${props.day}`;
-  return `${done.value ? "Выполнено" : "Запланировать"} · ${props.day}`;
+  const date = calendarDate(props.day);
+
+  if (pick.previewDay.value) return tr("planning.calendar.viewDay", { date });
+  if (pick.restoring.value) return tr("planning.calendar.restoreOn", { date });
+  const action = tr(done.value ? "common.status.done" : "planning.calendar.schedule");
+
+  return tr("planning.calendar.planOrComplete", { action, date });
 });
 </script>
 

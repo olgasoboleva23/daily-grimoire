@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { SuggestModal, type App } from "obsidian";
 
 // A search window over a list: type to narrow it, pick one with a tap or Enter.
@@ -41,7 +42,8 @@ export class Search<T> extends SuggestModal<T> {
   }
   static pickGrouped(
     app: App, placeholder: string, find: (query: string) => Choice[],
-    { groupOf, label, note, title = c => c.isNew ? `+ new: ${c.name}` : c.name }: {
+    { groupOf, label, note,
+      title = c => c.isNew ? t("common.actions.newItem", { name: c.name }) : c.name }: {
       groupOf: (c: Choice) => unknown; label: (group: unknown) => string;
       note: (c: Choice) => string;
       title?: (c: Choice) => string;

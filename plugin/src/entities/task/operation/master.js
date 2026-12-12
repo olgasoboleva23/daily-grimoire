@@ -1,3 +1,4 @@
+import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
 import { TaskEdit } from "./taskEdit.js";
@@ -47,7 +48,7 @@ export const taskFromPool = (t, day, done, today) => TaskEdit.transaction(tables
   const all = tables.allRecords(), record = all[t.id];
 
   if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec))
-    return say("task record changed, try again");
+    return say(tr("planning.tasks.recordChanged"));
   const group = withSubtasks(taskLine.place(taskLine.create(t.id, today), day, done), t.id, all);
   tables.replace([], group);
   return tables.undo();

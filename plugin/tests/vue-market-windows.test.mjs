@@ -122,7 +122,7 @@ test("✦ Marks: a table of Icon and Name; Save needs both in every line; new ta
     const inputs = () => w.wrapper.findAll("textarea.ui-field-text__input");
 
     assert.deepEqual(inputs().map(i => [i.attributes("placeholder"), i.element.value]),
-      [["🍫", "🍫"], ["какао", "cocoa"], ["🍫", "🥛"], ["какао", "milk"]]);
+      [["🍫", "🍫"], ["cocoa", "cocoa"], ["🍫", "🥛"], ["cocoa", "milk"]]);
     assert.equal(button(w).text(), "Save");
     await w.wrapper.find(".ui-field-list__more button").trigger("click");
     assert.equal(greyed(w), true);

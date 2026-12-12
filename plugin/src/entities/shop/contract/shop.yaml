@@ -5,12 +5,12 @@ definitions:
     required: [name, price, date]
     properties:
       name: { $ref: '#/definitions/rewardName' }
-      price: { type: number, errorMessage: enter a reward price }
-      date: { type: string, format: date, errorMessage: choose a purchase date }
+      price: { type: number, errorMessage: app.validation.rewardPrice }
+      date: { type: string, format: date, errorMessage: app.validation.purchaseDate }
   rewardName:
     type: string
     minLength: 1
-    errorMessage: enter a reward name
+    errorMessage: app.validation.rewardName
   reward:
     type: object
     additionalProperties: false
@@ -20,4 +20,4 @@ definitions:
         allOf:
           - transform: [trim]
           - $ref: '#/definitions/rewardName'
-      cost: { type: number, errorMessage: enter a reward cost }
+      cost: { type: number, errorMessage: app.validation.rewardCost }

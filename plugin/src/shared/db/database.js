@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 // Publish a transaction after its SQLite image has been saved to the vault.
 import initSqlJs from "sql.js/dist/sql-wasm-browser.js";
 import wasmBinary from "sql.js/dist/sql-wasm-browser.wasm";
@@ -49,7 +50,7 @@ export class VaultDatabase {
           await this.vault.createBinary(this.path, bytes.buffer);
           this.#bytes = bytes;
         } else {
-          throw new Error("SQLite database is not indexed");
+          throw new Error(t("app.db.notIndexed"));
         }
 
         this.#db.run("PRAGMA foreign_keys = ON");
@@ -67,7 +68,7 @@ export class VaultDatabase {
   async #refresh() {
     const file = this.vault.getFileByPath(this.path);
 
-    if (!file) throw new Error("SQLite database is missing");
+    if (!file) throw new Error(t("app.db.missing"));
     const bytes = new Uint8Array(await this.vault.readBinary(file));
 
     if (!sameBytes(bytes, this.#bytes)) {
@@ -97,7 +98,7 @@ export class VaultDatabase {
 
   async #save(file, bytes) {
     if (!sameBytes(new Uint8Array(await this.vault.readBinary(file)), this.#bytes))
-      throw new Error("SQLite database changed during save");
+      throw new Error(t("app.db.changed"));
     await this.vault.modifyBinary(file, bytes.buffer);
     this.#bytes = bytes;
   }

@@ -15,6 +15,9 @@ const projectStore = useProjectStore();
 
 // The calendar page on Vue: a tick's 2 s, the folds, the panel's tab
 const require = createRequire(import.meta.url);
+const calendarDate = day => Intl.DateTimeFormat("en", {
+  day: "numeric", month: "long", timeZone: "UTC",
+}).format(new Date(day));
 const TODAY = "2026-11-04";   // a Wednesday
 let vue, Tab, data, actions, state, dragState, Component;
 before(async () => {
@@ -128,7 +131,7 @@ test("a parent in the No date panel keeps its Other group and shows its role nex
   const { el } = mount({ taskList: "nodate" }, {}, { tasks, records, poolLines: [] });
   const panel = el.querySelector(".ui-cal__backlog-grid");
   assert.match(panel.textContent, /Other/);
-  assert.match(panel.querySelector(".ui-task-card__text").textContent, /Физуха.*составная задача/);
+  assert.match(panel.querySelector(".ui-task-card__text").textContent, /Физуха.*task with subtasks/);
 });
 
 test("a family keeps its occurrence order and counts a completed child even when hidden", async t => {
@@ -232,12 +235,12 @@ test("a day's task counts down in place, with time to cancel before it is writte
   const checkbox = box(el, "walk");
   checkbox.click();
   await vue.nextTick();
-  assert.match(row(el, "walk").textContent, /5 с.*Отменить/);
+  assert.match(row(el, "walk").textContent, /5s.*Cancel/);
   assert.equal(checkbox.checked, true);
   assert.equal(checkbox.disabled, true);
   t.mock.timers.tick(1000);
   await vue.nextTick();
-  assert.match(row(el, "walk").textContent, /4 с/);
+  assert.match(row(el, "walk").textContent, /4s/);
   row(el, "walk").querySelector(".ui-task-undo button").click();
   t.mock.timers.tick(5000);
   assert.equal(ticked.length, 0);
@@ -327,11 +330,11 @@ test("hiding explicit skips keeps overdue tasks and the planned count in week an
       for (const mode of ["week", "month"]) {
         const { el } = mount({ view: mode, picked: day }, {}, source);
         const card = el.querySelector(".ui-cal__task--skipped").closest(".ui-cal__day, .ui-cal__cell");
-        const button = el.querySelector('[aria-label="Показывать пропущенные задачи"]');
+        const button = el.querySelector('[aria-label="Show skipped tasks"]');
         const load = card.querySelector(".ui-cal__load")?.textContent;
         button.click();
         await vue.nextTick();
-        const badge = card.querySelector('.ui-cal__marks [aria-label^="Пропущено: 1"]');
+        const badge = card.querySelector('.ui-cal__marks [aria-label^="Skipped: 1"]');
         assert.ok(badge.querySelector("svg"));
         assert.match(badge.textContent, /1$/);
         assert.ok(card.querySelector(".ui-cal__task--overdue"));
@@ -352,7 +355,7 @@ test("the panel's tab redraws only the panel: the header's elements stay the sam
   await vue.nextTick();
   assert.equal(el.querySelector(".ui-cal__top"), top);
   assert.equal(el.querySelector(".ui-cal__day"), day);
-  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Задачи · 2$/);
+  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Tasks · 2$/);
   assert.match(el.querySelector(".ui-cal__backlog-grid").textContent, /stretch/);
 });
 
@@ -370,7 +373,7 @@ const fire = (el, type, init = {}) =>
   el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), init));
 const row = (el, text) => [...el.querySelectorAll(".ui-cal__task--open")].find(r => r.textContent.includes(text));
 const card = (el, text) => [...el.querySelectorAll(".ui-task-card")].find(r => r.textContent.includes(text));
-const cancelButton = el => [...el.querySelectorAll("button")].find(b => b.textContent.trim() === "Отмена");
+const cancelButton = el => [...el.querySelectorAll("button")].find(b => b.textContent.trim() === "Cancel");
 test("in the desktop month, a task keeps the month open and a hidden-task count opens its week", () => {
   const { el, st } = mount({ view: "month", showRepeats: false });
   const cell = el.querySelector(`[data-day="${TODAY}"]`);
@@ -380,7 +383,7 @@ test("in the desktop month, a task keeps the month open and a hidden-task count 
   assert.equal(st.view, "week");
 });
 
-test("«В календарь» selects a day from its date or workload and returns to the week", async () => {
+test("«To the calendar» selects a day from its date or workload and returns to the week", async () => {
   const { el, st, placed } = mount();
   for (const [day, selector, done] of [[TODAY, ".ui-cal__num", false], ["2026-11-03", ".ui-cal__load", true]]) {
     await chooseMove(row(el, "walk"));
@@ -416,15 +419,15 @@ test("picking: 📅 on today and later, ✓ on earlier dates; the date field ope
   assert.ok(dates.length >= 7);
   for (const cell of dates) {
     const d = cell.dataset.day;
-    assert.equal(!!button(cell, `Запланировать · ${d}`), d >= TODAY);
-    assert.equal(!!button(cell, `Выполнено · ${d}`), d < TODAY);
+    assert.equal(!!button(cell, `Schedule · ${calendarDate(d)}`), d >= TODAY);
+    assert.equal(!!button(cell, `Done · ${calendarDate(d)}`), d < TODAY);
   }
   const jump = el.querySelector('.ui-cal__pick input[type="date"]');
   jump.value = "2027-01-15";
   jump.dispatchEvent(new Event("change"));
   await vue.nextTick();
   assert.deepEqual([st.view, st.date], ["month", "2027-01-15"]);
-  button(el, "Выполнено · 2026-11-03").click();
+  button(el, `Done · ${calendarDate("2026-11-03")}`).click();
   await vue.nextTick();
   assert.deepEqual(placed, [["plan trip", "2026-11-03", true]]);
   assert.deepEqual([st.view, st.date], ["week", null]);
@@ -455,7 +458,7 @@ test("restoring chooses today or later; cancelling leaves the task in the archiv
   const start = () => pick.startRestore({ text: "archived walk" }, day => restored.push(day));
   start();
   await vue.nextTick();
-  assert.match(el.querySelector(".ui-cal__pick").textContent, /[Вв]осстанов/);
+  assert.match(el.querySelector(".ui-cal__pick").textContent, /[Rr]estore/);
   el.querySelector('[data-day="2026-11-03"] .ui-cal__num').click();
   assert.deepEqual(restored, []);
   assert.equal(st.view, "month");
@@ -575,7 +578,7 @@ async function expandGroup(root, selector) {
 }
 async function chooseMove(root) {
   const actions = await menu(root);
-  const move = button(actions, "В календарь");
+  const move = button(actions, "To the calendar");
   if (!Platform.isMobile) assert.equal(document.activeElement, move);
   move.click();
   await vue.nextTick();
@@ -583,9 +586,9 @@ async function chooseMove(root) {
 }
 
 async function menu(root) {
-  button(root, "Действия с задачей").click();
+  button(root, "Task actions").click();
   await vue.nextTick();
-  return Platform.isMobile ? root.closest("[data-v-app]").querySelector('[role="dialog"][aria-label="Действия с задачей"]') : root;
+  return Platform.isMobile ? root.closest("[data-v-app]").querySelector('[role="dialog"][aria-label="Task actions"]') : root;
 }
 
 test("phone arrows move to the next visible task in the same time group", async t => {
@@ -597,7 +600,7 @@ test("phone arrows move to the next visible task in the same time group", async 
   const source = { tasks, poolLines: [] };
   const { el, moved, view } = mount({ showRepeats: false }, {}, { ...source, area: "body" });
   view.ctx.everything = new data.CalendarData({ ...source, days: view.ctx.days, today: TODAY });
-  const up = "На строку выше", down = "На строку ниже";
+  const up = "Move up one row", down = "Move down one row";
   let drawer = await menu(row(el, "First"));
   assert.equal(button(drawer, up), null);
   assert.ok(button(drawer, down));
@@ -617,15 +620,15 @@ test("phone: compare days without writing, then apply the visible day or cancel"
   phone(t);
   const { el, placed, st } = mount();
   for (const [chosen, label, done] of [
-    ["2026-11-03", "Отметить выполненной за 3 ноя, вт", true],
-    [TODAY, "Запланировать на сегодня", false],
-    ["2026-11-06", "Запланировать на 6 ноя, пт", false],
+    ["2026-11-03", "Mark done on November 3", true],
+    [TODAY, "Schedule for today", false],
+    ["2026-11-06", "Schedule for November 6", false],
     [null, null, false],
   ]) {
     const previous = placed.length;
     await chooseMove(row(el, "walk"));
     const choose = async day => {
-      button(el, `Посмотреть дела · ${day}`).click();
+      button(el, `View tasks · ${calendarDate(day)}`).click();
       await vue.nextTick();
     };
     await choose("2026-11-03");
@@ -680,7 +683,7 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   const actions = await menu(write);
   button(actions, "remove date").click();
   await vue.nextTick();
-  assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Снятие даты/);
+  assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Removing the date/);
   write.querySelector(".ui-task-undo button").click();
   t.mock.timers.tick(5000);
   assert.deepEqual(ticked.map(t => t.text), ["walk"]);
@@ -704,7 +707,7 @@ test("removing a date on desktop starts one five-second wait", async t => {
   await menu(walk);
   button(walk, "remove date").click();
   await vue.nextTick();
-  assert.match(walk.textContent, /5 с.*Отменить/);
+  assert.match(walk.textContent, /5s.*Cancel/);
   assert.deepEqual(unplanned, []);
   t.mock.timers.tick(5000);
   assert.deepEqual(unplanned, ["walk"]);
@@ -720,7 +723,7 @@ test("a dated repeat can be paused from its day after the countdown on desktop a
       view.actions.pauseOrResume = task => paused.push(task.text);
       const stretch = row(el, "stretch");
       const actions = await menu(stretch);
-      const pause = button(actions, "Поставить повторяющуюся задачу на паузу");
+      const pause = button(actions, "Pause the recurring task");
 
       pause.click();
       assert.deepEqual(paused, []);
@@ -791,7 +794,7 @@ test("phone: a pool task goes on a day from the calendar; Missed completes on th
   const header = await expandGroup(el, ".ui-missed > .ui-foldable-panel__head button");
   assert.equal(header.querySelector(".ui-foldable-panel__count").textContent, "2");
   const [late] = el.querySelectorAll(".ui-missed__row");
-  const done = button(late, "done on 2026-11-02");
+  const done = button(late, "done on November 2");
   done.click(); assert.deepEqual(completed, []);
   t.mock.timers.tick(5000); assert.deepEqual(completed, [["late chore", "2026-11-02"]]);
   await vue.nextTick();
@@ -812,9 +815,9 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
   assert.equal(rows.length, 2);
   const completed = [];
   view.actions.doneOnItsDay = t => completed.push(t.text);
-  button(rows[0], "done on 2026-11-02").click();
+  button(rows[0], "done on November 2").click();
   await vue.nextTick();
-  assert.match(rows[0].textContent, /5 с.*Отменить/);
+  assert.match(rows[0].textContent, /5s.*Cancel/);
   t.mock.timers.tick(5000);
   assert.deepEqual(completed, ["late chore"]);
 });
@@ -841,13 +844,13 @@ test("Projects tab: a GroupCard per project with open tasks (a Done one too), a 
   assert.match(panel.textContent, /pack bags/);
   assert.match(panel.textContent, /old chore/);
   assert.doesNotMatch(panel.textContent, /book flights/);
-  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Проекты · 3$/);
+  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Projects · 3$/);
   assert.equal(st.tab, "projects");
   projectStore.projects = new Map([...projectStore.projects].map(([key, p]) =>
     [key, { ...p, showInCalendar: key !== "trip" }]));
   await vue.nextTick();
   assert.doesNotMatch(panel.textContent, /pick venue/);
-  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Проекты · 1$/);
+  assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Projects · 1$/);
   const day = mount({ date: "2026-11-10" }, {}, { tasks: taskStore.tasks, poolLines: [] });
   assert.match(day.el.querySelector(".ui-cal__task--open").textContent, /pick venue/);
   setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
@@ -905,24 +908,24 @@ test("the lower panel keeps its selections and counts across lists, including ar
     select.dispatchEvent(new Event("change", { bubbles: true }));
     await vue.nextTick();
   };
-  const toggle = () => pill("Фильтры");
+  const toggle = () => pill("Filters");
   assert.equal(toggle().getAttribute("aria-expanded"), "false");
   toggle().click(); await vue.nextTick();
-  await change("Статус", "archived");
-  await change("Сфера", "body");
-  await change("Повторение", "regular");
+  await change("Status", "archived");
+  await change("Area", "body");
+  await change("Recurrence", "regular");
   toggle().click(); await vue.nextTick();
-  assert.match(toggle().textContent, /Архивные · Регулярные · 🌺 Body/);
-  assert.equal(pill("Все задачи").textContent, "Все задачи · 1");
-  assert.equal(pill("Без даты").textContent, "Без даты · 1");
-  for (const name of ["Впереди", "Pool"]) {
+  assert.match(toggle().textContent, /Archived · Recurring · 🌺 Body/);
+  assert.equal(pill("All tasks").textContent, "All tasks · 1");
+  assert.equal(pill("No date").textContent, "No date · 1");
+  for (const name of ["Ahead", "Pool"]) {
     pill(name).click(); await vue.nextTick();
-    assert.match(panel.querySelector(".ui-empty").textContent, /Нет задач/);
+    assert.match(panel.querySelector(".ui-empty").textContent, /No tasks/);
     assert.deepEqual([st.taskStatus, st.recurrence, st.taskArea], ["archived", "regular", "body"]);
   }
   const calls = [];
   view.actions.restore = (task, pick) => calls.push([task.id, typeof pick.startRestore]);
-  pill("Все задачи").click(); await vue.nextTick();
+  pill("All tasks").click(); await vue.nextTick();
   await expandGroup(el, ".ui-cal__group");
   const rows = panel.querySelectorAll(".ui-task-card");
   assert.equal(rows.length, 1);
@@ -931,16 +934,16 @@ test("the lower panel keeps its selections and counts across lists, including ar
   assert.deepEqual(calls, [[710, "function"]]);
 
   toggle().click(); await vue.nextTick();
-  await change("Повторение", "once");
+  await change("Recurrence", "once");
   pill("Pool").click(); await vue.nextTick();
   assert.match(panel.querySelector(".ui-cal__backlog-grid").textContent, /Box of games/);
-  assert.equal(pill("Без даты").textContent, "Без даты · 0");
-  pill("Проекты").click(); await vue.nextTick();
-  assert.equal(pill("Проекты").textContent, "Проекты · 1");
+  assert.equal(pill("No date").textContent, "No date · 0");
+  pill("Projects").click(); await vue.nextTick();
+  assert.equal(pill("Projects").textContent, "Projects · 1");
   const project = panel.querySelector(".ui-cal__backlog-grid");
   assert.match(project.textContent, /Visible.*Stage.*Visible project job/);
   project.querySelector("button").click();
   assert.deepEqual(calls.at(-1), [713, "function"]);
-  pill("Задачи").click(); await vue.nextTick();
+  pill("Tasks").click(); await vue.nextTick();
   assert.equal(pill("Pool").getAttribute("aria-pressed"), "true");
 });

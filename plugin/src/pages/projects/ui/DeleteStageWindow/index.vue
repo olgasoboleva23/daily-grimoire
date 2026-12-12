@@ -2,6 +2,7 @@
      a checkbox to delete its tasks too (only open undated copies no other stage holds). Resolves
      true once deleteStage wrote, against `stage`: the stage as it was on disk when it opened -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { ref } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -23,18 +24,22 @@ const remove = () => run(() =>
 
 <template>
   <UiWindow
-    title="Delete stage?"
-    submit="Delete"
+    :title="tr('planning.projects.confirmDeleteStage')"
+    :submit="tr('common.actions.delete')"
     :busy="busy"
     @submit="remove"
   >
-    <UiField name="Stage" :text="stage.name" />
+    <UiField :name="tr('planning.projects.stage')" :text="stage.name" />
     <UiField
-      name="Также удалить задачи этапа"
-      description="Только открытые копии без даты. Задачи других этапов сохранятся."
+      :name="tr('planning.projects.deleteStageTasks')"
+      :description="tr('planning.projects.deleteStageTasksHint')"
       toggle
     >
-      <input v-model="deleteTasks" type="checkbox" aria-label="Также удалить задачи этапа">
+      <input
+        v-model="deleteTasks"
+        type="checkbox"
+        :aria-label="tr('planning.projects.deleteStageTasks')"
+      >
     </UiField>
   </UiWindow>
 </template>

@@ -1,0 +1,57 @@
+common:
+  actions:
+    create: Создать
+    open: Открыть
+    reload: Перезагрузить
+    editDate: Изменить дату
+    deleteHint: удалить
+    deleteAgain: Нажмите ещё раз, чтобы удалить
+    confirm: Подтвердить
+    add: Добавить
+    delete: Удалить
+    save: Сохранить
+    clear: Очистить
+    choose: Выбрать…
+    remove: Убрать
+    oneMore: Добавить ещё
+    close: Закрыть
+    unlink: Убрать связь · {name}
+    chooseTask: Выбрать задачу…
+    retry: Повторить
+    createAt: Создайте {path}
+    newItem: "+ создать: {name}"
+    undo: Отменить
+    cancel: Отмена
+    edit: Редактировать
+    copy: Копировать
+    ok: ОК
+  fields:
+    url: URL
+    xp: XP
+    name: Название
+    notes: Заметки
+    title: Название
+    titleHint: название
+    type: Тип
+    optional: необязательно
+    status: Статус
+    icon: Значок
+    area: Сфера
+    note: Заметка
+    gold: Золото
+    key: Ключ
+    difficulty: Сложность
+    amount: Количество
+    ingredients: Ингредиенты
+    marks: Метки
+    products: Продукты
+    other: Другое
+  status:
+    noEntries: Записей пока нет
+    empty: Здесь пока пусто
+    saveFailed: Не удалось сохранить ({error})
+    done: Готово
+  dates:
+    today: Сегодня
+    morning: Утро
+    evening: Вечер

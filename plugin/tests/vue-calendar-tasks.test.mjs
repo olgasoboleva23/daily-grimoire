@@ -33,7 +33,7 @@ async function openActions(component, props, bindings = global) {
 test("TaskText: stars (none without a difficulty), the text, the sticker", () => {
   assert.equal(mount({ components: { TaskText }, template: "<div><TaskText :task='t' /></div>", data: () => ({ t: info() }) })
     .element.innerHTML.replace(/<!--[^]*?-->/g, ""),
-    '<span class="tag" data-difficulty="medium" aria-label="difficulty" data-tip="ui-tooltip"></span> walk &lt;fast&gt; ' +
+    '<span class="tag" data-difficulty="medium" aria-label="Difficulty" data-tip="ui-tooltip"></span> walk &lt;fast&gt; ' +
     '<img class="ui-cal__sticker" draggable="false" src="app://x/levi.png" alt="">');
 });
 
@@ -54,7 +54,7 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable="true"/);
   const month = await openActions(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
     { provide: { calendar: { ctx: { TASKS: {}, view: "month" } } } });
-  assert.match(month, /aria-label="В календарь"/);
+  assert.match(month, /aria-label="To the calendar"/);
   // ticking a goal's checkbox plays the goal's sound
   assert.match(html(TaskRow, { task: info({ goal: true }), kind: "open", tick: true }), /<input type="checkbox"[^>]* data-goal="true"/);
 });
@@ -63,9 +63,9 @@ test("TaskCard: a panel card, its meta line, its buttons (a pool item: pick a da
   const card = html(TaskCard, { task: info({ canSkip: true }), meta: "waiting 3 d" });
   assert.match(card, /<div class="ui-task-card__text ui-task__content"><span class="tag"/);
   assert.match(card, /<div class="ui-task-card__meta ui-task__content">waiting 3 d<\/div>/);
-  assert.match(card, /aria-label="Действия с задачей"/);
+  assert.match(card, /aria-label="Task actions"/);
   const pool = await openActions(TaskCard, { task: info({ pool: true }), meta: "never done" });
-  assert.match(pool, /aria-label="В календарь"/);
+  assert.match(pool, /aria-label="To the calendar"/);
   assert.match(pool, /aria-label="edit pool task"/);
   assert.doesNotMatch(pool, /skip this time/);
 });
@@ -211,7 +211,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
 
   try {
     await row.get(".ui-task__menu").trigger("click");
-    const action = row.get('[aria-label="В архив всю задачу"]');
+    const action = row.get('[aria-label="Archive the whole task"]');
     await action.trigger("click");
     assert.equal(await activeText(), line + "\n" + history);
     t.mock.timers.tick(5000);
@@ -229,7 +229,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     assert.equal(selectDay, undefined);
     const pending = actions.restore(archived, pick);
     const dialog = await windows.next();
-    assert.equal(dialog.title, "Вернуть из архива");
+    assert.equal(dialog.title, "Restore from archive");
     await dialog.submit();
     await pending;
     assert.equal(await activeText(), history);
@@ -255,7 +255,7 @@ test("restore shows the previous dates of real copies and returns a date or null
     for (const later of [true, false]) {
       const result = openWindow(RestoreWindow, props);
       const w = await windows.next();
-      assert.match(w.wrapper.text(), /Копия 1.*2026-12-01.*Копия 2.*2026-12-05/);
+      assert.match(w.wrapper.text(), /Copy 1.*Dec 1, 2026.*Copy 2.*Dec 5, 2026/);
       await w.submit();
       const dates = w.wrapper.findAll("input[type=date]");
       assert.equal(dates.length, 2);

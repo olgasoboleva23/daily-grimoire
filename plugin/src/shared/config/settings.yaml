@@ -63,9 +63,9 @@ definitions:
   costBase:
     type: number
     exclusiveMinimum: 0
-    errorMessage: the first level must cost a finite number greater than zero
+    errorMessage: app.validation.firstLevel
   costStep:
     type: number
     minimum: 0
-    errorMessage: the level increase must be a finite number, zero or more
+    errorMessage: app.validation.nextLevel
   prompt: { type: string, transform: [trim], minLength: 1 }

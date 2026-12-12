@@ -1,5 +1,6 @@
 <!-- A titled history of dated values, newest first. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -12,7 +13,7 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps({
   title: { type: String, required: true },
   editable: Boolean,
-  editTitle: { type: String, default: "Изменить дату" },
+  editTitle: { type: String, default: () => t("common.actions.editDate") },
   editor: { type: Object, default: null },
   entries: { type: Array, required: true },
 });
@@ -39,7 +40,7 @@ function submitOnEnter(event) {
 
 <template>
   <UiWindow :title="title">
-    <UiEmpty v-if="!rows.length" text="No entries yet" />
+    <UiEmpty v-if="!rows.length" :text="t('common.status.noEntries')" />
     <UiField
       v-for="(row, i) in rows"
       :key="row.id ?? i"
@@ -50,7 +51,7 @@ function submitOnEnter(event) {
         v-if="editor && editing === row.id"
         v-model="draft"
         :input="editor.input"
-        submit="Сохранить"
+        :submit="t('common.actions.save')"
         @keydown.enter.exact="submitOnEnter"
         @submit="value => run(() => editor.save(row, value))"
       />

@@ -1,4 +1,5 @@
 // XP earned in each life area in the four weeks through the selected date.
+import { t } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
 import { addDays } from "#/shared/lib/dates.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
@@ -29,7 +30,7 @@ export class LifeAreaReport {
     return {
       type: "radar",
       data: { labels: Object.keys(scores), datasets: [{
-        label: "Areas", data: Object.values(scores), borderWidth: 2,
+        label: t("widgets.xp.areasChart"), data: Object.values(scores), borderWidth: 2,
         backgroundColor: chartColor("--ui-accent", 0.3),
         borderColor: chartColor("--ui-accent"),
       }] },

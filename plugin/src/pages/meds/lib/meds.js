@@ -1,5 +1,5 @@
 // Tab and picker choices, dose mark order and time labels for the Medication page.
-import { dayLabel } from "#/shared/lib/dates.js";
+import { d, t } from "#/shared/i18n/index.js";
 import { contract } from "#/entities/course/index.js";
 
 const { MARKS } = contract;
@@ -7,7 +7,8 @@ const { MARKS } = contract;
 export const next = mark => MARKS[(MARKS.indexOf(mark) + 1) % MARKS.length];
 
 export const TIMES = {
-  "☀️": "☀️ утро", "🌤": "🌤 днём", "🌙": "🌙 на ночь", "": "в любое время",
+  "☀️": t("widgets.meds.morning"), "🌤": t("widgets.meds.daytime"),
+    "🌙": t("widgets.meds.night"), "": t("widgets.meds.any"),
 };
 
 export function courseList(courses, today) {
@@ -19,7 +20,7 @@ export function courseList(courses, today) {
 
   return courses.map(course => {
     const { name, start } = course;
-    const date = dayLabel(start).split(",")[0];
+    const date = d(start, { day: "numeric", month: "short", timeZone: "UTC" });
 
     return {
       id: course.id, name, start, archived: course.archived,

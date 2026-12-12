@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { useProjectStore } from "#/entities/project/index.js";
 import { onActivated, provide, ref, shallowRef, watch } from "vue";
@@ -44,14 +45,14 @@ const view = {
     const model = data.value.everything ?? data.value.model;
     const t = model && Task.findBySourceKey(key, model.all);
 
-    if (!t) say("task changed, try again");
+    if (!t) say(tr("planning.tasks.taskChanged"));
     return t;
   },
 };
 provide("calendar", view);
 
 function build() {
-  if (!taskStore.ready) return { say: "✦ reading the tasks…" };   // the store's first read draws
+  if (!taskStore.ready) return { say: tr("planning.calendar.readingTasks") };
   const today = todayYmd(), days = shownDays(state, today);
   const { tasks, pool: poolLines } = taskStore;
   // the data, all of it or one area's tasks and pool items

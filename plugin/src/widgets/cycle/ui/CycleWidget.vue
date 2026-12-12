@@ -2,6 +2,7 @@
      as columns. The fold (kept per device) and the days / stats tab live here; CycleHead,
      CycleRows, CycleStats draw. -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import { app } from "#/shared/host/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -35,7 +36,7 @@ const markCycle = () => d.value.mark.kind === "end"
   ? editDate(d.value.mark) : markDay("start", d.value.day);
 
 async function history() {
-  const entry = await openHistory("Cycle history", d.value.history, { editable: true });
+  const entry = await openHistory(t("widgets.cycle.history"), d.value.history, { editable: true });
 
   if (entry) await editDate(entry);
 }
@@ -44,7 +45,7 @@ async function history() {
 <template>
   <div :class="['ui-cycle', { 'ui-cycle--folded': folded }]">
     <UiMissing v-if="cycleStore.log === null" :path="DATABASE" />
-    <UiEmpty v-else-if="!d.info" text="No data yet" />
+    <UiEmpty v-else-if="!d.info" :text="t('widgets.cycle.noData')" />
     <CycleHead
       v-else
       :head="d.head"
@@ -53,8 +54,16 @@ async function history() {
     />
     <template v-if="!folded && d.rows.length">
       <div class="ui-cycle__tabs ui-flex ui-gap-s">
-        <UiButton kind="toggle" :on="tab === 'days'" @click="tab = 'days'">days</UiButton>
-        <UiButton kind="toggle" :on="tab === 'stats'" @click="tab = 'stats'">stats</UiButton>
+        <UiButton
+          kind="toggle"
+          :on="tab === 'days'"
+          @click="tab = 'days'"
+        >{{ t("widgets.cycle.days") }}</UiButton>
+        <UiButton
+          kind="toggle"
+          :on="tab === 'stats'"
+          @click="tab = 'stats'"
+        >{{ t("widgets.cycle.stats") }}</UiButton>
       </div>
       <CycleStats v-if="tab === 'stats'" :charts="d.charts" />
       <CycleRows v-else :rows="d.rows" />
@@ -64,7 +73,7 @@ async function history() {
         kind="pill"
         @click="markCycle"
       >{{ d.mark.text }}</UiButton>
-      <UiButton kind="pill" @click="history">dates</UiButton>
+      <UiButton kind="pill" @click="history">{{ t("widgets.cycle.dates") }}</UiButton>
     </div>
   </div>
 </template>

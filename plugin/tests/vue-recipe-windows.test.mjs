@@ -115,8 +115,8 @@ test("edit quantities and units independently for a product and its alternative"
   const running = openDishForm({ id: 1 });
   const w = await windows.next();
   const first = lines(w)[0];
-  assert.equal(first.get('[aria-label="Диапазон"]').attributes("aria-checked"), "true");
-  assert.equal(lines(w)[1].get('[role="switch"][aria-label="Диапазон"]').attributes("aria-checked"), "false");
+  assert.equal(first.get('[aria-label="Range"]').attributes("aria-checked"), "true");
+  assert.equal(lines(w)[1].get('[role="switch"][aria-label="Range"]').attributes("aria-checked"), "false");
   assert.equal(first.get("textarea").element.value, "150–200");
   assert.equal(first.get("select").element.value, "g");
   assert.equal(first.get('option[value="g"]').text(), "г");
@@ -126,7 +126,7 @@ test("edit quantities and units independently for a product and its alternative"
   await picks(w, 0)[1].trigger("click");
   const alt = await windows.next();
   assert.equal(lines(alt)[0].get("select").element.value, "tsp");
-  await lines(alt)[0].get('[role="switch"][aria-label="Диапазон"]').trigger("click");
+  await lines(alt)[0].get('[role="switch"][aria-label="Range"]').trigger("click");
   assert.equal(lines(alt)[0].get("textarea").element.value, "½–");
   assert.equal(greyed(alt), true);
   await lines(alt)[0].get("textarea").setValue("½–1");
@@ -216,7 +216,7 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
   assert.deepEqual(lines(w).map(l => [l.find("input[type=checkbox]").element.checked,
     l.find(".ui-field__label").text(), l.find("textarea.ui-field-text__input").element.value]),
   [[true, "oats", "1 чашка"], [false, "↳ cocoa", "2 ч. л."], [true, "milk", ""]]);
-  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "500 г");
+  assert.equal(lines(w)[0].find("textarea.ui-field-text__input").attributes("placeholder"), "500 g");
   assert.equal(w.wrapper.find(".ui-window__submit").text(), "Add");
 
   await lines(w)[1].find("input[type=checkbox]").setValue(true);

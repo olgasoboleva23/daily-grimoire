@@ -1,4 +1,6 @@
 // A sandboxed macOS panel. Only the official embed receives commands from the timer.
+import { t } from "#/shared/i18n/index.js";
+
 const ELECTRON = "electron";
 
 export const panelOrigin = "https://md.obsidian.daily-grimoire";
@@ -9,7 +11,7 @@ export class YoutubePanel {
   constructor(win, receive, closed) {
     const { BrowserWindow } = win.require(ELECTRON).remote;
     this.native = new BrowserWindow({
-      type: "panel", title: "Pomodoro · YouTube", width: 420, height: 272,
+      type: "panel", title: t("widgets.timer.youtubeTitle"), width: 420, height: 272,
       minWidth: 280, minHeight: 240, show: false, fullscreenable: false, skipTaskbar: true,
       backgroundColor: "#161616",
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },

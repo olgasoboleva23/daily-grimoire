@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
@@ -28,7 +29,7 @@ function removeSelected() {
       :aria-label="labels.list"
       @change="$emit('choose', $event.target.value)"
     >
-      <option v-if="!items.length" value="" disabled>Выбери действие</option>
+      <option v-if="!items.length" value="" disabled>{{ t("widgets.music.chooseAction") }}</option>
       <option v-for="(item, i) in items" :key="i" :value="i">
         {{ item.name || labels.unnamed }}
       </option>
@@ -37,12 +38,12 @@ function removeSelected() {
     <UiButton
       v-if="typeof selected === 'number' && selected < items.length"
       kind="text"
-      title="Удалить из списка"
+      :title="t('widgets.music.removeFromList')"
       @click="removeSelected"
-    >Удалить</UiButton>
+    >{{ t("common.actions.remove") }}</UiButton>
   </UiField>
   <template v-if="entry">
-    <UiField class="ui-wrap" name="Название">
+    <UiField class="ui-wrap" :name="t('common.fields.title')">
       <UiFieldText
         :model-value="entry.name"
         :aria-label="labels.name"

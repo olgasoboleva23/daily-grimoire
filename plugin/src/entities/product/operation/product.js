@@ -1,4 +1,5 @@
 // Read and write catalog products together with their ordered marks.
+import { t as tr } from "#/shared/i18n/index.js";
 import { ProductMark } from "../model/productMark.js";
 import { and, eq, sql } from "drizzle-orm";
 import { writeOrderedLinks, products, product_marks as marksTable } from "#/shared/db/index.js";
@@ -98,7 +99,7 @@ export class ProductOperations extends RecordOperations {
     });
 
     if (problem) return this.say(problem);
-    if (!saved) new Notice("Item changed. Open it again to edit.");
+    if (!saved) new Notice(tr("planning.market.itemChanged"));
     return saved;
   };
 
@@ -106,7 +107,7 @@ export class ProductOperations extends RecordOperations {
     if (!id) return this.apply(contract.product({ name, type }),
       value => this.#add(contract.catalogRecord(value), true));
 
-    if (!await Product.find(id)) throw new Error(`Market record ${id} is missing`);
+    if (!await Product.find(id)) throw new Error(tr("planning.market.missingRecord", { id }));
     return id;
   };
 }

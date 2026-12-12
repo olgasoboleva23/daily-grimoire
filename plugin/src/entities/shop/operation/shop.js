@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { eq, sum } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
@@ -33,9 +34,9 @@ function editReward(id, before, change) {
   return Reward.transaction(() => {
     const reward = Reward.find(id);
 
-    if (!reward) return say("that reward is gone");
+    if (!reward) return say(t("widgets.shop.gone"));
     if (!before || !RecordOperations.matches(reward, before, editorFields))
-      return say("the reward changed meanwhile: open its window again");
+      return say(t("widgets.shop.changed"));
     return change();
   });
 }

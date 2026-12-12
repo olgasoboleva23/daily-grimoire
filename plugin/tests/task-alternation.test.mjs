@@ -383,8 +383,8 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
   for (const adding of [true, false]) {
     const editing = editTask(taskStore.tasks[0]);
     const form = await windows.next();
-    const links = form.wrapper.findAll(".ui-field").find(row => row.text().includes("Подзадачи"));
-    const button = adding ? links.get("button") : links.get('[aria-label="Убрать связь · Помыть голову"]');
+    const links = form.wrapper.findAll(".ui-field").find(row => row.text().includes("Subtasks"));
+    const button = adding ? links.get("button") : links.get('[aria-label="Remove link · Помыть голову"]');
     await button.trigger("click");
     await form.submit();
     await editing;
@@ -424,9 +424,9 @@ test("a new child is a draft until the parent is saved, then shares its day and 
   for (const save of [false, true]) {
     const editing = editTask(taskStore.tasks[0]);
     const parent = await windows.next();
-    await parent.wrapper.findAll("button").find(b => b.text() === "Выбрать задачу…").trigger("click");
+    await parent.wrapper.findAll("button").find(b => b.text() === "Choose a task…").trigger("click");
     const child = await windows.next();
-    assert.ok(child.wrapper.text().includes("Для подзадачи нельзя создавать подзадачи"));
+    assert.ok(child.wrapper.text().includes("A subtask cannot have subtasks"));
     for (const label of ["Difficulty", "Area"]) {
       const field = child.wrapper.findAll(".ui-field").find(f => f.get(".setting-item-name").text() === label);
       await field.get("button").trigger("click");

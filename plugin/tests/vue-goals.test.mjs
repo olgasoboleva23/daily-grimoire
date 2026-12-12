@@ -108,7 +108,7 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   t.after(() => { Search.pick = original; });
   Search.pick = async (_app, _hint, find, _render, disabled) => {
     const occupied = find("растяж")[0];
-    assert.match(occupied.reason, /Уже в цели «Спорт»/);
+    assert.match(occupied.reason, /Already linked to “Спорт”/);
     assert.equal(disabled(occupied), true);
     const available = find("трен")[0];
     assert.equal(disabled(available), false);
@@ -118,7 +118,7 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   const form = await windows.next();
   await form.wrapper.findAll("input")[0].setValue("Здоровье");
   await form.wrapper.findAll("input")[1].setValue("health");
-  const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Задачи цели"));
+  const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Goal tasks"));
   await links(form).get("button").trigger("click");
   assert.match(links(form).text(), /Тренировка/);
   assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
@@ -129,7 +129,7 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   const record = await findGoal("health");
   const editing = openGoal(new Goal(record, record.id));
   const edit = await windows.next();
-  await links(edit).get('[aria-label="Убрать связь · Тренировка"]').trigger("click");
+  await links(edit).get('[aria-label="Remove link · Тренировка"]').trigger("click");
   await saveGoal(record.id, { key: record.key, name: "Обновлено", remind: record.remind }, record);
   await edit.submit();
   assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), linked);

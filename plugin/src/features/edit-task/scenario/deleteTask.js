@@ -1,4 +1,5 @@
 // Delete a task record only when its last occurrence, Pool entry and project link are gone.
+import { t as tr } from "#/shared/i18n/index.js";
 import { isProjectTask } from "#/entities/project/index.js";
 import {
   editTaskLine, saveRecords, TaskEdit,
@@ -13,7 +14,7 @@ export async function deleteTaskLine(t) {
     const record = tables.record(id);
 
     if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec)) {
-      say("task record changed, try again");
+      say(tr("planning.tasks.recordChanged"));
       return false;
     }
 

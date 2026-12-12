@@ -8,6 +8,6 @@ export { addDish, DishOperations, editDish, removeDish } from "./operation/dish.
 export { useDishStore } from "./model/store/dish.js";
 
 export {
-  amountFields, amountUnits, inputQuantity, normalizeRange, portionIngredients, quantityKind,
-  totalAmounts,
+  amountFields, amountUnitLabel, amountUnits, inputQuantity, normalizeRange, portionIngredients,
+  quantityKind, totalAmounts,
 } from "./model/amount.js";

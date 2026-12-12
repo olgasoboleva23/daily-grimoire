@@ -1,4 +1,6 @@
 // Mana for one cycle day and its descriptions on the Cycle and XP cards.
+import { t } from "#/shared/i18n/index.js";
+
 export class Mana {
   constructor({ value, phase }, day, up, phases) {
     this.value = value;
@@ -49,13 +51,19 @@ export class Mana {
     return new Mana(now, day, up, phases);
   }
 
-  get line() {
-    const rise = this.up ? ` · ↑${this.up.value} in ${this.up.in} d` : "";
+  get phaseLabel() { return t(`widgets.cycle.phases.${this.phase}`); }
 
-    return `MP ${this.value}/${this.max} · ${this.phase}${rise}`;
+  get line() {
+    const rise = this.up ? t("widgets.cycle.rise", { value: this.up.value, days: this.up.in }) : "";
+
+    return t("widgets.cycle.mana", {
+      value: this.value, max: this.max, phase: this.phaseLabel, rise,
+    });
   }
 
   get table() {
-    return this.phases.map(p => `day ${p.from}–${p.to} · ${p.phase} · MP ${p.value}`).join("\n");
+    return this.phases.map(({ from, to, value, phase }) =>
+      t("widgets.cycle.phaseRow", { from, to, value, phase: t(`widgets.cycle.phases.${phase}`) })
+    ).join("\n");
   }
 }

@@ -7,7 +7,7 @@ definitions:
         type: integer
         minimum: 0
         maximum: 3
-        errorMessage: choose a level from 0 to 3
+        errorMessage: app.validation.journalLevel
       reasons: { type: array, items: { type: string } }
   entry:
     allOf:
@@ -20,7 +20,7 @@ definitions:
     type: object
     required: [name, reasons, lag, entries]
     properties:
-      name: { type: string, pattern: '\S', errorMessage: enter a journal title }
+      name: { type: string, pattern: '\S', errorMessage: app.validation.journalTitle }
       reasons: { type: array, items: { type: string } }
       lag: { type: number }
       entries:

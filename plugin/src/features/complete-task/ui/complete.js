@@ -1,4 +1,5 @@
 // Report completions and skips. Completions can be undone from the notice.
+import { t as tr } from "#/shared/i18n/index.js";
 import { deferTaskAction } from "#/entities/task/index.js";
 import { taskNotice, undoNotice } from "#/shared/ui/undoNotice.js";
 import { tickTask, skip, doneOnItsDay } from "../scenario/completeTask.js";
@@ -19,7 +20,7 @@ export async function completeOnItsDay(t, today, api) {
 
 
 export function deferTick(task) {
-  const label = task.isDone ? "Снять выполнение" : "Выполнение";
+  const label = task.isDone ? tr("planning.tasks.undoCompletion") : tr("planning.tasks.completion");
 
   deferTaskAction(task.sourceKey, `${task.text} · ${label}`, () => tickTask(task));
 }

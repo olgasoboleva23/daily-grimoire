@@ -2,6 +2,7 @@
      each piece labelled with its icon and done / all, the done part brighter; an area with none
      this week a grey icon after it. A piece: only that area's tasks; again: all -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { computed, inject } from "vue";
 
@@ -20,11 +21,16 @@ const balance = computed(() => {
       on: x.area === state.area, area: x.area,
       style: `flex: ${x.planned}; --area: ${color(x.area)}`,
       icon: icon(x.area),
-      title: `${name(x.area)}: ${x.done} of ${x.planned} done`, count: `${x.done}/${x.planned}`,
+      title: tr("planning.calendar.areaProgress", {
+        area: name(x.area), done: x.done, total: x.planned,
+      }),
+      count: `${x.done}/${x.planned}`,
       fill: `width: ${Math.round(x.done / x.planned * 100)}%`,
     })),
     none: b.filter(x => !x.planned)
-      .map(x => ({ icon: icon(x.area), title: `${name(x.area)}: nothing this week` })),
+      .map(x => ({
+        icon: icon(x.area), title: tr("planning.calendar.areaEmpty", { area: name(x.area) }),
+      })),
   };
 });
 
@@ -52,7 +58,7 @@ const pickArea = a => { state.area = a === state.area ? null : a; };
     </div>
     <div
       v-if="balance.none.length"
-      v-tip="'nothing this week'"
+      v-tip="tr('planning.calendar.nothingWeek')"
       class="ui-cal__balance-none ui-flex ui-gap-2xs"
     >
       <span v-for="x in balance.none" :key="x.title" v-tip="x.title">{{ x.icon }}</span>

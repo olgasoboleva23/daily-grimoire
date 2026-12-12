@@ -24,7 +24,7 @@ const focusDay = computed(() => props.days.includes(props.today) ? props.today :
       clip
       ring
       allow-create
-      format="ddd D"
+      :format="{ weekday: 'short', day: 'numeric' }"
     >
       <template #drop-target>
         <DayZones

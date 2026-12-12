@@ -1,14 +1,13 @@
 // The selected month's figures, budget bars and recent transactions on the Finance page.
+import { d, t } from "#/shared/i18n/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { money } from "#/shared/lib/format.js";
-import { Ledger, MONTHS } from "#/entities/ledger/index.js";
+import { Ledger } from "#/entities/ledger/index.js";
 import { category } from "../lib/category.js";
 
-const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "may", "jun",
-  "jul", "aug", "sep", "oct", "nov", "dec"];
-
 // palette cycled across categories, in ui token order
-const PALETTE = ["--ui-accent-soft", "--ui-emphasis", "--ui-primary", "--ui-text-on-backdrop", "--ui-secondary",
+const PALETTE = ["--ui-accent-soft", "--ui-emphasis", "--ui-primary",
+  "--ui-text-on-backdrop", "--ui-secondary",
   "--ui-accent", "--ui-emphasis-strong", "--ui-primary-soft"];
 
 export class MonthReport {
@@ -24,9 +23,7 @@ export class MonthReport {
   }
 
   get title() {
-    const [year, month] = this.current.split("-");
-
-    return `${MONTHS[Number(month) - 1]} ${year}`;
+    return d(this.current + "-01", { year: "numeric", month: "long", timeZone: "UTC" });
   }
 
   get prev() { return this.months[this.index - 1] ?? null; }
@@ -37,9 +34,9 @@ export class MonthReport {
     const net = income - spent;
 
     return [
-      { label: "Spent", value: money(spent), sign: "neg" },
-      { label: "Received", value: money(income), sign: "pos" },
-      { label: "Net", value: money(net), sign: net < 0 ? "neg" : "pos" },
+      { label: t("widgets.finance.spent"), value: money(spent), sign: "neg" },
+      { label: t("widgets.finance.received"), value: money(income), sign: "pos" },
+      { label: t("widgets.finance.net"), value: money(net), sign: net < 0 ? "neg" : "pos" },
     ];
   }
 
@@ -60,7 +57,7 @@ export class MonthReport {
 
     return this.spending.map(({ month, spent }) => ({
       month, current: month === this.current, height: Math.max(spent / peak * 100, 3),
-      sum: money(spent), label: MONTHS_SHORT[Number(month.split("-")[1]) - 1],
+      sum: money(spent), label: d(month + "-01", { month: "short", timeZone: "UTC" }).toLowerCase(),
     }));
   }
 

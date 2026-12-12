@@ -4,6 +4,7 @@
      entry belongs to the project it is added in (its owner). Nothing written (no title, text or
      note): a notice, the window stays. Resolves true once addNote / editNote wrote -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../../contract/journal.js";
 import { useProjectStore } from "#/entities/project/index.js";
@@ -33,11 +34,15 @@ function about(key) {
   const name = id => taskStore.records.get(id)?.name ?? id;
 
   return [
-    { label: `Project · ${p?.name ?? key}`, value: `project:${key}` },
+    { label: tr("planning.projects.projectContext", { name: p?.name ?? key }),
+      value: `project:${key}` },
     ...stages.map((s, i) =>
-      ({ label: `Stage ${String(i + 1).padStart(2, "0")} · ${s.name}`, value: `stage:${s.id}` })),
+      ({ label: tr("planning.projects.stageContext", {
+        number: String(i + 1).padStart(2, "0"), name: s.name,
+      }), value: `stage:${s.id}` })),
     ...[...new Set(stages.flatMap(s => s.tasks ?? []))]
-      .map(id => ({ label: `Task · ${name(id)}`, value: `task:${id}` })),
+      .map(id => ({ label: tr("planning.projects.taskContext", { name: name(id) }),
+        value: `task:${id}` })),
   ];
 }
 
@@ -66,27 +71,27 @@ const save = () => run(async () => {
 
 <template>
   <UiWindow
-    :title="entry ? '✦ Edit entry' : '✦ New entry'"
-    :submit="entry ? 'Save' : 'Add'"
+    :title="entry ? tr('planning.projects.editEntry') : tr('planning.projects.newEntry')"
+    :submit="entry ? tr('common.actions.save') : tr('common.actions.add')"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <UiField v-if="!entry" name="About">
+    <UiField v-if="!entry" :name="tr('planning.projects.about')">
       <select v-model="v.about" class="dropdown">
         <option v-for="c in choices" :key="c.value" :value="c.value">{{ c.label }}</option>
       </select>
     </UiField>
-    <UiField name="Title">
-      <UiFieldText v-model="v.title" placeholder="empty: the name of what it is about" />
+    <UiField :name="tr('common.fields.title')">
+      <UiFieldText v-model="v.title" :placeholder="tr('planning.projects.emptyHeading')" />
     </UiField>
-    <UiField name="Text">
-      <UiFieldText v-model="v.text" type="lines" placeholder="what came out of it" />
+    <UiField :name="tr('planning.projects.text')">
+      <UiFieldText v-model="v.text" type="lines" :placeholder="tr('planning.projects.entryText')" />
     </UiField>
-    <UiField name="Note">
+    <UiField :name="tr('common.fields.note')">
       <UiFieldPick v-model="v.link" :pick="pickNotePath" />
     </UiField>
-    <UiField v-if="entry" name="When">
+    <UiField v-if="entry" :name="tr('planning.projects.when')">
       <UiFieldText v-model="v.at" placeholder="YYYY-MM-DDTHH:mm" />
     </UiField>
   </UiWindow>

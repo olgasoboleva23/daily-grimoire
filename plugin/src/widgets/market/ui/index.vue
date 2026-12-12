@@ -4,6 +4,7 @@
      click arms UiDeleteButton, the second removes it. One recipe shows its amount; several show
      a ⚖ count with the recipe breakdown and total in its tooltip -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject, reactive, watch } from "vue";
 import { Keymap } from "obsidian";
@@ -72,14 +73,14 @@ watch(overview, ({ groups }) => {
       <UiButton
         kind="add"
         class="ui-card__add"
-        title="add item"
+        :title="t('widgets.market.addItem')"
         @click="addMarketItem"
       >+</UiButton>
     </template>
     <UiMissing v-if="overview.missing" :path="DATABASE" />
     <div v-else class="ui-market">
       <div class="ui-market__list">
-        <UiEmpty v-if="overview.empty" text="Merchant inventory cleared" />
+        <UiEmpty v-if="overview.empty" :text="t('widgets.market.empty')" />
         <template v-for="g in overview.groups" :key="g.label">
           <UiGroupHeader :label="g.label" :count="g.rows.length" />
           <div
@@ -94,7 +95,7 @@ watch(overview, ({ groups }) => {
                 v-if="r.needs?.length > 1"
                 v-tip="{
                   text: r.needs.map(n => `• ${need(n)}`).join('\n'),
-                  footer: r.total && `Итого: ${r.total}`,
+                  footer: r.total && t('widgets.market.total', { total: r.total }),
                 }"
                 class="ui-market__need"
               >⚖{{ r.needs.length }}</span>
@@ -105,17 +106,21 @@ watch(overview, ({ groups }) => {
               >{{ r.needs[0].amount }}</span>
             </div>
             <UiDeleteButton
-              title="off the list"
+              :title="t('widgets.market.remove')"
               class="ui-market__del"
               @delete="removeItem(r)"
             />
-            <UiButton v-if="r.id" title="edit item" @click="openEditItem(r.id, readMarks)">
+            <UiButton
+              v-if="r.id"
+              :title="t('widgets.market.editItem')"
+              @click="openEditItem(r.id, readMarks)"
+            >
               <span class="ui-pencil">✎</span>
             </UiButton>
             <UiButton
               kind="add"
               jump
-              title="bought"
+              :title="t('widgets.market.bought')"
               @click="buy(r)"
             >
               <UiIcon name="done" class="ui-market__tick" aria-hidden="true" />
@@ -126,16 +131,16 @@ watch(overview, ({ groups }) => {
       <div
         v-if="overview.soon"
         class="ui-market__soon"
-      >⏳ running low soon: {{ overview.soon }}</div>
+      >{{ t("widgets.market.runningLow") }} {{ overview.soon }}</div>
       <div class="ui-market__footer">
         <span>{{ overview.left }}</span>
         <UiButton
           kind="text"
           class="ui-market__link"
-          @click="openHistory('Market history', overview.history)"
-        >✦ history</UiButton>
+          @click="openHistory(t('widgets.market.historyTitle'), overview.history)"
+        >{{ t("widgets.market.history") }}</UiButton>
         <UiButton kind="text" class="ui-market__link" @click="supplies">
-          ✦ supplies
+          {{ t("widgets.market.supplies") }}
         </UiButton>
       </div>
     </div>

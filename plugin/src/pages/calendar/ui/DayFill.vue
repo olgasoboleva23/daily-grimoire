@@ -1,12 +1,17 @@
 <!-- A day's visible tasks grouped by time, followed by the counts of hidden tasks. -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject } from "vue";
 import DayTask from "./DayTask.vue";
 import DayMarks from "./DayMarks.vue";
 import DaytimeArt from "./DaytimeArt.vue";
 import DayTaskList from "./DayTaskList.vue";
 
-const LABELS = { morning: "Morning", evening: "Evening", other: "No time" };
+const LABELS = {
+  morning: tr("common.dates.morning"),
+  evening: tr("common.dates.evening"),
+  other: tr("planning.calendar.noTime"),
+};
 const props = defineProps({
   day: { type: String, required: true },
   compact: { type: Boolean, default: false },

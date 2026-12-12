@@ -1,6 +1,7 @@
 <!-- the small row: a ring, the time, the mode and stars, ▶; a click on the ring or the time opens
      the full ring -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import { usePomodoroStore } from "../model/store/pomodoro.js";
 import { vTip } from "#/shared/ui/tooltip.js";
@@ -31,15 +32,17 @@ defineEmits(["toggle", "play", "gear"]);
       </span>
     </div>
     <button
-      v-tip="'Настройки Помодоро'"
-      aria-label="Настройки Помодоро"
+      v-tip="t('widgets.timer.settings')"
+      :aria-label="t('widgets.timer.settings')"
       class="ui-pomodoro__gear"
       @click="$emit('gear')"
       v-html="ICON.gear"
     />
     <button
-      v-tip="(player ? store.state.playerOn : shown.running) ? 'Пауза' : 'Старт'"
-      :aria-label="(player ? store.state.playerOn : shown.running) ? 'Пауза' : 'Старт'"
+      v-tip="(player ? store.state.playerOn : shown.running) ? t('widgets.timer.pause')
+        : t('widgets.timer.start')"
+      :aria-label="(player ? store.state.playerOn : shown.running) ? t('widgets.timer.pause')
+        : t('widgets.timer.start')"
       :disabled="player && store.prefs.source === 'off'"
       class="ui-pomodoro__mini-play"
       @click="$emit('play')"

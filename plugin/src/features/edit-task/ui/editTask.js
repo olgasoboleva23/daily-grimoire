@@ -1,4 +1,5 @@
 // Open the task fields and native Tasks editor, then save against the snapshot taken before either.
+import { t as tr } from "#/shared/i18n/index.js";
 import { Task, taskLine, openTaskWindow } from "#/entities/task/index.js";
 import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { tasksApi } from "#/shared/host/index.js";
@@ -22,5 +23,5 @@ export async function editTask(t) {
   }
 
   const undo = await saveTaskEdit(t, read, pick, edited);
-  undoNotice("Изменено ·", pick.name || t.name, undo);
+  undoNotice(tr("planning.tasks.edited"), pick.name || t.name, undo);
 }

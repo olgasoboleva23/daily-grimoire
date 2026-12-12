@@ -4,6 +4,7 @@
      new project's key (newProject), edit true (editProject, against `before`: the project as it
      was on disk when the window opened) -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -19,7 +20,7 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 
 const statuses = ["idea", "active", "paused", "done"]
-  .map(s => ({ label: s[0].toUpperCase() + s.slice(1), value: s }));
+  .map(s => ({ label: tr(`planning.projects.status.${s}`), value: s }));
 
 const editing = !!props.project;
 const v = reactive(editing
@@ -36,40 +37,44 @@ const save = () => run(() => editing
 
 <template>
   <UiWindow
-    :title="editing ? '✦ Edit project' : '✦ New project'"
-    :submit="editing ? 'Save' : 'Create'"
+    :title="editing ? tr('planning.projects.editProjectTitle') : tr('planning.projects.newProject')"
+    :submit="editing ? tr('common.actions.save') : tr('common.actions.create')"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <UiField name="Name">
-      <UiFieldText v-model="v.name" placeholder="what it is" />
+    <UiField :name="tr('common.fields.name')">
+      <UiFieldText v-model="v.name" :placeholder="tr('planning.projects.whatItIs')" />
     </UiField>
-    <UiField name="Description">
-      <UiFieldText v-model="v.description" type="lines" placeholder="a line about it" />
+    <UiField :name="tr('planning.projects.description')">
+      <UiFieldText
+        v-model="v.description"
+        type="lines"
+        :placeholder="tr('planning.projects.shortDescription')"
+      />
     </UiField>
-    <UiField name="Cover">
+    <UiField :name="tr('planning.projects.cover')">
       <input
         type="file"
         class="ui-field__upload"
         accept="image/*,.heic,.heif,.tif,.tiff"
-        aria-label="Cover"
+        :aria-label="tr('planning.projects.cover')"
         @change="v.cover = $event.target.files?.[0] ?? null"
       >
     </UiField>
     <UiField
       v-if="editing"
-      name="Показывать во вкладке Projects календаря"
-      description="Запланированные задачи остаются в своих днях"
+      :name="tr('planning.projects.showInCalendar')"
+      :description="tr('planning.projects.scheduledTasksStay')"
       toggle
     >
       <input
         v-model="v.showInCalendar"
         type="checkbox"
-        aria-label="Показывать во вкладке Projects календаря"
+        :aria-label="tr('planning.projects.showInCalendar')"
       >
     </UiField>
-    <UiField v-else name="Status">
+    <UiField v-else :name="tr('common.fields.status')">
       <UiFieldChoice v-model="v.status" :choices="statuses" />
     </UiField>
   </UiWindow>

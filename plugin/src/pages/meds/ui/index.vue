@@ -2,6 +2,7 @@
      (running first, then the newest start), the picked one below it (MedsCourse); no course yet:
      how to make one -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
@@ -18,7 +19,9 @@ const tabs = computed(() => {
   const active = list.value.filter(c => !c.archived)
     .map(c => ({ key: c.id, text: c.label, title: c.title }));
 
-  if (archived.value.length) active.push({ key: "archive", text: "Архив", title: "Архив курсов" });
+  if (archived.value.length) active.push({
+    key: "archive", text: t("widgets.meds.archive"), title: t("widgets.meds.archivedCourses"),
+  });
   return active;
 });
 const chosen = ref(null);
@@ -36,7 +39,7 @@ const picked = computed(() => tab.value === "archive"
     <UiEmpty
       v-if="!list.length"
       on-background
-      :text="`No courses yet: ${APP_NAME}: New medication course`"
+      :text="t('widgets.meds.noCoursesHint', { app: APP_NAME })"
     />
     <div v-else>
       <!-- one row, sideways scroll -->

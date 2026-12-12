@@ -1,5 +1,6 @@
 <!-- Collects task fields for the native Tasks dialog or for a Pool item. -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import { Notice, Platform } from "obsidian";
 import UiFieldLinks from "#/shared/ui/UiFieldLinks.vue";
@@ -41,8 +42,8 @@ const difficulties = settingsStore.difficulties
 const areas = settingsStore.areas.map(a => ({ label: a.label, value: a.key }));
 const times = [
   { label: "—", value: null },
-  { label: "🌅 morning", value: "morning" },
-  { label: "🌙 evening", value: "evening" },
+  { label: tr("planning.tasks.daytimeMorning"), value: "morning" },
+  { label: tr("planning.tasks.daytimeEvening"), value: "evening" },
 ];
 const stickers = [
   { label: "—", value: null },
@@ -50,7 +51,7 @@ const stickers = [
 ];
 const names = computed(() => contract.variantNames(v.variantsText));
 const nextChoices = computed(() => [
-  { label: "First in the list", value: null },
+  { label: tr("planning.tasks.firstVariant"), value: null },
   ...names.value.map(name => ({ label: name, value: name })),
 ]);
 
@@ -68,7 +69,7 @@ async function createSubtask(name) {
   const keyName = Task.nameKey(draft.name);
 
   if (subtasks.value.some(id => Task.nameKey(label(id)) === keyName)) {
-    new Notice("Эта подзадача уже добавлена");
+    new Notice(tr("planning.tasks.subtaskAdded"));
     return null;
   }
 
@@ -96,37 +97,45 @@ function submit() {
 
 <template>
   <UiWindow
-    :title="isSubtask ? 'Новая подзадача' : isNew ? '✦ New task' : '✦ Edit task'"
-    :submit="isSubtask ? 'Добавить' : hasName && !isNew ? 'Save' : 'Next →'"
+    :title="isSubtask
+      ? tr('planning.tasks.newSubtask')
+      : isNew ? tr('planning.tasks.newTask') : tr('planning.tasks.editTask')"
+    :submit="isSubtask
+      ? tr('common.actions.add')
+      : hasName && !isNew ? tr('common.actions.save') : tr('planning.tasks.next')"
     :ready="ready"
     @submit="submit"
   >
-    <UiField v-if="hasName" name="Name">
-      <UiFieldText v-model="v.name" placeholder="name" />
+    <UiField v-if="hasName" :name="tr('common.fields.name')">
+      <UiFieldText v-model="v.name" :placeholder="tr('planning.tasks.namePlaceholder')" />
     </UiField>
     <UiField
-      name="Difficulty"
-      :text="subtasks.length ? 'No XP' : null"
-      :description="subtasks.length ? 'Опыт начисляется за подзадачи.' : null"
+      :name="tr('common.fields.difficulty')"
+      :text="subtasks.length ? tr('planning.tasks.noXp') : null"
+      :description="subtasks.length ? tr('planning.tasks.subtaskXp') : null"
     >
       <UiFieldChoice v-model="v.difficulty" :choices="difficulties" />
     </UiField>
-    <UiField v-if="!subtasks.length" name="Area">
+    <UiField v-if="!subtasks.length" :name="tr('common.fields.area')">
       <UiFieldChoice v-model="v.area" :choices="areas" />
     </UiField>
-    <UiField name="Time of day">
+    <UiField :name="tr('planning.tasks.timeOfDay')">
       <UiFieldChoice v-model="v.daytime" :choices="times" />
     </UiField>
-    <UiField v-if="childOnly" name="Подзадачи" text="Для подзадачи нельзя создавать подзадачи" />
+    <UiField
+      v-if="childOnly"
+      :name="tr('planning.tasks.subtasks')"
+      :text="tr('planning.tasks.noNestedSubtasks')"
+    />
     <UiFieldLinks
       v-else
       v-model="subtasks"
-      name="Подзадачи"
-      description="Выберите или создайте подзадачу. Она появится на дату главной задачи."
+      :name="tr('planning.tasks.subtasks')"
+      :description="tr('planning.tasks.subtaskHint')"
       :label="label"
       :pick="pickSubtask"
     />
-    <UiField name="Sticker">
+    <UiField :name="tr('planning.tasks.sticker')">
       <UiFieldChoice
         v-model="v.sticker"
         :choices="stickers"
@@ -134,25 +143,29 @@ function submit() {
       />
     </UiField>
     <template v-if="variants">
-      <UiField name="Variants · in order">
+      <UiField :name="tr('planning.tasks.variants')">
         <UiFieldText
           v-model="v.variantsText"
           type="lines"
-          placeholder="One name per line; empty = no alternation"
+          :placeholder="tr('planning.tasks.variantsHint')"
         />
       </UiField>
-      <UiField name="Next variant">
+      <UiField :name="tr('planning.tasks.nextVariant')">
         <UiFieldChoice v-model="v.current_variant" :choices="nextChoices" />
       </UiField>
     </template>
     <UiField
       v-if="!isSubtask"
-      :name="isNew ? 'To pool' : 'Показывать в пуле'"
-      :description="isNew ? `pick it from the calendar's Pool tab when it's time`
-        : 'Добавить в Calendar → Pool, сохранив запланированные даты'"
+      :name="isNew ? tr('planning.tasks.toPool') : tr('planning.tasks.showInPool')"
+      :description="isNew ? tr('planning.tasks.newPoolHint')
+        : tr('planning.tasks.addPoolHint')"
       toggle
     >
-      <input v-model="v.pool" type="checkbox" :aria-label="isNew ? 'To pool' : 'Показывать в пуле'">
+      <input
+        v-model="v.pool"
+        type="checkbox"
+        :aria-label="isNew ? tr('planning.tasks.toPool') : tr('planning.tasks.showInPool')"
+      >
     </UiField>
   </UiWindow>
 </template>

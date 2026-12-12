@@ -1,4 +1,5 @@
 // Open a new or existing product, loading its food marks through the caller when needed.
+import { t as tr } from "#/shared/i18n/index.js";
 import { Notice } from "obsidian";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { ProductOperations } from "../../operation/product.js";
@@ -12,7 +13,7 @@ export const openNewProduct = async (name, readMarks) =>
 export async function openEditItem(id, readMarks) {
   const before = await ProductOperations.find(id);
 
-  if (!before) return void new Notice("Item no longer exists");
+  if (!before) return void new Notice(tr("planning.market.itemGone"));
   const marks = before.type === "food" ? await readMarks() : [];
 
   return openWindow(MarketItemWindow, { id, before, marks });

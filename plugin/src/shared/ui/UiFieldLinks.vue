@@ -1,4 +1,5 @@
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import UiButton from "./UiButton/index.vue";
 import UiField from "./UiField/index.vue";
 
@@ -23,11 +24,11 @@ async function add() {
         <span>{{ label(id) }}</span>
         <UiButton
           kind="text"
-          :title="`Убрать связь · ${label(id)}`"
+          :title="t('common.actions.unlink', { name: label(id) })"
           @click="ids = ids.filter(i => i !== id)"
         >×</UiButton>
       </div>
-      <UiButton kind="pill" @click="add">Выбрать задачу…</UiButton>
+      <UiButton kind="pill" @click="add">{{ t("common.actions.chooseTask") }}</UiButton>
     </div>
   </UiField>
 </template>

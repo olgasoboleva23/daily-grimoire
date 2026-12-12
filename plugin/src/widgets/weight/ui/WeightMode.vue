@@ -1,6 +1,7 @@
 <!-- the weight: the last value and the change vs a week ago, a field for today (v-model: what's
      typed; @save), the 30-day line, ✦ list -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 // @ts-check
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
@@ -20,12 +21,13 @@ const kg = defineModel({
 async function history() {
   const records = await Measurement.history();
   const entries = records.map(({ id, date, kg }) =>
-    ({ id, date, inputValue: kg, value: `${kg} kg` }));
+    ({ id, date, inputValue: kg, value: t("widgets.weight.amount", { kg }) }));
 
-  return openHistory("Weight history", entries, {
+  return openHistory(t("widgets.weight.history"), entries, {
     editor: {
-      title: "Изменить вес",
-      input: { ...INPUT, placeholder: "кг", "aria-label": "Вес, кг" },
+      title: t("widgets.weight.edit"),
+      input: { ...INPUT, placeholder: t("widgets.weight.kg"),
+        "aria-label": t("widgets.weight.kgField") },
       /** @param {{id: number, date: string}} row @param {string | number} value */
       save(row, value) { return logWeight(value, row.id, row.date); },
     },
@@ -33,25 +35,26 @@ async function history() {
 }
 
 const INPUT = {
-  name: "kg", type: "number", step: "0.1", inputmode: "decimal", placeholder: "today, kg",
+  name: "kg", type: "number", step: "0.1", inputmode: "decimal",
+    placeholder: t("widgets.weight.todayKg"),
 };
 </script>
 
 <template>
   <div class="ui-weight__head">
     <template v-if="weight.last">
-      <span class="ui-weight__now">{{ weight.last.kg }} kg</span>
+      <span class="ui-weight__now">{{ weight.last.kg }} {{ t("widgets.weight.kg") }}</span>
       <span
         v-if="weight.change !== null"
         class="ui-weight__delta"
-      >{{ weight.change }} vs week ago</span>
+      >{{ weight.change }} {{ t("widgets.weight.weekChange") }}</span>
     </template>
-    <span v-else class="ui-weight__delta">no entries yet</span>
+    <span v-else class="ui-weight__delta">{{ t("common.status.noEntries") }}</span>
   </div>
   <UiAddForm
     v-model="kg"
     :input="INPUT"
-    submit="Save"
+    :submit="t('common.actions.save')"
     @submit="$emit('save')"
   />
   <UiChart v-if="weight.chart" :config="weight.chart" />
@@ -59,5 +62,5 @@ const INPUT = {
     kind="pill"
     class="ui-weight__list"
     @click="history"
-  >✦ list</UiButton>
+  >{{ t("widgets.journal.list") }}</UiButton>
 </template>

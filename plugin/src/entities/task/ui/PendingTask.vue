@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { pendingTasks } from "./pending.js";
@@ -27,10 +28,12 @@ const timing = computed(() => {
     <UiButton
       kind="chip"
       :title="pending.label"
-      :aria-label="`Отменить: ${pending.label}`"
+      :aria-label="tr('planning.tasks.cancelAction', { label: pending.label })"
       :disabled="!pending.seconds"
       @click.stop="pending.cancel()"
-    >{{ pending.seconds ? `${pending.seconds} с · Отменить` : "Сохраняется…" }}</UiButton>
+    >{{ pending.seconds
+      ? tr("planning.tasks.pendingSeconds", { count: pending.seconds })
+      : tr("planning.tasks.saving") }}</UiButton>
   </div>
   <slot />
 </template>

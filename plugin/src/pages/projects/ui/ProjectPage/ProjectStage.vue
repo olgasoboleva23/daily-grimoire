@@ -2,6 +2,7 @@
      folded; the fold is this card's own, not saved), ✏️ rename and 🗑️ delete (its tasks stay
      tasks), its task rows and + task (the New task window, then the id onto this stage) -->
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -25,8 +26,10 @@ const folded = ref(complete.value);
 // the stage as it was clicked: one that changed meanwhile is not renamed (renameStage)
 async function rename() {
   const { project, stage: { id, name } } = props;
-  const next = await askValue({ title: "✦ Rename stage", name: "Name", value: name, required: true,
-    submit: "Save" });
+  const next = await askValue({
+    title: tr("planning.projects.renameStage"), name: tr("common.fields.name"),
+    value: name, required: true,
+    submit: tr("common.actions.save") });
 
   if (next !== null) await renameStage(project, { id, name }, next);
 }
@@ -57,16 +60,16 @@ async function addTask() {
       <span v-if="complete" class="ui-project__stage-done">
         <UiIcon name="done" />
       </span>
-      <UiButton title="rename" @click="rename">
+      <UiButton :title="tr('planning.projects.rename')" @click="rename">
         <span class="ui-pencil">✏️</span>
       </UiButton>
-      <UiButton title="delete" @click="remove">
+      <UiButton :title="tr('planning.projects.deleteTooltip')" @click="remove">
         🗑️
       </UiButton>
       <UiButton
         kind="text"
         class="ui-project__fold"
-        :title="folded ? 'Show tasks' : 'Hide tasks'"
+        :title="folded ? tr('planning.projects.showTasks') : tr('planning.projects.hideTasks')"
         @click="folded = !folded"
       >{{ folded ? "⌄" : "⌃" }}</UiButton>
     </div>
@@ -76,7 +79,7 @@ async function addTask() {
         kind="text"
         class="ui-project__add"
         @click="addTask"
-      >+ task</UiButton>
+      >{{ tr("planning.projects.addTask") }}</UiButton>
     </template>
   </UiCard>
 </template>

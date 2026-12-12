@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject } from "vue";
 import TaskRow from "./TaskRow.vue";
 import DayTaskList from "./DayTaskList.vue";
@@ -27,7 +28,7 @@ const row = computed(() => ({
       <span
         class="ui-cal__family-count"
         role="progressbar"
-        aria-label="Выполнено подзадач"
+        :aria-label="tr('planning.calendar.completedSubtasks')"
         :aria-valuenow="done"
         :aria-valuemax="children.length"
       >

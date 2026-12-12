@@ -1,4 +1,5 @@
 // Required fields for creating a Markdown note from a supported template.
+import { t } from "#/shared/i18n/index.js";
 import * as schema from "./doc.yaml";
 import { check, fail, ok } from "#/shared/lib/check.js";
 import { daily, KINDS } from "./kind.js";
@@ -6,15 +7,15 @@ import { daily, KINDS } from "./kind.js";
 const templates = [daily, ...Object.values(KINDS)];
 
 export function doc(kind, values, folder) {
-  if (!templates.includes(kind)) return fail("choose a note template");
+  if (!templates.includes(kind)) return fail(t("widgets.collection.chooseTemplate"));
   const fields = kind === daily ? schema.daily : schema.doc;
   const result = check(fields, { folder, values });
 
   if (!result.valid) return result;
   if (kind.statuses && !kind.statuses.some(option => option.value === values.status))
-    return fail("values.status: choose a status");
+    return fail(t("widgets.collection.chooseStatus"));
   if (kind.types && !kind.types.some(option => option.value === values.media_type))
-    return fail("values.media_type: choose a media type");
+    return fail(t("widgets.collection.chooseMediaType"));
   const copy = result.value.values;
 
   delete copy.__proto__;

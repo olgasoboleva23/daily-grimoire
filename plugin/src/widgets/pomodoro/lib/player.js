@@ -1,3 +1,5 @@
+import { t } from "#/shared/i18n/index.js";
+
 const defaultStations = [
   { name: "Groove Salad", url: "https://ice5.somafm.com/groovesalad-128-mp3" },
   { name: "Drone Zone", url: "https://ice5.somafm.com/dronezone-128-mp3" },
@@ -6,22 +8,22 @@ const defaultStations = [
 ];
 
 export const modes = [
-  { value: "pomodoro", icon: "🍅", label: "Помодоро" },
-  { value: "meditation", icon: "🧘", label: "Медитация" },
-  { value: "player", icon: "🎧", label: "Плеер" },
+  { value: "pomodoro", icon: "🍅", label: t("widgets.timer.pomodoro") },
+  { value: "meditation", icon: "🧘", label: t("widgets.timer.meditation") },
+  { value: "player", icon: "🎧", label: t("widgets.timer.player") },
 ];
 
 export const sources = [
-  { value: "radio", label: "Радио" }, { value: "youtube", label: "YouTube" },
-  { value: "off", label: "Выкл" },
+  { value: "radio", label: t("widgets.timer.radio") }, { value: "youtube", label: "YouTube" },
+  { value: "off", label: t("widgets.timer.off") },
 ];
 
 export const playerDefaults = {
   source: "radio", station: 0, volume: 60, clip: 0,
   stations: defaultStations,
   clips: [
-    { name: "Запись с 2:18", url: "https://www.youtube.com/watch?v=CG6DV2tH2SI&t=138s" },
-    { name: "Запись с 54:19", url: "https://www.youtube.com/watch?v=4QRlJqDtH3Q&t=3259s" },
+    { name: t("widgets.music.trackFrom", { time: "2:18" }), url: "https://www.youtube.com/watch?v=CG6DV2tH2SI&t=138s" },
+    { name: t("widgets.music.trackFrom", { time: "54:19" }), url: "https://www.youtube.com/watch?v=4QRlJqDtH3Q&t=3259s" },
   ],
 };
 

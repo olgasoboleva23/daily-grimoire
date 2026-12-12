@@ -9,6 +9,7 @@
 // Task.of(item) wraps a parsed item; new Task(line, null, rec) reads a raw line.
 // A pool item is a record with pool: true, no line; its copies on the days are ordinary tasks with
 // its id.
+import { t as tr } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
 import groupBy from "lodash/groupBy.js";
 import * as contract from "../contract/task.js";
@@ -203,9 +204,9 @@ export class Task extends LineItem {
     if (!done.length) return null;
     if (open.length) {
       if (done.length !== 1 || open.length !== 1)
-        throw new VariantProblem(`Ambiguous variant copies for ${this.id}`);
+        throw new VariantProblem(tr("planning.tasks.ambiguousVariants", { id: this.id }));
       if (otherCopies.some(row => row.status === " "))
-        throw new VariantProblem("Task has another open copy; resolve it before completing");
+        throw new VariantProblem(tr("planning.tasks.anotherOpenCopy"));
     } else if (tasks.length !== 1 || !done[0].date || done[0].isRecurring) return null;
     const variant = this.current_variant;
     const result = contract.variants(variants, variant);

@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { check, parse } from "#/shared/lib/check.js";
 import * as schema from "./settings.yaml";
 import {
@@ -13,12 +14,12 @@ function normalizeDish(dish) {
 
 const dishType = row => normalizeDish(parse(schema.storedDish, row));
 
-function duplicateKey(keys, label) {
+function duplicateKey(keys, message) {
   if (schema.uniqueKeys(keys)) return null;
   // Ajv can report any duplicate. The editor names the first key repeated in display order.
   const key = keys.find((value, index) => keys.indexOf(value) < index);
 
-  return `the ${label} «${key}» is there twice`;
+  return t(message, { key });
 }
 
 function areasProblem(rows) {
@@ -28,10 +29,10 @@ function areasProblem(rows) {
   const keys = input.value.map(row => row.key);
 
   for (const key of keys) {
-    if (!schema.areaKey(key)) return `the key «${key}»: lowercase letters, digits and "-" only`;
+    if (!schema.areaKey(key)) return t("app.settings.keyFormat", { key });
   }
 
-  return duplicateKey(keys, "key");
+  return duplicateKey(keys, "app.settings.duplicateKey");
 }
 
 function dishesProblem(rows) {
@@ -41,11 +42,11 @@ function dishesProblem(rows) {
   const dishes = input.value.map(normalizeDish);
 
   for (const dish of dishes) {
-    if (!schema.dishRow(dish)) return "each dish type needs a key and a name";
-    if (!schema.dishKey(dish.key)) return `the dish type key «${dish.key}» is reserved`;
+    if (!schema.dishRow(dish)) return t("app.settings.typeFields");
+    if (!schema.dishKey(dish.key)) return t("app.settings.reserved", { key: dish.key });
   }
 
-  return duplicateKey(dishes.map(dish => dish.key), "dish type key");
+  return duplicateKey(dishes.map(dish => dish.key), "app.settings.duplicateType");
 }
 
 function configProblem(values, config) {
@@ -56,7 +57,8 @@ function configProblem(values, config) {
 
   if (!thresholds.valid) {
     if (schema.thresholds.errors[0].keyword === "exclusiveMinimum")
-      return `XP Today: ${config.levels.slice(1, 4).map(l => l.name).join(" < ")}`;
+      return t("app.settings.levelOrder",
+        { levels: config.levels.slice(1, 4).map(l => l.name).join(" < ") });
     return thresholds.problem;
   }
 
@@ -104,7 +106,7 @@ export function settingsProblem(v, records, config) {
   for (const a of config.areas.filter(a => !kept.has(a.key))) {
     const n = recs.filter(r => !r.subtasks?.length && r.area === a.key).length;
 
-    if (n) return `«${a.title}» has ${n} tasks: move them to another area first`;
+    if (n) return t("app.settings.inUse", { name: a.title, n });
   }
 
   return configProblem(v, config);

@@ -1,4 +1,5 @@
 // Create a task record and its native line together, with stale checks and rollback.
+import { t as tr } from "#/shared/i18n/index.js";
 import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
@@ -19,7 +20,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
 
   if (inProject && oldId !== null && (!selected || selected.archived
     || Task.nameKey(selected.name ?? String(oldId)) !== Task.nameKey(name)))
-    return say("task record changed, try again");
+    return say(tr("planning.tasks.recordChanged"));
   const same = id => !parsed[id]?.archived &&
     Task.nameKey(parsed[id]?.name ?? "") === finalKey;
   const picked = inProject && oldId !== null && Task.nameKey(name) === finalKey;

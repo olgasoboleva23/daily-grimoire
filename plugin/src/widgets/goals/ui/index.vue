@@ -1,6 +1,7 @@
 <!-- Goals: per goal "X of Y this week", Mon–Sun dots (done, missed, planned or none; the page's day
      ringed), the minimum version and how often it was done -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { GoalWeek } from "../model/goalWeek.js";
@@ -23,12 +24,12 @@ const goals = computed(() => (goalStore.goals ?? []).map(goal =>
 </script>
 
 <template>
-  <UiCard title="Goals">
+  <UiCard :title="t('widgets.goals.title')">
     <template #button>
       <UiButton
         kind="add"
         class="ui-card__add"
-        title="New goal"
+        :title="t('widgets.goals.new')"
         @click="openGoal()"
       >+</UiButton>
     </template>
@@ -42,11 +43,11 @@ const goals = computed(() => (goalStore.goals ?? []).map(goal =>
         <div class="ui-goal__head ui-row ui-between ui-gap-m">
           <div class="ui-row ui-gap-s">
             <span class="ui-goal__name">{{ g.goal.name }}</span>
-            <UiButton title="Edit goal" @click="openGoal(g.goal)">
+            <UiButton :title="t('widgets.goals.edit')" @click="openGoal(g.goal)">
               <span class="ui-pencil">✎</span>
             </UiButton>
           </div>
-          <span class="ui-goal__count">{{ g.count }} this week</span>
+          <span class="ui-goal__count">{{ g.count }} {{ t("widgets.goals.week") }}</span>
         </div>
         <div class="ui-goal__dots ui-flex ui-gap-s">
           <span

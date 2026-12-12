@@ -1,4 +1,5 @@
 // Transform just the selected occurrence's family using the native Tasks response.
+import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { TasksUnavailable } from "#/shared/host/index.js";
 import { say } from "#/shared/ui/notice.js";
@@ -23,7 +24,7 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
     || (row.parent ?? undefined) !== src.parent
     || (expected ? !RecordOperations.matches(record, expected.record)
       : new Task("", null, record).current_variant !== t.current_variant))
-    return say("task record changed, try again");
+    return say(tr("planning.tasks.recordChanged"));
   const updated = { ...record, ...patch };
   const patches = {};
 
@@ -31,7 +32,7 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
     const result = fn(row.raw);
 
     if (record?.archived && (t.isOpen || result?.split("\n").some(l => new Task(l).isOpen)))
-      throw new VariantProblem("Restore the archived task first");
+      throw new VariantProblem(tr("planning.tasks.restoreFirst"));
     const next = new Task(row.raw, src, updated).nextVariantAfter(result,
       tables.copies(id).filter(r => r.id !== row.id && r.parent == null));
     const rotate = key => {
@@ -40,7 +41,7 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
       if (!value.variants.length) return;
       const pos = value.variants.indexOf(value.current_variant);
 
-      if (pos < 0) throw new VariantProblem("Choose the next variant");
+      if (pos < 0) throw new VariantProblem(tr("planning.tasks.chooseVariant"));
       patches[key] = { ...patches[key],
         current_variant: value.variants[(pos + 1) % value.variants.length] };
     };

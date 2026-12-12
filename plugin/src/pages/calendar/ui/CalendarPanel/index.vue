@@ -1,4 +1,5 @@
 <script setup>
+import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject, provide, reactive, watch } from "vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import PanelTabs from "./PanelTabs.vue";
@@ -49,7 +50,7 @@ watch(() => view.ctx.settingsStore.areas, areas => {
     <PanelTabs :lists="lists" :projects="projects" />
     <div class="ui-cal__backlog-grid">
       <ProjectsTab v-if="state.tab === 'projects'" :projects="projects" />
-      <UiEmpty v-else-if="!tasks.length" text="Нет задач с такими фильтрами" />
+      <UiEmpty v-else-if="!tasks.length" :text="tr('planning.calendar.noTasks')" />
       <AheadTab v-else-if="state.taskList === 'ahead'" :items="tasks" />
       <template v-else>
         <GroupCard
@@ -71,6 +72,7 @@ watch(() => view.ctx.settingsStore.areas, areas => {
       v-if="state.tab === 'tasks' && limited"
       class="ui-cal__more"
       @click="state.backlogOpen = !state.backlogOpen"
-    >{{ state.backlogOpen ? "show less" : `show all ${tasks.length}` }}</button>
+    >{{ state.backlogOpen ? tr("planning.calendar.showLess")
+      : tr("planning.calendar.showAll", { count: tasks.length }) }}</button>
   </div>
 </template>

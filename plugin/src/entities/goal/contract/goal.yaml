@@ -8,12 +8,12 @@ definitions:
         transform: [trim]
         type: string
         pattern: '^\s*[a-z0-9-]+\s*$'
-        errorMessage: { pattern: 'use a-z, 0-9 or - for the key' }
+        errorMessage: { pattern: 'app.validation.goalKey' }
       name:
         transform: [trim]
         type: string
         pattern: '\S'
-        errorMessage: { pattern: enter a goal name }
+        errorMessage: { pattern: app.validation.goalName }
       days:
         default: null
         type: [array, 'null']
@@ -24,4 +24,4 @@ definitions:
       remind:
         type: string
         pattern: '^(?:[01]\d|2[0-3]):[0-5]\d$'
-        errorMessage: { pattern: 'enter a time as HH:MM' }
+        errorMessage: { pattern: 'app.validation.time' }

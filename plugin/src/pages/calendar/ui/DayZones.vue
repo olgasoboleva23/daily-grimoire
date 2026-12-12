@@ -1,4 +1,5 @@
 <script setup>
+import { calendarDate } from "../lib/calendarDate.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { useDropZone } from "./drag.js";
@@ -6,7 +7,7 @@ import { useDropZone } from "./drag.js";
 const props = defineProps({ day: { type: String, required: true } });
 const view = inject("calendar");
 const done = computed(() => props.day < view.ctx.today);
-const date = computed(() => window.moment(props.day).format("D MMM"));
+const date = computed(() => calendarDate(props.day, { day: "numeric", month: "short" }));
 const zone = useDropZone(view, () => props.day);
 </script>
 

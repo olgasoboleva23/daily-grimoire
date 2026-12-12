@@ -1,3 +1,4 @@
+import { t } from "#/shared/i18n/index.js";
 import { Platform } from "obsidian";
 import { watch } from "vue";
 import { useNewDay } from "#/shared/lib/use.js";
@@ -56,8 +57,8 @@ export function useNotify(plugin, open) {
     const { due, overdue } = daily.dayCounts;
 
     notify(
-      `✦ ${due} task${due === 1 ? "" : "s"} today`,
-      overdue ? `Overdue: ${overdue}` : "Nothing overdue",
+      t("app.notify.today", due),
+      overdue ? t("app.notify.overdue", { overdue }) : t("app.notify.none"),
     );
   };
 

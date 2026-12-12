@@ -1,6 +1,7 @@
 // @ts-check
 // The pomodoro's clock, without markup (tested by tests/pomodoro.test.mjs). `now` is the clock
 // (Date.now; a test's own).
+import { t } from "#/shared/i18n/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 /** @typedef {"focus" | "break" | "meditation"} SessionType */
@@ -20,7 +21,11 @@ const DEFAULTS = { focusMin: 25, breakMin: 5, meditationMin: 10 };
 /** @type {Record<SessionType, "focusMin" | "breakMin" | "meditationMin">} */
 const LENGTH = { focus: "focusMin", break: "breakMin", meditation: "meditationMin" };
 
-const MODE_LABEL = { focus: "Focus", break: "Break", meditation: "Meditation" };
+const MODE_LABEL = {
+  focus: t("widgets.timer.focus"),
+  break: t("widgets.timer.break"),
+  meditation: t("widgets.timer.meditation"),
+};
 
 // focus or break and its time: a stopped session counts `elapsed` (ms), a running one also the time
 // since `start`
@@ -75,8 +80,10 @@ export class Timer {
       time: this.clock,
       p: 1 - this.remaining / this.duration,
       mode: MODE_LABEL[this.type],
-      session: meditation ? "" : `Session ${this.sessions + 1}`,
-      lengths: meditation ? `${meditationMin}m` : `${focusMin}m · ${breakMin}m`,
+      session: meditation ? "" : t("widgets.timer.session", { count: this.sessions + 1 }),
+      lengths: meditation
+        ? t("widgets.timer.duration", { minutes: meditationMin })
+        : t("widgets.timer.focusBreak", { focus: focusMin, pause: breakMin }),
       meditation, running: this.running, filled,
       sets: sets > 0 ? `×${sets}` : "",
     };

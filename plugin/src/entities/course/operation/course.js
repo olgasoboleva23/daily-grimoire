@@ -1,4 +1,5 @@
 // A course editor owns its schedule. Dose marks and daily notes each change their own row.
+import { t } from "#/shared/i18n/index.js";
 import { CourseMedicine } from "../model/courseMedicine.js";
 import { CourseMark } from "../model/courseMark.js";
 import { CourseDayNote } from "../model/courseDayNote.js";
@@ -12,7 +13,7 @@ import * as contract from "../contract/course.js";
 import { Course } from "../model/course.js";
 
 export class CourseOperations extends RecordOperations {
-  missingRecordMessage = "that course is gone";
+  missingRecordMessage = t("widgets.course.missing");
 
   static show(id) {
     return Course.read(() => {
@@ -70,7 +71,7 @@ export class CourseOperations extends RecordOperations {
       if (!course) return this.say(this.missingRecordMessage);
       if (!RecordOperations.matches(contract.formValues(course.record), before)) {
         status = "changed";
-        return this.say("the course changed meanwhile: open its window again");
+        return this.say(t("widgets.course.changed"));
       }
 
       status = null;
@@ -88,7 +89,7 @@ export class CourseOperations extends RecordOperations {
     const kept = meds.flatMap(m => m.id == null ? [] : [m.id]);
 
     if (kept.some(key => !existing.has(key)) || new Set(kept).size !== kept.length)
-      return this.say("that medicine is no longer in the course");
+      return this.say(t("widgets.course.missingMedicine"));
     const removed = [...existing.keys()].filter(key => !kept.includes(key));
     const moved = meds.filter((m, i) => m.id != null && existing.get(m.id).position !== i);
 
@@ -153,7 +154,7 @@ export class CourseOperations extends RecordOperations {
         if (updated) return updated;
       }
 
-      return this.say("that dose mark changed meanwhile");
+      return this.say(t("widgets.course.markChanged"));
     });
 
     return saved || unchanged || false;
@@ -173,14 +174,14 @@ export class CourseOperations extends RecordOperations {
         if (!note) return true;
         return CourseDayNote.insert().values({ course_id: courseId, date, note })
           .onConflictDoNothing().returning(columns).get()
-          || this.say("that day note changed meanwhile");
+          || this.say(t("widgets.course.noteChanged"));
       }
 
       const query = note ? CourseDayNote.updateTable().set({ note })
         : CourseDayNote.delete();
 
       return query.where(eq(course_day_notes.id, noteId)).returning(columns).get()
-        || this.say("that day note changed meanwhile");
+        || this.say(t("widgets.course.noteChanged"));
     });
   };
 }
