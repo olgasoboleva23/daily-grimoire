@@ -13,7 +13,7 @@ import {
 
 // The recipe book: the page (the dishes, a search, + Dish, 🛒, ✏️) and a dish's window (its
 // ingredients with amounts, the marks, the recipe note's steps drawn below, 🛒 ✏️ 📄 🗑)
-let mount, reactive, RecipesPage, MarketCard, openDish, readRecipes, testWindows;
+let mount, reactive, RecipesPage, MarketCard, openDish, foodCatalogStore, testWindows;
 before(async () => {
   HTMLElement.prototype.setText = function (t) { this.textContent = t; };
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
@@ -22,7 +22,7 @@ before(async () => {
   RecipesPage = (await import("#/pages/recipes/ui/index.vue")).default;
   ({ MarketCard } = await import("#/widgets/market/index.js"));
   ({ openDish } = await import("#/widgets/dish-window/index.js"));
-  ({ readRecipes } = await import("#/features/food-catalog/index.js"));
+  ({ foodCatalogStore } = await import("#/features/food-catalog/index.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
 });
 const tick = () => new Promise(r => setTimeout(r));
@@ -62,7 +62,7 @@ const TABS = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" },
   { key: "dessert", name: "Desserts" }];
 const page = async (types = {}, recipes = { course: "all" }, tabs = TABS) => {
   settingsStore.dishTypes = tabs;
-  const data = await readRecipes();
+  const data = foodCatalogStore.recipes;
 
   data.dishes = data.dishes.map(d => ({ ...d, type: types[d.id] ?? "" }));
   return mount(RecipesPage, {

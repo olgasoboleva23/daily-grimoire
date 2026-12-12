@@ -13,7 +13,7 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
-import { readRecipes } from "#/features/food-catalog/index.js";
+import { foodCatalogStore } from "#/features/food-catalog/index.js";
 import { removeDish, portionIngredients } from "#/entities/dish/index.js";
 
 defineOptions({ inheritAttrs: false });
@@ -22,7 +22,7 @@ const props = defineProps({
 });
 const ctx = inject(WINDOW);
 
-const data = computed(readRecipes);
+const data = computed(() => foodCatalogStore.recipes);
 const d = computed(() => data.value.dishes.find(x => x.id === props.dish) ?? null);
 const marks = computed(() =>
   (data.value?.marks ?? []).filter(m => d.value?.marks.includes(m.id)));

@@ -5,19 +5,19 @@
      day, the day's note. ⚙ edits the marks -->
 <script>
 import { todayYmd } from "#/shared/lib/dates.js";
-import { readFoodCatalog } from "#/features/food-catalog/index.js";
+import { foodCatalogStore } from "#/features/food-catalog/index.js";
 import { useCourseStore } from "#/entities/course/index.js";
 import { forFood } from "../lib/food.js";
 
-export async function loadFood() {
-  return { ...await readFoodCatalog({ includeDeleted: true }), today: todayYmd() };
+export function loadFood() {
+  return { ...foodCatalogStore.history, today: todayYmd() };
 }
 </script>
 
 <script setup>
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { say } from "#/shared/ui/notice.js";
-import { computed, inject, ref, shallowRef, watch } from "vue";
+import { computed, inject, ref } from "vue";
 import { Keymap } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
@@ -25,12 +25,13 @@ import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
-import { journalRevision, readJournals } from "#/entities/weight/index.js";
+import { useModelWindow } from "#/shared/db/useModelWindow.js";
+import { Journal } from "#/entities/weight/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import {
-  foodLogRevision, readLog, readMarks, removeEaten, setFoodNote,
+  FoodDay, readMarks, removeEaten, setFoodNote,
 } from "#/entities/food-log/index.js";
 import { pickTrainingTask } from "./pickTrainingTask.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
@@ -48,24 +49,16 @@ const props = defineProps({ state: { type: Object, required: true } });
 const d = computed(() => props.state.data);
 const monday = ref(weekOf(d.value.today)[0]);
 const days = computed(() => weekOf(monday.value));
-const week = shallowRef(null);
-const error = ref("");
-const retry = ref(0);
-watch([monday, foodLogRevision, journalRevision, retry], async ([from], _, onCleanup) => {
-  let current = true;
-  onCleanup(() => { current = false; });
-  error.value = "";
-  try {
-    const to = addDays(from, 6);
-    const [log, journals] = await Promise.all([
-      readLog(from, to), readJournals({ from, to, food: true }),
-    ]);
+const range = computed(() => ({ from: monday.value, to: addDays(monday.value, 6) }));
+const log = useModelWindow(FoodDay, range);
+const journals = useModelWindow(Journal, computed(() => ({ ...range.value, food: true })));
+const error = computed(() => log.error.value || journals.error.value);
 
-    if (current) week.value = { from, log, journals };
-  } catch (e) {
-    if (current) error.value = e.message;
-  }
-}, { immediate: true });
+function retry() {
+  if (log.error.value) log.retry();
+  if (journals.error.value) journals.retry();
+}
+
 const short = date => dayLabel(date).split(",")[0];
 const step = n => { monday.value = n ? addDays(monday.value, 7 * n) : weekOf(d.value.today)[0]; };
 
@@ -80,7 +73,8 @@ const training = computed(() => {
   return { name, days: new Set(done.map(t => t.doneOn)) };
 });
 const journal = computed(() => new FoodJournal({
-  ...d.value, ...week.value, courses: courses.value, task: training.value,
+  ...d.value, log: log.data.value, journals: journals.data.value,
+  courses: courses.value, task: training.value,
 }));
 const rows = computed(() => journal.value.week(days.value).map(r => ({
   ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "",
@@ -92,7 +86,7 @@ const columns = computed(() => [
     key: `mark:${m.id}`, label: m.icon, align: "center", tip: m.name,
     mobileLabel: m.name, markId: m.id,
   })),
-  ...week.value.journals.map((j, i) => ({
+  ...journals.data.value.map((j, i) => ({
     key: `journal:${i}`, label: j.lag ? `${j.name} +${j.lag}д` : j.name, align: "center", i,
     tip: j.lag ? `уровень через ${j.lag} дн. после еды` : "уровень в тот же день",
   })),
@@ -136,9 +130,9 @@ const act = async (write) => {
       </UiButton>
       <UiButton kind="text" title="the marks" @click="act(editMarks)">⚙</UiButton>
     </div>
-    <UiFailed v-if="error" :text="error" @retry="retry++" />
+    <UiFailed v-if="error" :text="error" @retry="retry" />
     <UiTable
-      v-else-if="week?.from === monday"
+      v-else-if="log.data.value && journals.data.value"
       class="ui-food__grid"
       sticky-header
       sticky-first-column
@@ -152,7 +146,7 @@ const act = async (write) => {
       <template #cell="{ row, col }">
         <template v-if="col.key === 'label'">{{ row.label }}</template>
         <div v-else-if="col.key === 'items'" class="ui-flex ui-wrap ui-gap-xs">
-          <span v-for="(f, n) in row.items" :key="n" class="ui-food__item">
+          <span v-for="f in row.items" :key="f.mealId" class="ui-food__item">
             <span
               v-if="f.kind === 'dish'"
               v-tip="'open the dish'"
@@ -165,7 +159,7 @@ const act = async (write) => {
               class="ui-food__item-name"
               @click="act(() => editEaten(f.id))"
             >{{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
-            <span class="ui-food__off" @click="act(() => removeEaten(row.date, n))">×</span>
+            <span class="ui-food__off" @click="act(() => removeEaten(row.date, f.mealId))">×</span>
           </span>
           <UiButton
             kind="add"
@@ -205,7 +199,7 @@ const act = async (write) => {
           kind="inline"
           :model-value="row.note"
           placeholder="…"
-          @change="act(() => setFoodNote(row.date, $event.target.value))"
+          @change="act(() => setFoodNote(row.date, $event.target.value, row.dayId))"
         />
       </template>
     </UiTable>

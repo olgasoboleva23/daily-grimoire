@@ -5,7 +5,8 @@ import { setMaster } from "./stubs/task-data.mjs";
 import { test, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { testDatabase, seedFood, seedMarket, seedMeasurements } from "./stubs/database.mjs";
-import { readLog } from "#/entities/food-log/index.js";
+import { readLog } from "./stubs/health.mjs";
+import { FoodDay } from "#/entities/food-log/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { useCourseStore } from "#/entities/course/index.js";
 import { seedCourses } from "./stubs/courses.mjs";
@@ -23,7 +24,7 @@ before(async () => {
   ({ testWindows } = await import("./stubs/windows.mjs"));
 });
 const tick = () => new Promise(r => setTimeout(r));
-const LOG = { "2026-11-02": { eaten: [productMeal(1), productMeal(2), dishMeal(1)], note: "сыпь" } };
+const LOG = { "2026-11-02": { eaten: [productMeal(1, 1), productMeal(2, 2), dishMeal(1, 3)], note: "сыпь" } };
 // a stored course (made-up)
 const REC = {
   start: "2026-11-02", meds: [{ name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 2 }] }],
@@ -95,12 +96,12 @@ test("the food page: ‹ › step a week; × takes an eaten one off; a note type
   assert.match(w.find(".ui-food__week").text(), /26 окт – 1 ноя/);
   await w.find(".ui-food__next").trigger("click"); await tick();
   await w.findAll(".ui-table__row")[0].findAll(".ui-food__off")[1].trigger("click"); await tick();
-  assert.deepEqual(await day("2026-11-02"), { eaten: [productMeal(1), dishMeal(1)], note: "сыпь" });
+  assert.deepEqual(await day("2026-11-02"), { id: 1, eaten: [productMeal(1, 1), dishMeal(1, 3)], note: "сыпь" });
   const input = w.findAll(".ui-table__row")[1].find(".ui-food__note textarea");
 
   input.element.value = "ок";
   await input.trigger("change"); await tick();
-  assert.deepEqual(await day("2026-11-03"), { eaten: [], note: "ок" });
+  assert.deepEqual(await day("2026-11-03"), { id: 2, eaten: [], note: "ок" });
 });
 
 test("loadFood: the foods, marks and medication courses", async t => {
@@ -159,8 +160,8 @@ test("setFoodNote, removeEaten: one day of the food journal changed", async t =>
 
   await setFoodNote("2026-11-02", " пятна ");
   assert.equal((await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].note, "пятна");
-  await removeEaten("2026-11-02", 1);
-  assert.deepEqual((await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].eaten, [productMeal(1), dishMeal(1)]);
+  await removeEaten("2026-11-02", 2);
+  assert.deepEqual((await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].eaten, [productMeal(1, 1), dishMeal(1, 3)]);
 });
 
 test("saveMarks trims the values, assigns an ID and preserves the training task", async t => {
@@ -183,7 +184,7 @@ test("logEaten appends a serving and keeps the day's note", async t => {
 
   await logEaten(date, productMeal(1));
   assert.deepEqual((await readLog(date, date))[date], {
-    eaten: [...LOG[date].eaten, productMeal(1)], note: LOG[date].note,
+    id: 1, eaten: [...LOG[date].eaten, productMeal(1, 4)], note: LOG[date].note,
   });
 });
 
@@ -257,20 +258,20 @@ test("＋ on a day: the search of products and dishes; one picked is logged, a n
     const add = () => w.findAll(".ui-table__row")[0].find('[aria-label="add what was eaten"]');
 
     await add().trigger("click"); await tick(); await tick();
-    assert.deepEqual(await logged(), [dishMeal(1)]);
+    assert.deepEqual(await logged(), [dishMeal(1, 1)]);
     await add().trigger("click");
     const product = await windows.next();
 
     assert.equal(product.title, "New product");
     await product.submit(); await tick();
-    assert.deepEqual(await logged(), [dishMeal(1), productMeal(2)]);
+    assert.deepEqual(await logged(), [dishMeal(1, 1), productMeal(2, 2)]);
     await add().trigger("click");
     const dish = await windows.next();
 
     assert.equal(dish.title, "New dish");
     assert.equal(dish.wrapper.find("input").element.value, "Peas");
     await dish.close(); await tick();
-    assert.deepEqual(await logged(), [dishMeal(1), productMeal(2)]);
+    assert.deepEqual(await logged(), [dishMeal(1, 1), productMeal(2, 2)]);
   } finally { windows.restore(); }
 });
 
@@ -303,8 +304,10 @@ test("two Food tabs keep their chosen weeks after edits, including across New Ye
     "2027-01-03": { note: "Sunday" }, "2027-01-04": { note: "next Monday" },
   });
   const props = { state: { data: { ...data(), today: "2027-01-01" } } };
+  const reads = t.mock.method(FoodDay, "readWindow");
   const a = mount(FoodPage, { props }), b = mount(FoodPage, { props });
   await tick();
+  assert.equal(reads.mock.callCount(), 1);
   const notes = w => w.findAll(".ui-food__note textarea").map(field => field.element.value);
   assert.deepEqual(notes(a), ["Monday", "", "", "", "", "", "Sunday"]);
   await b.find(".ui-food__next").trigger("click");

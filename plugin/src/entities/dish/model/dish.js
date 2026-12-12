@@ -12,6 +12,7 @@ import {
 const alternative = alias(ingredientTable, "replacement");
 
 export const changedIngredient = "Ingredient changed. Open the dish again.";
+
 export const missingDishProduct = "An ingredient or alternative product no longer exists";
 
 export class Dish extends DbModel {

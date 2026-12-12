@@ -40,17 +40,18 @@ export class FoodJournal {
     const byId = this.menu(true);
 
     return days.map(date => {
-      const day = new FoodDay(log[date], date);
-      const foods = day.eaten.map(item => byId.get(FoodDay.itemKey(item)) ?? {
-        ...item, name: String(item.id), marks: [], icons: "",
+      const day = new FoodDay(log[date], log[date]?.id);
+      const items = day.eaten.map(meal => {
+        const food = byId.get(FoodDay.itemKey(meal));
+
+        return { ...meal, name: food?.name ?? String(meal.id), icons: food?.icons ?? "" };
       });
-      const all = foods.flatMap(f => f.marks);
-      const items = foods.map(({ id, kind, name, icons }) => ({ id, kind, name, icons }));
+      const all = day.eaten.flatMap(meal => byId.get(FoodDay.itemKey(meal))?.marks ?? []);
 
       const running = courses.filter(({ course }) => course.isRunning(date));
 
       return {
-        date, items, note: day.note, ...(task && { trained: task.days.has(date) }),
+        date, dayId: day.id, items, note: day.note, ...(task && { trained: task.days.has(date) }),
         counts: Object.fromEntries(marks.map(m => [m.id, all.filter(t => t === m.id).length])),
         journals: journals.map(j => {
           const on = addDays(date, j.lag), e = j.entries.get(on);

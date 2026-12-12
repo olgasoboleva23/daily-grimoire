@@ -1,12 +1,12 @@
 import { seedFoodSettings, productMeal, dishMeal } from "./stubs/health.mjs";
 import { testDatabase, seedFood, seedMarket, readMarketRows } from "./stubs/database.mjs";
-import { readFoodFrequency, removeEaten, logEaten } from "#/entities/food-log/index.js";
+import { FoodDay, removeEaten, logEaten } from "#/entities/food-log/index.js";
 // Recipe writes, product lookup and shopping-list writes against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readRecipes } from "#/features/food-catalog/index.js";
-import { editProduct, foodProducts, readMarketItem } from "#/entities/product/index.js";
-import { addDish, editDish, readDish, removeDish } from "#/entities/dish/index.js";
+import { foodCatalogStore } from "#/features/food-catalog/index.js";
+import { editProduct, Product, useProductCatalogStore } from "#/entities/product/index.js";
+import { addDish, editDish, Dish, removeDish } from "#/entities/dish/index.js";
 import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
 import { productsToList } from "#/features/add-to-list/scenario/productsToList.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
@@ -35,7 +35,7 @@ const storedList = async () => (await readMarketRows()).list;
 
 test("a dish joins products in ingredient order and counts each mark once", async t => {
   await fixture(t);
-  const data = await readRecipes();
+  const data = foodCatalogStore.recipes;
   assert.deepEqual(data.dishes[0].marks, [1, 2]);
   assert.deepEqual(data.dishes[0].ingredients.map(i => i.name), ["Peas", "Beans"]);
   const date = "2026-11-20", log = { [date]: { eaten: [dishMeal(1), productMeal(1), dishMeal(8)] } };
@@ -44,7 +44,7 @@ test("a dish joins products in ingredient order and counts each mark once", asyn
   assert.deepEqual(day.items.map(i => [i.kind, i.name]),
     [["dish", "Soup"], ["product", "Peas"], ["dish", "8"]]);
   await seedMarket({ products: { 1: { ...products[1], deleted: true } } });
-  const missing = (await readRecipes()).dishes[0];
+  const missing = foodCatalogStore.recipes.dishes[0];
   assert.equal(missing.missing, true);
   assert.equal(missing.ingredients[0].name, "1");
 });
@@ -56,16 +56,16 @@ test("choices sort mixed food by recent date, distinct log days, then name", asy
     "2026-11-20": { eaten: [productMeal(1)] }, "2026-11-14": { eaten: [productMeal(2)] },
     "2026-11-12": { eaten: [dishMeal(1), dishMeal(1)] }, "2026-11-21": { eaten: [dishMeal(1)] },
   });
-  const choices = async () => new FoodJournal(data).choices(await readFoodFrequency("2026-11-14", "2026-11-20"));
+  const choices = async () => new FoodJournal(data).choices(await FoodDay.frequency("2026-11-14", "2026-11-20"));
   const first = await choices();
   assert.deepEqual(first.map(c => [c.kind, c.id, c.recent]), [["product", 1, true], ["product", 2, true], ["dish", 1, false]]);
   assert.deepEqual(first[2].ingredients, ["Peas","Beans"]);
   assert.equal(first[2].icons,"AB");
-  assert.deepEqual((await readFoodFrequency("2026-11-14", "2026-11-20")).get("dish:1"),
+  assert.deepEqual((await FoodDay.frequency("2026-11-14", "2026-11-20")).get("dish:1"),
     { item: dishMeal(1), count: 2, last: null });
-  await removeEaten("2026-11-20", 0);
-  await removeEaten("2026-11-14", 0);
-  await removeEaten("2026-11-21", 0);
+  await removeEaten("2026-11-20", 1);
+  await removeEaten("2026-11-14", 2);
+  await removeEaten("2026-11-21", 5);
   await logEaten("2026-11-10", productMeal(2));
   assert.deepEqual((await choices()).map(c => [c.kind, c.id]), [["product", 2], ["dish", 1], ["product", 1]]);
 });
@@ -76,9 +76,10 @@ test("dish writes allocate distinct IDs, reject bad links and reserve archived I
   assert.deepEqual(ids, [1,2]);
   assert.equal(await editDish(1, { ...dish, link: "gone.md" }), false);
   assert.equal(await addDish({ ...dish, link: "bad.txt" }), null);
+  const before = await Dish.find(2);
   assert.equal(await removeDish(2), true);
-  assert.deepEqual(await storedDish(2), { ...dish, type: "", deleted: true });
-  assert.equal(await readDish(2), null);
+  assert.deepEqual(await storedDish(2), { ...before, deleted: true });
+  assert.equal(await Dish.find(2), null);
   assert.equal(await editDish(2, dish), false);
   assert.equal(await addDish(dish), 3);
 });
@@ -132,8 +133,8 @@ test("a new dish stores product IDs and the selected note path", async t => {
   files["Steps.md"] = "Mix";
   const id = await addDish({ ...dish, name: " Stew ", link: "Steps.md" });
 
-  assert.deepEqual(await readDish(id), {
-    name: "Stew", type: "", ingredients, link: "Steps.md",
+  assert.deepEqual(await Dish.find(id), {
+    name: "Stew", type: "", ingredients: ingredients.map((row, i) => ({ ...row, id: 3 + i })), link: "Steps.md",
   });
 });
 
@@ -164,19 +165,19 @@ test("dishes keep their type across edits while it is hidden in settings", async
   const { files } = await fixture(t);
   files["Steps.md"] = "Mix";
   const id = await addDish({ ...dish, type: " soup ", link: "Steps.md" });
-  const displayed = async () => (await readRecipes()).dishes.find(d => d.id === id).type;
+  const displayed = async () => foodCatalogStore.recipes.dishes.find(d => d.id === id).type;
   assert.equal(await displayed(), "soup");
   try {
     applyConfig({ dishTypes: [] });
     assert.equal(await displayed(), "");
-    const before = await readDish(id);
+    const before = await Dish.find(id);
     assert.equal(await editDish(id, { ...dish, name: "Renamed", type: "", link: "Steps.md" }, {
       before, offeredTypes: [],
     }), true);
     assert.equal((await storedDish(id)).type, "soup");
   } finally { applyConfig(); }
   assert.equal(await displayed(), "soup");
-  const before = await readDish(id);
+  const before = await Dish.find(id);
   const offeredTypes = ["soup", "main", "dessert"];
   assert.equal(await editDish(id, { ...dish, name: "Renamed", type: "main" }, {
     before, offeredTypes,
@@ -189,15 +190,15 @@ test("dishes keep their type across edits while it is hidden in settings", async
 
 test("foodProducts returns current names and marks for food records only", async t => {
   await fixture(t, { products: { ...products, 4: { name: "Mint", type: "food" } } });
-  const before = await readMarketItem(1);
+  const before = await Product.find(1);
 
   assert.equal(await editProduct(1, { ...before, name: "Green peas" }, before), true);
-  assert.deepEqual(await foodProducts(), [
+  assert.deepEqual(Product.foods(useProductCatalogStore().products), [
     { id: 1, name: "Green peas", marks: [1] },
     { id: 2, name: "Beans", marks: [1, 2] },
     { id: 4, name: "Mint", marks: [] },
   ]);
-  assert.deepEqual((await readDish(1)).ingredients, ingredients);
+  assert.deepEqual((await Dish.find(1)).ingredients, ingredients.map((row, i) => ({ ...row, id: i + 1 })));
 });
 
 test("an ingredient stores alternatives with separate amounts and can clear them", async t => {
@@ -205,24 +206,24 @@ test("an ingredient stores alternatives with separate amounts and can clear them
   const line = { item: 1, amount: { value: 2 },
     alt: [{ item: 2, amount: { value: 3 } }, { amount: { value: 1 } }, { item: 4, amount: { text: "a pinch" } }] };
   const id = await addDish({ ...dish, ingredients: [line] });
-  const alt = [{ item: 2, amount: { value: 3 } }, { item: 4, amount: { text: "a pinch" } }];
+  const alt = [{ id: 4, item: 2, amount: { value: 3 } }, { id: 5, item: 4, amount: { text: "a pinch" } }];
   const stored = async () => (await storedDish(id)).ingredients;
-  assert.deepEqual(await stored(), [{ item: 1, amount: { value: 2 }, alt }]);
+  assert.deepEqual(await stored(), [{ id: 3, item: 1, amount: { value: 2 }, alt }]);
   await editDish(id, { ...dish, ingredients: [{
-    ...line, alt: [{ item: 2, amount: { value: 7 } }, { item: 4, amount: { value: 1 } }],
+    ...line, id: 3, alt: [{ id: 4, item: 2, amount: { value: 7 } }, { id: 5, item: 4, amount: { value: 1 } }],
   }] });
-  assert.deepEqual((await stored())[0].alt, [{ item: 2, amount: { value: 7 } }, { item: 4, amount: { value: 1 } }]);
+  assert.deepEqual((await stored())[0].alt, [{ id: 4, item: 2, amount: { value: 7 } }, { id: 5, item: 4, amount: { value: 1 } }]);
   assert.deepEqual(line.alt[0].amount, { value: 3 });
-  await editDish(id, { ...dish, ingredients: [{ ...line, alt: [{ amount: { value: 1 } }] }] });
-  assert.deepEqual(await stored(), [{ item: 1, amount: { value: 2 } }]);
-  const loaded = (await readRecipes()).dishes.find(d => d.id === id);
+  await editDish(id, { ...dish, ingredients: [{ ...line, id: 3, alt: [{ amount: { value: 1 } }] }] });
+  assert.deepEqual(await stored(), [{ id: 3, item: 1, amount: { value: 2 } }]);
+  const loaded = foodCatalogStore.recipes.dishes.find(d => d.id === id);
   assert.deepEqual(loaded.ingredients[0].alt, []);
 });
 
 test("editDish rejects a stale record and keeps the newer ingredients", async t => {
   const { image } = await fixture(t);
   const updated = { ...dish, ingredients: [{ item: 1, amount: { value: 200, unit: "g" } }] };
-  const initial = await readDish(1);
+  const initial = await Dish.find(1);
   const before = initial;
 
   assert.equal(await editDish(1, updated), true);
@@ -240,8 +241,10 @@ test("a catalog dish serializes its recipe fields and keeps its stored ID", asyn
   const [model] = Dish.list(data);
 
   assert.equal(model.id, 1);
-  assert.deepEqual(JSON.parse(JSON.stringify(model)), stored);
-  assert.equal((await readRecipes()).dishes[0].id, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(model)), {
+    ...stored, ingredients: ingredients.map((row, i) => ({ ...row, id: i + 1 })),
+  });
+  assert.equal(foodCatalogStore.recipes.dishes[0].id, 1);
 });
 
 test("an invalid ingredient amount leaves the stored dish intact", async t => {

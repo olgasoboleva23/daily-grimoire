@@ -1,15 +1,16 @@
-import { seedRecords } from "./records.mjs";
-import { courses } from "#/entities/course/model/repository/courses.js";
-import { food } from "#/entities/food-log/model/repository/food.js";
-import { Collection } from "#/shared/db/collection.js";
+import { FoodDay, FoodSettings, saveMarks } from "#/entities/food-log/index.js";
+import { food_settings } from "#/shared/db/tables.js";
+import { eq } from "drizzle-orm";
 
-export const seedCourses = records => seedRecords(courses, records);
-export const readCourses = courses.all;
-export const seedFoodSettings = record => Collection.write("food-settings", ({ orm }) => {
-  food.save(orm, record);
+export const seedFoodSettings = async record => {
+  await saveMarks(new FoodSettings(record).marks);
+  return FoodSettings.transaction(orm => {
+  orm.update(food_settings).set({ training_task_id: record.task ?? null }).where(eq(food_settings.id, 1)).run();
   return true;
-});
-export const readFoodSettings = () => Collection.read(({ orm }) => food.read(orm));
+  });
+};
+export const readFoodSettings = () => FoodSettings.read(orm => FoodSettings.readAll(orm).record);
+export const readLog = (from, to) => FoodDay.read(orm => FoodDay.readWindow(orm, { from, to }));
 
-export const productMeal = id => ({ kind: "product", id });
-export const dishMeal = id => ({ kind: "dish", id });
+export const productMeal = (id, mealId) => ({ kind: "product", id, ...(mealId && { mealId }) });
+export const dishMeal = (id, mealId) => ({ kind: "dish", id, ...(mealId && { mealId }) });

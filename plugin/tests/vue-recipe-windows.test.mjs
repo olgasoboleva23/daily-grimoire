@@ -24,13 +24,13 @@ async function fixture(t, dishes = { 1: DISH }, products = ITEMS) {
   settingsStore.dishTypes = TYPES;
 }
 const TYPES = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" }];
-let Search, testWindows, windows, openDishForm, openCart, readRecipes;
+let Search, testWindows, windows, openDishForm, openCart, foodCatalogStore;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-20" });
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ openDishForm } = await import("#/features/edit-dish/index.js"));
-  ({ readRecipes } = await import("#/features/food-catalog/index.js"));
+  ({ foodCatalogStore } = await import("#/features/food-catalog/index.js"));
   ({ openCart } = await import("#/features/add-to-list/index.js"));
   windows = testWindows();
 });
@@ -202,7 +202,7 @@ test("Instead of …: closed, the line keeps its alternatives", async t => {
 test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): main lines ticked, "
   + "alternatives (↳) not; amounts editable; Add puts the ticked ones", async t => {
   await fixture(t);
-  const [d] = (await readRecipes()).dishes;
+  const [d] = foodCatalogStore.recipes.dishes;
   const running = openCart(d);
   const w = await windows.next();
 
@@ -231,7 +231,7 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
 
 test("To the shopping list?: nothing ticked, the notice, nothing added", async t => {
   await fixture(t);
-  const [d] = (await readRecipes()).dishes;
+  const [d] = foodCatalogStore.recipes.dishes;
   const running = openCart(d);
   const w = await windows.next();
 

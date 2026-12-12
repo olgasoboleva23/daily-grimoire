@@ -1,1 +1,1 @@
-export { readFoodCatalog, readRecipes } from "./lib/catalog.js";
+export { foodCatalogStore } from "./lib/catalog.js";

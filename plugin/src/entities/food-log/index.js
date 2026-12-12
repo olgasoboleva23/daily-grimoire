@@ -3,11 +3,7 @@ export { FoodDay } from "./model/foodDay.js";
 
 export { DEFAULT_MARKS, FoodSettings } from "./model/foodSettings.js";
 
-export { readFoodSettings, readMarks } from "./model/repository/food.js";
-
-export { foodLogRevision, foodSettingsRevision } from "./model/store/log.js";
-
-export { readLog, readFoodFrequency } from "./model/repository/log.js";
+export { useFoodSettingsStore, readMarks } from "./model/store/log.js";
 
 export {
   logEaten, removeEaten, setFoodNote, saveMarks, setTrainingTask,

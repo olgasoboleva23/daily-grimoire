@@ -13,10 +13,10 @@ definitions:
   removal:
     type: object
     additionalProperties: false
-    required: [date, index]
+    required: [date, mealId]
     properties:
       date: { $ref: '#/definitions/date' }
-      index: { type: integer, minimum: 0 }
+      mealId: { $ref: '#/definitions/id' }
   note:
     type: object
     additionalProperties: false

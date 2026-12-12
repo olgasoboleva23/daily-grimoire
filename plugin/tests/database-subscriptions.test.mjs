@@ -3,28 +3,33 @@ import { test } from "node:test";
 import { Component } from "obsidian";
 import { watch } from "vue";
 import { startDatabase } from "#/app/database.js";
-import { dishRevision } from "#/entities/dish/index.js";
-import { foodLogRevision, setFoodNote } from "#/entities/food-log/index.js";
+import { Dish } from "#/entities/dish/index.js";
+import { FoodDay, setFoodNote } from "#/entities/food-log/index.js";
 import { useProductCatalogStore, useShoppingListStore } from "#/entities/product/index.js";
-import { taskDatabase, taskStore } from "#/entities/task/index.js";
-import { journalRevision, weightRevision } from "#/entities/weight/index.js";
+import { TaskEdit, taskStore } from "#/entities/task/index.js";
+import { Journal, Measurement } from "#/entities/weight/index.js";
 import { DATABASE } from "#/shared/config/paths.js";
-import { Collection } from "#/shared/db/collection.js";
 import { database } from "#/shared/db/connection.js";
 import { testDatabase } from "./stubs/database.mjs";
 
-const revisions = () => [dishRevision, foodLogRevision, journalRevision, weightRevision]
-  .map(revision => revision.value);
+function observeModels(t) {
+  const changes = [0, 0, 0, 0];
+  [Dish, FoodDay, Journal, Measurement].forEach((model, index) => {
+    t.after(model.subscribe(() => { changes[index]++; }));
+  });
+  return () => [...changes];
+}
 
 test("reads, writes and notifications share one ORM until SQLite replaces the connection", async t => {
   const { files, image, io } = await testDatabase(t);
   const empty = image();
-  const current = () => Collection.read(({ orm }) => orm);
+  const current = () => FoodDay.read(orm => orm);
   const opened = await current();
   let notified;
-  t.after(Collection.watch({ onChange: ({ orm }) => { notified = orm; } }));
+  const events = [];
+  t.after(FoodDay.subscribe((orm, event) => { notified = orm; events.push(event.kind); }));
 
-  await Collection.write("food", ({ orm }) => {
+  await FoodDay.transaction(orm => {
     assert.equal(orm, opened);
     return true;
   });
@@ -45,9 +50,11 @@ test("reads, writes and notifications share one ORM until SQLite replaces the co
   await setFoodNote("2026-12-11", "retry");
   assert.equal(notified, restored);
   assert.equal(await current(), restored);
+  assert.deepEqual(events, ["opened", "saved", "saved", "fileReplaced", "saved"]);
 });
 
 test("a food save refreshes only Food; replacing the file and reopening refresh all stores once", async t => {
+  const revisions = observeModels(t);
   let connectedWhenReady;
   t.after(watch(() => taskStore.ready, ready => {
     if (ready) connectedWhenReady = Boolean(database);
@@ -62,7 +69,7 @@ test("a food save refreshes only Food; replacing the file and reopening refresh 
   assert.equal(connectedWhenReady, true);
 
   const originalImage = image();
-  await taskDatabase.write(tables => {
+  await TaskEdit.transaction(tables => {
     tables.setRecord(1, { name: "Fresh task" });
     return true;
   });
@@ -106,6 +113,7 @@ test("unloading during the first read leaves the task store unready", async t =>
     return release.promise;
   };
 
+  const revisions = observeModels(t);
   const beforeOpen = revisions();
   const start = startDatabase(opening);
   await read.promise;
@@ -118,7 +126,9 @@ test("unloading during the first read leaves the task store unready", async t =>
 
 test("unloading drains accepted writes without notifying closed stores and reopens the saved image", async t => {
   const fixture = await testDatabase(t);
-  const beforeClose = foodLogRevision.value;
+  const revisions = observeModels(t);
+  await FoodDay.read(() => {});
+  const beforeClose = revisions()[1];
   const original = fixture.app.vault.readBinary;
   const started = Promise.withResolvers(), release = Promise.withResolvers();
   fixture.app.vault.readBinary = async file => {
@@ -133,10 +143,10 @@ test("unloading drains accepted writes without notifying closed stores and reope
   const reopening = testDatabase(t, fixture);
   release.resolve();
   await Promise.all([first, second, reopening]);
-  assert.equal(foodLogRevision.value, beforeClose + 1);
-  const { readLog } = await import("#/entities/food-log/index.js");
+  assert.equal(revisions()[1], beforeClose + 1);
+  const { readLog } = await import("./stubs/health.mjs");
   assert.deepEqual(await readLog("2026-12-11", "2026-12-12"), {
-    "2026-12-11": { eaten: [], note: "before unload" },
-    "2026-12-12": { eaten: [], note: "queued" },
+    "2026-12-11": { id: 1, eaten: [], note: "before unload" },
+    "2026-12-12": { id: 2, eaten: [], note: "queued" },
   });
 });

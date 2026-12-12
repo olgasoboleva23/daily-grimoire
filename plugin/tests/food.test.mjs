@@ -1,10 +1,10 @@
-import { productMeal, dishMeal, seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
+import { readLog, productMeal, dishMeal, seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FoodJournal } from "#/pages/food/model/foodJournal.js";
 import { Dish } from "#/entities/dish/index.js";
 import {
-  readLog, DEFAULT_MARKS, FoodDay, FoodSettings, logEaten, removeEaten, saveMarks, setFoodNote, setTrainingTask,
+  DEFAULT_MARKS, FoodDay, FoodSettings, logEaten, removeEaten, saveMarks, setFoodNote, setTrainingTask,
 } from "#/entities/food-log/index.js";
 import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
@@ -50,30 +50,47 @@ test("journal edits preserve other dates and drop a day after its last meal and 
   assert.deepEqual(new FoodDay(undefined, third).eaten, []);
   assert.equal(new FoodDay(LOG[second], second).note, "");
   await logEaten(second, productMeal(2));
-  assert.deepEqual((await read())[second], { eaten: [productMeal(1), productMeal(2)], note: "" });
+  assert.deepEqual((await read())[second], { id: 2, eaten: [productMeal(1, 3), productMeal(2, 4)], note: "" });
   await logEaten(third, productMeal(2));
-  assert.deepEqual((await read())[third], { eaten: [productMeal(2)], note: "" });
-  await removeEaten(first, 1);
-  assert.deepEqual((await read())[first], { eaten: [productMeal(1)], note: LOG[first].note });
+  assert.deepEqual((await read())[third], { id: 3, eaten: [productMeal(2, 5)], note: "" });
+  await removeEaten(first, 2);
+  assert.deepEqual((await read())[first], { id: 1, eaten: [productMeal(1, 1)], note: LOG[first].note });
   const before = image();
   await removeEaten(first, 5);
   assert.equal(image(), before);
   await setFoodNote(first, " прошло ");
   assert.equal((await read())[first].note, "прошло");
   await setFoodNote(second, "ок");
-  assert.deepEqual((await read())[second], { eaten: [productMeal(1),productMeal(2)], note: "ок" });
+  assert.deepEqual((await read())[second], { id: 2, eaten: [productMeal(1, 3), productMeal(2, 4)], note: "ок" });
   await setFoodNote(first, "");
-  assert.deepEqual((await read())[first], { eaten: [productMeal(1)], note: "" });
-  await removeEaten(third, 0);
+  assert.deepEqual((await read())[first], { id: 1, eaten: [productMeal(1, 1)], note: "" });
+  await removeEaten(third, 5);
   assert.deepEqual(Object.keys(await read()), [first, second]);
   await setFoodNote(third, "ок");
   await setFoodNote(third, "");
   assert.deepEqual(Object.keys(await read()), [first, second]);
 });
 
+test("removing a serving after another tab edits the day still removes the chosen row", async t => {
+  await testDatabase(t);
+  await seedJournal();
+  const date = "2026-11-02";
+  await logEaten(date, productMeal(1));
+  const { id, eaten } = (await readLog(date, date))[date];
+
+  await removeEaten(date, eaten[0].mealId);
+  await removeEaten(date, eaten[2].mealId);
+  assert.deepEqual((await readLog(date, date))[date].eaten, [eaten[1]]);
+  await setFoodNote(date, "", id);
+  await removeEaten(date, eaten[1].mealId);
+  await setFoodNote(date, "new day");
+  assert.equal(await setFoodNote(date, "from an older tab", id), false);
+  assert.equal((await readLog(date, date))[date].note, "new day");
+});
+
 for (const [name, call] of [
   ["meal date", () => logEaten("not a date", productMeal(1))],
-  ["removal index", () => removeEaten("2026-11-02", -1)],
+  ["meal ID", () => removeEaten("2026-11-02", -1)],
   ["note text", () => setFoodNote("2026-11-02", 0)],
   ["mark name", () => saveMarks([{ icon: "A", name: " " }])],
   ["training task", () => setTrainingTask("")],
@@ -96,7 +113,7 @@ test("foodWeek: a row per day: what was eaten with its marks, the marks counted,
   const courses = [forFood(new Course({ start: "2026-11-02", meds: [
     { name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 10 }] },
     { name: "баксет", code: "БА", times: [], ranges: [{ from: 1, to: 1 }] }, { name: "аевит", code: "АЕ" },
-  ], marks: { "2026-11-02": { "МА☀️": "✅", "БА": "❌" } } }, 1))];
+  ], marks: { "2026-11-02": { "МА☀️": { id: 1, mark: "✅" }, "БА": { id: 2, mark: "❌" } } } }, 1))];
   const days = ["2026-11-02", "2026-11-03"];
   const [mon, tue] =
     new FoodJournal({ items, dishes: [], marks, log: LOG, journals, courses }).week(days);

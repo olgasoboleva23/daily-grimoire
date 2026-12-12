@@ -1,11 +1,11 @@
-import { ref } from "vue";
-import { Collection } from "#/shared/db/collection.js";
+import { Store } from "#/shared/lib/store.js";
+import { FoodSettings } from "../foodSettings.js";
 
-// Each open Food page reloads its own selected week after a saved or synced change.
-export const foodLogRevision = ref(0);
+const defaults = new FoodSettings({});
+const store = new Store({ state: { settings: defaults } });
+FoodSettings.watch(settings => { store.state.settings = settings; },
+  () => { store.state.settings = defaults; });
 
-Collection.watch({ scope: "food", onChange: () => { foodLogRevision.value++; } });
+export const useFoodSettingsStore = () => store.state;
 
-export const foodSettingsRevision = ref(0);
-
-Collection.watch({ scope: "food-settings", onChange: () => { foodSettingsRevision.value++; } });
+export const readMarks = () => store.state.settings.marks;
