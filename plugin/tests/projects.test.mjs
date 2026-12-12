@@ -1,15 +1,15 @@
 import { seedTasks } from "./stubs/task-data.mjs";
 import { allProjects, seedProjectNotes } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { notes } from "#/pages/projects/model/repository/notes.js";
+import { JournalEntry } from "#/pages/projects/model/journalEntry.js";
 // Project writes with an in-memory vault and made-up projects, tasks and covers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { taskDatabase, taskStore, setDue } from "#/entities/task/index.js";
+import { TaskEdit, taskStore, setDue } from "#/entities/task/index.js";
 import {
-  createProject, saveProject, addStage, addTaskToStage, newProject, editProject, readStage, addLink, removeLink, readProject, renameStage,
+  createProject, saveProject, addStage, addTaskToStage, newProject, editProject, Stage, addLink, removeLink, Project, renameStage,
 } from "#/entities/project/index.js";
 import { deleteStage } from "#/pages/projects/scenario/deleteStage.js";
 import { deleteProject } from "#/pages/projects/scenario/deleteProject.js";
@@ -19,7 +19,7 @@ test("createProject: IDs 1 then 2, the full shape, status active by default", as
   assert.equal(await createProject({ name: "Garden", description: "beds" }), 1);
   assert.equal(await createProject({ name: "Shed", status: "idea", cover: "a.webp" }), 2);
   assert.deepEqual((await allProjects())[1], {
-    name: "Garden", status: "active", description: "beds", result: "", notes: "",
+    id: 1, name: "Garden", status: "active", description: "beds", result: "", notes: "",
     cover: null, stages: [],
   });
   assert.equal((await allProjects())[2].status, "idea");
@@ -57,18 +57,18 @@ test("addTaskToStage lists the ID once and refuses a missing ID or changed stage
   await testDatabase(t);
   await createProject({ name: "Garden" });
   await addStage(1, "A");
-  assert.equal(await addTaskToStage(1, 0, { id: 1, name: "A" }, 7), true);
+  assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 7), true);
   let added;
-  assert.equal(await addTaskToStage(1, 0, { id: 1, name: "A" }, 7, revert => { added = revert; }), true);
+  assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 7, revert => { added = revert; }), true);
   assert.equal(added, undefined); // The original stage link belongs to the earlier action.
   assert.deepEqual((await allProjects())[1].stages[0].tasks, [7]);
 
   const before = await allProjects();
-  assert.equal(await addTaskToStage(1, 0, { id: 1, name: "A" }, null), false);
+  assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, null), false);
   assert.deepEqual(await allProjects(), before);
-  await renameStage(1, 0, { id: 1, name: "A" }, "Z");
+  await renameStage(1, { id: 1, name: "A" }, "Z");
   const renamed = await allProjects();
-  assert.equal(await addTaskToStage(1, 0, { id: 1, name: "A" }, 8), false);
+  assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 8), false);
   assert.match(Notice.last, /project changed/);
   assert.deepEqual(await allProjects(), renamed);
 });
@@ -77,7 +77,7 @@ test("setDue puts the task on a day", async t => {
   await testDatabase(t);
   await seedTasks({ 1: { name: "walk" } }, "- [ ] 1");
   await setDue(taskStore.tasks[0], "2026-11-12");
-  assert.equal((await taskDatabase.read(tables => tables.rows()))[0].raw, "- [ ] 1 [due:: 2026-11-12]");
+  assert.equal((await TaskEdit.read(tables => tables.rows()))[0].raw, "- [ ] 1 [due:: 2026-11-12]");
 });
 
 test("newProject saves the cover returned by the uploader", async t => {
@@ -105,11 +105,11 @@ test("cover upload failure preserves an existing project and stops creation", as
     return "new.webp";
   };
   await createProject({ name: "Garden", cover: "old.webp" });
-  const existing = await readProject(1);
+  const existing = await Project.find(1);
   assert.equal(await editProject(1, { name: "Garden", cover: file }, existing, upload), true);
   assert.equal((await allProjects())[1].cover, "new.webp");
   assert.deepEqual(uploads, [file]);
-  const before = await readProject(1);
+  const before = await Project.find(1);
   const values = { name: "Changed", cover: file };
   const failedUpload = async () => null;
   assert.equal(await editProject(1, values, before, failedUpload), false);
@@ -119,20 +119,20 @@ test("cover upload failure preserves an existing project and stops creation", as
 
 test("a missing project cannot acquire task links", async t => {
   await testDatabase(t);
-  assert.equal(await addTaskToStage(1, 0, { id: 1, name: "A" }, 7), false);
+  assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 7), false);
   assert.deepEqual(await allProjects(), {});
 });
 
 test("editing a project preserves fresh stages and an existing cover", async t => {
   await testDatabase(t);
   await createProject({ name: "Garden", cover: "old.webp" });
-  const before = await readProject(1);
+  const before = await Project.find(1);
   await addStage(1, "Plant");
   assert.equal(await editProject(1, {
     name: " New garden ", description: "By the fence", showInCalendar: false, cover: null,
   }, before), true);
   assert.deepEqual((await allProjects())[1], {
-    name: "New garden", description: "By the fence", showInCalendar: false,
+    id: 1, name: "New garden", description: "By the fence", showInCalendar: false,
     cover: "old.webp", status: "active",
     result: "", notes: "", stages: [{ id: 1, name: "Plant", tasks: [] }],
   });
@@ -141,7 +141,7 @@ test("editing a project preserves fresh stages and an existing cover", async t =
 test("editing a changed or deleted project preserves current data", async t => {
   await testDatabase(t);
   await createProject({ name: "Garden" });
-  const before = await readProject(1);
+  const before = await Project.find(1);
   const values = { name: "Old form", description: "", cover: null };
   await saveProject(1, { name: "Fresh name" });
   assert.equal(await editProject(1, values, before), false);
@@ -151,7 +151,7 @@ test("editing a changed or deleted project preserves current data", async t => {
   assert.equal(await editProject(1, {
     ...values, cover: new File(["image"], "garden.png"),
   }, before, upload), false);
-  await deleteProject(1, await readProject(1));
+  await deleteProject(1, await Project.find(1));
   assert.equal(await editProject(1, values, before), false);
   assert.deepEqual((await allProjects()), {});
 });
@@ -159,7 +159,7 @@ test("editing a changed or deleted project preserves current data", async t => {
 test("editing still checks project fields after importing a cover", async t => {
   await testDatabase(t);
   await createProject({ name: "Garden" });
-  const before = await readProject(1);
+  const before = await Project.find(1);
   const values = { name: "Old form", cover: new File(["image"], "garden.png") };
   assert.equal(await editProject(1, values, before, async () => {
     await saveProject(1, { name: "Fresh name" });
@@ -174,21 +174,21 @@ test("deletion removes the project and preserves tasks, history and other projec
   await seedTasks({ 1: { name: "Plant" }, 2: { name: "Water" } }, lines.join("\n"));
   await createProject({ name: "Garden", cover: "cover.webp" });
   await addStage(1, "Plant");
-  await addTaskToStage(1, 0, { id: 1, name: "Plant" }, 1);
+  await addTaskToStage(1, { id: 1, name: "Plant" }, 1);
   await createProject({ name: "Shed" });
-  const other = await readProject(2);
-  assert.equal(await deleteProject(1, await readProject(1)), true);
+  const other = await Project.find(2);
+  assert.equal(await deleteProject(1, await Project.find(1)), true);
   assert.equal(files["cover.webp"], undefined);
   assert.deepEqual(await allProjects(), { 2: other });
-  assert.deepEqual(await taskDatabase.read(tables => tables.rows().map(row => row.raw)), lines);
-  assert.deepEqual(await taskDatabase.read(tables => tables.allRecords()),
+  assert.deepEqual(await TaskEdit.read(tables => tables.rows().map(row => row.raw)), lines);
+  assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()),
     { 1: { name: "Plant" }, 2: { name: "Water" } });
 });
 
 test("deletion does not delete a project changed while its dialog is open", async t => {
   await testDatabase(t);
   await createProject({ name: "Garden" });
-  const before = await readProject(1);
+  const before = await Project.find(1);
   await addStage(1, "New stage");
   assert.equal(await deleteProject(1, before), false);
   assert.equal((await allProjects())[1].stages.length, 1);
@@ -197,7 +197,7 @@ test("deletion does not delete a project changed while its dialog is open", asyn
 test("project deletion trashes only existing and unshared covers", async t => {
   await testDatabase(t, vault({ "a.webp": "i", "b.webp": "i" }));
   const trashed = [], trash = async f => { trashed.push(f.path); };
-  const remove = async key => deleteProject(key, await readProject(key), trash);
+  const remove = async key => deleteProject(key, await Project.find(key), trash);
   await createProject({ name: "One", cover: "a.webp" });
   await createProject({ name: "Two", cover: "a.webp" });
   await createProject({ name: "Three", cover: "b.webp" });
@@ -214,33 +214,33 @@ test("a project changed while its delete dialog is open keeps its cover", async 
   await testDatabase(t, vault({ "a.webp": "i" }));
   const trashed = [];
   await createProject({ name: "One", cover: "a.webp" });
-  const before = await readProject(1);
+  const before = await Project.find(1);
   await addStage(1, "S");
   await deleteProject(1, before, async f => trashed.push(f));
   assert.deepEqual(trashed, []);
 });
 
-test("rename and delete a stage by index and name; tasks and the other stages stay", async t => {
+test("rename and delete a stage by ID and name; tasks and the other stages stay", async t => {
   await testDatabase(t);
   await createProject({ name: "Garden" });
   await addStage(1, "A");
   await addStage(1, "B");
-  await addTaskToStage(1, 0, { id: 1, name: "A" }, 1);
-  assert.equal(await renameStage(1, 0, { id: 1, name: "A" }, " Dig "), true);
+  await addTaskToStage(1, { id: 1, name: "A" }, 1);
+  assert.equal(await renameStage(1, { id: 1, name: "A" }, " Dig "), true);
   assert.deepEqual((await allProjects())[1].stages[0], { id: 1, name: "Dig", tasks: [1] });
   const before = await allProjects();
-  assert.equal(await renameStage(1, 0, { id: 1, name: "Dig" }, null), false);
-  assert.equal(await renameStage(1, 0, { id: 1, name: "Dig" }, "  "), false);
-  assert.equal(await renameStage(1, 1, { id: 2, name: "Zzz" }, "X"), false);
+  assert.equal(await renameStage(1, { id: 1, name: "Dig" }, null), false);
+  assert.equal(await renameStage(1, { id: 1, name: "Dig" }, "  "), false);
+  assert.equal(await renameStage(1, { id: 2, name: "Zzz" }, "X"), false);
   assert.match(Notice.last, /project changed/);
   assert.deepEqual(await allProjects(), before);
 
-  assert.equal(await readStage(1, 0, { id: 1, name: "Old" }), null);
-  assert.equal(await readStage(9, 0, { id: 1, name: "Dig" }), null);
-  const stage = await readStage(1, 0, { id: 1, name: "Dig" });
+  assert.equal(await Stage.details(1, { id: 1, name: "Old" }), null);
+  assert.equal(await Stage.details(9, { id: 1, name: "Dig" }), null);
+  const stage = await Stage.details(1, { id: 1, name: "Dig" });
   assert.deepEqual(stage, { id: 1, name: "Dig", tasks: [1] });
   assert.deepEqual(await allProjects(), before);
-  assert.equal(await deleteStage(1, 0, stage, { deleteTasks: false }), true);
+  assert.equal(await deleteStage(1, stage, { deleteTasks: false }), true);
   assert.deepEqual((await allProjects())[1].stages, [{ id: 2, name: "B", tasks: [] }]);
 });
 
@@ -249,11 +249,11 @@ test("deleting a stage with a stale snapshot keeps its current data", async t =>
   await seedTasks({}, "- [ ] 1");
   await createProject({ name: "Garden" });
   await addStage(1, "Dig");
-  const stage = await readStage(1, 0, { id: 1, name: "Dig" });
-  await addTaskToStage(1, 0, { id: 1, name: "Dig" }, 1);
+  const stage = await Stage.details(1, { id: 1, name: "Dig" });
+  await addTaskToStage(1, { id: 1, name: "Dig" }, 1);
   const before = image();
-  assert.equal(await deleteStage(1, 0, stage, { deleteTasks: true }), false);
-  assert.equal(await deleteStage(1, 0, stage, { deleteTasks: false }), false);
+  assert.equal(await deleteStage(1, stage, { deleteTasks: true }), false);
+  assert.equal(await deleteStage(1, stage, { deleteTasks: false }), false);
   assert.match(Notice.last, /project changed/);
   assert.equal(image(), before);
 });
@@ -267,13 +267,13 @@ test("deleting stage tasks removes only its exclusive open undated copies", asyn
   await createProject({ name: "B" });
   await addStage(1, "Work");
   await addStage(2, "Other");
-  await addTaskToStage(1, 0, { id: 1, name: "Work" }, 1);
-  await addTaskToStage(1, 0, { id: 1, name: "Work" }, 2);
-  await addTaskToStage(2, 0, { id: 2, name: "Other" }, 2);
-  const stage = await readStage(1, 0, { id: 1, name: "Work" });
-  assert.equal(await deleteStage(1, 0, stage, { deleteTasks: true }), true);
-  assert.deepEqual(await taskDatabase.read(tables => tables.rows().map(row => row.raw)), kept);
-  assert.deepEqual(await taskDatabase.read(tables => tables.record(1)), { pool: true });
+  await addTaskToStage(1, { id: 1, name: "Work" }, 1);
+  await addTaskToStage(1, { id: 1, name: "Work" }, 2);
+  await addTaskToStage(2, { id: 2, name: "Other" }, 2);
+  const stage = await Stage.details(1, { id: 1, name: "Work" });
+  assert.equal(await deleteStage(1, stage, { deleteTasks: true }), true);
+  assert.deepEqual(await TaskEdit.read(tables => tables.rows().map(row => row.raw)), kept);
+  assert.deepEqual(await TaskEdit.read(tables => tables.record(1)), { pool: true });
   assert.deepEqual((await allProjects())[2].stages[0].tasks, [2]);
 });
 
@@ -283,7 +283,7 @@ test("links accept http(s), default the title to the URL and match it on removal
   assert.equal(await addLink(1, { title: " Seeds ", url: " https://a.com/x " }), true);
   assert.equal(await addLink(1, { title: "", url: "http://b.com" }), true);
   assert.deepEqual((await allProjects())[1].links, [
-    { title: "Seeds", url: "https://a.com/x" }, { title: "http://b.com", url: "http://b.com" },
+    { id: 1, title: "Seeds", url: "https://a.com/x" }, { id: 2, title: "http://b.com", url: "http://b.com" },
   ]);
   const before = await allProjects();
   assert.equal(await addLink(1, { title: "x", url: "javascript:alert(1)" }), false);
@@ -291,9 +291,9 @@ test("links accept http(s), default the title to the URL and match it on removal
   assert.equal(await addLink(1, { title: "", url: " " }), false);
   assert.deepEqual(await allProjects(), before);
 
-  assert.equal(await removeLink(1, 0, "http://b.com"), false);
-  assert.equal(await removeLink(1, 0, "https://a.com/x"), true);
-  assert.deepEqual((await allProjects())[1].links, [{ title: "http://b.com", url: "http://b.com" }]);
+  assert.equal(await removeLink(1, { id: 1, url: "http://b.com" }), false);
+  assert.equal(await removeLink(1, { id: 1, url: "https://a.com/x" }), true);
+  assert.deepEqual((await allProjects())[1].links, [{ id: 2, title: "http://b.com", url: "http://b.com" }]);
 });
 
 test("stage deletion retargets journal entries; project deletion checks ownership", async t => {
@@ -308,24 +308,24 @@ test("stage deletion retargets journal entries; project deletion checks ownershi
   const other = { owner: { kind: "project", id: 2 }, target };
   await seedProjectNotes({ 1: { owner, target: { kind: "stage", id: 1 } },
     2: { owner, target }, 3: other, 4: { owner: null, target } });
-  assert.equal(await deleteStage(1, 0, await readStage(1, 0, { id: 1, name: "Work" }), {}), true);
-  assert.deepEqual((await notes.all())[1].target, owner);
-  await deleteProject(1, await readProject(1));
-  assert.deepEqual((await notes.all()), { 3: other, 4: { owner: null, target } });
+  assert.equal(await deleteStage(1, await Stage.details(1, { id: 1, name: "Work" }), {}), true);
+  assert.deepEqual((await JournalEntry.all())[0].target, owner);
+  await deleteProject(1, await Project.find(1));
+  assert.deepEqual((await JournalEntry.all()), [{ id: 3, ...other }, { id: 4, owner: null, target }]);
 });
 
-test("renameStage writes a new name only while the original stage is at the index", async t => {
+test("renameStage updates the stage matching its ID and original name", async t => {
   await testDatabase(t);
   await createProject({ name: "Garden" });
   await addStage(1, "Dig");
   await addStage(1, "Plant");
   const before = await allProjects();
-  assert.equal(await renameStage(1, 0, { id: 1, name: "Dig" }, "   "), false);
-  assert.equal(await renameStage(1, 0, { id: 1, name: "Dig" }, " Dig "), false);
-  assert.equal(await renameStage(1, 1, { id: 2, name: "Dig" }, "Water"), false);
+  assert.equal(await renameStage(1, { id: 1, name: "Dig" }, "   "), false);
+  assert.equal(await renameStage(1, { id: 1, name: "Dig" }, " Dig "), false);
+  assert.equal(await renameStage(1, { id: 2, name: "Dig" }, "Water"), false);
   assert.deepEqual(await allProjects(), before);
-  assert.equal(await renameStage(1, 0, { id: 1, name: "Dig" }, " Beds "), true);
-  assert.deepEqual((await readProject(1)).stages.map(s => s.name), ["Beds", "Plant"]);
+  assert.equal(await renameStage(1, { id: 1, name: "Dig" }, " Beds "), true);
+  assert.deepEqual((await Project.find(1)).stages.map(s => s.name), ["Beds", "Plant"]);
 });
 
 test("deleteProject checks its snapshot and keeps shared covers and task history", async t => {
@@ -334,14 +334,14 @@ test("deleteProject checks its snapshot and keeps shared covers and task history
   await seedTasks({}, history);
   await createProject({ name: "Garden", cover: "cover.webp" });
   await createProject({ name: "Shed", cover: "cover.webp" });
-  const before = await readProject(1);
+  const before = await Project.find(1);
   await addStage(1, "Dig");
   assert.equal(await deleteProject(1, before), false);
-  assert.equal(await deleteProject(1, await readProject(1)), true);
-  assert.equal(await readProject(1), null);
+  assert.equal(await deleteProject(1, await Project.find(1)), true);
+  assert.equal(await Project.find(1), null);
   assert.equal(files["cover.webp"], "image");
-  assert.deepEqual(await taskDatabase.read(tables => tables.rows().map(row => row.raw)), [history]);
-  assert.equal(await deleteProject(2, await readProject(2)), true);
+  assert.deepEqual(await TaskEdit.read(tables => tables.rows().map(row => row.raw)), [history]);
+  assert.equal(await deleteProject(2, await Project.find(2)), true);
   assert.equal(files["cover.webp"], undefined);
 });
 
@@ -349,17 +349,31 @@ test("a stale stage editor and its Undo cannot change a replacement with the sam
   await testDatabase(t);
   const project = await createProject({ name: "Garden" });
   await addStage(project, "Plant");
-  const [original] = (await readProject(project)).stages;
+  const [original] = (await Project.find(project)).stages;
   let undo;
-  await addTaskToStage(project, 0, original, 7, restore => { undo = restore; });
-  const attached = await readStage(project, 0, original);
-  await deleteStage(project, 0, attached, { deleteTasks: false });
+  await addTaskToStage(project, original, 7, restore => { undo = restore; });
+  const attached = await Stage.details(project, original);
+  await deleteStage(project, attached, { deleteTasks: false });
   await addStage(project, "Plant");
-  const [replacement] = (await readProject(project)).stages;
-  await addTaskToStage(project, 0, replacement, 7);
+  const [replacement] = (await Project.find(project)).stages;
+  await addTaskToStage(project, replacement, 7);
 
-  assert.equal(await renameStage(project, 0, original, "Water"), false);
+  assert.equal(await renameStage(project, original, "Water"), false);
   assert.equal(await undo(false), false);
-  assert.deepEqual((await readProject(project)).stages,
+  assert.deepEqual((await Project.find(project)).stages,
     [{ id: replacement.id, name: "Plant", tasks: [7] }]);
+});
+
+
+test("Undo preserves a newer link to the same task on the same stage", async t => {
+  await testDatabase(t);
+  const project = await createProject({ name: "Garden" });
+  await addStage(project, "Plant");
+  const [stage] = (await Project.find(project)).stages;
+  let undoOriginal;
+  await addTaskToStage(project, stage, 7, change => { undoOriginal = change; });
+  assert.equal(await undoOriginal(false), true);
+  await addTaskToStage(project, stage, 7);
+  assert.equal(await undoOriginal(false), false);
+  assert.deepEqual((await Stage.details(project, stage)).tasks, [7]);
 });

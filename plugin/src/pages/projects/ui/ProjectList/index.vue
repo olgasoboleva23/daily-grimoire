@@ -26,12 +26,12 @@ const state = projects.state;
 const label = s => `${s[0].toUpperCase()}${s.slice(1)}`;
 
 // every project as its card shows it (read again when the tasks or projects change)
-const all = computed(() => Array.from(projectStore.projects ?? [], ([key, p]) => {
+const all = computed(() => Array.from(projectStore.projects?.values() ?? [], p => {
   const entries = (p.stages ?? []).flatMap(s => new Stage(s).entries(props.stageEntries));
   const next = entries.find(e => !e.done);
 
   return {
-    key, name: p.name, status: p.status, description: p.description, cover: coverUrl(p, app),
+    key: p.id, name: p.name, status: p.status, description: p.description, cover: coverUrl(p, app),
     done: entries.filter(e => e.done).length, total: entries.length,
     next: next && { t: next.t, text: next.t.text },
   };

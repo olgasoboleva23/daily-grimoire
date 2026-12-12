@@ -1,9 +1,13 @@
 // Public entry for project.
 export { projectStore } from "./model/store/project.js";
 
-export { readProject, readStage, isProjectTask } from "./model/repository/projects.js";
+
 
 export { Project } from "./model/project.js";
+
+import { Stage } from "./model/stage.js";
+
+export const isProjectTask = Stage.hasTask;
 
 export { Stage } from "./model/stage.js";
 

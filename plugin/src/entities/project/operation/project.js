@@ -4,7 +4,12 @@ import { app as vaultApp } from "#/shared/host/index.js";
 import { importCover } from "#/shared/vault/index.js";
 import * as contract from "../contract/project.js";
 import { Project } from "../model/project.js";
-import { projects } from "../model/repository/projects.js";
+import { and, eq } from "drizzle-orm";
+import { nextPosition } from "#/shared/db/query.js";
+import { ok } from "#/shared/lib/check.js";
+import { projects, project_links as links, project_stages as stages,
+  project_stage_tasks as members } from "#/shared/db/tables.js";
+import { Stage } from "../model/stage.js";
 
 const changed = "project changed or was deleted; open it again";
 
@@ -19,7 +24,9 @@ class ProjectOperations extends RecordOperations {
     value => this.addRecord(value));
 
   addRecord(values) {
-    return this.repository.add({ ...values, result: "", notes: "" });
+    return Project.transaction(transaction => transaction.insert(projects)
+      .values({ ...values, result: "", notes: "", position: nextPosition(transaction, projects) })
+      .returning({ id: projects.id }).get().id);
   }
 
   newProject = async ({ cover: file, ...values }, upload = importCover) =>
@@ -30,62 +37,123 @@ class ProjectOperations extends RecordOperations {
       return this.addRecord({ ...value, cover });
     }, null);
 
-  saveProject = (key, patch) => this.change(key, () => contract.patch(patch),
-    (_record, value) => value);
+  saveProject = (id, patch, before) => this.apply(contract.patch(patch), value =>
+    Project.transaction(transaction => {
+      const check = this.checkRecord(Project.fields(id, transaction), ok, before ? { before } : {});
 
-  editProject = async (key, { name, description, cover: file, showInCalendar }, before,
-    upload = importCover) => this.apply(contract.project({ name, description }), fields => {
+      if (!check.valid) return this.say(check.problem);
+      const { showInCalendar, ...fields } = value;
+
+      if (showInCalendar !== undefined) fields.is_shown_in_calendar = showInCalendar;
+      if (Object.keys(fields).length)
+        transaction.update(projects).set(fields).where(eq(projects.id, id)).run();
+      return true;
+    }));
+
+  editProject = (id, { name, description, cover: file, showInCalendar }, before,
+    upload = importCover) => this.apply(contract.project({ name, description }), async fields => {
+      const check = this.checkRecord(await Project.fields(id), ok, { before });
+
+      if (!check.valid) return this.say(check.problem);
       const patch = { name: fields.name, description: fields.description,
         showInCalendar: showInCalendar !== false };
-      const prepare = file ? async () => await upload(vaultApp, file) || false : undefined;
 
-      return this.change(key, () => contract.patch(patch),
-        (_record, value, cover) => ({ ...value, ...(cover && { cover }) }),
-        { before, prepare });
+      if (file) {
+        patch.cover = await upload(vaultApp, file);
+        if (!patch.cover) return false;
+      }
+
+      return this.saveProject(id, patch, before);
     });
 
-  renameStage = async (key, index, expected, next) => {
+  renameStage = (project, stage, next) => {
     const checked = contract.stageName(next);
 
-    if (!checked.valid || checked.value === expected.name) return false;
-    return await this.repository.renameStage(key, index, expected, checked.value)
-      || this.say("project changed, try again");
+    if (!checked.valid || checked.value === stage.name) return false;
+    return Stage.transaction(transaction => !!transaction.update(stages)
+      .set({ name: checked.value })
+      .where(Stage.matches(project, stage)).returning({ id: stages.id }).get()
+      || this.say("project changed, try again"));
   };
 
-  addLink = (key, input) => this.apply(contract.link(input), async ({ title, url }) =>
-    await this.repository.addLink(key, title || url, url) || this.changedProject());
+  append(project, table, values) {
+    return Project.transaction(transaction => {
+      if (!transaction.select({ id: projects.id }).from(projects)
+        .where(eq(projects.id, project)).get())
+        return false;
+      transaction.insert(table).values({ ...values, project_id: project,
+        position: nextPosition(transaction, table, eq(table.project_id, project)) }).run();
+      return true;
+    });
+  }
 
-  removeLink = (key, index, url) => this.repository.removeLink(key, index, url);
+  addLink = (project, input) => this.apply(contract.link(input), async ({ title, url }) =>
+    await this.append(project, links, { title: title || url, url }) || this.changedProject());
 
-  addStage = (key, input) => this.apply(contract.stageName(input), name =>
-    this.repository.addStage(key, name));
+  removeLink = (project, link) => Project.transaction(transaction => !!transaction.delete(links)
+    .where(and(eq(links.id, link.id), eq(links.project_id, project), eq(links.url, link.url)))
+    .returning({ id: links.id }).get());
 
-  addTaskToStage = async (key, index, expected, task, onLinked) => {
+  addStage = (project, input) => this.apply(contract.stageName(input),
+    name => this.append(project, stages, { name }));
+
+  insertMembership(transaction, stage, task, id = undefined) {
+    const owner = eq(members.stage_id, stage);
+    const link = and(owner, eq(members.task_id, task));
+
+    if (transaction.select({ id: members.id }).from(members).where(link).limit(1).get())
+      return null;
+    return transaction.insert(members).values({ id, stage_id: stage, task_id: task,
+      position: nextPosition(transaction, members, owner) }).returning({ id: members.id }).get();
+  }
+
+  addTaskToStage = async (project, stage, task, onLinked) => {
     if (!Number.isSafeInteger(task) || task < 1) return false;
-    const saved = await this.repository.addTask(key, index, expected, task);
+    const saved = await Stage.transaction(transaction => {
+      if (!transaction.select({ id: stages.id }).from(stages)
+        .where(Stage.matches(project, stage)).get())
+        return false;
+      return { added: this.insertMembership(transaction, stage.id, task) };
+    });
 
     if (!saved) return this.say("project changed, try again");
-    if (saved.added && onLinked)
-      onLinked(present => this.repository.setTask(expected.id, task, present));
+    if (saved.added && onLinked) {
+      const id = saved.added.id;
+
+      onLinked(present => Stage.transaction(transaction => {
+        if (present) return !!Stage.find(stage.id, transaction)
+          && !!this.insertMembership(transaction, stage.id, task, id);
+        return !!transaction.delete(members).where(and(eq(members.id, id),
+          eq(members.stage_id, stage.id), eq(members.task_id, task)))
+          .returning({ id: members.id }).get();
+      }));
+    }
+
     return true;
   };
 
-  removeProjectRecord = (orm, key, before) => {
-    const result = this.repository.removeConfirmed(orm, key, before, RecordOperations.matches);
+  removeProjectRecord = (transaction, id, before) => {
+    if (!before || !RecordOperations.matches(Project.find(id, transaction), before)) {
+      this.changedProject();
+      return null;
+    }
 
-    if (!result) this.changedProject();
-    return result;
+    transaction.delete(projects).where(eq(projects.id, id)).run();
+    const shared = before.cover && transaction.select({ id: projects.id }).from(projects)
+      .where(eq(projects.cover, before.cover)).limit(1).get();
+
+    return { unusedCover: shared ? null : before.cover };
   };
 
-  removeStageRecord = (orm, key, index, before, deleteTasks) => {
-    const stage = before && this.repository.stageWithTasks(orm, key, index, before);
+  removeStageRecord = (transaction, project, before, deleteTasks) => {
+    const stage = before && Stage.details(project, before, transaction);
 
     if (!stage || !RecordOperations.matches(stage.tasks, before.tasks)) {
       this.changedProject();
       return null;
     }
 
-    this.repository.deleteStage(orm, stage.id);
+    transaction.delete(stages).where(eq(stages.id, stage.id)).run();
     return new Set(deleteTasks ? stage.tasks : []);
   };
 }
@@ -94,7 +162,7 @@ export const {
   changedProject, createProject, newProject, saveProject, editProject, renameStage, addLink,
   removeLink,
   addStage, addTaskToStage, removeProjectRecord, removeStageRecord,
-} = new ProjectOperations(projects, editorFields);
+} = new ProjectOperations(Project, editorFields);
 
 const trashCoverFile = file => vaultApp.fileManager.trashFile(file);
 

@@ -1,14 +1,13 @@
 import { Store } from "#/shared/lib/store.js";
-import { notes } from "../repository/notes.js";
+import { JournalEntry } from "../journalEntry.js";
 
 class ProjectJournalStore extends Store {
-  constructor(repository) {
+  constructor() {
     super({ state: { notes: null } });
-    repository.watchRows(rows => {
-      this.state.notes = rows && new Map(rows.map(({ id, ...fields }) =>
-        [id, repository.decode(fields)]));
+    JournalEntry.watch(rows => {
+      this.state.notes = rows && new Map(rows.map(row => [row.id, row]));
     });
   }
 }
 
-export const noteStore = new ProjectJournalStore(notes).state;
+export const noteStore = new ProjectJournalStore().state;

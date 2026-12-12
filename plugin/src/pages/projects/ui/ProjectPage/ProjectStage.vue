@@ -9,7 +9,7 @@ import UiCard from "#/shared/ui/UiCard/index.vue";
 import { askValue, openWindow } from "#/shared/ui/Window/index.ts";
 import { newTask } from "#/features/new-task/index.js";
 import DeleteStageWindow from "../DeleteStageWindow/index.vue";
-import { readStage, renameStage } from "#/entities/project/index.js";
+import { Stage, renameStage } from "#/entities/project/index.js";
 import ProjectTask from "./ProjectTask.vue";
 
 const props = defineProps({
@@ -24,24 +24,24 @@ const folded = ref(complete.value);
 
 // the stage as it was clicked: one that changed meanwhile is not renamed (renameStage)
 async function rename() {
-  const { project, index, stage: { id, name } } = props;
+  const { project, stage: { id, name } } = props;
   const next = await askValue({ title: "✦ Rename stage", name: "Name", value: name, required: true,
     submit: "Save" });
 
-  if (next !== null) await renameStage(project, index, { id, name }, next);
+  if (next !== null) await renameStage(project, { id, name }, next);
 }
 
 // asked with the stage as it is on disk: one that moved or changed meanwhile is not deleted
 async function remove() {
-  const { project, index, stage: { id, name } } = props;
-  const stage = await readStage(project, index, { id, name });
+  const { project, stage: { id, name } } = props;
+  const stage = await Stage.details(project, { id, name });
 
-  if (stage) await openWindow(DeleteStageWindow, { project, index, stage });
+  if (stage) await openWindow(DeleteStageWindow, { project, stage });
 }
 
 async function addTask() {
-  const { project, index, stage: { id, name } } = props;
-  await newTask({ project, index, id, name });
+  const { project, stage: { id, name } } = props;
+  await newTask({ project, id, name });
 }
 </script>
 

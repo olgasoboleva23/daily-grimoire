@@ -1,7 +1,8 @@
 import "./stubs/dom.mjs";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { seedProjectNotes, seedProjects } from "./stubs/project-data.mjs";
-import { notes as journal } from "#/pages/projects/model/repository/notes.js";
+import { JournalEntry } from "#/pages/projects/model/journalEntry.js";
+import { editNote } from "#/pages/projects/operation/journal.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
@@ -128,7 +129,7 @@ test("+ Entry: About lists the project, its stages and tasks; the note is owned 
     await w.wrapper.find("textarea").setValue("chose beds");
     await w.submit();
   } finally { windows.restore(); }
-  const saved = Object.values(await journal.all()).at(-1);
+  const saved = (await JournalEntry.all()).at(-1);
 
   assert.deepEqual(saved.owner, { kind: "project", id: 1 });
   assert.deepEqual(saved.target, { kind: "stage", id: 1 });
@@ -177,8 +178,8 @@ test("✏️ an entry: its fields prefilled, About not asked again, the edit sav
     await w.submit();
     assert.equal(windows.all.length, 1);
   } finally { windows.restore(); }
-  assert.equal((await journal.all())[2].title, "Dug the beds");
-  assert.equal((await journal.all())[2].link, "Notes/soil.md");
+  assert.equal((await JournalEntry.all()).find(row => row.id === 2).title, "Dug the beds");
+  assert.equal((await JournalEntry.all()).find(row => row.id === 2).link, "Notes/soil.md");
 });
 
 test("the card: the count, the last entry in one line, Start and Final", () => {
@@ -198,13 +199,14 @@ test("saving an older journal editor preserves a newer entry", async t => {
   el.querySelector(".ui-journal__entry [title=Edit]").click();
   const w = await windows.next();
   const newer = { ...notes[2], text: "Newer text from the other editor" };
-  await journal.update(2, () => newer);
+  const { title, text, link, at } = newer;
+  await editNote(2, { title, text, link, at }, notes[2]);
 
   await w.wrapper.get('input[placeholder="empty: the name of what it is about"]')
     .setValue("My heading");
   await w.submit();
 
-  assert.deepEqual((await journal.all())[2], newer);
+  assert.deepEqual((await JournalEntry.all()).find(row => row.id === 2), { id: 2, ...newer });
   assert.equal(windows.all.at(-1), w);
   assert.match(Notice.last, /entry changed/);
 });
@@ -251,11 +253,11 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
     assert.deepEqual(w.props, { title: "Delete entry?", submit: "Delete",
       lines: [{ name: "Entry", text: "Beds chosen" }] });
     await w.close();
-    assert.ok((await journal.all())[3]);
+    assert.ok((await JournalEntry.all()).find(row => row.id === 3));
     remove(1);
     await (await windows.next()).submit();
     await tick();
-    assert.deepEqual(Object.keys(await journal.all()).map(Number), [1, 2, 4]);
+    assert.deepEqual((await JournalEntry.all()).map(row => row.id), [1, 2, 4]);
   } finally { windows.restore(); }
 });
 

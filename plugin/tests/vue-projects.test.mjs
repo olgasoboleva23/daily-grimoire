@@ -96,7 +96,7 @@ test("No cover: a block with the word project; a cover: its picture", () => {
 });
 
 test("a project page: stage buttons, the Links card with its links", () => {
-  projectStore.projects = new Map([[1, { name: "Garden", status: "active", cover: null,
+  projectStore.projects = new Map([[1, { id: 1, name: "Garden", status: "active", cover: null,
     links: [{ title: "Seeds", url: "https://example.com/s" }], stages: [{ id: 1, name: "A", tasks: [] }] }]]);
   const el = mount({ open: 1 }).el;
   assert.ok(el.querySelector(".ui-project__stage [aria-label=rename]"));
@@ -150,7 +150,7 @@ test("No projects: UiEmpty 'No projects yet'", () => {
 test("A filter that matches nothing shows UiEmpty 'No <status> projects'", () => {
   const { el } = mount({ filter: "paused" });
   assert.equal(el.querySelector(".ui-empty"), null);
-  projectStore.projects = new Map([[3, { name: "Poem", status: "idea", stages: [] }]]);
+  projectStore.projects = new Map([[3, { id: 3, name: "Poem", status: "idea", stages: [] }]]);
   const none = mount({ filter: "paused" }).el;
   assert.equal(none.querySelector(".ui-empty").textContent, "✦ No paused projects");
   assert.deepEqual(names(none), []);

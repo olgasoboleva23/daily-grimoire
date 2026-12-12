@@ -1,17 +1,17 @@
 // Delete a confirmed stage, keep its journal, and optionally remove its exclusive undated tasks.
-import { Collection } from "#/shared/db/collection.js";
+import { Project } from "#/entities/project/index.js";
 import { Notice } from "obsidian";
 import { isProjectTask, removeStageRecord } from "#/entities/project/index.js";
 import { removeUndatedLines } from "#/entities/task/index.js";
 import { retarget } from "../operation/journal.js";
 
-export async function deleteStage(key, index, before, { deleteTasks }) {
-  const candidates = await Collection.write(["projects", "projectNotes"], ({ orm }) => {
-    const result = removeStageRecord(orm, key, index, before, deleteTasks);
+export async function deleteStage(key, before, { deleteTasks }) {
+  const candidates = await Project.transaction(transaction => {
+    const result = removeStageRecord(transaction, key, before, deleteTasks);
 
-    if (result) retarget(orm, before.id, key);
+    if (result) retarget(transaction, before.id, key);
     return result;
-  });
+  }, ["projects", "projectNotes"]);
 
   if (!candidates) return false;
   if (candidates.size) {

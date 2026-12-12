@@ -4,7 +4,7 @@ import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { seedTasks, setMaster } from "./stubs/task-data.mjs";
-import { Task, taskDatabase, taskStore } from "#/entities/task/index.js";
+import { Task, TaskEdit, taskStore } from "#/entities/task/index.js";
 import { projectStore, Stage } from "#/entities/project/index.js";
 import { test } from "node:test";
 import { Component } from "obsidian";
@@ -204,7 +204,7 @@ test("a rejected definition change keeps occurrences and Pool on the same saved 
   await testDatabase(t);
   await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1");
   const { records, tasks, pool } = taskStore;
-  await assert.rejects(taskDatabase.write(tables => {
+  await assert.rejects(TaskEdit.transaction(tables => {
     tables.setRecord(1, { name: "Changed", subtasks: [9999] });
     return true;
   }));
@@ -220,11 +220,11 @@ test("a journal edit refreshes its store alone, preserving the last valid entrie
   const entry = { title: "Seeds", owner: null, target: { kind: "project", id: 1 } };
   const tasks = taskStore.tasks, projects = projectStore.projects;
   await seedProjectNotes({ 1: entry });
-  assert.deepEqual(noteStore.notes.get(1), entry);
+  assert.deepEqual(noteStore.notes.get(1), { id: 1, ...entry });
   assert.equal(taskStore.tasks, tasks);
   assert.equal(projectStore.projects, projects);
   await assert.rejects(seedProjectNotes({ 1: null }));
-  assert.deepEqual(noteStore.notes.get(1), entry);
+  assert.deepEqual(noteStore.notes.get(1), { id: 1, ...entry });
   await seedProjectNotes({});
   assert.equal(noteStore.notes.size, 0);
   plugin.unload();
@@ -233,11 +233,11 @@ test("a journal edit refreshes its store alone, preserving the last valid entrie
 
 test("cycle follows boundary writes and period changes independently", async t => {
   const { saveConfig } = await import("#/shared/config/index.js");
-  const { cycles } = await import("#/entities/cycle/model/repository/cycle.js");
+  const { CycleBoundary } = await import("#/entities/cycle/model/cycleBoundary.js");
   const { CycleLog, useCycleStore } = await import("#/entities/cycle/index.js");
   const cycleStore = useCycleStore();
   const { plugin } = await testDatabase(t);
-  await cycles.add({ kind: "start", date: "2024-05-04" });
+  await seedRecords(CycleBoundary, { 1: { kind: "start", date: "2024-05-04" } });
   await saveConfig({ cycle: { period: 5 } });
   assert.equal(new CycleLog(cycleStore.log).on("2024-05-05", cycleStore.period).period, 5);
   const previous = cycleStore.log;
@@ -249,25 +249,24 @@ test("cycle follows boundary writes and period changes independently", async t =
 });
 
 test("Shop follows offers and purchase history independently", async t => {
-  const { purchases } = await import("#/entities/shop/model/repository/purchases.js");
-  const { rewards } = await import("#/entities/shop/model/repository/rewards.js");
-  const { usePurchaseStore, useRewardStore } = await import("#/entities/shop/index.js");
-  const rewardStore = useRewardStore(), purchaseStore = usePurchaseStore();
+  const { Purchase } = await import("#/entities/shop/model/purchase.js");
+  const { Reward } = await import("#/entities/shop/model/reward.js");
+  const { shopStore } = await import("#/entities/shop/index.js");
   const { plugin } = await testDatabase(t);
-  await seedRecords(rewards, { 7: { name: "Coffee", cost: 20 } });
-  assert.deepEqual(rewardStore.rewards, [{ id: 7, name: "Coffee", cost: 20 }]);
-  assert.deepEqual(purchaseStore.purchases, []);
-  const originalOffers = rewardStore.rewards;
+  await seedRecords(Reward, { 7: { name: "Coffee", cost: 20 } });
+  assert.deepEqual(shopStore.rewards, [{ id: 7, name: "Coffee", cost: 20 }]);
+  assert.deepEqual(shopStore.purchases, []);
+  const originalOffers = shopStore.rewards;
   const bought = { date: "2026-11-05", name: "Coffee", price: 20 };
-  await purchases.add(bought);
-  assert.deepEqual(purchaseStore.purchases, [{ id: 1, ...bought }]);
-  assert.equal(rewardStore.rewards, originalOffers);
-  const paid = purchaseStore.purchases;
-  await assert.rejects(seedRecords(rewards, { 7: { cost: 10 } }));
-  assert.equal(rewardStore.rewards, originalOffers);
-  await rewards.remove(7);
-  assert.deepEqual(rewardStore.rewards, []);
-  assert.equal(purchaseStore.purchases, paid);
+  await seedRecords(Purchase, { 1: bought });
+  assert.deepEqual(shopStore.purchases, [{ id: 1, ...bought }]);
+  assert.equal(shopStore.rewards, originalOffers);
+  const paid = shopStore.purchases;
+  await assert.rejects(seedRecords(Reward, { 7: { cost: 10 } }));
+  assert.equal(shopStore.rewards, originalOffers);
+  await seedRecords(Reward, {});
+  assert.deepEqual(shopStore.rewards, []);
+  assert.equal(shopStore.purchases, paid);
   plugin.unload();
-  assert.equal(purchaseStore.purchases, null);
+  assert.equal(shopStore.purchases, null);
 });

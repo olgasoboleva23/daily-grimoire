@@ -38,7 +38,7 @@ const page = computed(() => {
   const entries = stages.flatMap(s => s.entries);
 
   return {
-    key: state.open, p, cover: coverUrl(p, app), stages,
+    key: p.id, p, cover: coverUrl(p, app), stages,
     done: entries.filter(e => e.done).length, total: entries.length,
   };
 });
@@ -136,8 +136,8 @@ async function remove() {
         <ProjectJournal :project="page.key" />
         <UiCard :wings="false" class="ui-project__links" title="Links">
           <div
-            v-for="(l, i) in page.p.links ?? []"
-            :key="`${i} ${l.url}`"
+            v-for="l in page.p.links ?? []"
+            :key="l.id"
             class="ui-project__link ui-row ui-gap-s"
           >
             <a
@@ -146,7 +146,7 @@ async function remove() {
               target="_blank"
               rel="noopener"
             >{{ l.title }}</a>
-            <UiButton title="remove" @click="removeLink(page.key, i, l.url)">×</UiButton>
+            <UiButton title="remove" @click="removeLink(page.key, l)">×</UiButton>
           </div>
           <div class="ui-row ui-gap-s">
             <UiButton kind="chip" class="ui-project__edit" @click="newLink">

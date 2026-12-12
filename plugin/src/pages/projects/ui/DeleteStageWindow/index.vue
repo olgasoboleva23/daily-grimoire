@@ -10,7 +10,6 @@ import { deleteStage } from "../../scenario/deleteStage.js";
 
 const props = defineProps({
   project: { type: Number, required: true },
-  index: { type: Number, required: true },
   stage: { type: Object, required: true },
 });
 const emit = defineEmits(["done"]);
@@ -19,7 +18,7 @@ const deleteTasks = ref(false);
 const { busy, run } = useWrite(emit);
 
 const remove = () => run(() =>
-  deleteStage(props.project, props.index, props.stage, { deleteTasks: deleteTasks.value }));
+  deleteStage(props.project, props.stage, { deleteTasks: deleteTasks.value }));
 </script>
 
 <template>
