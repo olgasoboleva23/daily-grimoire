@@ -13,6 +13,7 @@ export class DbModel extends RecordModel {
     return database.read(connection => query(ormFor(connection)));
   }
 
+  /** @template R @param {(transaction: ReturnType<typeof ormFor>) => R} change */
   static transaction(change, scope = this.scope) {
     return database.write(connection => change(ormFor(connection)), scope);
   }
@@ -21,8 +22,8 @@ export class DbModel extends RecordModel {
     return observe(this.scope, onChange, onClose);
   }
 
-  static watch(onChange, onClose = () => onChange(null)) {
-    return this.subscribe((orm, event) => onChange(this.readAll(orm), event), onClose);
+  static watch(onChange, onClose = () => onChange(null), select = orm => this.readAll(orm)) {
+    return observe(this.scope, onChange, onClose, select);
   }
 
   static readAll(orm) {

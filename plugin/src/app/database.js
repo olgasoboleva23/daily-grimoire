@@ -1,4 +1,4 @@
-import { connectDatabase, disconnectModels, publishDatabase } from "#/shared/db/connection.js";
+import { connectDatabase, disconnectModels, preparePublication } from "#/shared/db/connection.js";
 import schema from "./schema.sql";
 
 const SCHEMA_VERSION = 8;
@@ -11,10 +11,10 @@ export function startDatabase(plugin) {
       db.run(schema);
       return true;
     },
-    publish(db, scope, kind) {
+    prepare(db, scope, kind) {
       if (kind !== "saved" && version(db) !== SCHEMA_VERSION)
         throw new Error("Unknown SQLite database version");
-      publishDatabase(db, scope, kind);
+      return preparePublication(db, scope, kind);
     },
     onClose: disconnectModels,
   });

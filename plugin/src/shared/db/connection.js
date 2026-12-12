@@ -6,40 +6,59 @@ let closing;
 
 export let database;
 
-export function observe(scope, onChange, onClose, initial = true) {
+export function observe(scope, onChange, onClose, select = orm => orm) {
   const connection = database;
-  const watcher = { scope, onChange, onClose, pending: initial && Boolean(connection) };
+  const watcher = { scope, onChange, onClose, select, pending: Boolean(connection) };
   watchers.add(watcher);
   if (watcher.pending) {
     void connection.read(db => {
       if (watcher.pending && connection === database && watchers.has(watcher)) {
         watcher.pending = false;
-        onChange(ormFor(db), { kind: "opened", scope: undefined });
+        onChange(select(ormFor(db)), { kind: "opened", scope: undefined });
       }
     }).catch(error => console.error(scope, error));
   }
+
   return () => watchers.delete(watcher);
 }
 
-export function publishDatabase(db, scope, kind) {
+// Read and validate every affected model before making any of its values visible.
+export function preparePublication(db, scope, kind) {
   const scopes = Array.isArray(scope) ? scope : [scope];
-  const orm = ormFor(db);
+  const orm = ormFor(db), event = { kind, scope };
+  const updates = [];
+
   for (const watcher of watchers) {
     if (scope && watcher.scope && !scopes.includes(watcher.scope)) continue;
-    watcher.pending = false;
-    watcher.onChange(orm, { kind, scope });
+    updates.push({ watcher, value: watcher.select(orm) });
   }
+
+  return () => {
+    for (const { watcher, value } of updates) {
+      if (!watchers.has(watcher)) continue;
+      watcher.pending = false;
+      try { watcher.onChange(value, event); }
+      catch (error) { console.error(watcher.scope, error); }
+    }
+  };
 }
 
 export function disconnectModels() {
-  for (const watcher of watchers) watcher.onClose?.();
+  for (const watcher of watchers) {
+    try { watcher.onClose?.(); }
+    catch (error) { console.error(watcher.scope, error); }
+  }
 }
 
-export async function connectDatabase(plugin, { initialize, publish, onClose }) {
+export async function connectDatabase(plugin, { initialize, prepare, onClose }) {
   const vault = plugin.app.vault;
   let active = true;
   const connection = new VaultDatabase(vault, DATABASE, (db, scope, kind) => {
-    if (active) publish(db, scope, kind);
+    if (!active) return;
+    const notify = prepare(db, scope, kind);
+
+    // The plugin can unload while the prepared SQLite image is being saved.
+    return () => { if (active) notify(); };
   });
 
   const stop = () => {
@@ -62,7 +81,7 @@ export async function connectDatabase(plugin, { initialize, publish, onClose }) 
 
   database = connection;
   try {
-    publish(opened, undefined, "opened");
+    prepare(opened, undefined, "opened")();
   } catch (error) {
     stop();
     throw error;

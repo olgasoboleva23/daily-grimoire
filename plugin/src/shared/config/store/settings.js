@@ -10,6 +10,7 @@ function configuration(values) {
     levels, levelCost } = storedSettings(values);
   const labels = THEME_LABELS[theme] ?? UI_LABELS;
   const startPrompt = new ProjectPrompt(promptStart), finalPrompt = new ProjectPrompt(promptFinal);
+
   return {
     difficulties, areas, theme, dishTypes, levelCost, labels, startPrompt, finalPrompt,
     promptStart: startPrompt.text, promptFinal: finalPrompt.text, cycle: { period },
@@ -24,5 +25,8 @@ function configuration(values) {
 }
 
 export const { state: settingsStore } = new Store({ state: configuration() });
+
 export const applyConfig = values => { Object.assign(settingsStore, configuration(values)); };
-Setting.watch(applyConfig, () => applyConfig());
+
+Setting.watch(config => { Object.assign(settingsStore, config); }, () => applyConfig(),
+  orm => configuration(Setting.readAll(orm)));

@@ -6,7 +6,7 @@ import { serial } from "../vault/files.js";
 
 const ormByConnection = new WeakMap();
 
-/** @returns {ReturnType<typeof drizzle>} */
+/** @returns {import("drizzle-orm/sql-js").SQLJsDatabase} */
 export function ormFor(connection) {
   if (!ormByConnection.has(connection)) ormByConnection.set(connection, drizzle(connection));
   return ormByConnection.get(connection);
@@ -24,10 +24,10 @@ export class VaultDatabase {
   #bytes;
   #queue = serial();
 
-  constructor(vault, path, onChange) {
+  constructor(vault, path, prepare) {
     this.vault = vault;
     this.path = path;
-    this.onChange = onChange;
+    this.prepare = prepare;
   }
 
   async open(initialize) {
@@ -73,9 +73,11 @@ export class VaultDatabase {
       const SQL = await sqlite();
       const replacement = new SQL.Database(bytes);
 
+      let notify;
+
       try {
         replacement.run("PRAGMA foreign_keys = ON");
-        this.onChange(replacement, undefined, "fileReplaced");
+        notify = this.prepare(replacement, undefined, "fileReplaced");
       } catch (error) {
         replacement.close();
         throw error;
@@ -84,6 +86,7 @@ export class VaultDatabase {
       this.#db.close();
       this.#db = replacement;
       this.#bytes = bytes;
+      notify?.();
     }
 
     return file;
@@ -102,21 +105,21 @@ export class VaultDatabase {
     return this.#queue(async () => {
       const file = await this.#refresh();
       const db = this.#db;
+      let notify, result;
       db.run("BEGIN");
       try {
-        const result = await change(db);
+        result = await change(db);
 
         if (!result) {
           db.run("ROLLBACK");
           return result;
         }
 
+        notify = this.prepare(db, scope, "saved");
         db.run("COMMIT");
         const bytes = db.export();
         db.run("PRAGMA foreign_keys = ON");
         await this.#save(file, bytes);
-        this.onChange(db, scope, "saved");
-        return result;
       } catch (error) {
         const SQL = await sqlite();
         db.close();
@@ -124,6 +127,9 @@ export class VaultDatabase {
         this.#db.run("PRAGMA foreign_keys = ON");
         throw error;
       }
+
+      notify?.();
+      return result;
     });
   }
 
