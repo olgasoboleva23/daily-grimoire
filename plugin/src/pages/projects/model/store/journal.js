@@ -1,6 +1,6 @@
 import { Store } from "#/shared/lib/store.js";
 import { JournalEntry } from "../journalEntry.js";
-import { readNotes } from "../../operation/journal.js";
+import { JournalOperations } from "../../operation/journal.js";
 
 class ProjectJournalStore extends Store {
   constructor() {
@@ -10,7 +10,7 @@ class ProjectJournalStore extends Store {
   watch() {
     JournalEntry.watch(rows => {
       this.state.notes = rows && new Map(rows.map(row => [row.id, row]));
-    }, undefined, readNotes);
+    }, undefined, JournalOperations.index);
   }
 }
 

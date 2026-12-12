@@ -20,7 +20,7 @@ export class TaskEdit {
   #rowsBefore = new Map();
 
   record(id) {
-    const row = id && TaskOperations.readRecords(id)[0];
+    const row = id && TaskOperations.show(id);
 
     if (!row) return undefined;
     const { id: _id, ...fields } = row;
@@ -89,7 +89,7 @@ export class TaskEdit {
   }
 
   allRecords() {
-    return Object.fromEntries(TaskOperations.readRecords().map(({ id, ...fields }) =>
+    return Object.fromEntries(TaskOperations.index().map(({ id, ...fields }) =>
       [id, fields]));
   }
 

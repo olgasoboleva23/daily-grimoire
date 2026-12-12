@@ -19,7 +19,7 @@ export class TaskStore extends Store {
   watch() {
     TaskDefinition.watch(data => { Object.assign(this.state, data); },
       () => { this.state.ready = false; }, () => ({
-        ...TaskStore.fromRows(TaskOperations.readRecords()),
+        ...TaskStore.fromRows(TaskOperations.index()),
         masterItems: TaskStore.occurrenceItems(TaskOccurrence.all()), ready: true,
       }));
   }

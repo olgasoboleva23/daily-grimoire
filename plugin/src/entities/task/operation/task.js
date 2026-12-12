@@ -25,7 +25,15 @@ export class TaskOperations extends RecordOperations {
       .returning({ id: goals.id }).get().id;
   }
 
-  static readRecords(id) {
+  static index() {
+    return TaskDefinition.read(() => TaskOperations.#rows());
+  }
+
+  static show(id) {
+    return TaskDefinition.read(() => TaskOperations.#rows(id)[0]);
+  }
+
+  static #rows(id = undefined) {
     const byTask = column => id === undefined ? undefined : eq(column, id);
     const results = new Map();
 

@@ -9,7 +9,7 @@ class DishStore extends Store {
 
   watch() {
     Dish.watch(dishes => { this.state.dishes = dishes; },
-      () => { this.state.dishes = []; }, () => DishOperations.readAll());
+      () => { this.state.dishes = []; }, DishOperations.index);
   }
 }
 

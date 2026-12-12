@@ -5,7 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { notes } from "#/shared/db/tables.js";
 import { JournalEntry } from "../model/journalEntry.js";
 
-class JournalOperations extends RecordOperations {
+export class JournalOperations extends RecordOperations {
   constructor() {
     super(JournalEntry, ({ title, text, link, at }) =>
       [title ?? "", text ?? "", link ?? "", at ?? ""]);
@@ -13,14 +13,15 @@ class JournalOperations extends RecordOperations {
 
   changedRecordMessage = "journal entry changed meanwhile: open its window again";
 
-  noteFields({ owner_kind, owner_id, target_kind, target_id, ...fields }) {
+  static #noteFields({ owner_kind, owner_id, target_kind, target_id, ...fields }) {
     return { ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null)),
       owner: owner_id === null ? null : { kind: owner_kind, id: owner_id },
       target: { kind: target_kind, id: target_id } };
   }
 
-  readNotes = () => JournalEntry.read(
-    () => JournalEntry.all().map(row => this.noteFields(row)));
+  static index() {
+    return JournalEntry.read(() => JournalEntry.all().map(JournalOperations.#noteFields));
+  }
 
   addNote = async ({ owner = null, target, title = "", text = "", link = "",
     at = window.moment().format("YYYY-MM-DDTHH:mm") }) => {
@@ -54,5 +55,5 @@ class JournalOperations extends RecordOperations {
     .where(and(eq(notes.target_kind, "stage"), eq(notes.target_id, stage))).run();
 }
 
-export const { readNotes, addNote, editNote, removeNote, removeOwned, retarget } =
+export const { addNote, editNote, removeNote, removeOwned, retarget } =
   new JournalOperations();

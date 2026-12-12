@@ -11,7 +11,7 @@ import { projects, project_links as links, project_stages as stages,
   project_stage_tasks as members } from "#/shared/db/tables.js";
 import { Stage } from "../model/stage.js";
 
-class ProjectOperations extends RecordOperations {
+export class ProjectOperations extends RecordOperations {
   constructor() {
     super(Project, record => new Project(record).editableFields);
   }
@@ -20,7 +20,7 @@ class ProjectOperations extends RecordOperations {
   changedRecordMessage = this.missingRecordMessage;
   changedProject = () => this.say(this.changedRecordMessage);
 
-  projectFields({ id, position, is_shown_in_calendar, ...fields }) {
+  static #projectFields({ id, position, is_shown_in_calendar, ...fields }) {
     const record = Object.fromEntries(Object.entries(fields)
       .filter(([field, value]) => field === "cover" || value !== null));
 
@@ -28,13 +28,13 @@ class ProjectOperations extends RecordOperations {
     return record;
   }
 
-  projectRecords(id) {
+  static #projectRecords(id) {
     const byProject = column => id === undefined ? undefined : eq(column, id);
     const rows = id === undefined ? Project.all() : [Project.find(id)].filter(Boolean);
 
     if (!rows.length) return [];
     const records = new Map(rows.map(row =>
-      [row.id, { id: row.id, ...this.projectFields(row), stages: [] }]));
+      [row.id, { id: row.id, ...ProjectOperations.#projectFields(row), stages: [] }]));
 
     for (const { id: linkId, project_id, title, url } of Project.select().from(links)
       .where(byProject(links.project_id)).orderBy(links.project_id, links.position).all())
@@ -63,13 +63,15 @@ class ProjectOperations extends RecordOperations {
   readProjectFields = id => Project.read(() => {
     const row = Project.find(id);
 
-    return row && { id, ...this.projectFields(row) };
+    return row && { id, ...ProjectOperations.#projectFields(row) };
   });
 
-  readProjects = () => Project.read(() => this.projectRecords());
+  static index() {
+    return Project.read(() => ProjectOperations.#projectRecords());
+  }
 
   readProject = id =>
-    Project.read(() => this.projectRecords(id)[0] ?? null);
+    Project.read(() => ProjectOperations.#projectRecords(id)[0] ?? null);
 
   readStage = (project, expected) =>
     Stage.read(() => {
@@ -232,7 +234,7 @@ class ProjectOperations extends RecordOperations {
 }
 
 export const {
-  readProjectFields, readProjects, readProject, readStage, isProjectTask, changedProject,
+  readProjectFields, readProject, readStage, isProjectTask, changedProject,
   createProject, newProject, saveProject, editProject, renameStage, addLink, removeLink,
   addStage, addTaskToStage, removeProjectRecord, removeStageRecord, trashProjectCover,
 } = new ProjectOperations();

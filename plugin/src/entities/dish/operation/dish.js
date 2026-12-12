@@ -23,7 +23,11 @@ export class DishOperations extends RecordOperations {
   missingRecordMessage = changed;
   changedRecordMessage = changed;
 
-  static readAll(condition) {
+  static index() {
+    return Dish.read(() => DishOperations.#rows());
+  }
+
+  static #rows(condition = undefined) {
     const replacementUse = Dish.select({ id: replacementTable.id }).from(replacementTable)
       .where(eq(replacementTable.alternative_id, ingredientTable.id));
     const rows = Dish.select({
@@ -140,7 +144,7 @@ export class DishOperations extends RecordOperations {
 
   static find(id) {
     return Dish.read(() => {
-      const [dish] = this.readAll(and(eq(recipeTable.id, id), Dish.available));
+      const [dish] = this.#rows(and(eq(recipeTable.id, id), Dish.available));
 
       return dish?.record ?? null;
     });
@@ -171,7 +175,7 @@ export class DishOperations extends RecordOperations {
 
     return this.#save(async () => {
       const saved = await Dish.transaction(() => {
-        const [dish] = DishOperations.readAll(eq(recipeTable.id, id));
+        const [dish] = DishOperations.#rows(eq(recipeTable.id, id));
         const current = dish?.record;
         const result = this.checkRecord(current, check, before ? { before } : {});
 

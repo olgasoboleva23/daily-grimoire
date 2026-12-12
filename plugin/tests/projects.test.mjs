@@ -1,7 +1,7 @@
 import { seedTasks } from "./stubs/task-data.mjs";
 import { allProjects, seedProjectNotes } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { readNotes } from "#/pages/projects/operation/journal.js";
+import { JournalOperations } from "#/pages/projects/operation/journal.js";
 // Project writes with an in-memory vault and made-up projects, tasks and covers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -312,9 +312,9 @@ test("stage deletion retargets journal entries; project deletion checks ownershi
   await seedProjectNotes({ 1: { owner, target: { kind: "stage", id: 1 } },
     2: { owner, target }, 3: other, 4: { owner: null, target } });
   assert.equal(await deleteStage(1, await readStage(1, { id: 1, name: "Work" }), {}), true);
-  assert.deepEqual((await readNotes())[0].target, owner);
+  assert.deepEqual((await JournalOperations.index())[0].target, owner);
   await deleteProject(1, await readProject(1));
-  assert.deepEqual((await readNotes()), [{ id: 3, ...other }, { id: 4, owner: null, target }]);
+  assert.deepEqual((await JournalOperations.index()), [{ id: 3, ...other }, { id: 4, owner: null, target }]);
 });
 
 test("renameStage updates the stage matching its ID and original name", async t => {

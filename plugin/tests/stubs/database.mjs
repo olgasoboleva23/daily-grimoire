@@ -1,6 +1,6 @@
 import { RecordModel } from "#/shared/lib/recordModel.js";
 import { eq } from "drizzle-orm";
-import { products as productTable, shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
+import { shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
 import { Component } from "obsidian";
 import { startDatabase } from "#/app/database.js";
 import { DishOperations } from "#/entities/dish/index.js";
@@ -97,12 +97,9 @@ function saveShoppingEntry(id, record) {
 
 export async function seedMarket({ products = {}, dishes = {}, list = {} } = {}) {
   await RecordModel.transaction(() => {
-    for (const [id, record] of Object.entries(products)) {
-      const key = Number(id);
-      const before = ProductOperations.readAll(eq(productTable.id, key))[id];
-
-      ProductOperations.saveRecord(key, record, before);
-    }
+    const existing = ProductOperations.index();
+    for (const [id, record] of Object.entries(products))
+      ProductOperations.saveRecord(Number(id), record, existing[id]);
     for (const [id, record] of Object.entries(dishes)) DishOperations.saveRecord(Number(id), record);
     for (const [id, record] of Object.entries(list)) saveShoppingEntry(Number(id), record);
     return true;
@@ -110,7 +107,7 @@ export async function seedMarket({ products = {}, dishes = {}, list = {} } = {})
 }
 
 export const readMarketRows = () => RecordModel.read(() => ({
-  products: ProductOperations.readAll(),
-  list: MarketItemOperations.readAll(),
-  dishes: Object.fromEntries(DishOperations.readAll().map(({ id, record }) => [id, record])),
+  products: ProductOperations.index(),
+  list: MarketItemOperations.index(),
+  dishes: Object.fromEntries(DishOperations.index().map(({ id, record }) => [id, record])),
 }));

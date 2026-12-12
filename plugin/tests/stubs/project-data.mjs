@@ -2,10 +2,10 @@ import { RecordModel } from "#/shared/lib/recordModel.js";
 import { JournalEntry } from "#/pages/projects/model/journalEntry.js";
 // Replace project fixtures in a single database snapshot.
 import { projects, project_stages, project_links, project_stage_tasks, notes } from "#/shared/db/tables.js";
-import { readProjects } from "#/entities/project/operation/project.js";
+import { ProjectOperations } from "#/entities/project/operation/project.js";
 import { Project } from "#/entities/project/model/project.js";
 
-export const allProjects = async () => Object.fromEntries((await readProjects()).map(row => [row.id, row]));
+export const allProjects = async () => Object.fromEntries((await ProjectOperations.index()).map(row => [row.id, row]));
 
 export const seedProjects = records => Project.transaction(() => {
   RecordModel.delete(projects).run();

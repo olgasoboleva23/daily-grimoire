@@ -12,7 +12,11 @@ import { Product } from "../model/product.js";
 export const adding = serial();
 
 export class ProductOperations extends RecordOperations {
-  static readAll(condition) {
+  static index() {
+    return Product.read(() => ProductOperations.#rows());
+  }
+
+  static #rows(condition = undefined) {
     const rows = Product.select({ product: products, mark: marksTable.mark_id }).from(products)
       .leftJoin(marksTable, eq(marksTable.product_id, products.id)).where(condition)
       .orderBy(sql`${products}.rowid`, marksTable.position).all();
@@ -45,7 +49,7 @@ export class ProductOperations extends RecordOperations {
   }
 
   static find(id) {
-    return Product.read(() => this.readAll(and(eq(products.id, id), Product.available))[id]
+    return Product.read(() => this.#rows(and(eq(products.id, id), Product.available))[id]
       ?? null);
   }
 
@@ -77,7 +81,7 @@ export class ProductOperations extends RecordOperations {
   editProduct = async (id, values, before) => {
     let problem;
     const saved = await Product.transaction(() => {
-      const current = ProductOperations.readAll(eq(products.id, id))[id];
+      const current = ProductOperations.#rows(eq(products.id, id))[id];
 
       if (!current || current.deleted || !RecordOperations.matches(current, before)) return false;
       const result = contract.product(values);

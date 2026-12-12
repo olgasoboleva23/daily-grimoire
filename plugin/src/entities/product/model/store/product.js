@@ -22,7 +22,7 @@ class ProductCatalogStore extends Store {
 
   watch() {
     Product.watch(products => { this.state.products = products; },
-      () => { this.state.products = {}; }, ProductOperations.readAll);
+      () => { this.state.products = {}; }, ProductOperations.index);
   }
 }
 
@@ -33,7 +33,7 @@ class ShoppingListStore extends Store {
 
   watch() {
     MarketItem.watch(entries => { this.state.entries = entries; },
-      () => { this.state.entries = null; }, MarketItemOperations.readAll);
+      () => { this.state.entries = null; }, MarketItemOperations.index);
   }
 }
 

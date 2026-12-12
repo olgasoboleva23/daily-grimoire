@@ -11,19 +11,21 @@ import { MarketItem } from "../model/marketItem.js";
 const changed = "The item changed meanwhile, nothing written";
 
 export class MarketItemOperations extends RecordOperations {
-  static readAll() {
-    const rows = MarketItem.select({ entry: entries, dish: needs.dish, amount: needs.amount })
-      .from(entries)
-      .leftJoin(needs, eq(needs.list_id, entries.id)).orderBy(entries.id, needs.position).all();
-    const records = {};
+  static index() {
+    return MarketItem.read(() => {
+      const rows = MarketItem.select({ entry: entries, dish: needs.dish, amount: needs.amount })
+        .from(entries)
+        .leftJoin(needs, eq(needs.list_id, entries.id)).orderBy(entries.id, needs.position).all();
+      const records = {};
 
-    for (const { entry: { id, product_id, purchased_on }, dish, amount } of rows) {
-      const record = records[id] ??= { item: product_id, done: purchased_on };
+      for (const { entry: { id, product_id, purchased_on }, dish, amount } of rows) {
+        const record = records[id] ??= { item: product_id, done: purchased_on };
 
-      if (dish !== null) (record.needs ??= []).push({ dish, amount });
-    }
+        if (dish !== null) (record.needs ??= []).push({ dish, amount });
+      }
 
-    return records;
+      return records;
+    });
   }
 
   writeShoppingList = async input => {
