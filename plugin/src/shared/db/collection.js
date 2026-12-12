@@ -10,8 +10,10 @@ export class Collection {
   }
 
   static publish(reader, scope) {
+    const scopes = Array.isArray(scope) ? scope : [scope];
+
     for (const watcher of Collection.#watchers)
-      if (!scope || watcher.scope === scope) watcher.onChange(reader);
+      if (!scope || scopes.includes(watcher.scope)) watcher.onChange(reader, scope);
   }
 
   static disconnect() {

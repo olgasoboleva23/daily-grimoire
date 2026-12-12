@@ -143,4 +143,117 @@ CREATE TABLE dish_ingredient_alternatives (
 CREATE INDEX dish_ingredient_alternatives_target
   ON dish_ingredient_alternatives(dish_id, alternative_position);
 
+-- Goals keep their external keys even when a previously linked goal is removed.
+CREATE TABLE goals (
+  id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, days TEXT CHECK(json_valid(days) OR days IS NULL),
+  per_week INTEGER, min TEXT, plan TEXT, remind TEXT
+);
+
+CREATE TABLE projects (
+  id TEXT PRIMARY KEY NOT NULL,
+  name TEXT NOT NULL,
+  status TEXT,
+  description TEXT,
+  cover TEXT,
+  result TEXT,
+  notes TEXT,
+  show_in_calendar INTEGER CHECK (show_in_calendar IN (0, 1))
+);
+CREATE TABLE project_links (
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  url TEXT NOT NULL,
+  PRIMARY KEY(project_id, position)
+);
+CREATE TABLE project_stages (
+  id TEXT PRIMARY KEY NOT NULL,
+  project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  UNIQUE(project_id, position)
+);
+CREATE TABLE project_stage_tasks (
+  stage_id TEXT NOT NULL REFERENCES project_stages(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  task_id TEXT NOT NULL,
+  PRIMARY KEY(stage_id, position)
+);
+CREATE INDEX project_stage_tasks_task ON project_stage_tasks(task_id);
+CREATE TABLE project_notes (
+  id TEXT PRIMARY KEY NOT NULL,
+  owner_kind TEXT,
+  owner_id TEXT,
+  target_kind TEXT NOT NULL,
+  target_id TEXT NOT NULL,
+  title TEXT,
+  text TEXT,
+  link TEXT,
+  at TEXT,
+  CHECK ((owner_kind IS NULL) = (owner_id IS NULL))
+);
+
+-- Food settings and ordered mark definitions
+
+CREATE TABLE food_settings (
+  id INTEGER PRIMARY KEY CHECK(id = 1),
+  training_task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL
+);
+CREATE TABLE food_marks (
+  position INTEGER PRIMARY KEY,
+  tag TEXT, icon TEXT NOT NULL, name TEXT
+);
+
+-- Medication courses, prescribed schedules and daily history
+
+CREATE TABLE medication_courses (
+  id TEXT PRIMARY KEY NOT NULL, start TEXT NOT NULL, notes TEXT,
+  is_archived INTEGER CHECK(is_archived IN (0,1))
+);
+CREATE TABLE course_medicines (
+  course_id TEXT NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL, name TEXT NOT NULL, code TEXT, dose TEXT, meal TEXT,
+  times TEXT CHECK(times IS NULL OR (json_valid(times) AND json_type(times)='array')),
+  ranges TEXT CHECK(ranges IS NULL OR (json_valid(ranges) AND json_type(ranges)='array')),
+  PRIMARY KEY(course_id, position)
+);
+CREATE TABLE course_marks (
+  course_id TEXT NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
+  date TEXT NOT NULL, dose_key TEXT NOT NULL, mark TEXT NOT NULL,
+  PRIMARY KEY(course_id, date, dose_key)
+);
+CREATE TABLE course_day_notes (
+  course_id TEXT NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
+  date TEXT NOT NULL, note TEXT NOT NULL,
+  PRIMARY KEY(course_id, date)
+);
+
+-- Cycle boundaries and purchases for gold.
+CREATE TABLE cycle_boundaries (
+  id TEXT PRIMARY KEY NOT NULL,
+  kind TEXT NOT NULL CHECK(kind IN ('start','end')),
+  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date)
+);
+CREATE TABLE rewards (
+  id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, cost REAL NOT NULL
+);
+CREATE TABLE reward_purchases (
+  id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, price REAL NOT NULL, date TEXT NOT NULL
+);
+
+CREATE TABLE settings (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL CHECK (json_valid(value))
+);
+
+CREATE TABLE pomodoro (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL CHECK (json_valid(value))
+);
+
+CREATE TABLE finance_rules (
+  key TEXT PRIMARY KEY NOT NULL,
+  value TEXT NOT NULL CHECK (json_valid(value))
+);
+
 PRAGMA user_version = 6;

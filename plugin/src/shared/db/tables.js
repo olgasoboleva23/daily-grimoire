@@ -2,6 +2,50 @@
 /* eslint-disable max-len -- Generated expressions can exceed the line limit. */
 /* eslint-disable padding-line-between-statements -- Formatted by esbuild. */
 import { sqliteTable, primaryKey, text, integer, real } from "drizzle-orm/sqlite-core";
+const course_day_notes = sqliteTable(
+  "course_day_notes",
+  {
+    course_id: text().notNull(),
+    date: text().notNull(),
+    note: text().notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.course_id, table.date], name: "course_day_notes_course_id_date_pk" })
+  ]
+);
+const course_marks = sqliteTable(
+  "course_marks",
+  {
+    course_id: text().notNull(),
+    date: text().notNull(),
+    dose_key: text().notNull(),
+    mark: text().notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.course_id, table.date, table.dose_key], name: "course_marks_course_id_date_dose_key_pk" })
+  ]
+);
+const course_medicines = sqliteTable(
+  "course_medicines",
+  {
+    course_id: text().notNull(),
+    position: integer().notNull(),
+    name: text().notNull(),
+    code: text(),
+    dose: text(),
+    meal: text(),
+    times: text(),
+    ranges: text()
+  },
+  (table) => [
+    primaryKey({ columns: [table.course_id, table.position], name: "course_medicines_course_id_position_pk" })
+  ]
+);
+const cycle_boundaries = sqliteTable("cycle_boundaries", {
+  id: text().primaryKey().notNull(),
+  kind: text().notNull(),
+  date: text().notNull()
+});
 const dish_ingredient_alternatives = sqliteTable(
   "dish_ingredient_alternatives",
   {
@@ -36,9 +80,19 @@ const dishes = sqliteTable("dishes", {
   link: text(),
   is_archived: integer()
 });
+const finance_rules = sqliteTable("finance_rules", {
+  key: text().primaryKey().notNull(),
+  value: text().notNull()
+});
 const food_days = sqliteTable("food_days", {
   date: text().primaryKey().notNull(),
   note: text().default("").notNull()
+});
+const food_marks = sqliteTable("food_marks", {
+  position: integer().primaryKey(),
+  tag: text(),
+  icon: text().notNull(),
+  name: text()
 });
 const food_meals = sqliteTable(
   "food_meals",
@@ -52,6 +106,19 @@ const food_meals = sqliteTable(
     primaryKey({ columns: [table.date, table.position], name: "food_meals_date_position_pk" })
   ]
 );
+const food_settings = sqliteTable("food_settings", {
+  id: integer().primaryKey(),
+  training_task_id: text()
+});
+const goals = sqliteTable("goals", {
+  id: text().primaryKey().notNull(),
+  name: text().notNull(),
+  days: text(),
+  per_week: integer(),
+  min: text(),
+  plan: text(),
+  remind: text()
+});
 const journal_entries = sqliteTable(
   "journal_entries",
   {
@@ -71,6 +138,16 @@ const journals = sqliteTable("journals", {
   lag: real().notNull(),
   deleted: integer()
 });
+const medication_courses = sqliteTable("medication_courses", {
+  id: text().primaryKey().notNull(),
+  start: text().notNull(),
+  notes: text(),
+  is_archived: integer()
+});
+const pomodoro = sqliteTable("pomodoro", {
+  key: text().primaryKey().notNull(),
+  value: text().notNull()
+});
 const product_marks = sqliteTable(
   "product_marks",
   {
@@ -87,6 +164,71 @@ const products = sqliteTable("products", {
   name: text().notNull(),
   type: text().notNull(),
   is_archived: integer()
+});
+const project_links = sqliteTable(
+  "project_links",
+  {
+    project_id: text().notNull(),
+    position: integer().notNull(),
+    title: text().notNull(),
+    url: text().notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.project_id, table.position], name: "project_links_project_id_position_pk" })
+  ]
+);
+const project_notes = sqliteTable("project_notes", {
+  id: text().primaryKey().notNull(),
+  owner_kind: text(),
+  owner_id: text(),
+  target_kind: text().notNull(),
+  target_id: text().notNull(),
+  title: text(),
+  text: text(),
+  link: text(),
+  at: text()
+});
+const project_stage_tasks = sqliteTable(
+  "project_stage_tasks",
+  {
+    stage_id: text().notNull(),
+    position: integer().notNull(),
+    task_id: text().notNull()
+  },
+  (table) => [
+    primaryKey({ columns: [table.stage_id, table.position], name: "project_stage_tasks_stage_id_position_pk" })
+  ]
+);
+const project_stages = sqliteTable("project_stages", {
+  id: text().primaryKey().notNull(),
+  project_id: text().notNull(),
+  position: integer().notNull(),
+  name: text().notNull()
+});
+const projects = sqliteTable("projects", {
+  id: text().primaryKey().notNull(),
+  name: text().notNull(),
+  status: text(),
+  description: text(),
+  cover: text(),
+  result: text(),
+  notes: text(),
+  show_in_calendar: integer()
+});
+const reward_purchases = sqliteTable("reward_purchases", {
+  id: text().primaryKey().notNull(),
+  name: text().notNull(),
+  price: real().notNull(),
+  date: text().notNull()
+});
+const rewards = sqliteTable("rewards", {
+  id: text().primaryKey().notNull(),
+  name: text().notNull(),
+  cost: real().notNull()
+});
+const settings = sqliteTable("settings", {
+  key: text().primaryKey().notNull(),
+  value: text().notNull()
 });
 const shopping_list = sqliteTable("shopping_list", {
   id: integer().primaryKey(),
@@ -160,15 +302,33 @@ const weight_measurements = sqliteTable("weight_measurements", {
   kg: real().notNull()
 });
 export {
+  course_day_notes,
+  course_marks,
+  course_medicines,
+  cycle_boundaries,
   dish_ingredient_alternatives,
   dish_ingredients,
   dishes,
+  finance_rules,
   food_days,
+  food_marks,
   food_meals,
+  food_settings,
+  goals,
   journal_entries,
   journals,
+  medication_courses,
+  pomodoro,
   product_marks,
   products,
+  project_links,
+  project_notes,
+  project_stage_tasks,
+  project_stages,
+  projects,
+  reward_purchases,
+  rewards,
+  settings,
   shopping_list,
   shopping_needs,
   task_occurrences,
