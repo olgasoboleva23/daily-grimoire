@@ -6,7 +6,7 @@ import { say } from "#/shared/ui/notice.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { openUi } from "#/shared/host/index.js";
 import * as contract from "../../contract/course.js";
-import { readCourse } from "../../model/repository/courses.js";
+import { Course } from "../../model/course.js";
 import CourseWindow from "./index.vue";
 
 export async function openNewCourse() {
@@ -17,10 +17,10 @@ export async function openNewCourse() {
 }
 
 export async function openEditCourse(id) {
-  const rec = await readCourse(id);
+  const course = await Course.find(id);
 
-  if (!rec) return void say("that course is gone");
-  const values = contract.formValues(rec);
+  if (!course) return void say("that course is gone");
+  const values = contract.formValues(course.record);
 
   return openWindow(CourseWindow, { id, values, before: values });
 }

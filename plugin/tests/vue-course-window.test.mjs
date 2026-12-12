@@ -3,7 +3,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { testDatabase } from "./stubs/database.mjs";
-import { seedCourses, readCourses } from "./stubs/health.mjs";
+import { seedCourses, readCourses } from "./stubs/courses.mjs";
 
 // A medication course's window (entities/course/ui/CourseWindow), new and edit, through the
 // test frame as its openers do (the commands, the course's ✎): its stacked medicines, days that

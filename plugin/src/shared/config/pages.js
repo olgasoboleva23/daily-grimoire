@@ -10,7 +10,7 @@ export const pages = {
   finance: { title: "Finance", icon: "💰", widget: "finance", card: true, note: FINANCE_PAGE },
   shop: { title: "Shop", icon: "🛍" },
   supplies: { title: "Supplies", icon: "📦", note: `${SUPPLIES}.md` },
-  meds: { title: "Medication", icon: "💊", widget: "meds" },
+  meds: { title: "Medication", icon: "💊" },
   food: { title: "Food", icon: "🍽", widget: "food", card: true },
   recipes: { title: "Recipes", icon: "📖", widget: "recipes", card: true },
 };

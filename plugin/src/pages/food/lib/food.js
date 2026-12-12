@@ -14,6 +14,7 @@ export function forFood(course) {
       return { code: labels.get(m.code), name: m.name, days: lastDay(ranges), ranges };
     }),
     taken: new Map(Object.entries(course.marks).map(([date, marks]) => [date,
-      new Set(Object.keys(marks).filter(k => marks[k].mark === "✅" && code[k]).map(k => code[k]))])),
+      new Set(Object.keys(marks)
+        .filter(k => marks[k].mark === "✅" && code[k]).map(k => code[k]))])),
   };
 }

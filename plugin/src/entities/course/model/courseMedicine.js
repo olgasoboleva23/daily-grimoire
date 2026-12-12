@@ -41,7 +41,7 @@ export class CourseMedicine extends RecordModel {
   get name() { return CourseMedicine.parse(this.record.name)[0]; }
   get dose() { return this.record.dose?.trim() || CourseMedicine.parse(this.record.name)[1]; }
   get times() {
-    const { times = [] } = this.record;
+    const times = this.record.times ?? [];
 
     return times.flatMap(t => WHEN[t] ?? []);
   }

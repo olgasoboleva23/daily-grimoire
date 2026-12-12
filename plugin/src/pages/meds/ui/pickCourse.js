@@ -3,11 +3,11 @@ import { say } from "#/shared/ui/notice.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { app } from "#/shared/host/index.js";
 import * as meds from "../lib/meds.js";
-import { readCourses } from "#/entities/course/index.js";
+import { useCourseStore } from "#/entities/course/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 export async function pickCourse() {
-  const courses = meds.courseList(await readCourses(), todayYmd());
+  const courses = meds.courseList(useCourseStore().courses, todayYmd());
   const list = courses.filter(c => !c.archived);
 
   if (!list.length) {

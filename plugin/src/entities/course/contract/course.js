@@ -1,8 +1,11 @@
 // Validate course input and convert between window values and plain stored records.
+import omitBy from "lodash/omitBy.js";
+import isNil from "lodash/isNil.js";
 import * as schema from "./course.yaml";
 import {
-  formatRanges, MAX_DAY, parseRanges, rangesProblem,
+  formatRanges, inRanges, MAX_DAY, parseRanges, rangesProblem,
 } from "#/shared/lib/ranges.js";
+import { diffDays } from "#/shared/lib/dates.js";
 import { check, fail } from "#/shared/lib/check.js";
 import { CourseMedicine, TIME_KEYS, WHEN } from "../model/courseMedicine.js";
 
@@ -23,8 +26,8 @@ export function course(input) {
     if (bad) return fail(`days of «${name}»: can't read «${bad}» ` +
       `(like 1-30, 45-60, 70; up to ${MAX_DAY})`);
     meds[i] = {
-      name, code: codes[i], dose, times: TIME_KEYS.filter(key => group[key]),
-      meal, ranges: parseRanges(ranges),
+      ...(group.id == null ? {} : { id: group.id }), name, code: codes[i], dose,
+      times: TIME_KEYS.filter(key => group[key]), meal, ranges: parseRanges(ranges),
     };
   }
 
@@ -37,9 +40,12 @@ export function mark(course, input) {
   if (!result.valid) return result;
   const { key, date } = result.value;
 
-  if (!course.columns.some(column => column.key === key))
+  const column = course.columns.find(column => column.key === key);
+
+  if (!column)
     return fail("that dose is no longer in the course");
-  return course.isRunning(date) ? result : fail("choose a date of this course");
+  return inRanges(column.ranges, diffDays(date, course.start) + 1)
+    ? result : fail("choose a date of this course");
 }
 
 export function dayNote(course, input) {
@@ -61,11 +67,12 @@ export const edited = (rec, v) => ({
 export const formValues = rec => ({
   meds: rec.meds.map(group => {
     const { ranges, times } = new CourseMedicine(group);
+    const { course_id, position, ...fields } = group;
 
     return {
-      ...group, ranges: formatRanges(ranges),
+      ...omitBy(fields, isNil), ranges: formatRanges(ranges),
       ...Object.fromEntries(TIME_KEYS.map(key => [key, times.includes(WHEN[key][0])])),
     };
   }),
-  start: rec.start, notes: rec.notes,
+  start: rec.start, notes: rec.notes ?? "",
 });

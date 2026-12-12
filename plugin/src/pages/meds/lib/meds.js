@@ -13,16 +13,16 @@ export const TIMES = {
 export function courseList(courses, today) {
   const counts = new Map();
 
-  for (const course of Object.values(courses)) {
+  for (const course of courses) {
     counts.set(course.start, (counts.get(course.start) ?? 0) + 1);
   }
 
-  return Object.entries(courses).map(([id, course]) => {
+  return courses.map(course => {
     const { name, start } = course;
     const date = dayLabel(start).split(",")[0];
 
     return {
-      id: Number(id), name, start, archived: course.archived,
+      id: course.id, name, start, archived: course.archived,
       label: counts.get(start) > 1 ? `${date} · ${name}` : date,
       title: `${name} · ${date}`, running: course.isRunning(today),
     };

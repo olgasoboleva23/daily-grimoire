@@ -357,10 +357,10 @@ test("a standalone Finance widget opens its Vue page, Cmd-click in another tab",
 });
 
 
-test("Medication route follows database replacement and marks, and stops reading after leaving", async t => {
+test("Medication route follows database replacement and marks through one store", async t => {
   const { testDatabase } = await import("./stubs/database.mjs");
-  const { seedCourses, readCourses } = await import("./stubs/health.mjs");
-  const { courses } = await import("#/entities/course/model/repository/courses.js");
+  const { seedCourses, readCourses } = await import("./stubs/courses.mjs");
+  const { Course } = await import("#/entities/course/model/course.js");
   const { DATABASE } = await import("#/shared/config/index.js");
   const { flushPromises } = await import("@vue/test-utils");
   window.moment = () => ({ format: () => "2026-11-13" });
@@ -391,11 +391,11 @@ test("Medication route follows database replacement and marks, and stops reading
   assert.equal((await readCourses())[1].marks["2026-11-13"]["ТЕ☀️"], "✅");
   assert.equal(view.contentEl.shadowRoot.querySelector(".ui-meds__chip").dataset.mark, "✅");
   await view.go("projects");
-  const read = t.mock.method(courses, "all");
+  const read = t.mock.method(Course, "readAll");
   files[DATABASE] = empty;
   await database.refresh();
   await flushPromises();
-  assert.equal(read.mock.callCount(), 0);
+  assert.equal(read.mock.callCount(), 1);
   await view.onClose();
   view.contentEl.remove();
 });

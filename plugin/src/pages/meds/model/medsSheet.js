@@ -7,7 +7,7 @@ import * as meds from "../lib/meds.js";
 const MEALS = [...Object.values(MEAL_TEXT), ""];
 
 export class MedsSheet {
-  constructor(course, today) {
+  constructor(course, today, pending = new Map()) {
     const { columns, days, marks, dayNotes, start } = course;
 
     this.course = course;
@@ -18,8 +18,14 @@ export class MedsSheet {
       return {
         date, label: dayLabel(date),
         when: date < today ? "past" : date === today ? "today" : "future",
-        marks: columns.map(c => inRanges(c.ranges, i + 1) ? marks[date]?.[c.key] ?? "☐" : ""),
-        note: dayNotes[date] ?? "",
+        marks: columns.map(c => {
+          if (!inRanges(c.ranges, i + 1)) return null;
+          const dose = marks[date]?.[c.key];
+          const mark = pending.get(`${date}:${c.key}`)?.mark ?? dose?.mark ?? "☐";
+
+          return { id: dose?.id ?? null, key: c.key, mark };
+        }),
+        noteId: dayNotes[date]?.id ?? null, note: dayNotes[date]?.note ?? "",
       };
     });
     this.todayIndex = this.rows.findIndex(row => row.when === "today");
@@ -30,7 +36,7 @@ export class MedsSheet {
   get columns() { return this._columns; }
   get rows() { return this._rows; }
   get days() { return this.rows.length; }
-  get taken() { return this.elapsedMarks.filter(mark => mark === "✅").length; }
+  get taken() { return this.elapsedMarks.filter(cell => cell.mark === "✅").length; }
   get due() { return this.elapsedMarks.length; }
   get day() {
     if (this.todayIndex >= 0) return this.todayIndex + 1;
@@ -44,7 +50,7 @@ export class MedsSheet {
     return Object.entries(meds.TIMES).map(([time, label]) => ({
       label,
       items: this.columns.flatMap((c, col) => c.time === time && row.marks[col]
-        ? [{ col, key: c.key, name: c.name, mark: row.marks[col] }] : []),
+        ? [{ col, key: c.key, name: c.name, mark: row.marks[col].mark }] : []),
     })).filter(group => group.items.length);
   }
 

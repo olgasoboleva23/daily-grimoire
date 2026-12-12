@@ -7,7 +7,7 @@
      record is written, and the page is drawn again from it -->
 <script setup>
 import { say } from "#/shared/ui/notice.js";
-import { computed, reactive } from "vue";
+import { computed, reactive, shallowReactive } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
@@ -25,7 +25,8 @@ const props = defineProps({
   course: { type: Object, required: true },
   today: { type: String, required: true },
 });
-const sheet = computed(() => reactive(new MedsSheet(props.course, props.today)));
+const pending = shallowReactive(new Map());
+const sheet = computed(() => reactive(new MedsSheet(props.course, props.today, pending)));
 const groups = computed(() => sheet.value.today);
 const notes = computed(() => props.course.record.notes);
 // the legend under the grid: the codes' medicines, the times of day in use
@@ -55,18 +56,30 @@ async function write(save, undo) {
   }
 }
 
-const toggle = (r, col) => {
-  const was = r.marks[col], key = sheet.value.columns[col].key;
+function toggle(row, col) {
+  const cell = row.marks[col], courseId = props.id;
+  const key = `${row.date}:${cell.key}`, queued = pending.get(key);
+  const beforeMark = queued?.mark ?? cell.mark;
+  const mark = meds.next(beforeMark), previous = queued?.saved ?? Promise.resolve(cell);
+  // Rapid clicks on a new dose wait for its SQLite ID. The chip and grid share this queue.
+  const saved = previous.then(before => before && before.mark === beforeMark
+    && markDose(courseId, row.date, cell.key, mark, before)).catch(error => {
+    console.error(error);
+    say(`Not saved (${error.message}): try again`);
+    return false;
+  });
 
-  r.marks[col] = meds.next(was);
-  return write(() => markDose(props.id, r.date, key, r.marks[col]), () => { r.marks[col] = was; });
-};
+  pending.set(key, { mark, saved });
+  void saved.finally(() => {
+    if (pending.get(key)?.saved === saved) pending.delete(key);
+  });
+  return mark;
+}
 
 function toggleToday(col) {
   const row = sheet.value.rows[sheet.value.todayIndex];
 
-  toggle(row, col);
-  playMark(row.marks[col]);
+  playMark(toggle(row, col));
 }
 
 // the day's note, typed into the last column
@@ -74,7 +87,10 @@ const note = (r, el) => {
   const was = r.note;
 
   r.note = el.value.trim();
-  return write(() => setDayNote(props.id, r.date, r.note), () => { r.note = was; el.value = was; });
+  return write(() => setDayNote(props.id, r.date, r.note, r.noteId), () => {
+    r.note = was;
+    el.value = was;
+  });
 };
 </script>
 
@@ -149,7 +165,7 @@ const note = (r, el) => {
           <UiCheckbox
             v-else-if="row.marks[col.col]"
             class="ui-meds__tick"
-            :mark="row.marks[col.col]"
+            :mark="row.marks[col.col].mark"
             @tick="toggle(row, col.col)"
           />
         </template>

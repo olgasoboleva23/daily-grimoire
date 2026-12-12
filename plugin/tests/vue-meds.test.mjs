@@ -1,15 +1,16 @@
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
+import { DATABASE } from "#/shared/config/index.js";
+import { database } from "#/shared/db/connection.js";
 import { testDatabase } from "./stubs/database.mjs";
-import { seedCourses, readCourses } from "./stubs/health.mjs";
+import { seedCourses, readCourses } from "./stubs/courses.mjs";
 
-let mount, reactive, MedsPage, UiTable, loadMeds, testWindows, Notice;
+let mount, MedsPage, UiTable, testWindows, Notice;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-08" });
   ({ mount } = await import("@vue/test-utils"));
-  ({ reactive } = await import("vue"));
-  ({ default: MedsPage, loadMeds } = await import("#/pages/meds/ui/index.vue"));
+  ({ default: MedsPage } = await import("#/pages/meds/ui/index.vue"));
   UiTable = (await import("#/shared/ui/UiTable/index.vue")).default;
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ Notice } = await import("obsidian"));
@@ -40,9 +41,9 @@ const tick = () => new Promise(r => setTimeout(r));
 async function page(t, recs = { 2: C2, 1: C1 }) {
   const stub = await testDatabase(t);
   await seedCourses(recs);
-  const state = reactive({ data: await loadMeds() });
-
-  return { ...stub, state, w: mount(MedsPage, { props: { state } }) };
+  const w = mount(MedsPage);
+  t.after(() => w.unmount());
+  return { ...stub, w };
 }
 
 test("MedsPage: a tab per course in one row, the running one first and shown", async t => {
@@ -122,11 +123,16 @@ test("MedsCourse: a write that fails puts the mark and the note back, and says s
 });
 
 test("MedsCourse: a course deleted meanwhile: the mark goes back, said", async t => {
-  const { w } = await page(t);
-
+  const { w, files, image } = await page(t);
+  const before = image();
   await seedCourses({ 2: C2 });
+  const replacement = image();
+  files[DATABASE] = before;
+  await database.refresh();
+  await tick();
+  files[DATABASE] = replacement;
   await w.find(".ui-meds__row--future .ui-meds__tick").trigger("click"); await tick(); await tick();
-  assert.equal(w.find(".ui-meds__row--future .ui-meds__tick").attributes("data-mark"), "☐");
+  assert.equal(w.get(".ui-tabs__tab--on").text(), "1 окт");
   assert.equal(Notice.last, "✦ that course is gone");
 });
 
@@ -154,17 +160,12 @@ test("MedsPage: no courses yet says how to make one", async t => {
 });
 
 test("archive and restore a course through its card, including the last active course", async t => {
-  const { w, state } = await page(t, { 1: C1, 2: { ...C2, archived: true } });
-  const refresh = async () => {
-    await tick();
-    state.data = await loadMeds();
-    await tick();
-  };
+  const { w } = await page(t, { 1: C1, 2: { ...C2, archived: true } });
   const archive = w.get('.ui-card__title [aria-label="В архив"]');
   assert.equal(archive.element.previousElementSibling.getAttribute("aria-label"), "edit course");
   assert.equal(archive.text(), "🗃️");
   await archive.trigger("click");
-  await refresh();
+  await tick();
   assert.deepEqual((await readCourses())[1], { ...C1, archived: true });
   assert.equal(w.get('.ui-tabs__tab--on').text(), "Архив");
   await w.get('[data-tab="2"]').trigger("click");
@@ -172,22 +173,61 @@ test("archive and restore a course through its card, including the last active c
   const restore = w.get('.ui-card__title [aria-label="Вернуть из архива"]');
   assert.equal(restore.text(), "↩️");
   await restore.trigger("click");
-  await refresh();
+  await tick();
   await w.get('[data-tab="2"]').trigger("click");
   assert.equal(w.get('.ui-card__title [aria-label="В архив"]').text(), "🗃️");
   assert.deepEqual((await readCourses())[2], { ...C2, archived: false });
 });
 
 test("MedsCourse checks a stale dose against the saved course and restores its cell", async t => {
-  const { w } = await page(t);
+  const { w, files, image } = await page(t);
+  const before = image();
   const narrowed = { ...C1, meds: [C1.meds[1]] };
   const latest = { 1: narrowed, 2: C2 };
   await seedCourses(latest);
+  const replacement = image();
+  files[DATABASE] = before;
+  await database.refresh();
+  await tick();
+  files[DATABASE] = replacement;
   const cell = w.find(".ui-meds__row--today .ui-meds__tick");
 
   await cell.trigger("click");
   await tick();
-  assert.equal(cell.attributes("data-mark"), "☐");
+  assert.equal(w.get(".ui-meds__row--today .ui-meds__tick").attributes("data-mark"), "✅");
   assert.deepEqual(await readCourses(), latest);
   assert.equal(Notice.last, "✦ that dose is no longer in the course");
+});
+
+test("rapid clicks through the chip and grid keep and then clear the inserted mark by ID", async t => {
+  const { w } = await page(t);
+  const chip = w.findAll(".ui-meds__chip")[2];
+  const cell = w.get(".ui-meds__row--today .ui-meds__tick");
+  chip.element.click();
+  cell.element.click();
+  await tick();
+  assert.equal(cell.attributes("data-mark"), "❌");
+  assert.equal((await readCourses())[1].marks["2026-11-08"]["АЕ"], "❌");
+  await chip.trigger("click");
+  await tick();
+  assert.equal(cell.attributes("data-mark"), "☐");
+  assert.equal((await readCourses())[1].marks["2026-11-08"]["АЕ"], undefined);
+});
+
+test("Medication and Food share one course read when a dose changes", async t => {
+  const { w } = await page(t);
+  const { Course } = await import("#/entities/course/index.js");
+  const { default: Food, loadFood } = await import("#/pages/food/ui/index.vue");
+  const read = t.mock.method(Course, "readAll");
+  const food = mount(Food, { props: { state: { data: await loadFood() } } });
+  t.after(() => food.unmount());
+  await tick();
+
+  const dose = () => food.get('.ui-food__row--today [aria-label^="Аевит"]');
+  assert.equal(dose().attributes("aria-label"), "Аевит: не принято");
+  await w.get(".ui-meds__row--today .ui-meds__tick").trigger("click");
+  await tick();
+  assert.equal(dose().attributes("aria-label"), "Аевит");
+  assert.equal(dose().classes().includes("ui-food__med--not"), false);
+  assert.equal(read.mock.callCount(), 1);
 });

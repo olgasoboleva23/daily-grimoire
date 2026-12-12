@@ -1,6 +1,14 @@
-import { ref } from "vue";
-import { Collection } from "#/shared/db/collection.js";
+import { Store } from "#/shared/lib/store.js";
+import { Course } from "../course.js";
 
-export const courseRevision = ref(0);
+class CourseStore extends Store {
+  constructor() {
+    super({ state: { courses: [] } });
+    Course.watch(courses => { this.state.courses = courses; },
+      () => { this.state.courses = []; });
+  }
+}
 
-Collection.watch({ scope: "courses", onChange: () => { courseRevision.value++; } });
+const courseStore = new CourseStore();
+
+export const useCourseStore = () => courseStore.state;
