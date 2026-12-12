@@ -1,13 +1,30 @@
-// One stored goal with its weekly target and reminder time.
-import { RecordModel } from "#/shared/lib/recordModel.js";
+// A dashboard goal has a numeric ID and a permanent key used to group tasks and reminders.
+import { and, eq } from "drizzle-orm";
+import { DbModel } from "#/shared/db/dbModel.js";
+import { goals } from "#/shared/db/tables.js";
 
-export class Goal extends RecordModel {
-  static fromRecords(records) {
-    return Object.entries(records ?? {}).map(([key, record]) => new Goal(record, key));
+export class Goal extends DbModel {
+  static table = goals;
+  static scope = "goals";
+  static columns = { id: goals.id, key: goals.key, name: goals.name, days: goals.days,
+    perWeek: goals.per_week, min: goals.min, plan: goals.plan, remind: goals.remind };
+
+  static readAll(orm) {
+    return orm.select(this.columns).from(goals).where(eq(goals.is_deleted, false))
+      .orderBy(goals.position).all().map(row => new Goal(row, row.id));
   }
 
+  static find(id, transaction) {
+    return this.read(orm => {
+      const row = orm.select(this.columns).from(goals)
+        .where(and(eq(goals.id, id), eq(goals.is_deleted, false))).get();
+
+      return row && new Goal(row, row.id);
+    }, transaction);
+  }
+
+  get key() { return this.record.key; }
   get name() { return this.record.name; }
-  get key() { return this.id; }
   get days() { return this.record.days; }
   get perWeek() { return this.days?.length ? null : this.record.perWeek ?? null; }
   get min() { return this.record.min; }

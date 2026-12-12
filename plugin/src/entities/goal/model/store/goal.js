@@ -1,14 +1,14 @@
 // The goal records shared by the dashboard and its other readers.
 import { Store } from "#/shared/lib/store.js";
-import { goals } from "../repository/goals.js";
+import { Goal } from "../goal.js";
 
 class GoalStore extends Store {
-  constructor(repository) {
+  constructor() {
     super({ state: { goals: null } });
-    repository.watch(records => { this.state.goals = records; });
+    Goal.watch(rows => { this.state.goals = rows; }, () => { this.state.goals = null; });
   }
 }
 
-const goalStore = new GoalStore(goals);
+const goalStore = new GoalStore();
 
 export const useGoalStore = () => goalStore.state;

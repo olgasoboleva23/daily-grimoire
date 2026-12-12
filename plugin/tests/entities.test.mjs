@@ -7,20 +7,20 @@ import { Goal } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
 import { CycleLog } from "#/entities/cycle/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
-import { logWeight, logBody, readJournals, WeightLog } from "#/entities/weight/index.js";
+import { logWeight, logBody, Journal, WeightLog } from "#/entities/weight/index.js";
 import { Market } from "#/entities/product/model/market.js";
 import { catLabel } from "#/features/add-to-list/lib/market.js";
 import { MarketItem } from "#/entities/product/index.js";
 import { SavingsJar } from "#/widgets/savings/index.js";
 
 // 2026-10-19 is a Monday
-const w = new Goal({ name: "Stretching", days: [1, 3, 5], min: "10 minutes", plan: "if..." }, "stretch");
-const l = new Goal({ name: "Reading", days: null, perWeek: 5 }, "read");
+const w = new Goal({ key: "stretch", name: "Stretching", days: [1, 3, 5], min: "10 minutes", plan: "if..." });
+const l = new Goal({ key: "read", name: "Reading", days: null, perWeek: 5 });
 
 test("Goal: weekly targets and the required stable key", () => {
   assert.deepEqual([w.name, w.key, w.days, w.perWeek], ["Stretching", "stretch", [1, 3, 5], null]);
   assert.equal(l.weeklyTarget, 5); assert.equal(w.weeklyTarget, 3);
-  assert.equal(new Goal({ days: [1], perWeek: 4 }, "x").perWeek, null);
+  assert.equal(new Goal({ key: "x", days: [1], perWeek: 4 }).perWeek, null);
   assert.equal(contract.goal({ name: "no key", remind: "18:00" }).valid, false);
 });
 
@@ -35,8 +35,8 @@ test("GoalWeek counts distinct days in the selected week and every completed occ
 
 test("reminders", () => {
   const goals = [
-    new Goal({ name: "Stretching", days: [1, 3, 5], plan: "after lunch → yoga mat" }, "stretch"),
-    new Goal({ name: "Reading", perWeek: 5, min: "one chapter", remind: "20:30" }, "read"),
+    new Goal({ key: "stretch", name: "Stretching", days: [1, 3, 5], plan: "after lunch → yoga mat" }),
+    new Goal({ key: "read", name: "Reading", perWeek: 5, min: "one chapter", remind: "20:30" }),
   ];
   assert.equal(goals[0].remind, "18:00");                 // default
   assert.equal(goals[1].remind, "20:30");
@@ -208,10 +208,10 @@ test("body journal saves an entry by date without changing other dates or journa
     } },
     2: { ...filesOnDisk[2], entries: { "2026-11-01": { level: 3, reasons: [] } } },
   });
-  const [energy, skin] = await readJournals();
+  const [energy, skin] = await Journal.read(orm => Journal.readWindow(orm));
   assert.equal(energy.id, 2);
   assert.deepEqual(skin.entries.get("2026-10-31"), {
-    date: "2026-10-31", level: 1, reasons: ["rain, sleep"],
+    id: 2, date: "2026-10-31", level: 1, reasons: ["rain, sleep"],
   });
 });
 

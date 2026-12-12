@@ -4,7 +4,7 @@
 import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { GoalWeek } from "../model/goalWeek.js";
-import { Goal, useGoalStore } from "#/entities/goal/index.js";
+import { useGoalStore } from "#/entities/goal/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -16,7 +16,7 @@ const props = defineProps({
 });
 const goalStore = useGoalStore();
 const dates = computed(() => GoalWeek.datesByGoal(taskStore.tasks));
-const goals = computed(() => Goal.fromRecords(goalStore.goals).map(goal =>
+const goals = computed(() => (goalStore.goals ?? []).map(goal =>
   new GoalWeek(goal, dates.value.get(goal.key) ?? [], props.day, props.today)));
 </script>
 

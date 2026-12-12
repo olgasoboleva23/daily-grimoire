@@ -11,7 +11,7 @@ import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
 import { deleteGoal } from "../../operation/goal.js";
 
 const props = defineProps({
-  id: { type: String, default: null }, before: { type: Object, default: null },
+  id: { type: Number, default: null }, before: { type: Object, default: null },
   taskIds: { type: Array, required: true },
   taskName: { type: Function, required: true },
   pickTask: { type: Function, required: true },
@@ -21,7 +21,7 @@ const props = defineProps({
 const emit = defineEmits(["done"]);
 const record = props.before ?? {};
 const values = reactive({
-  key: props.id ?? "", name: record.name ?? "", min: record.min ?? "", plan: record.plan ?? "",
+  key: record.key ?? "", name: record.name ?? "", min: record.min ?? "", plan: record.plan ?? "",
   days: [...(record.days ?? [])], perWeek: record.perWeek ?? null, remind: record.remind ?? "18:00",
 });
 const selected = ref([...props.taskIds]);
@@ -37,7 +37,7 @@ const save = () => run(() => {
   return props.saveWithTasks(input, selected.value);
 });
 const remove = () => run(async () => {
-  if (props.isReferenced(props.id) && !await confirm("Delete this goal?", [
+  if (props.isReferenced(record.key) && !await confirm("Delete this goal?", [
     { name: "Linked tasks", text: "Tasks will keep their saved goal key." },
   ])) return false;
   return deleteGoal(props.id, props.before);

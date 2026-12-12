@@ -1,14 +1,15 @@
 import "./stubs/dom.mjs";
+import { DbModel } from "#/shared/db/dbModel.js";
 import { seedTasks, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
-import { Collection } from "#/shared/db/collection.js";
 import { tasks as taskTable, goals as goalTable } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
-import { goals } from "#/entities/goal/model/repository/goals.js";
-import { taskDatabase } from "#/entities/task/model/repository/taskDatabase.js";
+import { Goal } from "#/entities/goal/model/goal.js";
+import { TaskEdit } from "#/entities/task/model/taskEdit.js";
 import { addGoal, saveGoal, useGoalStore } from "#/entities/goal/index.js";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 
+const findGoal = async key => (await Goal.all()).find(goal => goal.key === key).record;
 const goalStore = useGoalStore();
 
 let mount, GoalsWidget;
@@ -18,7 +19,7 @@ before(async () => {
 });
 
 test("Goals: a goal's count, its dots (the page's day ringed), its plan as the tooltip and its minimum line", () => {
-  goalStore.goals = { stretch: { name: "Stretch", plan: "5 min", days: [1, 2, 3], min: "1 pose" } };
+  goalStore.goals = [new Goal({ id: 1, key: "stretch", name: "Stretch", plan: "5 min", days: [1, 2, 3], min: "1 pose" }, 1)];
   setTaskRecords({ 1: { goal: "stretch" } });
   setMaster("- [x] 1 [completion:: 2026-11-02]");
   const el = mount(GoalsWidget, { props: { day: "2026-11-03", today: "2026-11-04" } }).element;
@@ -33,7 +34,7 @@ test("an empty Goals widget opens the new goal window", async () => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
   const { GoalsCard } = await import("#/widgets/goals/index.js");
-  goalStore.goals = {};
+  goalStore.goals = [];
   const widget = mount(GoalsCard, { props: { day: "2026-11-03", today: "2026-11-03" } });
   try {
     await widget.get('.ui-card__title-inner + [aria-label="New goal"]').trigger("click");
@@ -46,13 +47,13 @@ test("weekly goals keep their key on edit and reject duplicates and bad reminder
   await testDatabase(t);
   const values = { key: "read", name: "Read", days: null, perWeek: 3, min: "", plan: "", remind: "17:30" };
   assert.ok(await addGoal(values));
-  const before = await goals.get("read");
+  const before = await findGoal("read");
   assert.equal(before.perWeek, 3);
   assert.equal(await addGoal(values), false);
-  assert.equal(await saveGoal("read", { ...values, remind: "24:00" }, before), false);
-  assert.deepEqual(await goals.get("read"), before);
-  assert.ok(await saveGoal("read", { ...values, days: [1, 5], perWeek: null }, before));
-  assert.deepEqual(await goals.get("read"), { name: "Read", days: [1, 5], min: null, plan: null, remind: "17:30" });
+  assert.equal(await saveGoal(before.id, { ...values, remind: "24:00" }, before), false);
+  assert.deepEqual(await findGoal("read"), before);
+  assert.ok(await saveGoal(before.id, { ...values, days: [1, 5], perWeek: null }, before));
+  assert.deepEqual(await findGoal("read"), { id: before.id, key: "read", name: "Read", days: [1, 5], perWeek: null, min: null, plan: null, remind: "17:30" });
 });
 
 test("deleting a linked goal asks first and preserves the task's stored key", async t => {
@@ -73,19 +74,19 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     const remove = editor.wrapper.get(".ui-del");
     await remove.trigger("click"); await remove.trigger("click");
     await (await windows.next()).close();
-    assert.deepEqual(await goals.all(), { swim: record });
+    assert.deepEqual(await findGoal("swim"), { id: 1, key: "swim", ...record });
     await remove.trigger("click"); await remove.trigger("click");
     await (await windows.next()).submit();
-    assert.deepEqual(await goals.all(), {});
-    assert.deepEqual(await taskDatabase.read(tables => tables.allRecords()), tasks);
+    assert.deepEqual(await Goal.all(), []);
+    assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
     await addGoal({ key: "swim", ...record, name: "Swim again" });
-    const { goalId, linkedGoalId } = await Collection.read(({ orm }) => ({
+    const { goalId, linkedGoalId } = await DbModel.read(orm => ({
       goalId: orm.select({ id: goalTable.id }).from(goalTable).get().id,
       linkedGoalId: orm.select({ id: taskTable.goal_id }).from(taskTable).get().id,
     }));
     assert.equal(typeof goalId, "number");
     assert.equal(linkedGoalId, goalId);
-    assert.equal((await goals.get("swim")).name, "Swim again");
+    assert.equal((await findGoal("swim")).name, "Swim again");
   } finally { windows.restore(); widget.unmount(); }
 });
 
@@ -119,18 +120,18 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Задачи цели"));
   await links(form).get("button").trigger("click");
   assert.match(links(form).text(), /Тренировка/);
-  assert.deepEqual(await taskDatabase.read(tables => tables.allRecords()), tasks);
+  assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
   await form.submit();
   assert.ok(await create);
-  const linked = await taskDatabase.read(tables => tables.allRecords());
+  const linked = await TaskEdit.read(tables => tables.allRecords());
   assert.deepEqual(linked, { ...tasks, 1: { ...tasks[1], goal: "health" } });
-  const record = await goals.get("health");
-  const editing = openGoal(new Goal(record, "health"));
+  const record = await findGoal("health");
+  const editing = openGoal(new Goal(record, record.id));
   const edit = await windows.next();
   await links(edit).get('[aria-label="Убрать связь · Тренировка"]').trigger("click");
-  await saveGoal("health", { ...record, name: "Обновлено" }, record);
+  await saveGoal(record.id, { key: record.key, name: "Обновлено", remind: record.remind }, record);
   await edit.submit();
-  assert.deepEqual(await taskDatabase.read(tables => tables.allRecords()), linked);
+  assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), linked);
   assert.equal(windows.all.length, 1);
   await edit.close();
   await editing;

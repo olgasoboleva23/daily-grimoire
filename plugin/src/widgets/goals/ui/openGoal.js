@@ -21,20 +21,20 @@ export function openGoal(goal) {
 
     const linkTasks = changes.length ? reader => changeGoalLinks(reader, changes) : undefined;
 
-    return goal ? saveGoal(key, input, goal.record, linkTasks) : addGoal(input, linkTasks);
+    return goal ? saveGoal(goal.id, input, goal.record, linkTasks) : addGoal(input, linkTasks);
   };
 
   function unavailable(id) {
     const key = taskStore.records.get(id)?.goal;
 
     if (!key || key === goal?.key) return "";
-    const name = useGoalStore().goals?.[key]?.name ?? key;
+    const name = useGoalStore().goals?.find(goal => goal.key === key)?.name ?? key;
 
     return `Уже в цели «${name}». Сначала отвяжите задачу там.`;
   }
 
   return openWindow(GoalWindow, {
-    id: goal?.key, before: goal?.record, isReferenced, taskIds: linked, taskName, saveWithTasks,
+    id: goal?.id, before: goal?.record, isReferenced, taskIds: linked, taskName, saveWithTasks,
     pickTask: selected => pickExistingTask(id => !selected.includes(id), unavailable),
   });
 }

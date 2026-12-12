@@ -2,7 +2,7 @@ import { Platform } from "obsidian";
 import { watch } from "vue";
 import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
-import { Goal, useGoalStore } from "#/entities/goal/index.js";
+import { useGoalStore } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "./model/dailyNotificationSchedule.js";
 import { taskStore } from "#/entities/task/index.js";
 
@@ -62,7 +62,7 @@ export function useNotify(plugin, open) {
   const refresh = () => {
     if (!taskStore.ready) return;
     const daily = new DailyNotificationSchedule(
-      taskStore.tasks, todayYmd(), Goal.fromRecords(goalStore.goals),
+      taskStore.tasks, todayYmd(), (goalStore.goals ?? []),
     );
 
     summary(daily);
