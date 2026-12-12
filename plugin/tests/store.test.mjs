@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computed } from "vue";
 import { Store } from "#/shared/lib/store.js";
-import { Collection } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/collection.js";
 
 test("two readers see the same named state after the store updates a field", () => {
   const clock = new Store({ state: { seconds: 60 } });

@@ -4,7 +4,7 @@ import { say } from "#/shared/ui/notice.js";
 
 const wholeRecord = record => record;
 
-/** @template {import("../vault/collection.js").Collection} Repository */
+/** @template {Pick<import("../db/records.js").Records, "get" | "add" | "update" | "remove">} Repository */
 export class RecordOperations {
   say = say;
   missingRecordMessage = "that record is gone";

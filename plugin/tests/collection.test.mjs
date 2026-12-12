@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Collection } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/collection.js";
 import { setApp } from "#/shared/host/index.js";
 
 const P = "Data/x.json";

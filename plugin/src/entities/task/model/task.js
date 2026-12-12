@@ -81,7 +81,7 @@ export class Task extends LineItem {
   static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
   static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
 
-  // the key of its goal in goals.json ("workout")
+  // the key of its goal in the goals table ("workout")
   get goal()       { return this.rec?.goal ?? null; }
   get rule()       { return this.fields.repeat ?? null; }
   get repeatRule() {

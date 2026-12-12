@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { ok, fail } from "#/shared/lib/check.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { Collection } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/vault/collection.js";
 import { vault } from "./stubs/vault.mjs";
 
 const path = "examples.json";

@@ -1,11 +1,12 @@
-// The one-off move from the old emoji notes to the id format: Master.md's lines become
-// `- [s] tN [field:: …]`, the plugin's part of each task (tags, sticker, name) a record of
-// tasks.json, Pool.md's lines records with pool: true: migrate() pure (tested), migrateTasks() the
-// command.
-// The old emoji parsing lives here only.
+// Historical emoji-note to JSON conversion, predating SQLite.
+// TODO: Remove this converter and task-migration.test.mjs when support for pre-ID vaults ends.
 import { say } from "#/shared/ui/notice.js";
 import { app } from "#/shared/host/index.js";
-import { GOALS, MASTER, MASTER_OLD, POOL, POOL_OLD, TASK_RECORDS } from "#/shared/config/index.js";
+import { DATA, MASTER, TASKS } from "#/shared/config/index.js";
+
+const GOALS = `${DATA}/Goals`, POOL = `${TASKS}/Pool.md`;
+const MASTER_OLD = `${TASKS}/Master (old).md`, POOL_OLD = `${TASKS}/Pool (old).md`;
+const TASK_RECORDS = `${TASKS}/tasks.json`;
 
 const DATE = "\\d{4}-\\d{2}-\\d{2}";
 // the old date emojis and their Dataview fields, in the order the new line writes them
@@ -97,7 +98,7 @@ export function migrate(masterText, poolText) {
 // Goals.md: a goal's old "tag:: #goal/x" line becomes "key:: x" (a task's record names it so)
 export const migrateGoals = text => text.replace(/^(\s*)tag::[ \t]*#goal\/(\S+)/gm, "$1key:: $2");
 
-// The one-off move to the id format (the Migrate tasks command): not when tasks.json or an old
+// The one-off move to the id format stops when tasks.json or an old
 // copy is there, or Master.md is missing. The old notes kept as copies (Master.md is not renamed:
 // a rename would rewrite links to it), then tasks.json, then Master.md rewritten last (a failed
 // write before it leaves the old Master.md as it was), Goals.md's tags made keys, then Pool.md

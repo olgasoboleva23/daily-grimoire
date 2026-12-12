@@ -1,4 +1,4 @@
-// Calculations over the recorded starts and ends in cycle.json.
+// Calculations over the recorded starts and ends in the cycle journal.
 import { addDays, diffDays } from "#/shared/lib/dates.js";
 
 export class CycleLog {

@@ -8,7 +8,6 @@ import { registerCommands } from "./commands.ts";
 import { useNotify } from "./notify.js";
 import { installSounds } from "#/shared/lib/sounds.js";
 import { useTheme } from "./theme.js";
-import { vaultSync } from "#/shared/vault/index.js";
 
 // Daily Grimoire: the app tab, the task window and the
 // commands, and the styles (styles.css, built from src/app/styles/main.scss and the components'
@@ -20,7 +19,6 @@ export default class UiPlugin extends Plugin {
     this.register(cancelPendingTaskActions);
     this.register(closeWindows);
     await startDatabase(this);
-    vaultSync.start(this);
     useTheme(this);
     installSounds(this);
     registerCommands(this);
