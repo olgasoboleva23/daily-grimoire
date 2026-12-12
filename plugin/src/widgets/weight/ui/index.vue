@@ -89,7 +89,8 @@ watch(shown, () => {
 
 // a level saves the day at once, a reason too once there's a level
 const saveLog = () =>
-  level.value === null ? null : logBody(log.value.id, level.value, reasons.value, log.value.day, log.value.now?.id);
+  level.value === null ? null
+    : logBody(log.value.id, level.value, reasons.value, log.value.day, log.value.now?.id);
 </script>
 
 <template>

@@ -1,5 +1,6 @@
 <script setup>
-import { computed, shallowRef, watchEffect } from "vue";
+import { computed, watch } from "vue";
+import { useDashboardLoad } from "#/shared/lib/useDashboardLoad.js";
 import { addDays } from "#/shared/lib/dates.js";
 import { useModelWindow } from "#/shared/db/useModelWindow.js";
 import UiCard from "#/shared/ui/UiCard/index.vue";
@@ -16,12 +17,14 @@ const weights = useModelWindow(Measurement, range);
 const journals = useModelWindow(Journal, computed(() => ({ ...range.value, day: props.day })));
 const error = computed(() => weights.error.value || journals.error.value);
 
-const displayed = shallowRef(null);
-watchEffect(() => {
-  if (weights.data.value && journals.data.value) displayed.value = {
-    records: weights.data.value, journals: journals.data.value, day: props.day, today: props.today,
-  };
-});
+const ready = computed(() => !!weights.data.value && !!journals.data.value);
+const loading = useDashboardLoad();
+let shown = false;
+watch([ready, error], ([loaded, problem]) => {
+  if (loaded) shown = true;
+  if (loaded || problem) loading.finish();
+  else loading.start(shown);
+}, { immediate: true });
 
 function retry() {
   if (weights.error.value) weights.retry();
@@ -32,7 +35,15 @@ function retry() {
 <template>
   <UiCard title="Weight">
     <UiFailed v-if="error" :text="error" @retry="retry" />
-    <WeightForm v-else-if="displayed" v-bind="displayed" />
-    <div v-else class="ui-card__skeleton" />
+    <div v-else-if="!ready" class="ui-card__skeleton" />
+    <KeepAlive>
+      <WeightForm
+        v-if="ready && !error"
+        :records="weights.data.value"
+        :journals="journals.data.value"
+        :day="day"
+        :today="today"
+      />
+    </KeepAlive>
   </UiCard>
 </template>

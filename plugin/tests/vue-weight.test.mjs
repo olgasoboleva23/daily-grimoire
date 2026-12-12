@@ -28,11 +28,11 @@ const records = [
 ];
 const mountWeight = (props = {}) => mount(WeightForm, { props: { records, journals, today, day: today, ...props } });
 
-function dashboardWeight(app, current = today) {
+function dashboardWeight(app, current = today, pending = new Set()) {
   app.workspace.on = () => ({ off() {} });
   const day = ref(current);
   const card = mount(WeightCard, { attachTo: document.body, props: { today: current, day: current },
-    global: { provide: { dashboardDate: day } } });
+    global: { provide: { dashboardDate: day, dashboardLoads: pending } } });
   card.element.isShown = () => true;
   return { card, day };
 }
@@ -127,6 +127,42 @@ test("switching dashboard days loads and edits a journal day outside the chart",
     assert.equal(selectedLevel(), 0);
     assert.ok(reasons[0].classes().includes("ui-btn--on"));
   } finally { card.unmount(); }
+});
+
+test("a pending dashboard day hides old journal actions and keeps the card draft", async t => {
+  const { app } = await testDatabase(t);
+  const previous = "2026-11-04";
+  await seedMeasurements({}, journalRecords({ [SKIN]: {
+    [today]: { level: 3, reasons: [] }, [previous]: { level: 1, reasons: [] },
+  } }));
+  const pending = new Set();
+  const { card } = dashboardWeight(app, today, pending);
+  const release = Promise.withResolvers();
+
+  try {
+    await flushPromises();
+    await card.get("input").setValue("61.5");
+    await card.findAll(".ui-weight__modes button")[1].trigger("click");
+    await card.get("select.ui-weight__journal").setValue(String(SKIN));
+    const waiting = Journal.read(() => release.promise);
+    await card.setProps({ day: previous });
+    assert.equal(card.find(".ui-weight__log-row button").exists(), false);
+    assert.equal(pending.size, 1);
+
+    release.resolve();
+    await waiting;
+    await flushPromises();
+    assert.equal(pending.size, 0);
+    const levels = card.findAll(".ui-weight__log-row")[0].findAll("button");
+    assert.equal(levels.findIndex(button => button.classes("ui-btn--on")), 1);
+    await levels[2].trigger("click");
+    await flushPromises();
+    assert.deepEqual((await readMeasurements()).journals[SKIN].entries, {
+      [today]: { level: 3, reasons: [] }, [previous]: { level: 2, reasons: [] },
+    });
+    await card.findAll(".ui-weight__modes button")[0].trigger("click");
+    assert.equal(card.get("input").element.value, "61.5");
+  } finally { release.resolve(); card.unmount(); }
 });
 
 test("Weight: ＋ after the journal's pill makes a new journal in its window and shows it", async t => {
