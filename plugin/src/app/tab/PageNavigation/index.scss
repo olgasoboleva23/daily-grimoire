@@ -14,15 +14,15 @@ $tile: 50px;   // the phone sheet's round tile
   &__crest {
     width: $btn-l;
     height: $btn-l;
-    border: $border-width-m solid var(--ui-gold-deep);
+    border: $border-width-m solid var(--ui-emphasis-strong);
     border-radius: $round;
-    background: linear-gradient(135deg, var(--ui-gold-bright), var(--ui-gold));
-    box-shadow: 0 2px 10px alpha(--ui-gold-deep, 45%);
+    background: linear-gradient(135deg, var(--ui-emphasis-soft), var(--ui-emphasis));
+    box-shadow: 0 2px 10px alpha(--ui-emphasis-strong, 45%);
     color: var(--ui-crest-text);
     font-family: $font-deco;
     font-size: $text-2xl;
   }
-  &__title { font-family: $font-deco; font-size: $text-2xl; color: var(--ui-purple-deep); }
+  &__title { font-family: $font-deco; font-size: $text-2xl; color: var(--ui-primary-strong); }
 
   // a row: the page's button (icon circle, name) and its ↗; hover or focus: light pink and the ↗;
   // on: the pink gradient with a gold border; Settings last, at the bottom
@@ -31,10 +31,10 @@ $tile: 50px;   // the phone sheet's round tile
     padding: $space-s $space-m;
     border: $border-width-s solid transparent;
     border-radius: $radius-m;
-    &:hover, &:focus-within { background: var(--ui-pink-light); }
+    &:hover, &:focus-within { background: var(--ui-accent-subtle); }
     &--on, &--on:hover {
-      border-color: var(--ui-gold);
-      background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+      border-color: var(--ui-emphasis);
+      background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
     }
     &--last { margin-top: auto; }
   }
@@ -68,7 +68,7 @@ $tile: 50px;   // the phone sheet's round tile
     border: $border-width-s solid alpha(--ui-accent, 35%);
     border-radius: $radius-s;
     background: var(--ui-surface);
-    color: alpha(--ui-purple-deep, 70%);
+    color: alpha(--ui-primary-strong, 70%);
     font-size: $text-l;
     opacity: 0;
   }
@@ -87,12 +87,12 @@ $tile: 50px;   // the phone sheet's round tile
   &__tile-icon {
     width: $tile;
     height: $tile;
-    border: $border-width-m solid var(--ui-gold);
-    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+    border: $border-width-m solid var(--ui-emphasis);
+    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
     box-shadow: 0 0 6px alpha(--ui-accent, 30%);
     font-size: $text-4xl;
   }
-  &__tile--on &__tile-icon { border-color: var(--ui-gold-deep); box-shadow: 0 0 12px alpha(--ui-gold, 90%); }
+  &__tile--on &__tile-icon { border-color: var(--ui-emphasis-strong); box-shadow: 0 0 12px alpha(--ui-emphasis, 90%); }
   &__label {
     max-width: 100%;
     overflow: hidden;

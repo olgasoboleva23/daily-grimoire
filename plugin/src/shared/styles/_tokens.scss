@@ -10,19 +10,19 @@
 @include context.layer(tokens) {
   #{context.$root} {
     /* ── Palette ── */
-    --ui-pink-light: #fce4f1;
-    --ui-pink: #f4c8e4;
+    --ui-accent-subtle: #fce4f1;
+    --ui-accent-soft: #f4c8e4;
     --ui-accent: #d878a8;
-    --ui-purple-light: #e8d5f5;
-    --ui-purple: #b88ad8;
-    --ui-purple-deep: #6e2a6e;
-    --ui-blue: #a8c8f0;
-    --ui-blue-deep: #7ab0e0;
-    --ui-gold: #ffd966;
-    --ui-gold-bright: #ffe88f;
-    --ui-gold-deep: #c89540;
+    --ui-primary-soft: #e8d5f5;
+    --ui-primary: #b88ad8;
+    --ui-primary-strong: #6e2a6e;
+    --ui-secondary: #a8c8f0;
+    --ui-secondary-strong: #7ab0e0;
+    --ui-emphasis: #ffd966;
+    --ui-emphasis-soft: #ffe88f;
+    --ui-emphasis-strong: #c89540;
     --ui-morning-wash: #b79dd6;
-    --ui-lavender: #f4e4f5;
+    --ui-text-on-backdrop: #f4e4f5;
     --ui-sheet: #fffafd;   /* the nav pill, the drawer and the phone's sheet: a near-white pink */
     --ui-text: #4a1f4a;
     --ui-border: #d4a5d8;
@@ -33,7 +33,7 @@
     --ui-surface-done: #fffcf0;
     --ui-surface-skipped: #fff0f4;
     --ui-crest-text: #6e2a6e;
-    --ui-on-gold: #4a1f4a;
+    --ui-on-emphasis: #4a1f4a;
     --ui-on-selected: #ffffff;
     --ui-on-accent: #ffffff;
     --ui-on-background: #ffffff;
@@ -58,18 +58,18 @@
     );
 
     /* Kanban card wash — cool blue → lilac */
-    --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-purple-light));
+    --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-primary-soft));
 
     /* Workspace background — deep dusk purple → rose.
        Endpoint colors exposed for the fade overlay in _layout.scss */
-    --ui-dusk-dark: #5a4878;
-    --ui-dusk-rose: #d8a0c0;
+    --ui-dusk-start: #5a4878;
+    --ui-dusk-end: #d8a0c0;
     --ui-dusk: linear-gradient(
       135deg,
-      var(--ui-dusk-dark) 0%,
+      var(--ui-dusk-start) 0%,
       #7a5a98 40%,
       #a878a8 80%,
-      var(--ui-dusk-rose) 100%
+      var(--ui-dusk-end) 100%
     );
   }
 }

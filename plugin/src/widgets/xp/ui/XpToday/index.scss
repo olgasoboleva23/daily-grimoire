@@ -16,7 +16,7 @@
 
   &__bonus {
     font-size: $text-2xs;
-    color: var(--ui-purple);
+    color: var(--ui-primary);
     margin-bottom: $space-xs;
     opacity: 0.85;
   }
@@ -45,7 +45,7 @@
 
   &__cell,
   &__swatch {
-    background: var(--ui-xp-color, var(--ui-purple-deep));
+    background: var(--ui-xp-color, var(--ui-primary-strong));
     opacity: var(--cell-opacity, 0.9);
 
     &--v0 {
@@ -84,7 +84,7 @@
         position: absolute;
         bottom: calc(100% + $space-s);
         right: 0;
-        background: var(--ui-purple-deep);
+        background: var(--ui-primary-strong);
         color: var(--ui-on-selected);
         font-size: $text-2xs;
         white-space: nowrap;

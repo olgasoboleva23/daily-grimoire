@@ -10,8 +10,8 @@
     position: relative;
     background: linear-gradient(
       135deg,
-      var(--ui-pink-light),
-      var(--ui-pink)
+      var(--ui-accent-subtle),
+      var(--ui-accent-soft)
     );
     border: $border;
     border-radius: $radius-xl;
@@ -63,7 +63,7 @@
     > .ui-card__title {
       justify-content: center;
       font-family: $font-deco;
-      color: var(--ui-purple-deep);
+      color: var(--ui-primary-strong);
       letter-spacing: 2px;
       text-transform: uppercase;
       font-size: $text-2xl;
@@ -79,7 +79,7 @@
     &:hover {
       border-color: var(--ui-accent);
       box-shadow:
-        0 0 24px alpha(--ui-gold, 70%),
+        0 0 24px alpha(--ui-emphasis, 70%),
         0 0 8px alpha(--ui-accent, 60%);
     }
 
@@ -98,7 +98,7 @@
       &::-webkit-scrollbar-thumb {
         background: linear-gradient(
           to bottom,
-          var(--ui-purple),
+          var(--ui-primary),
           var(--ui-accent)
         );
         border-radius: 99px;
@@ -124,7 +124,7 @@ $cover-h: 150px; /* a cover's height: a picture's frame, not a spacing value */
     margin-bottom: $space-m;
     &--empty {
       @include center;
-      background: var(--ui-purple);
+      background: var(--ui-primary);
       color: var(--ui-on-accent);
       font-family: $font-deco;
       font-size: $text-2xl;

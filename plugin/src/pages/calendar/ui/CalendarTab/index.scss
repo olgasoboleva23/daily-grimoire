@@ -34,7 +34,7 @@ $cut-focus: 30px;
   &::before { inset: 0; background: $line; clip-path: octagon($c); }
   &::after {
     inset: $border-width-m;
-    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
     clip-path: octagon($c - 1px);
   }
 }
@@ -56,7 +56,7 @@ $cut-focus: 30px;
   /* a piece of the balance bar: its icon and done / all, the bar with the done part brighter */
   &__area {
     min-width: 2.6em; cursor: pointer;
-    &-label { display: block; overflow: hidden; white-space: nowrap; text-overflow: clip; font-size: $text-xs; color: var(--ui-lavender); }
+    &-label { display: block; overflow: hidden; white-space: nowrap; text-overflow: clip; font-size: $text-xs; color: var(--ui-text-on-backdrop); }
     &--on &-label { font-weight: 600; }
     /* hover: the piece glows in its area's colour (a click filters by the area) */
     &:hover {
@@ -99,13 +99,13 @@ $cut-focus: 30px;
     .ui-task__name { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   }
   & &__day--focus {
-    @include octagon-card($cut-focus, var(--ui-gold));
+    @include octagon-card($cut-focus, var(--ui-emphasis));
     padding-top: $medal * 0.5 + $space-m;
-    filter: drop-shadow(0 0 10px alpha(--ui-gold, 35%));
+    filter: drop-shadow(0 0 10px alpha(--ui-emphasis, 35%));
   }
   &__week &__day--today::after,
   & &__day--focus#{&}__day--today::after {
-    background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-purple-light));
+    background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-primary-soft));
   }
   & &__head--medal {
     position: absolute;
@@ -116,14 +116,14 @@ $cut-focus: 30px;
     width: $medal;
     height: $medal;
     margin: 0;
-    border: $border-width-m solid var(--ui-gold);
+    border: $border-width-m solid var(--ui-emphasis);
     border-radius: $round;
     background: radial-gradient(circle at 50% 35%, var(--ui-surface), var(--ui-surface-warm) 70%);
-    box-shadow: 0 0 18px alpha(--ui-gold, 30%);
+    box-shadow: 0 0 18px alpha(--ui-emphasis, 30%);
     line-height: 1.1;
 
     .ui-cal__ring { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .ui-cal__ring-fill { stroke: var(--ui-gold-deep); stroke-width: 1.2; }
+    .ui-cal__ring-fill { stroke: var(--ui-emphasis-strong); stroke-width: 1.2; }
     .ui-cal__ring-track { stroke-width: 1.2; }
   }
   &__day > button.ui-cal__day-add {
@@ -138,30 +138,30 @@ $cut-focus: 30px;
       pointer-events: none;
     }
   }
-  &__head-day { font-size: $text-s; letter-spacing: 1px; color: var(--ui-gold-deep); }
-  &__head-num { font-family: $font-deco; font-size: $text-4xl; font-weight: 600; color: var(--ui-purple-deep); }
+  &__head-day { font-size: $text-s; letter-spacing: 1px; color: var(--ui-emphasis-strong); }
+  &__head-num { font-family: $font-deco; font-size: $text-4xl; font-weight: 600; color: var(--ui-primary-strong); }
   &__load {
     margin-bottom: $space-xs;
     font-size: $text-s;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     opacity: 0.8;
 
     .ui-cal__ring { width: 16px; height: 16px; }
   }
   &__ring-track { fill: none; stroke: fade(var(--ui-text), 15%); stroke-width: 2.5; }
-  &__ring-fill { fill: none; stroke: var(--ui-blue-deep); stroke-width: 2.5; }
+  &__ring-fill { fill: none; stroke: var(--ui-secondary-strong); stroke-width: 2.5; }
   &__phone-grid &__day--focus { margin-top: $medal * 0.5; }
   &__day,
   &__cell {
     border-radius: $radius-xl;
     border: $border;
-    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
     transition: box-shadow $fast ease, border-color $fast ease;
     position: relative;
   }
   /* the Missed strip's blue */
   &__day--today,
-  &__cell--today { border-color: var(--ui-blue); background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-purple-light)); }
+  &__cell--today { border-color: var(--ui-secondary); background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-primary-soft)); }
   &__day { min-height: 220px; padding: $space-m $space-s; }
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
@@ -178,8 +178,8 @@ $cut-focus: 30px;
       box-shadow: inset 0 0 0 $border-width-s fade(var(--ui-border), 65%);
     }
   }
-  &__task--drop-before { box-shadow: 0 -2px 0 var(--ui-gold-deep); }
-  &__task--drop-after { box-shadow: 0 2px 0 var(--ui-gold-deep); }
+  &__task--drop-before { box-shadow: 0 -2px 0 var(--ui-emphasis-strong); }
+  &__task--drop-after { box-shadow: 0 2px 0 var(--ui-emphasis-strong); }
   &__zone {
     position: absolute;
     inset: 0;
@@ -188,7 +188,7 @@ $cut-focus: 30px;
     border-radius: $radius-m;
     background: alpha(--ui-surface-warm, 55%);
     font-size: $text-xl;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     transition: background $fast ease, box-shadow $fast ease;
 
     &--over { border-color: var(--ui-highlight); background: alpha(--ui-surface-warm, 85%); box-shadow: 0 0 8px var(--ui-highlight); }
@@ -197,14 +197,14 @@ $cut-focus: 30px;
     position: relative;
     margin-bottom: $space-m;
     padding: $space-m $space-xl;
-    border: $border-width-m solid var(--ui-gold);
+    border: $border-width-m solid var(--ui-emphasis);
     border-radius: $radius-xl;
-    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
-    box-shadow: 0 0 14px alpha(--ui-gold, 30%);
+    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
+    box-shadow: 0 0 14px alpha(--ui-emphasis, 30%);
     color: var(--ui-text);
 
-    &-mark { font-size: $text-2xl; color: var(--ui-gold-deep); }
-    &-name { font-family: $font-deco; font-size: $text-2xl; font-weight: 600; color: var(--ui-purple-deep); }
+    &-mark { font-size: $text-2xl; color: var(--ui-emphasis-strong); }
+    &-name { font-family: $font-deco; font-size: $text-2xl; font-weight: 600; color: var(--ui-primary-strong); }
     &-preview {
       visibility: hidden;
       overflow-wrap: anywhere;
@@ -213,7 +213,7 @@ $cut-focus: 30px;
       border-radius: $radius-s;
       pointer-events: none;
     }
-    &-hint { font-size: $text-l; color: var(--ui-purple-deep); opacity: 0.8; }
+    &-hint { font-size: $text-l; color: var(--ui-primary-strong); opacity: 0.8; }
     &-other { position: relative; }
     &-date { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
   }
@@ -256,10 +256,10 @@ $cut-focus: 30px;
     padding: $space-m $space-l;
     border-radius: $radius-xl;
     border: $border;
-    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
     transition: box-shadow $fast ease;
 
-    button.ui-cal__more { margin-top: $space-s; padding: $space-2xs $space-xl; border-radius: $pill; border: $border; background: alpha(--ui-surface, 75%); color: var(--ui-purple-deep); font-size: $text-m; cursor: pointer; }
+    button.ui-cal__more { margin-top: $space-s; padding: $space-2xs $space-xl; border-radius: $pill; border: $border; background: alpha(--ui-surface, 75%); color: var(--ui-primary-strong); font-size: $text-m; cursor: pointer; }
     // WebKit can keep the tallest open card's column height after it folds.
     &-grid:not(:has(> .ui-foldable-panel)) { columns: 260px; column-gap: $space-xl; }
   }   /* masonry: area cards fill the columns top to bottom */
@@ -274,7 +274,7 @@ $cut-focus: 30px;
   &__head {
     margin-bottom: $space-xs;
     font-family: $font-deco;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
   }
   &__daytime {
     position: relative;
@@ -283,7 +283,7 @@ $cut-focus: 30px;
 
     & + & { margin-top: $space-xs; }
     &[data-time="morning"] { --daytime-wash: var(--ui-morning-wash); }
-    &[data-time="evening"] { --daytime-wash: var(--ui-blue-deep); }
+    &[data-time="evening"] { --daytime-wash: var(--ui-secondary-strong); }
     &[data-time]:not([data-time="other"]) {
       background-color: fade(var(--daytime-wash), 26%);
     }
@@ -299,10 +299,10 @@ $cut-focus: 30px;
       pointer-events: none;
       mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
     }
-    &-art-glow { fill: var(--ui-blue-deep); opacity: 0.5; }
-    &-art-moon { fill: var(--ui-gold-deep); }
+    &-art-glow { fill: var(--ui-secondary-strong); opacity: 0.5; }
+    &-art-moon { fill: var(--ui-emphasis-strong); }
     &-art-stars { fill: var(--ui-highlight); }
-    &-art-hill { fill: var(--ui-purple-light); opacity: 0.8; }
+    &-art-hill { fill: var(--ui-primary-soft); opacity: 0.8; }
     &-art-hill--near { fill: var(--ui-sky-start); opacity: 0.6; }
     &-art--morning {
       width: auto;
@@ -322,7 +322,7 @@ $cut-focus: 30px;
   &__task {
     position: relative;
     padding: $space-xs;
-    border-bottom: $border-width-s dashed fade(var(--ui-gold-deep), 30%);
+    border-bottom: $border-width-s dashed fade(var(--ui-emphasis-strong), 30%);
     font-size: $text-l;
     line-height: 1.3;
     color: var(--ui-text);
@@ -334,7 +334,7 @@ $cut-focus: 30px;
       :is(.tag, .ui-cal__sticker) { opacity: 0.65; }
     }
     &--ghost   { opacity: 0.5; }
-    &--done    { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--ui-gold-deep); }
+    &--done    { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--ui-emphasis-strong); }
     .ui-task__content {
       position: relative;
       // room for the checkbox (~16px wide, then a gap)
@@ -352,7 +352,7 @@ $cut-focus: 30px;
     padding: $space-2xs $space-xl;
     border-radius: $pill;
     background: fade(var(--ui-border), 40%);
-    color: color-mix(in srgb, var(--ui-accent) 65%, var(--ui-purple-deep));
+    color: color-mix(in srgb, var(--ui-accent) 65%, var(--ui-primary-strong));
     font-weight: 600;
   }
   /* Projects: a stage's name over its tasks inside a project card */
@@ -365,7 +365,7 @@ $cut-focus: 30px;
   /* Ahead: a date over its tasks inside a month card */
   &__date {
     margin: $space-m 0 $space-2xs;
-    color: color-mix(in srgb, var(--ui-accent) 65%, var(--ui-purple-deep));
+    color: color-mix(in srgb, var(--ui-accent) 65%, var(--ui-primary-strong));
     font-size: 0.9em;
     font-weight: 600;
     opacity: 0.8;
@@ -384,7 +384,7 @@ $cut-focus: 30px;
       &__zone { font-size: $text-m; }
     }
   }
-  &__weekday { font-family: $font-deco; font-size: $text-m; color: var(--ui-lavender); }
+  &__weekday { font-family: $font-deco; font-size: $text-m; color: var(--ui-text-on-backdrop); }
   &__cell {
     min-height: 92px;
     padding: $space-xs;
@@ -398,7 +398,7 @@ $cut-focus: 30px;
     .ui-task__content { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &:is(:hover, :focus-within) { z-index: $z-over; }
   }
-  &__num { font-size: $text-m; font-weight: 600; color: var(--ui-purple-deep); }
+  &__num { font-size: $text-m; font-weight: 600; color: var(--ui-primary-strong); }
   /* One date picker above the selected day, in either phone view. */
   &__phone-grid {
     display: grid;
@@ -411,7 +411,7 @@ $cut-focus: 30px;
       padding: $space-s $space-2xs;
       border: $border;
       border-radius: $radius-m;
-      background: var(--ui-pink-light);
+      background: var(--ui-accent-subtle);
       font-size: $text-m;
       line-height: 1.15;
 
@@ -419,8 +419,8 @@ $cut-focus: 30px;
       small { font-size: $text-s; }
       &.ui-cal__cell--today { background: var(--ui-sky); }
       &.ui-cal__cell--picked {
-        border-color: var(--ui-gold-deep);
-        box-shadow: 0 0 8px alpha(--ui-gold, 80%);
+        border-color: var(--ui-emphasis-strong);
+        box-shadow: 0 0 8px alpha(--ui-emphasis, 80%);
       }
     }
     .ui-cal {
@@ -428,7 +428,7 @@ $cut-focus: 30px;
       &__month--week { gap: $space-xs; }
       &__cell {
         min-height: 48px; padding: $space-2xs; text-align: center;
-        &--picked { border-color: var(--ui-gold-deep); box-shadow: 0 0 8px alpha(--ui-gold, 80%); }
+        &--picked { border-color: var(--ui-emphasis-strong); box-shadow: 0 0 8px alpha(--ui-emphasis, 80%); }
       }
     }
   }
@@ -442,13 +442,13 @@ $cut-focus: 30px;
   }
   &__dot {
     width: 6px; height: 6px; border-radius: $round; background: var(--ui-accent);
-    &--done { background: var(--ui-gold-deep); }
+    &--done { background: var(--ui-emphasis-strong); }
   }
-  &__dots-more { font-size: $text-2xs; color: var(--ui-purple-deep); }
+  &__dots-more { font-size: $text-2xs; color: var(--ui-primary-strong); }
   &__marks {
     padding: $space-2xs $space-xs;
     font-size: $text-s;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     opacity: 0.7;
 
     span { cursor: help; }
@@ -497,7 +497,7 @@ $cut-focus: 30px;
     flex: none;
     gap: $space-2xs;
     min-width: 2em;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     font-size: $text-s;
     line-height: 1;
     text-align: center;
@@ -506,7 +506,7 @@ $cut-focus: 30px;
     display: flex;
     gap: 1px;
     i { flex: 1; height: 2px; border-radius: $pill; background: var(--ui-border); }
-    .is-done { background: var(--ui-purple-deep); }
+    .is-done { background: var(--ui-primary-strong); }
   }
   .ui-cal__branch {
     position: relative;

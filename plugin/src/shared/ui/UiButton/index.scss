@@ -15,14 +15,14 @@ button.ui-btn {
     border-radius: $round;
     border: $border;
     background: alpha(--ui-surface, 85%);
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     box-shadow: 0 0 6px alpha(--ui-accent, 35%);
     font-size: $text-l;
     line-height: 1;
     cursor: pointer;
     transition: transform $fast ease, box-shadow $fast ease;
 
-    &:hover { transform: scale(1.12); box-shadow: 0 0 10px alpha(--ui-gold, 90%); }
+    &:hover { transform: scale(1.12); box-shadow: 0 0 10px alpha(--ui-emphasis, 90%); }
     #{context.$mobile} & { width: $btn-touch; height: $btn-touch; font-size: $text-2xl; }
   }
 
@@ -33,7 +33,7 @@ button.ui-btn {
     border-radius: $pill;
     border: $border;
     background: alpha(--ui-surface, 75%);
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     box-shadow: 0 0 6px alpha(--ui-accent, 35%);
     font-size: $text-m;
     line-height: 1;
@@ -62,7 +62,7 @@ button.ui-btn {
   &.ui-btn--toggle {
     opacity: 0.55;
     box-shadow: none;
-    &.ui-btn--on { opacity: 1; border-color: var(--ui-gold-deep); box-shadow: 0 0 8px alpha(--ui-gold, 70%); }
+    &.ui-btn--on { opacity: 1; border-color: var(--ui-emphasis-strong); box-shadow: 0 0 8px alpha(--ui-emphasis, 70%); }
     button:not(.ui-btn--toggle) + & { margin-left: auto; }
   }
 
@@ -73,7 +73,7 @@ button.ui-btn {
     border: none;
     background: none;
     box-shadow: none;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     font: inherit;
     text-transform: inherit;
     letter-spacing: inherit;
@@ -132,17 +132,17 @@ button.ui-btn {
     text-transform: none;
     cursor: pointer;
 
-    @include sparkles(var(--ui-gold-deep)) {
-      background: var(--ui-pink-light);
+    @include sparkles(var(--ui-emphasis-strong)) {
+      background: var(--ui-accent-subtle);
       box-shadow: none;
     }
     // Keep the sparkles around the icon, large enough to see beside the label.
     &::after { inset: -8px; mask-position: left center; mask-size: 72px 46.8px; }
-    &:focus-visible { background: var(--ui-pink-light); box-shadow: none; }
+    &:focus-visible { background: var(--ui-accent-subtle); box-shadow: none; }
     &.ui-btn--on,
     &.ui-btn--on:hover {
-      border-color: var(--ui-gold);
-      background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
+      border-color: var(--ui-emphasis);
+      background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
     }
   }
 }
@@ -154,17 +154,17 @@ button.ui-btn {
   .ui-btn.ui-btn--pill {
     background: linear-gradient(
       135deg,
-      var(--ui-pink-light),
-      var(--ui-pink)
+      var(--ui-accent-subtle),
+      var(--ui-accent-soft)
     ) !important;
-    border: $border-width-m solid var(--ui-gold) !important;
+    border: $border-width-m solid var(--ui-emphasis) !important;
     border-radius: $radius-m !important;
     padding: $space-s $space-2xl !important;
-    color: var(--ui-gold-deep) !important;
+    color: var(--ui-emphasis-strong) !important;
     font-family: $font-deco;
     font-size: $text-xl !important;
     letter-spacing: 1px;
-    box-shadow: 0 0 8px alpha(--ui-gold, 40%) !important;
+    box-shadow: 0 0 8px alpha(--ui-emphasis, 40%) !important;
   }
 
   .ui-date input {
@@ -172,7 +172,7 @@ button.ui-btn {
       opacity: 0;
     }
     &::-webkit-datetime-edit-text {
-      color: var(--ui-gold-deep);
+      color: var(--ui-emphasis-strong);
     }
   }
 
@@ -182,7 +182,7 @@ button.ui-btn {
 
     &:hover {
       box-shadow:
-        0 0 16px alpha(--ui-gold, 70%),
+        0 0 16px alpha(--ui-emphasis, 70%),
         0 0 8px alpha(--ui-accent, 50%);
     }
   }

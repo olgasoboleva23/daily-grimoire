@@ -16,7 +16,7 @@
     pointer-events: none;
     text-anchor: middle;
     font: 500 $text-s $font-deco;
-    fill: var(--ui-purple-deep);
+    fill: var(--ui-primary-strong);
   }
   &__check { font-size: $text-2xl; font-weight: 600; fill: var(--ui-text); }
   &__done {
@@ -26,7 +26,7 @@
   &__disc { fill: var(--ui-surface); stroke: var(--ui-border); }
   &__number { font-size: $text-2xl; font-weight: 600; fill: var(--ui-text); }
   &__ring { visibility: hidden; fill: none; stroke: var(--ui-highlight); stroke-width: 2; }
-  &__day--today &__disc { stroke: var(--ui-gold-deep); }
+  &__day--today &__disc { stroke: var(--ui-emphasis-strong); }
   &__day:has(> .ui-day-fan__sector:not(.ui-day-fan__done):is(:hover, :focus-visible)) {
     .ui-day-fan {
       &__sector:not(.ui-day-fan__done) { fill: alpha(--ui-highlight, 25%); stroke: var(--ui-highlight); }

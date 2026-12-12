@@ -16,10 +16,10 @@ $pill-radius: 22px;   // the pill's corners: it is tall, not a capsule
   flex-direction: column;
   gap: $space-s;
   padding: $space-m $space-s;
-  border: $border-width-m solid var(--ui-gold);   // a half-step border, as the mockup's
+  border: $border-width-m solid var(--ui-emphasis);   // a half-step border, as the mockup's
   border-radius: $pill-radius;
   background: alpha(--ui-surface, 92%);
-  box-shadow: 0 4px 16px alpha(--ui-purple-deep, 22%);
+  box-shadow: 0 4px 16px alpha(--ui-primary-strong, 22%);
 
   // the item's 32px less its border
   &__icon { flex-shrink: 0; width: 30px; text-align: center; font-size: $text-2xl; }
@@ -53,7 +53,7 @@ $pill-radius: 22px;   // the pill's corners: it is tall, not a capsule
     gap: 0;
     padding: $space-xs $space-s;
     border: none;
-    border-top: $border-width-m solid var(--ui-gold);
+    border-top: $border-width-m solid var(--ui-emphasis);
     border-radius: 0;
     box-shadow: none;
 
@@ -63,11 +63,11 @@ $pill-radius: 22px;   // the pill's corners: it is tall, not a capsule
       justify-content: center;
       gap: $space-2xs;
       height: $tap;
-      color: alpha(--ui-purple-deep, 70%);
+      color: alpha(--ui-primary-strong, 70%);
       &::after { mask-position: center; }
       &.ui-btn--on {
-        border-color: transparent; background: none; color: var(--ui-purple-deep);
-        .ui-rail__icon { filter: drop-shadow(0 0 6px alpha(--ui-gold, 95%)); }
+        border-color: transparent; background: none; color: var(--ui-primary-strong);
+        .ui-rail__icon { filter: drop-shadow(0 0 6px alpha(--ui-emphasis, 95%)); }
       }
     }
 

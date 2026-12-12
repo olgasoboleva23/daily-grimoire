@@ -7,18 +7,18 @@
   --background-secondary: var(--ui-sheet);
   --background-modifier-border: var(--ui-border);
   --background-modifier-form-field: var(--ui-surface);
-  --background-modifier-border-hover: var(--ui-purple-deep);
-  --background-modifier-border-focus: var(--ui-gold-deep);
-  --background-modifier-hover: var(--ui-pink-light);
+  --background-modifier-border-hover: var(--ui-primary-strong);
+  --background-modifier-border-focus: var(--ui-emphasis-strong);
+  --background-modifier-hover: var(--ui-accent-subtle);
   --text-normal: var(--ui-text);
-  --text-muted: var(--ui-purple-deep);
+  --text-muted: var(--ui-primary-strong);
   --interactive-normal: var(--ui-surface);
-  --interactive-hover: var(--ui-pink-light);
-  --interactive-accent: var(--ui-purple-deep);
-  --interactive-accent-hover: var(--ui-purple-deep);
+  --interactive-hover: var(--ui-accent-subtle);
+  --interactive-accent: var(--ui-primary-strong);
+  --interactive-accent-hover: var(--ui-primary-strong);
   --text-on-accent: var(--ui-surface);
   --input-shadow: inset 0 0 0 #{$border-width-s} var(--ui-border);
-  --input-shadow-hover: inset 0 0 0 #{$border-width-s} var(--ui-purple-deep);
+  --input-shadow-hover: inset 0 0 0 #{$border-width-s} var(--ui-primary-strong);
 
   background: var(--ui-sheet); color: var(--ui-text); border: $border;
 }
@@ -52,11 +52,11 @@
   &__header { @include row; justify-content: space-between; gap: $space-m; }
   &__title {
     margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: $font-deco;
-    font-size: $text-3xl; color: var(--ui-purple-deep);
+    font-size: $text-3xl; color: var(--ui-primary-strong);
   }
   button.ui-window__close {
     flex: none; width: $tap; height: $tap; padding: 0; border: none;
-    background: transparent; box-shadow: none; color: var(--ui-purple-deep); font-size: $text-4xl;
+    background: transparent; box-shadow: none; color: var(--ui-primary-strong); font-size: $text-4xl;
   }
   &__body { min-height: 0; overflow: auto; overscroll-behavior: contain; }
   &__buttons {

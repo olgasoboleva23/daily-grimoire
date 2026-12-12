@@ -4,8 +4,8 @@
   color: var(--ui-text);
 
   &__head, &__tabs { margin-bottom: $space-l; }
-  &__none { padding: $space-l 0; text-align: center; color: alpha(--ui-purple-deep, 65%); }
+  &__none { padding: $space-l 0; text-align: center; color: alpha(--ui-primary-strong, 65%); }
   .ui-table &__dish { min-width: 10em; }
-  &__name { cursor: pointer; font-weight: 600; color: var(--ui-purple-deep); }
-  &__ingredients { font-size: $text-m; color: alpha(--ui-purple-deep, 65%); }
+  &__name { cursor: pointer; font-weight: 600; color: var(--ui-primary-strong); }
+  &__ingredients { font-size: $text-m; color: alpha(--ui-primary-strong, 65%); }
 }

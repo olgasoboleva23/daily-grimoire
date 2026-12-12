@@ -2,7 +2,7 @@
 /* ── Savings: a jar (block ui-jar) per goal ── */
 .ui-savings {   display: grid; gap: $space-4xl; }
 .ui-jar {
-  display: grid; gap: $space-m; color: var(--ui-purple-deep);
+  display: grid; gap: $space-m; color: var(--ui-primary-strong);
   /* the goal's picture: grey above the saved share, so the colour rises as the jar fills */
   &__pic {
     position: relative;
@@ -10,7 +10,7 @@
     width: 80px;
     height: 80px;
     overflow: hidden;
-    border: $border-width-l solid var(--ui-gold);
+    border: $border-width-l solid var(--ui-emphasis);
     border-radius: $radius-xl;
     background: var(--ui-surface);
   }
@@ -21,14 +21,14 @@
   &__name { font-size: $text-xl; font-weight: 600; }
   &__big { font-size: $text-4xl; font-weight: 700; }
   &__note,
-  &__next { font-size: $text-s; color: alpha(--ui-purple-deep, 65%); }
+  &__next { font-size: $text-s; color: alpha(--ui-primary-strong, 65%); }
   &__bar {
     height: $space-l;
     overflow: hidden;
     border-radius: $pill;
     background: alpha(--ui-accent, 15%);
   }
-  &__fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-accent), var(--ui-gold)); }
+  &__fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-accent), var(--ui-emphasis)); }
   /* a ✦ stamp per deposit, dashed ones for the next */
   &__stamp {
     width: $btn-m;
@@ -38,10 +38,10 @@
     color: alpha(--ui-accent, 50%);
     font-size: $text-l;
     &--on {
-      border: $border-width-l solid var(--ui-gold-deep);
-      background: radial-gradient(var(--ui-gold-bright), var(--ui-gold));
+      border: $border-width-l solid var(--ui-emphasis-strong);
+      background: radial-gradient(var(--ui-emphasis-soft), var(--ui-emphasis));
       color: var(--ui-savings-text);
-      box-shadow: 0 0 6px alpha(--ui-gold, 80%);
+      box-shadow: 0 0 6px alpha(--ui-emphasis, 80%);
     }
   }
   &__due {

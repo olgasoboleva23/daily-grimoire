@@ -42,8 +42,8 @@
     cursor: pointer;
     transition: --p $tick linear;
     background:
-      radial-gradient(circle, var(--ui-pink-light) 15px, var(--ui-border) 16px, transparent 17px),
-      conic-gradient(var(--ui-accent) calc(var(--p) * 360deg), var(--ui-purple-light) 0);
+      radial-gradient(circle, var(--ui-accent-subtle) 15px, var(--ui-border) 16px, transparent 17px),
+      conic-gradient(var(--ui-accent) calc(var(--p) * 360deg), var(--ui-primary-soft) 0);
   }
 
   &__mini-info {
@@ -74,7 +74,7 @@
     padding: 0;
     border-radius: $round;
     border: $border-width-l solid var(--ui-border);
-    background: var(--ui-pink);
+    background: var(--ui-accent-soft);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -101,7 +101,7 @@
     transition: --p $tick linear;
     background: conic-gradient(
       var(--ui-accent) calc(var(--p) * 360deg),
-      var(--ui-purple-light) 0
+      var(--ui-primary-soft) 0
     );
 
     &::before {
@@ -109,7 +109,7 @@
       position: absolute;
       inset: $space-l;
       border-radius: $round;
-      background: var(--ui-pink-light);
+      background: var(--ui-accent-subtle);
       border: $border-width-l solid var(--ui-border);
     }
   }
@@ -141,7 +141,7 @@
     height: 20px;
 
     svg {
-      fill: var(--ui-gold);
+      fill: var(--ui-emphasis);
       stroke: var(--ui-border);
     }
   }
@@ -163,7 +163,7 @@
   &#{&} &__btn {
     border-radius: $round;
     border: $border-width-l solid var(--ui-border);
-    background: var(--ui-pink);
+    background: var(--ui-accent-soft);
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -209,13 +209,13 @@
     height: 18px;
     opacity: 0.3;
     svg {
-      fill: var(--ui-purple);
+      fill: var(--ui-primary);
     }
 
     &--on {
       opacity: 1;
       svg {
-        fill: var(--ui-gold);
+        fill: var(--ui-emphasis);
       }
     }
   }
@@ -238,7 +238,7 @@
 
   &__session {
     font-size: $text-xs;
-    color: var(--ui-purple);
+    color: var(--ui-primary);
     opacity: 0.7;
   }
 
@@ -246,7 +246,7 @@
 
   &__settings-info {
     font-size: $text-xs;
-    color: var(--ui-purple);
+    color: var(--ui-primary);
     opacity: 0.6;
   }
 
@@ -267,7 +267,7 @@
     svg {
       width: 12px;
       height: 12px;
-      fill: var(--ui-purple);
+      fill: var(--ui-primary);
       flex-shrink: 0;
     }
 
@@ -288,7 +288,7 @@
     gap: $space-2xs;
     align-items: center;
     height: 1.1em;
-    color: var(--ui-purple);
+    color: var(--ui-primary);
     i { width: .16em; height: 65%; min-width: 2px; border-radius: 1em; background: currentcolor; }
     i:nth-child(2n) { height: 100%; animation-delay: -.4s; }
     i:nth-child(3n) { height: 45%; animation-delay: -.2s; }

@@ -5,16 +5,16 @@
   color: var(--ui-text);
 
   &__head { margin-bottom: $space-l; }
-  &__week { font-family: $font-deco; font-size: $text-xl; color: var(--ui-purple-deep); }
+  &__week { font-family: $font-deco; font-size: $text-xl; color: var(--ui-primary-strong); }
   &__grid { margin: $space-xs $space-s; border-radius: $radius-m; background: alpha(--ui-surface, 40%); }
   .ui-table .ui-food {
     &__day { white-space: nowrap; }
     &__items { min-width: 12em; }
-    &__note { min-width: 8em; font-size: $text-m; color: alpha(--ui-purple-deep, 65%); }
+    &__note { min-width: 8em; font-size: $text-m; color: alpha(--ui-primary-strong, 65%); }
   }
   &__row--today {
-    background: linear-gradient(90deg, fade(var(--ui-blue), 60%), fade(var(--ui-purple-light), 60%));
-    .ui-food__day { font-weight: 600; color: var(--ui-purple-deep); }
+    background: linear-gradient(90deg, fade(var(--ui-secondary), 60%), fade(var(--ui-primary-soft), 60%));
+    .ui-food__day { font-weight: 600; color: var(--ui-primary-strong); }
   }
 
   /* an eaten food: a chip, its name opens the food, × takes it off */
@@ -27,7 +27,7 @@
   &__off { cursor: pointer; opacity: 0.45; &:hover { opacity: 1; color: var(--ui-accent); } }
   &__count, &__level { font-variant-numeric: tabular-nums; }
   &__med {
-    font-family: $font-deco; font-size: $text-s; letter-spacing: 0.06em; color: var(--ui-purple-deep);
+    font-family: $font-deco; font-size: $text-s; letter-spacing: 0.06em; color: var(--ui-primary-strong);
     &--not { opacity: 0.35; }   /* no ✅ that day */
   }
   &__level { font-weight: 600; color: var(--ui-accent); }

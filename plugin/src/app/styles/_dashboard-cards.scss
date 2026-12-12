@@ -80,7 +80,7 @@
       background: var(--ui-star-sparkle-svg) 0 0 / contain no-repeat;
       pointer-events: none;
       animation: ui-twinkle 3s ease-in-out infinite;
-      filter: drop-shadow(0 0 3px alpha(--ui-gold, 60%));
+      filter: drop-shadow(0 0 3px alpha(--ui-emphasis, 60%));
     }
 
     /* Position wired to scoped custom props above */

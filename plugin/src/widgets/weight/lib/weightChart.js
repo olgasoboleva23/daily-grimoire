@@ -37,7 +37,7 @@ export function logChart(days, entries, period) {
       {
         label: "period",
         data: period.map(p => p ? 3 : null),
-        backgroundColor: chartColor("--ui-purple", 0.18),
+        backgroundColor: chartColor("--ui-primary", 0.18),
         barPercentage: 1, categoryPercentage: 1, grouped: false, order: 2,
       },
     ] },

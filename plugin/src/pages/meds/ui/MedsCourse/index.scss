@@ -7,11 +7,11 @@
 
   &__notes { white-space: pre-wrap; }
 
-  &__sum { text-align: center; font-size: $text-m; letter-spacing: 0.04em; color: alpha(--ui-purple-deep, 70%); margin-bottom: $space-m; }
+  &__sum { text-align: center; font-size: $text-m; letter-spacing: 0.04em; color: alpha(--ui-primary-strong, 70%); margin-bottom: $space-m; }
   &__bar {
     height: $space-l; margin: 0 $space-m $space-2xl; border-radius: $pill; overflow: hidden;
-    background: alpha(--ui-purple, 35%);
-    &-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-gold), var(--ui-accent)); box-shadow: 0 0 6px var(--ui-accent); }
+    background: alpha(--ui-primary, 35%);
+    &-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-emphasis), var(--ui-accent)); box-shadow: 0 0 6px var(--ui-accent); }
   }
 
   /* today: a dashed zone per anchor, as a day's morning / evening in the calendar */
@@ -19,15 +19,15 @@
   &__zone {
     padding: $space-m $space-l; border: $border-width-s dashed var(--ui-border); border-radius: $radius-m;
     background: alpha(--ui-surface, 60%);
-    &-label { font-size: $text-l; color: alpha(--ui-purple-deep, 70%); margin-bottom: $space-s; }
-    &-label b { color: var(--ui-purple-deep); }
+    &-label { font-size: $text-l; color: alpha(--ui-primary-strong, 70%); margin-bottom: $space-s; }
+    &-label b { color: var(--ui-primary-strong); }
   }
   & &__chip {
     @include row;
     gap: $space-m; min-height: $btn-touch; padding: $space-xs $space-2xl $space-xs $space-s;
     border: $border; border-radius: $pill; background: alpha(--ui-surface, 75%); color: var(--ui-text);
     font-size: $text-xl; cursor: pointer; box-shadow: none; transition: box-shadow $fast ease;
-    &[data-mark="✅"] { border-color: var(--ui-gold-deep); background: var(--ui-surface-done); box-shadow: 0 0 8px alpha(--ui-gold, 60%); text-decoration: line-through; color: alpha(--ui-text, 60%); }
+    &[data-mark="✅"] { border-color: var(--ui-emphasis-strong); background: var(--ui-surface-done); box-shadow: 0 0 8px alpha(--ui-emphasis, 60%); text-decoration: line-through; color: alpha(--ui-text, 60%); }
     &[data-mark="❌"] { border-color: var(--ui-accent); background: var(--ui-surface-skipped); }
   }
 
@@ -35,19 +35,19 @@
   &__grid { margin: $space-xs $space-s; border-radius: $radius-m; background: alpha(--ui-surface, 40%); }
   .ui-table .ui-meds {
     &__date { white-space: nowrap; }
-    &__note { font-size: $text-m; color: alpha(--ui-purple-deep, 65%); }
+    &__note { font-size: $text-m; color: alpha(--ui-primary-strong, 65%); }
   }
   &__row--past &__date, &__row--future &__date { color: alpha(--ui-text, 60%); }
   &__row--today {
-    background: linear-gradient(90deg, fade(var(--ui-blue), 60%), fade(var(--ui-purple-light), 60%));
-    .ui-meds__date { font-weight: 600; color: var(--ui-purple-deep); }
+    background: linear-gradient(90deg, fade(var(--ui-secondary), 60%), fade(var(--ui-primary-soft), 60%));
+    .ui-meds__date { font-weight: 600; color: var(--ui-primary-strong); }
   }
   &__tick { margin: 0 auto; }
   &__note-input { width: 100%; min-width: 6em; }
   &__legend {
-    margin-top: $space-l; font-size: $text-m; color: alpha(--ui-purple-deep, 70%);
+    margin-top: $space-l; font-size: $text-m; color: alpha(--ui-primary-strong, 70%);
     span { @include row; gap: $space-s; }
-    b { color: var(--ui-purple-deep); font-family: $font-deco; font-size: $text-s; letter-spacing: 0.06em; }
+    b { color: var(--ui-primary-strong); font-family: $font-deco; font-size: $text-s; letter-spacing: 0.06em; }
   }
 
   #{context.$mobile} & {

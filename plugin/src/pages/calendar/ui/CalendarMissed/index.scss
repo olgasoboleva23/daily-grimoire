@@ -12,9 +12,9 @@ $wing: 40px;   // the corner wings' size
   padding: $space-s $space-l;
   border-radius: $radius-l;
   /* the Kanban card's blue */
-  border: $border-width-s solid var(--ui-blue);
+  border: $border-width-s solid var(--ui-secondary);
   background: var(--ui-sky);
-  box-shadow: 0 0 16px alpha(--ui-blue, 60%);
+  box-shadow: 0 0 16px alpha(--ui-secondary, 60%);
   /* the card's fairy wings in two corners */
   @include wings($wing, 3px);
   > * { position: relative; z-index: $z-over; }
@@ -24,7 +24,7 @@ $wing: 40px;   // the corner wings' size
     margin: (-$space-s) (-$space-l) ($space-2xs - $space-s);
     font-family: $font-deco;
     font-size: $text-l;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
 
     button.ui-foldable-panel__toggle {
       min-height: $btn-l + 2 * $space-s;
@@ -43,7 +43,7 @@ $wing: 40px;   // the corner wings' size
     font-size: $text-l;
     color: var(--ui-text);
   }
-  &__date { font-size: $text-s; font-style: normal; color: fade(var(--ui-purple-deep), 65%); }
+  &__date { font-size: $text-s; font-style: normal; color: fade(var(--ui-primary-strong), 65%); }
   #{context.$desktop} & {
     .ui-foldable-panel {
       &__toggle {

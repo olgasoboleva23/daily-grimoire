@@ -3,14 +3,14 @@
    paper, the pink paper (--pink) over a blue place; the arrow in the same colour */
 .tooltip.ui-tooltip {
   padding: $space-s $space-xl;
-  border: $border-width-s solid var(--ui-blue);
+  border: $border-width-s solid var(--ui-secondary);
   border-radius: $radius-m;
   background: var(--ui-sky);
   color: var(--ui-text);
   font-size: $text-m;
   line-height: 1.4;
   white-space: pre-line;   /* a hint of several lines (the cycle's MP) */
-  box-shadow: 0 4px 16px alpha(--ui-purple-deep, 25%);
+  box-shadow: 0 4px 16px alpha(--ui-primary-strong, 25%);
   strong {
     display: block;
     margin-top: $space-xs;
@@ -18,12 +18,12 @@
     border-top: $border-width-l solid currentColor;
     font-weight: 700;
   }
-  .tooltip-arrow { border-top-color: var(--ui-blue); }
-  &.mod-bottom .tooltip-arrow { border-bottom-color: var(--ui-blue); }
+  .tooltip-arrow { border-top-color: var(--ui-secondary); }
+  &.mod-bottom .tooltip-arrow { border-bottom-color: var(--ui-secondary); }
   &.ui-tooltip--pink {
     border-color: var(--ui-border);
-    background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
-    .tooltip-arrow { border-top-color: var(--ui-pink); }
-    &.mod-bottom .tooltip-arrow { border-bottom-color: var(--ui-pink-light); }
+    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
+    .tooltip-arrow { border-top-color: var(--ui-accent-soft); }
+    &.mod-bottom .tooltip-arrow { border-bottom-color: var(--ui-accent-subtle); }
   }
 }

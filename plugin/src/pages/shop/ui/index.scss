@@ -12,7 +12,7 @@
     color: var(--ui-on-background);
     font-size: 1.4em;
     font-weight: 600;
-    box-shadow: 0 4px 16px alpha(--ui-purple-deep, 25%);
+    box-shadow: 0 4px 16px alpha(--ui-primary-strong, 25%);
     text-shadow: 0 1px 2px alpha(--ui-text, 30%);
 
     &-icon {
@@ -20,7 +20,7 @@
     }
 
     &-amount {
-      color: var(--ui-gold-bright);
+      color: var(--ui-emphasis-soft);
       font-weight: 700;
       font-size: 1.2em;
     }
@@ -32,7 +32,7 @@
     justify-content: space-between;
     width: 100%;
     padding: $space-2xl $space-4xl;
-    background: var(--ui-pink-light);
+    background: var(--ui-accent-subtle);
     border: $border;
     border-radius: $radius-xl;
     color: var(--ui-text);
@@ -46,7 +46,7 @@
 
 
     &:not(:disabled):hover {
-      background: var(--ui-pink);
+      background: var(--ui-accent-soft);
       transform: translateY(-2px);
       box-shadow: 0 6px 16px alpha(--ui-accent, 30%);
     }
@@ -54,7 +54,7 @@
     &:disabled {
       opacity: 0.55;
       cursor: not-allowed;
-      background: var(--ui-purple-light);
+      background: var(--ui-primary-soft);
     }
   }
 
@@ -69,8 +69,8 @@
     padding: $space-xs $space-xl;
     background: linear-gradient(
       135deg,
-      var(--ui-gold-bright),
-      var(--ui-gold)
+      var(--ui-emphasis-soft),
+      var(--ui-emphasis)
     );
     border: $border;
     border-radius: $pill;
@@ -80,7 +80,7 @@
   }
   & &__item:disabled &__item-cost {
     background: var(--ui-border);
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     filter: grayscale(0.5);
   }
 }

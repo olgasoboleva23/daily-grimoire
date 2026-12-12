@@ -5,7 +5,7 @@
 .ui-task-card {
   position: relative;
   padding: $space-m;
-  border-bottom: $border-width-s dashed fade(var(--ui-gold-deep), 35%);
+  border-bottom: $border-width-s dashed fade(var(--ui-emphasis-strong), 35%);
   color: var(--ui-text);
   transition: background $fast ease;
 
@@ -24,7 +24,7 @@
       font-weight: 400;
     }
   }
-  &__meta { margin-top: $space-2xs; font-size: $text-s; color: fade(var(--ui-purple-deep), 75%); }
+  &__meta { margin-top: $space-2xs; font-size: $text-s; color: fade(var(--ui-primary-strong), 75%); }
 }
 
 #{context.$desktop} {

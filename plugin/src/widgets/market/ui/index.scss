@@ -16,7 +16,7 @@
   &__item {
     position: relative;
     padding: $space-s $space-2xs $space-s $space-m;
-    border-bottom: $border-width-s dashed fade(var(--ui-gold-deep), 35%);
+    border-bottom: $border-width-s dashed fade(var(--ui-emphasis-strong), 35%);
     transition: background $fast ease;
 
     &:last-child { border-bottom: none; }
@@ -66,14 +66,14 @@
       background: var(--ui-star-sparkle-svg) center / contain no-repeat;
       animation: ui-bought-flash 0.65s ease-out forwards;
     }
-    .ui-market__text { text-decoration: line-through; text-decoration-color: var(--ui-gold-deep); }
+    .ui-market__text { text-decoration: line-through; text-decoration-color: var(--ui-emphasis-strong); }
   }
 
   &__soon { margin: $space-s 0 $space-2xs; font-size: $text-m; color: var(--ui-accent); }
 
   &__footer {
     text-align: center;
-    color: var(--ui-purple);
+    color: var(--ui-primary);
     font-size: $text-m;
     text-transform: uppercase;
     letter-spacing: 0.12em;
@@ -81,7 +81,7 @@
 
   &__link {
     cursor: pointer;
-    color: var(--ui-purple-deep);
+    color: var(--ui-primary-strong);
     margin-inline-start: $space-xl;
     opacity: 0.8;
     transition: opacity $fast ease;
@@ -114,7 +114,7 @@
   font-size: $text-s;
   text-transform: uppercase;
   letter-spacing: 0.15em;
-  color: var(--ui-purple-deep);
+  color: var(--ui-primary-strong);
 
   &:first-child { margin-top: 0; }
 

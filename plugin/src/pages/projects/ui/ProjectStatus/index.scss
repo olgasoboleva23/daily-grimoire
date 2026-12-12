@@ -5,11 +5,11 @@
 .ui-status {
   @include row;
   gap: $space-xs; margin-left: $space-m; padding: $space-2xs $space-m; border-radius: $pill;
-  background: alpha(--ui-purple, 30%); font-size: $text-s; letter-spacing: 0.06em;
-  color: var(--ui-purple-deep);
+  background: alpha(--ui-primary, 30%); font-size: $text-s; letter-spacing: 0.06em;
+  color: var(--ui-primary-strong);
   &::before { content: "●"; color: var(--status); }
-  &--idea { --status: var(--ui-purple); }
+  &--idea { --status: var(--ui-primary); }
   &--active { --status: var(--color-green);   /* Obsidian's green: no plugin token */ }
-  &--paused { --status: var(--ui-gold-deep); }
-  &--done { --status: var(--ui-blue-deep); }
+  &--paused { --status: var(--ui-emphasis-strong); }
+  &--done { --status: var(--ui-secondary-strong); }
 }

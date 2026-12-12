@@ -3,19 +3,19 @@
 
 // Native widgets follow body; the isolated tab has its own theme root.
 #{context.theme("winx-dark")} {
-  --ui-pink-light: #262b48;
-  --ui-pink: #30304c;
+  --ui-accent-subtle: #262b48;
+  --ui-accent-soft: #30304c;
   --ui-accent: #f4a6c8;
-  --ui-purple-light: #343454;
-  --ui-purple: #b89bd8;
-  --ui-purple-deep: #ead9ed;
-  --ui-blue: #a8c8f0;
-  --ui-blue-deep: #89add5;
-  --ui-gold: #e8c070;
-  --ui-gold-bright: #f8d9a3;
-  --ui-gold-deep: #e8c070;
+  --ui-primary-soft: #343454;
+  --ui-primary: #b89bd8;
+  --ui-primary-strong: #ead9ed;
+  --ui-secondary: #a8c8f0;
+  --ui-secondary-strong: #89add5;
+  --ui-emphasis: #e8c070;
+  --ui-emphasis-soft: #f8d9a3;
+  --ui-emphasis-strong: #e8c070;
   --ui-morning-wash: #b79dd6;
-  --ui-lavender: #cfc1df;
+  --ui-text-on-backdrop: #cfc1df;
   --ui-sheet: #191e35;
   --ui-text: #ece4f2;
   --ui-border: #806783;
@@ -24,7 +24,7 @@
   --ui-surface-done: #3b3445;
   --ui-surface-skipped: #48283e;
   --ui-crest-text: #241a30;
-  --ui-on-gold: #241a30;
+  --ui-on-emphasis: #241a30;
   --ui-on-selected: #241a30;
   --ui-on-accent: #241a30;
   --ui-on-background: #ffffff;
@@ -35,8 +35,8 @@
   --ui-savings-text: #e8c070;
   --ui-sky-start: #293b57;
   --ui-sky-end: #353458;
-  --ui-dusk-dark: #141a33;
-  --ui-dusk-rose: #2a2350;
+  --ui-dusk-start: #141a33;
+  --ui-dusk-end: #2a2350;
   --ui-chart-text: #cfc1df;
   --ui-chart-grid: #cfc1df;
   --ui-corner-filter: brightness(0.65) saturate(0.65);
@@ -44,24 +44,24 @@
   --ui-bg-blend: normal;
   --ui-bg-image: var(--ui-theme-image, none);
   --ui-twilight: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end));
-  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-purple-light));
-  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-dark), var(--ui-dusk-rose));
+  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-primary-soft));
+  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 }
 
 #{context.theme("gothic")} {
-  --ui-pink-light: #202e3b;
-  --ui-pink: #19232d;
+  --ui-accent-subtle: #202e3b;
+  --ui-accent-soft: #19232d;
   --ui-accent: #70b9e8;
-  --ui-purple-light: #26394a;
-  --ui-purple: #8eaec3;
-  --ui-purple-deep: #c1d9e8;
-  --ui-blue: #88c9f0;
-  --ui-blue-deep: #499ed5;
-  --ui-gold: #81bde0;
-  --ui-gold-bright: #c7eaff;
-  --ui-gold-deep: #a8d6ef;
+  --ui-primary-soft: #26394a;
+  --ui-primary: #8eaec3;
+  --ui-primary-strong: #c1d9e8;
+  --ui-secondary: #88c9f0;
+  --ui-secondary-strong: #499ed5;
+  --ui-emphasis: #81bde0;
+  --ui-emphasis-soft: #c7eaff;
+  --ui-emphasis-strong: #a8d6ef;
   --ui-morning-wash: #b79dd6;
-  --ui-lavender: #b9cedb;
+  --ui-text-on-backdrop: #b9cedb;
   --ui-sheet: #131d27;
   --ui-text: #d8e3ea;
   --ui-border: #526575;
@@ -70,7 +70,7 @@
   --ui-surface-done: #253c46;
   --ui-surface-skipped: #412c35;
   --ui-crest-text: #14222c;
-  --ui-on-gold: #14222c;
+  --ui-on-emphasis: #14222c;
   --ui-on-selected: #14222c;
   --ui-on-accent: #102331;
   --ui-on-background: #e4f3ff;
@@ -81,8 +81,8 @@
   --ui-savings-text: #a8d6ef;
   --ui-sky-start: #203747;
   --ui-sky-end: #182733;
-  --ui-dusk-dark: #0c1722;
-  --ui-dusk-rose: #182d3b;
+  --ui-dusk-start: #0c1722;
+  --ui-dusk-end: #182d3b;
   --ui-chart-text: #bdcfdd;
   --ui-chart-grid: #8da6b8;
   --ui-wing-svg: none;
@@ -100,8 +100,8 @@
   --ui-bg-blend: normal;
   --ui-bg-image: var(--ui-theme-image, none);
   --ui-twilight: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end));
-  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-purple-light));
-  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-dark), var(--ui-dusk-rose));
+  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-primary-soft));
+  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 
   // Buttons and the XP icon live only in the tab: the document sheet has none of them.
   @if context.$shadow {
@@ -128,19 +128,19 @@
 }
 
 #{context.theme("da2")} {
-  --ui-pink-light: #f3f0e8;
-  --ui-pink: #e7e4dd;
+  --ui-accent-subtle: #f3f0e8;
+  --ui-accent-soft: #e7e4dd;
   --ui-accent: #762d3c;
-  --ui-purple-light: #ddd7d2;
-  --ui-purple: #866772;
-  --ui-purple-deep: #642735;
-  --ui-blue: #b8d7e2;
-  --ui-blue-deep: #45758a;
-  --ui-gold: #997d62;
-  --ui-gold-bright: #ccbca6;
-  --ui-gold-deep: #762d3c;
+  --ui-primary-soft: #ddd7d2;
+  --ui-primary: #866772;
+  --ui-primary-strong: #642735;
+  --ui-secondary: #b8d7e2;
+  --ui-secondary-strong: #45758a;
+  --ui-emphasis: #997d62;
+  --ui-emphasis-soft: #ccbca6;
+  --ui-emphasis-strong: #762d3c;
   --ui-morning-wash: #b79dd6;
-  --ui-lavender: #e8e0db;
+  --ui-text-on-backdrop: #e8e0db;
   --ui-sheet: #f1eee6;
   --ui-text: #30272b;
   --ui-border: #aaa29a;
@@ -149,7 +149,7 @@
   --ui-surface-done: #e3e7dc;
   --ui-surface-skipped: #f1dce0;
   --ui-crest-text: #642735;
-  --ui-on-gold: #faf7f0;
+  --ui-on-emphasis: #faf7f0;
   --ui-on-selected: #faf7f0;
   --ui-on-accent: #faf7f0;
   --ui-on-background: #fff4e8;
@@ -160,8 +160,8 @@
   --ui-savings-text: #762d3c;
   --ui-sky-start: #dfd7d1;
   --ui-sky-end: #d2c4be;
-  --ui-dusk-dark: #5b3439;
-  --ui-dusk-rose: #b16e64;
+  --ui-dusk-start: #5b3439;
+  --ui-dusk-end: #b16e64;
   --ui-chart-text: #65575c;
   --ui-chart-grid: #8c8182;
   --ui-wing-svg: none;
@@ -178,8 +178,8 @@
   --ui-bg-blend: normal;
   --ui-bg-image: var(--ui-theme-image, none);
   --ui-twilight: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end));
-  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-purple-light));
-  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-dark), var(--ui-dusk-rose));
+  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-primary-soft));
+  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 
   // Buttons and the XP icon live only in the tab: the document sheet has none of them.
   @if context.$shadow {
@@ -218,19 +218,19 @@
 
 // Night streets and radio signals in the Kiselevka Dark palette.
 #{context.theme("heavenly-delusion")} {
-  --ui-pink-light: #192935;
-  --ui-pink: #111c24;
+  --ui-accent-subtle: #192935;
+  --ui-accent-soft: #111c24;
   --ui-accent: #48bdc4;
-  --ui-purple-light: #1e3140;
-  --ui-purple: #92bcd4;
-  --ui-purple-deep: #92bcd4;
-  --ui-blue: #16a8d9;
-  --ui-blue-deep: #30b6bf;
-  --ui-gold: #c8a431;
-  --ui-gold-bright: #c2b3a1;
-  --ui-gold-deep: #c8a431;
+  --ui-primary-soft: #1e3140;
+  --ui-primary: #92bcd4;
+  --ui-primary-strong: #92bcd4;
+  --ui-secondary: #16a8d9;
+  --ui-secondary-strong: #30b6bf;
+  --ui-emphasis: #c8a431;
+  --ui-emphasis-soft: #c2b3a1;
+  --ui-emphasis-strong: #c8a431;
   --ui-morning-wash: #b79dd6;
-  --ui-lavender: #92bcd4;
+  --ui-text-on-backdrop: #92bcd4;
   --ui-sheet: #0f1921;
   --ui-text: #ffffffd0;
   --ui-border: #477498;
@@ -239,7 +239,7 @@
   --ui-surface-done: #172530;
   --ui-surface-skipped: #24303c;
   --ui-crest-text: #0f1921;
-  --ui-on-gold: #0f1921;
+  --ui-on-emphasis: #0f1921;
   --ui-on-selected: #0f1921;
   --ui-on-accent: #0f1921;
   --ui-on-background: #ffffff;
@@ -250,8 +250,8 @@
   --ui-savings-text: #c8a431;
   --ui-sky-start: #192935;
   --ui-sky-end: #111c24;
-  --ui-dusk-dark: #0f1921;
-  --ui-dusk-rose: #192935;
+  --ui-dusk-start: #0f1921;
+  --ui-dusk-end: #192935;
   --ui-chart-text: #92bcd4;
   --ui-chart-grid: #6e8d9f;
   --ui-wing-svg: none;
@@ -263,17 +263,17 @@
   --ui-signal-red: #cc5266;
   --ui-star-icon: var(--ui-flashlight-icon);
   --ui-signal-icon: radial-gradient(circle, var(--ui-signal-red) 0 19%, var(--ui-sheet) 10% 29%,
-    var(--ui-blue-deep) 30% 33%, var(--ui-surface) 34% 56%, var(--ui-accent) 57% 61%,
+    var(--ui-secondary-strong) 30% 33%, var(--ui-surface) 34% 56%, var(--ui-accent) 57% 61%,
     var(--ui-sheet) 62% 67%, transparent 68%);
-  --ui-level-glow: var(--ui-blue-deep);
-  --ui-xp-color: var(--ui-blue);
-  --ui-progress-fill: linear-gradient(90deg, var(--ui-blue), var(--ui-accent));
+  --ui-level-glow: var(--ui-secondary-strong);
+  --ui-xp-color: var(--ui-secondary);
+  --ui-progress-fill: linear-gradient(90deg, var(--ui-secondary), var(--ui-accent));
   --ui-font-deco: ui-monospace, monospace;
   --ui-bg-blend: normal;
   --ui-bg-image: var(--ui-theme-image, none);
   --ui-twilight: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end));
-  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-purple-light));
-  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-dark), var(--ui-dusk-rose));
+  --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-primary-soft));
+  --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 
   @if context.$shadow {
     .ui-level__icon { border-radius: 0; animation: none; }

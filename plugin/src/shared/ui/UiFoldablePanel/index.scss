@@ -18,8 +18,8 @@
   &__count {
     min-width: 22px;
     padding: $space-2xs ($space-l * 0.5);
-    background: fade(var(--ui-purple-deep), 12%);
-    color: var(--ui-purple-deep);
+    background: fade(var(--ui-primary-strong), 12%);
+    color: var(--ui-primary-strong);
     font: 600 $text-m system-ui;
     font-variant-numeric: tabular-nums;
     text-align: center;

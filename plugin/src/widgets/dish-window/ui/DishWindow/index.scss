@@ -12,7 +12,7 @@
   }
   &__ingredients { margin: 0 0 $space-l; padding-left: $space-xl; }
   &__ingredient {
-    &::marker { color: var(--ui-purple); }
+    &::marker { color: var(--ui-primary); }
     &--gone { color: var(--text-muted); text-decoration: line-through; }
   }
   &__alt--gone { color: var(--text-muted); text-decoration: line-through; }

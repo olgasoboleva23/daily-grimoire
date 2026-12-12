@@ -6,6 +6,6 @@
   &__month {
     display: grid; gap: $space-s; justify-items: start; font-weight: 600; letter-spacing: .02em;
     color: var(--ui-text);
-    &-sum { color: var(--ui-purple-deep); }
+    &-sum { color: var(--ui-primary-strong); }
   }
 }

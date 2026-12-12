@@ -11,7 +11,7 @@
     border-radius: $radius-l;
     background: alpha(--ui-surface, 65%);
     font-size: $text-2xl;
-    &::placeholder { color: var(--ui-purple); }
+    &::placeholder { color: var(--ui-primary); }
   }
   /* inline: bare, in a table's row, a gold line under it while typing */
   &.ui-input--inline {
@@ -21,8 +21,8 @@
     background: none;
     font: inherit;
     color: inherit;
-    &::placeholder { color: alpha(--ui-purple-deep, 30%); }
-    &:focus { outline: none; border-bottom: $border-width-s solid var(--ui-gold-deep); }
+    &::placeholder { color: alpha(--ui-primary-strong, 30%); }
+    &:focus { outline: none; border-bottom: $border-width-s solid var(--ui-emphasis-strong); }
   }
 }
 

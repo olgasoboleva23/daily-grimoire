@@ -7,7 +7,7 @@
 
   &__name { font-weight: 600; }
   &__count,
-  &__min { font-size: $text-m; color: var(--ui-purple-deep); }
+  &__min { font-size: $text-m; color: var(--ui-primary-strong); }
 
   &__dots {
     margin: $space-xs 0 $space-2xs;
@@ -22,9 +22,9 @@
     border: $border-width-m solid var(--ui-border);
     background: alpha(--ui-surface, 40%);
 
-    &--done    { background: var(--ui-gold); border-color: var(--ui-gold-deep); }
+    &--done    { background: var(--ui-emphasis); border-color: var(--ui-emphasis-strong); }
     &--missed  { border-color: var(--ui-accent); border-style: dashed; }
-    &--planned { border-color: var(--ui-purple); }
+    &--planned { border-color: var(--ui-primary); }
     &--sel     { box-shadow: 0 0 6px var(--ui-accent); }
   }
 }
