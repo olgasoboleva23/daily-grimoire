@@ -1,13 +1,14 @@
 import "./stubs/dom.mjs";
 import { productMeal, dishMeal } from "./stubs/health.mjs";
-import { seedFoodSettings, readFoodSettings, seedCourses } from "./stubs/health.mjs";
+import { seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
 import { setMaster } from "./stubs/task-data.mjs";
 import { test, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { testDatabase, seedFood, seedMarket, seedMeasurements } from "./stubs/database.mjs";
 import { readLog } from "#/entities/food-log/index.js";
 import { taskStore } from "#/entities/task/index.js";
-import { Course } from "#/entities/course/index.js";
+import { useCourseStore } from "#/entities/course/index.js";
+import { seedCourses } from "./stubs/courses.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
 
 let mount, FoodPage, loadFood, DEFAULT_MARKS, Search, testWindows;
@@ -35,7 +36,6 @@ const data = () => ({
   dishes: [{ id: 1, record: {
     name: "оладьи", ingredients: [{ item: 1, amount: null }], link: "",
   } }],
-  courses: [forFood(new Course(REC, 1))],
 });
 
 async function seedJournal() {
@@ -46,6 +46,7 @@ async function seedJournal() {
     dishes: Object.fromEntries(dishes.map(({ id, record }) => [id, record])),
   });
   await seedFood(LOG);
+  await seedCourses({ 1: REC });
 }
 
 test("the food page: the week, a row a day: what was eaten with its marks, the marks counted, the journal the next day, the course, the note", async t => {
@@ -117,10 +118,11 @@ test("loadFood: the foods, marks and medication courses", async t => {
   assert.deepEqual(d.items, [{ id: 1, name: "чай", type: "food", marks: [] }]);
   assert.deepEqual(d.dishes.map(x => x.id), [1]);
   assert.deepEqual(d.marks.map(m => m.icon), ["🍫"]);
-  assert.deepEqual(d.courses.map(({ course, name, meds }) => ({
+  const courses = useCourseStore().courses.map(forFood);
+  assert.deepEqual(courses.map(({ course, name, meds }) => ({
     id: course.id, name, start: course.start, days: course.days, meds,
   })), [{ id: 1, name: "мастодинон", start: "2026-11-02", days: 2, meds: [{ code: "МА", name: "мастодинон", days: 2, ranges: [{ from: 1, to: 2 }] }] }]);
-  assert.deepEqual([...d.courses[0].taken], [["2026-11-02", new Set(["МА"])], ["2026-11-03", new Set()]]);   // a ✅ that day (❌ isn't one)
+  assert.deepEqual([...courses[0].taken], [["2026-11-02", new Set(["МА"])], ["2026-11-03", new Set()]]);   // a ✅ that day (❌ isn't one)
 });
 
 test("the food page updates its training column when a completion moves to another day", async t => {
@@ -146,7 +148,7 @@ test("loadFood: an empty catalog uses the default marks and has no training task
   await testDatabase(t);
   const d = await loadFood();
 
-  assert.deepEqual([d.marks, d.items, d.dishes, d.courses, d.taskId],
+  assert.deepEqual([d.marks, d.items, d.dishes, useCourseStore().courses, d.taskId],
     [DEFAULT_MARKS, [], [], [], null]);
 });
 

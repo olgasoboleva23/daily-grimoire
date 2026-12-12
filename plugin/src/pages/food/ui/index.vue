@@ -6,18 +6,11 @@
 <script>
 import { todayYmd } from "#/shared/lib/dates.js";
 import { readFoodCatalog } from "#/features/food-catalog/index.js";
-import { readCourses } from "#/entities/course/index.js";
+import { useCourseStore } from "#/entities/course/index.js";
 import { forFood } from "../lib/food.js";
 
 export async function loadFood() {
-  const [data, taking] = await Promise.all([
-    readFoodCatalog({ includeDeleted: true }), readCourses(),
-  ]);
-
-  return {
-    ...data, today: todayYmd(),
-    courses: Object.values(taking).map(forFood),
-  };
+  return { ...await readFoodCatalog({ includeDeleted: true }), today: todayYmd() };
 }
 </script>
 
@@ -45,6 +38,8 @@ import { addEaten, editEaten } from "./eaten.js";
 import MarksWindow from "./MarksWindow/index.vue";
 import { openDish } from "#/widgets/dish-window/index.js";
 
+const courseStore = useCourseStore();
+const courses = computed(() => courseStore.courses.map(forFood));
 const ui = inject("ui", null);
 const openMeds = e => ui ? ui.go("meds", {}, e)
   : openUi("meds", {}, Keymap.isModEvent(e));
@@ -85,7 +80,7 @@ const training = computed(() => {
   return { name, days: new Set(done.map(t => t.doneOn)) };
 });
 const journal = computed(() => new FoodJournal({
-  ...d.value, ...week.value, task: training.value,
+  ...d.value, ...week.value, courses: courses.value, task: training.value,
 }));
 const rows = computed(() => journal.value.week(days.value).map(r => ({
   ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "",
