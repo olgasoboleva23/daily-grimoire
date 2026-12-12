@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { Course, contract } from "#/entities/course/index.js";
 import { dayLabel } from "#/shared/lib/dates.js";
 import { database } from "#/shared/db/connection.js";
-import { query } from "#/shared/db/query.js";
+import { query } from "./stubs/query.mjs";
 import { markDose, setCourseArchived, setDayNote } from "#/entities/course/index.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedCourses, readCourses } from "./stubs/courses.mjs";

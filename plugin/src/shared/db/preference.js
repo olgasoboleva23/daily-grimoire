@@ -4,7 +4,9 @@ import { DbModel } from "./dbModel.js";
 
 export class Preference extends DbModel {
   static readAll(orm) {
-    const rows = orm.select({ key: this.table.key, value: this.table.value }).from(this.table).all();
+    const rows = orm.select({ key: this.table.key, value: this.table.value })
+      .from(this.table).all();
+
     return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
   }
 
@@ -15,6 +17,7 @@ export class Preference extends DbModel {
       transaction.insert(this.table).values({ key, value: encoded })
         .onConflictDoUpdate({ target: this.table.key, set: { value: encoded } }).run();
     }
+
     return values;
   }
 }

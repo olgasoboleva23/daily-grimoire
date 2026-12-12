@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { database } from "#/shared/db/connection.js";
-import { query } from "#/shared/db/query.js";
+import { query } from "./stubs/query.mjs";
 import { logWeight, Measurement, WeightLog } from "#/entities/weight/index.js";
 import { testDatabase } from "./stubs/database.mjs";
 

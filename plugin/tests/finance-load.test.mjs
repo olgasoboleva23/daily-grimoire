@@ -2,9 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
-import { finance_rules } from "#/shared/db/tables.js";
-import { Collection } from "#/shared/db/collection.js";
-import { writePreferences } from "#/shared/db/preferences.js";
+import { FinanceRule } from "#/entities/ledger/model/financeRule.js";
 import { vault } from "./stubs/vault.mjs";
 import { Ledger } from "#/entities/ledger/index.js";
 import { loadFinance } from "#/pages/finance/lib/finance.js";
@@ -69,8 +67,8 @@ test("Finance reads the synced budget for the same category as the ledger entry"
   const month = "2026-09";
   const fixture = ledgerVault({ [`${LEDGER}/${month}.md`]: head + row("2026-09-02", "-300") });
   const { image, files, app } = await testDatabase(t, fixture);
-  const budget = value => Collection.write("finance-rules", reader =>
-    writePreferences(reader, finance_rules, { budgets: { Food: value } }));
+  const budget = value => FinanceRule.transaction(orm =>
+    FinanceRule.patch(orm, { budgets: { Food: value } }));
 
   await budget(200);
   const synced = image();

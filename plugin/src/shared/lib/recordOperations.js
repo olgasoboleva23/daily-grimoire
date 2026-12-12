@@ -1,19 +1,19 @@
-// Check input and editor snapshots against current records before a collection write.
+// Check input and editor snapshots against current records before a model write.
 import isEqual from "lodash/isEqual.js";
 import { fail, ok } from "./check.js";
 import { say } from "#/shared/ui/notice.js";
 
 const wholeRecord = record => record;
 
-/** @template {Pick<import("../db/records.js").Records, "get" | "add" | "update" | "remove">} Repository */
+/** @template Model */
 export class RecordOperations {
   say = say;
   missingRecordMessage = "that record is gone";
   changedRecordMessage = "that record changed";
 
-  /** @param {Repository} repository */
-  constructor(repository, editorFields = wholeRecord) {
-    this.repository = repository;
+  /** @param {Model} model */
+  constructor(model, editorFields = wholeRecord) {
+    this.model = model;
     this.editorFields = editorFields;
   }
 
@@ -35,7 +35,7 @@ export class RecordOperations {
   }
 
   add(result, rejected = false) {
-    return this.apply(result, value => this.repository.add(value), rejected);
+    return this.apply(result, value => this.model.add(value), rejected);
   }
 
   checkRecord(record, check, options) {
@@ -54,7 +54,7 @@ export class RecordOperations {
     let prepared;
 
     if (options.prepare) {
-      const record = await this.repository.get(id);
+      const record = await this.model.get(id);
       const result = this.checkRecord(record, check, options);
 
       if (!result.valid) return this.say(result.problem);
@@ -63,7 +63,7 @@ export class RecordOperations {
     }
 
     let problem = this.missingRecordMessage;
-    const saved = await this.repository.update(id, record => {
+    const saved = await this.model.update(id, record => {
       const result = this.checkRecord(record, check, options);
 
       if (result.valid) return edit(record, result.value, prepared);
@@ -76,7 +76,7 @@ export class RecordOperations {
 
   remove = async (id, check = ok, options = {}) => {
     let problem;
-    const saved = await this.repository.remove(id, record => {
+    const saved = await this.model.remove(id, record => {
       const result = this.checkRecord(record, check, options);
 
       if (!result.valid) problem = result.problem;
