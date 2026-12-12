@@ -9,10 +9,14 @@ class CycleStore extends Store {
       state: { log: null },
       getters: { period: () => settingsStore.cycle.period },
     });
+  }
+
+  watch() {
     CycleBoundary.watch(rows => { this.state.log = rows; });
   }
 }
 
 const cycleStore = new CycleStore();
+cycleStore.watch();
 
 export const useCycleStore = () => cycleStore.state;

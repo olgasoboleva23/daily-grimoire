@@ -28,6 +28,9 @@ class PomodoroStore extends Store {
     super({ state: { display: null, player: false, playerOn: false, muted: false, status: "idle",
       syncedLayout: null, videoOwner: null, retryVideo: 0, volume: 60,
       preferences: playerDefaults } });
+  }
+
+  watch() {
     Pomodoro.watch((saved, event) => {
       const mini = saved.mini ?? true;
 
@@ -242,3 +245,4 @@ class PomodoroStore extends Store {
 }
 
 export const pomodoroStore = new PomodoroStore();
+pomodoroStore.watch();

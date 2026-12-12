@@ -1,7 +1,15 @@
 import { Store } from "#/shared/lib/store.js";
 import { FinanceRule } from "../financeRule.js";
 
-const rules = new Store({ state: { budgets: {} } });
-FinanceRule.watch(values => { rules.state.budgets = values?.budgets ?? {}; });
+class FinanceRuleStore extends Store {
+  constructor() { super({ state: { budgets: {} } }); }
+
+  watch() {
+    FinanceRule.watch(values => { this.state.budgets = values?.budgets ?? {}; });
+  }
+}
+
+const rules = new FinanceRuleStore();
+rules.watch();
 
 export const rulesStore = rules.state;
