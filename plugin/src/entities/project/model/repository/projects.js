@@ -1,4 +1,5 @@
-import { and, eq, max } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { nextPosition } from "#/shared/db/query.js";
 import { Collection } from "#/shared/db/collection.js";
 import { projects as table, project_links as links, project_stages as stages,
   project_stage_tasks as memberships } from "#/shared/db/tables.js";
@@ -21,7 +22,7 @@ class ProjectRepository {
   }
 
   add = fields => write(orm => {
-    const position = this.appendPosition(orm, table);
+    const position = nextPosition(orm, table);
 
     return orm.insert(table).values({ ...fields, position }).returning({ id: table.id }).get().id;
   });
@@ -69,18 +70,24 @@ class ProjectRepository {
   readStage = (project, index, expected) =>
     Collection.read(({ orm }) => this.stageWithTasks(orm, project, index, expected));
 
-  appendPosition(orm, rows, where) {
-    const { last } = orm.select({ last: max(rows.position) }).from(rows).where(where).get();
+  appendToProject(project, rows, values) {
+    return write(orm => {
+      const position = nextPosition(orm, rows, eq(rows.project_id, project));
 
-    return (last ?? -1) + 1;
+      try {
+        orm.insert(rows).values({ ...values, project_id: project, position }).run();
+        return true;
+      } catch (error) {
+        const cause = error.cause ?? error;
+
+        if (cause.code === "SQLITE_CONSTRAINT_FOREIGNKEY" ||
+          cause.message === "FOREIGN KEY constraint failed") return false;
+        throw error;
+      }
+    });
   }
 
-  addStage = (project, name) => write(orm => {
-    if (!this.fields(orm, project)) return false;
-    const position = this.appendPosition(orm, stages, eq(stages.project_id, project));
-    orm.insert(stages).values({ project_id: project, position, name }).run();
-    return true;
-  });
+  addStage = (project, name) => this.appendToProject(project, stages, { name });
 
   renameStage = (project, index, expected, name) => write(orm => {
     const stage = this.stageAt(orm, project, index, expected);
@@ -92,12 +99,7 @@ class ProjectRepository {
 
   deleteStage(orm, id) { orm.delete(stages).where(eq(stages.id, id)).run(); }
 
-  addLink = (project, title, url) => write(orm => {
-    if (!this.fields(orm, project)) return false;
-    const position = this.appendPosition(orm, links, eq(links.project_id, project));
-    orm.insert(links).values({ project_id: project, position, title, url }).run();
-    return true;
-  });
+  addLink = (project, title, url) => this.appendToProject(project, links, { title, url });
 
   removeLink = (project, index, url) => write(orm => {
     if (!Number.isInteger(index) || index < 0) return false;
@@ -118,7 +120,7 @@ class ProjectRepository {
 
     if (Boolean(existing) === present) return false;
     if (present) {
-      const position = this.appendPosition(orm, memberships, owner);
+      const position = nextPosition(orm, memberships, owner);
       orm.insert(memberships).values({ stage_id: stage, task_id: task, position }).run();
     } else orm.delete(memberships).where(link).run();
     return true;

@@ -1,5 +1,6 @@
 // Shopping list entries and dated purchases, keyed by list entry ID.
 import { and, eq, isNull, sql } from "drizzle-orm";
+import { nextPosition } from "#/shared/db/query.js";
 import { Collection } from "#/shared/db/collection.js";
 import { products, shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
 
@@ -59,10 +60,9 @@ class ShoppingList {
         }
 
         if (!id || !dish) continue;
-        const position = orm.select({ next: sql`coalesce(max(${needs.position}) + 1, 0)` })
-          .from(needs).where(eq(needs.list_id, id));
+        const position = nextPosition(orm, needs, eq(needs.list_id, id));
         const inserted = orm.insert(needs)
-          .values({ list_id: id, position: sql`(${position})`, dish, amount })
+          .values({ list_id: id, position, dish, amount })
           .onConflictDoNothing({ target: [needs.list_id, needs.dish, needs.amount] })
           .returning({ position: needs.position }).get();
 

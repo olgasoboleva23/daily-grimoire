@@ -1,16 +1,11 @@
 // A goal keeps the key used by tasks even after the goal is removed from the dashboard.
-import { and, eq, max } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Collection } from "#/shared/db/collection.js";
 import { goals as table } from "#/shared/db/tables.js";
+import { nextPosition } from "#/shared/db/query.js";
 
 const active = eq(table.is_deleted, 0);
 const byKey = key => eq(table.key, key);
-
-function nextPosition(orm) {
-  const { last } = orm.select({ last: max(table.position) }).from(table).get();
-
-  return (last ?? -1) + 1;
-}
 
 function fields({ name, days, per_week: perWeek, min, plan, remind }) {
   return { name, days, ...(perWeek !== null && { perWeek }), min, plan, remind };
@@ -45,11 +40,12 @@ class GoalRepository {
       return;
     }
 
-    const position = nextPosition(orm);
+    const position = nextPosition(orm, table);
 
     // Reusing the key of a deleted goal restores its task links and appends it to the dashboard.
     orm.insert(table).values({ ...values, key, position })
-      .onConflictDoUpdate({ target: table.key, set: { ...values, position, is_deleted: 0 } }).run();
+      .onConflictDoUpdate({ target: table.key,
+        set: { ...values, position: sql`excluded.position`, is_deleted: 0 } }).run();
   }
 
   remove = (key, matches) => Collection.write("goals", ({ orm }) => {
