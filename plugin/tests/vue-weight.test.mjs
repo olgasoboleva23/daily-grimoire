@@ -37,6 +37,48 @@ function dashboardWeight(app, current = today, pending = new Set()) {
   return { card, day };
 }
 
+test("Weight redraws the new day when its tab returns at the same width between resize reports", async t => {
+  const { app } = await testDatabase(t);
+  await seedMeasurements({ 1: records[1] });
+  let width = 367, deliverResize;
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => width);
+  const original = window.ResizeObserver;
+  t.after(() => { window.ResizeObserver = original; });
+  window.ResizeObserver = class {
+    constructor(callback) {
+      deliverResize = () => {
+        if (this.lastWidth === width) return;
+        this.lastWidth = width;
+        callback();
+      };
+    }
+    observe() { this.lastWidth = undefined; }
+    disconnect() {}
+  };
+  const dates = [];
+  t.mock.method(window, "renderChart", (config, box) => {
+    dates.push(config.data.labels.at(-1));
+    const canvas = box.appendChild(document.createElement("canvas"));
+    return { destroy: () => canvas.remove() };
+  });
+  const { card } = dashboardWeight(app);
+  try {
+    await flushPromises();
+    deliverResize();
+    assert.deepEqual(dates, ["05.11"]);
+
+    width = 0;
+    await card.setProps({ today: "2026-11-08", day: "2026-11-08" });
+    await flushPromises();
+    width = 367;
+    deliverResize();
+    await flushPromises();
+
+    assert.deepEqual(dates, ["05.11", "08.11"]);
+    assert.equal(card.findAll(".ui-chart canvas").length, 1);
+  } finally { card.unmount(); }
+});
+
 test("Weight: the last value and the change; typing a weight and Save records it and clears the field", async t => {
   await testDatabase(t);
   await seedMeasurements({ 1: records[1] });

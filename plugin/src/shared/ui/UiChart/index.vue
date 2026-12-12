@@ -14,7 +14,19 @@ async function draw() {
   chart?.destroy();
   chart = null;
   box.value?.replaceChildren();
-  if (!props.config || !box.value?.clientWidth) return loading.finish();
+  if (!props.config || !box.value) return loading.finish();
+  if (!box.value.clientWidth) {
+    if (hasWidth.value) {
+      // The box disappeared between size reports. Observe afresh so returning at the
+      // previously reported size will notify us even if the hidden size was never delivered.
+      hasWidth.value = false;
+      observer.disconnect();
+      observer.observe(box.value);
+    }
+
+    return loading.finish();
+  }
+
   loading.start(n > 1);
   try {
     const made = await window.renderChart(props.config, box.value);
