@@ -121,7 +121,7 @@ export class CalendarData {
     // A child still appears in its own area on the parent's projected dates.
     for (const t of allTasks) {
       if (!t.isOpen || !t.date || (area && t.area !== area && !t.rec?.subtasks?.length)) continue;
-      if (t.variants.length && (t.isRecurring || t.src.parent != null)) countVariant(t, t.date);
+      if (t.variants.length) countVariant(t, t.date);
       for (const g of t.repeatRule?.datesBetween(t.date, last) ?? [])
         if (g > today && (this.byDay[g] || t.variants.length || t.rec?.subtasks?.length))
           projectRepeat(g, t, null, new Set([t.id]));
@@ -133,12 +133,8 @@ export class CalendarData {
       dates.forEach(({ entry }, offset) => {
         if (!entry) return;
         const { t } = entry;
-        const index = t.variants.indexOf(t.current_variant);
-
-        if (index < 0) return;
-        const current_variant = t.variants[(index + offset) % t.variants.length];
-
-        entry.t = new Task(t.line, t.src, { ...t.rec, current_variant });
+        entry.t = new Task(t.line, t.src, t.rec);
+        entry.t.variantOffset = offset;
       });
     }
 

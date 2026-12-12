@@ -398,4 +398,8 @@ test("Training previews advance from the current variant on each projected worko
     const lines = [`- [ ] 1 ${rule}`, `    - [${status}] 2 [due:: ${today}]`];
     assert.deepEqual(preview(lines, [friday, monday]), [["Training · Arms"], ["Training · Core"]]);
   }
+  // A separate workout before the repeating family's next date also uses a variant.
+  const withThursday = [`- [ ] 1 ${rule}`, `    - [x] 2 [due:: ${today}]`,
+    "- [ ] 2 [due:: 2026-12-10]"];
+  assert.deepEqual(preview(withThursday, [friday, monday]), [["Training · Core"], ["Training · Legs"]]);
 });

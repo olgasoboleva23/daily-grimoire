@@ -43,11 +43,23 @@ export class Task extends LineItem {
   }
 
   static occurrences(items, records) {
-    return items.map(item => {
+    const tasks = items.map(item => {
       const line = lineOf(item);
 
       return new Task(line, item, records.get(item.id) ?? null);
     }).filter(task => !(task.isOpen && task.isArchived));
+    const scheduled = tasks.filter(task => task.isOpen && task.date && task.variants.length)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.src.line - b.src.line);
+    const offsets = new Map();
+
+    for (const task of scheduled) {
+      const offset = offsets.get(task.id) ?? 0;
+
+      task.variantOffset = offset;
+      offsets.set(task.id, offset + 1);
+    }
+
+    return tasks;
   }
 
   static fromArchive(id, rec, path) {
@@ -109,9 +121,17 @@ export class Task extends LineItem {
     return this.variants.length ? this.rec?.current_variant ?? this.variants[0] : null;
   }
   get variants()   { return this.rec?.variants ?? []; }
+  variantOffset = 0;
+  get plannedVariant() {
+    const { variants, current_variant } = this;
+    const index = variants.indexOf(current_variant);
+
+    return index < 0 ? current_variant : variants[(index + this.variantOffset) % variants.length];
+  }
   get text()       {
-    return this.isOpen && this.current_variant
-      ? `${this.name} · ${this.current_variant}` : this.name;
+    const variant = this.isOpen && this.plannedVariant;
+
+    return variant ? `${this.name} · ${variant}` : this.name;
   }
   // a name compared with another: its words (not an id, even if it looks like one), lowercased
   static nameKey = name => new Task(`- [ ] ${name}`).words.toLowerCase();
@@ -180,15 +200,17 @@ export class Task extends LineItem {
     const done = tasks.filter(t => t.isDone);
     const open = tasks.filter(t => t.isOpen && t.isRecurring);
 
-    if (!done.length || !open.length) return null;
+    if (!done.length) return null;
+    if (open.length) {
+      if (done.length !== 1 || open.length !== 1)
+        throw new VariantProblem(`Ambiguous variant copies for ${this.id}`);
+      if (otherCopies.some(row => row.status === " "))
+        throw new VariantProblem("Task has another open copy; resolve it before completing");
+    } else if (tasks.length !== 1 || !done[0].date || done[0].isRecurring) return null;
     const variant = this.current_variant;
     const result = contract.variants(variants, variant);
 
     if (!result.valid) throw new VariantProblem(result.problem);
-    if (done.length !== 1 || open.length !== 1)
-      throw new VariantProblem(`Ambiguous variant copies for ${this.id}`);
-    if (otherCopies.some(row => row.status === " "))
-      throw new VariantProblem("Task has another open copy; resolve it before completing");
     return variants[(variants.indexOf(variant) + 1) % variants.length];
   }
 

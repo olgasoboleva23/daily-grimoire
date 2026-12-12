@@ -20,9 +20,9 @@ const paused = computed(() => flipped.has(info.value.key)
 const resumeTitle = "resume: from today, on the first day its rule allows";
 const model = computed(() => view.ctx.everything ?? view.ctx.model);
 const when = computed(() => {
-  const { date, current_variant } = props.task;
+  const { date, plannedVariant } = props.task;
 
-  if (current_variant) return `next: ${current_variant} · ${date ? dm(date) : "⏸ paused"}`;
+  if (plannedVariant) return `next: ${plannedVariant} · ${date ? dm(date) : "⏸ paused"}`;
   return date ? `next ${dm(date)}` : "⏸ paused";
 });
 const pause = () => {

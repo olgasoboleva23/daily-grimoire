@@ -254,6 +254,28 @@ test("Creating a recurring task already done advances its queue once", async t =
   assert.equal(rec().current_variant, "Core");
 });
 
+test("dated workouts alternate before completion and keep their order after completion and Undo", async t => {
+  const v = await setup(t, "");
+  await update({ variants: ["Legs", "Arms"], current_variant: "Arms" });
+  const plan = day => saveNewTask("Training", {}, `- [ ] Training [due:: ${day}]`, 1);
+  const sunday = "2026-12-13", wednesday = "2026-12-16", friday = "2026-12-18";
+  const labels = () => Object.fromEntries(taskStore.tasks.filter(t => t.isOpen)
+    .map(t => [t.date, t.text]));
+  await plan(sunday);
+  await plan(friday);
+  await plan(wednesday);
+  const planned = { [sunday]: "Training · Arms", [wednesday]: "Training · Legs", [friday]: "Training · Arms" };
+  assert.deepEqual(labels(), planned);
+  assert.equal(rec().current_variant, "Arms");
+
+  v.api.executeToggleTaskDoneCommand = line => line.replace("[ ]", "[x]") + ` [completion:: ${sunday}]`;
+  await tick(taskStore.tasks.find(t => t.date === sunday));
+  assert.equal(rec().current_variant, "Legs");
+  assert.deepEqual(labels(), { [wednesday]: planned[wednesday], [friday]: planned[friday] });
+  await Notice.last.querySelector("button").onclick();
+  assert.deepEqual(labels(), planned);
+});
+
 test("A failed new-task save leaves the previous log and queue intact", async t => {
   const v = await setup(t, done); v.io.failing = 1;
   await assert.rejects(() => saveNewTask("Training", { ...record, current_variant: "Arms" }, completed.replaceAll("] 1 ", "] Training ")), /disk/);
