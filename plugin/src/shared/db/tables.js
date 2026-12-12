@@ -43,7 +43,7 @@ const dish_ingredients = sqliteTable("dish_ingredients", {
   amount_to: real(),
   amount_text: text(),
   amount_unit: text(),
-  is_approximate: integer()
+  is_approximate: integer({ mode: "boolean" })
 });
 const dish_types = sqliteTable("dish_types", {
   id: integer().primaryKey(),
@@ -57,7 +57,7 @@ const dishes = sqliteTable("dishes", {
   name: text().notNull(),
   dish_type_id: integer(),
   link: text(),
-  is_archived: integer()
+  is_archived: integer({ mode: "boolean" })
 });
 const finance_rules = sqliteTable("finance_rules", {
   id: integer().primaryKey(),
@@ -90,7 +90,7 @@ const goals = sqliteTable("goals", {
   id: integer().primaryKey(),
   key: text().notNull(),
   position: integer().notNull(),
-  is_deleted: integer().default(0).notNull(),
+  is_deleted: integer({ mode: "boolean" }).default(false).notNull(),
   name: text().notNull(),
   days: text({ mode: "json" }),
   per_week: integer(),
@@ -124,7 +124,7 @@ const journals = sqliteTable("journals", {
   id: integer().primaryKey(),
   name: text().notNull(),
   lag: real().notNull(),
-  is_deleted: integer()
+  is_deleted: integer({ mode: "boolean" })
 });
 const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
@@ -158,7 +158,7 @@ const products = sqliteTable("products", {
   id: integer().primaryKey(),
   name: text().notNull(),
   type: text().notNull(),
-  is_archived: integer()
+  is_archived: integer({ mode: "boolean" })
 });
 const project_links = sqliteTable("project_links", {
   id: integer().primaryKey(),
@@ -188,7 +188,7 @@ const projects = sqliteTable("projects", {
   cover: text(),
   result: text(),
   notes: text(),
-  is_shown_in_calendar: integer()
+  is_shown_in_calendar: integer({ mode: "boolean" })
 });
 const reward_purchases = sqliteTable("reward_purchases", {
   id: integer().primaryKey(),
@@ -226,7 +226,7 @@ const task_occurrences = sqliteTable("task_occurrences", {
   raw: text().notNull(),
   date: text(),
   status: text().notNull(),
-  is_archived: integer().default(0).notNull()
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const task_steps = sqliteTable("task_steps", {
   id: integer().primaryKey(),
@@ -250,12 +250,12 @@ const tasks = sqliteTable("tasks", {
   sticker: text(),
   goal_id: integer(),
   position: integer(),
-  is_pool: integer(),
+  is_pool: integer({ mode: "boolean" }),
   current_variant: text(),
   after_id: integer(),
   composition_mode: text().default("subtasks").notNull(),
   variants: text({ mode: "json" }).default([]).notNull(),
-  is_archived: integer().default(0).notNull()
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const weight_measurements = sqliteTable("weight_measurements", {
   id: integer().primaryKey(),
