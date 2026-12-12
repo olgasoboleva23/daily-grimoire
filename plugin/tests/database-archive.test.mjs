@@ -1,7 +1,7 @@
 import "./stubs/dom.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveTask, restoreTask, taskDatabase, taskStore } from "#/entities/task/index.js";
+import { archiveTask, restoreTask, TaskEdit, taskStore } from "#/entities/task/index.js";
 import { readTaskEdit } from "#/features/edit-task/index.js";
 import { fixtureTaskRows } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
@@ -17,7 +17,7 @@ test("archive and restore keep both occurrence IDs, subtask links and closed his
   const separate = "- [ ] 3 [due:: 2026-12-06]";
   const variants = ["Legs", "Arms", "Core"];
 
-  await taskDatabase.write(tables => {
+  await TaskEdit.transaction(tables => {
     tables.setRecord(1, { name: "Физуха", subtasks: [2, 3], variants, current_variant: "Arms" });
     tables.setRecord(2, { name: "Тренировка" });
     tables.setRecord(3, { name: "Помыть голову" });
@@ -40,7 +40,7 @@ test("archive and restore keep both occurrence IDs, subtask links and closed his
   assert.equal(await readTaskEdit(child), null);
   const [archived] = taskStore.archived;
   assert.deepEqual(archived.rec.archived, copies.map(lines => lines.join("\n")));
-  assert.deepEqual(await taskDatabase.read(tables => tables.archivedCopies(root.id)
+  assert.deepEqual(await TaskEdit.read(tables => tables.archivedCopies(root.id)
     .map(rows => rows.map(row => [row.id, row.parent, row.date]))), [
     [[ids[0], null, dates[0]], [ids[1], ids[0], dates[0]]],
     [[ids[3], null, dates[1]], [ids[4], ids[3], dates[1]]],
@@ -65,7 +65,7 @@ test("Pool-only archive restores with a date or back to Pool", async t => {
   window.moment = () => ({ format: () => "2026-12-11" });
   t.after(() => { window.moment = previousMoment; });
   await testDatabase(t);
-  await taskDatabase.write(tables => {
+  await TaskEdit.transaction(tables => {
     tables.setRecord(1, { name: "Учёба", pool: true });
     return true;
   });

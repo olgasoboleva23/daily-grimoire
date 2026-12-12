@@ -1,20 +1,33 @@
-// Each dated or undated occurrence keeps its own key and parent occurrence.
+// One task edit tracks the definitions and occurrences needed to undo that transaction.
 import isEqual from "lodash/isEqual.js";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { eq, gt, isNull, sql } from "drizzle-orm";
 import {
   tasks, task_occurrences as occurrences, task_subtasks as subtasks,
 } from "#/shared/db/tables.js";
-import { MASTER } from "#/shared/config/paths.js";
-import { archivedOccurrences, readTaskRecords, writeTaskRecord } from "./taskRecords.js";
-import { Task } from "../task.js";
 
-export class TaskTables {
-  constructor({ orm }) { this.orm = orm; }
+import { TaskDefinition } from "./taskDefinition.js";
+import { TaskOccurrence } from "./taskOccurrence.js";
+import { Task } from "./task.js";
+
+export class TaskEdit {
+  constructor(orm) { this.orm = orm; }
+
+  static read(select) { return TaskDefinition.read(orm => select(new TaskEdit(orm))); }
+  static transaction(change) {
+    return TaskDefinition.transaction(transaction => change(new TaskEdit(transaction)));
+  }
 
   #recordsBefore = new Map();
   #rowsBefore = new Map();
 
-  record(id) { return id ? readTaskRecords(this.orm, id)[id] : undefined; }
+  record(id) {
+    const row = id && TaskDefinition.find(id, this.orm);
+
+    if (!row) return undefined;
+    const { id: _id, ...fields } = row;
+
+    return fields;
+  }
 
   // An Undo records only the affected definitions and occurrences. External/project references
   // and later edits are rechecked in the same write that restores their previous values.
@@ -23,7 +36,7 @@ export class TaskTables {
     const rows = [...this.#rowsBefore].map(([id, before]) => [id, before, this.row(id)]);
     const signature = row => row && [row.task_id, row.raw, row.parent, row.is_archived];
 
-    return tables => {
+    const restore = tables => {
       const changed = new Map(records.map(([id, before]) => [id, before]));
 
       for (const [id, before, after] of records) {
@@ -54,6 +67,16 @@ export class TaskTables {
       for (const [id, before] of records) tables.setRecord(id, before);
       return true;
     };
+
+    let done = false;
+
+    return async () => {
+      if (done) return false;
+      const restored = await TaskEdit.transaction(edit => done ? false : restore(edit));
+
+      if (restored) done = true;
+      return restored;
+    };
   }
 
   referencedBy(child) {
@@ -66,7 +89,10 @@ export class TaskTables {
       .where(parent === null ? isNull(occurrences.parent) : eq(occurrences.parent, parent)).all();
   }
 
-  allRecords() { return readTaskRecords(this.orm); }
+  allRecords() {
+    return Object.fromEntries(TaskDefinition.readAll(this.orm).map(({ id, ...fields }) =>
+      [id, fields]));
+  }
 
   addRecord(record = {}) {
     const { id } = this.orm.insert(tasks).values({}).returning({ id: tasks.id }).get();
@@ -79,27 +105,8 @@ export class TaskTables {
     const before = this.record(id);
 
     if (!this.#recordsBefore.has(id)) this.#recordsBefore.set(id, before);
-    writeTaskRecord(this.orm, id, record, before);
+    TaskDefinition.save(this.orm, id, record, before);
   }
-
-  editRecords(change) {
-    const before = this.allRecords();
-    const next = change(structuredClone(before));
-
-    if (!next) return false;
-    for (const id of new Set([...Object.keys(before), ...Object.keys(next)]))
-      if (!isEqual(before[id], next[id])) this.setRecord(Number(id), next[id]);
-    return true;
-  }
-
-  rows() {
-    return this.orm.select().from(occurrences).where(eq(occurrences.is_archived, 0))
-      .orderBy(occurrences.position, occurrences.id).all();
-  }
-
-  row(id) { return this.orm.select().from(occurrences).where(eq(occurrences.id, id)).get(); }
-
-  archivedCopies(id) { return archivedOccurrences(this.orm).get(id) ?? []; }
 
   insert({ raw, task_id }, parent, position, id = null) {
     const task = new Task(raw);
@@ -111,29 +118,6 @@ export class TaskTables {
 
     if (!this.#rowsBefore.has(key)) this.#rowsBefore.set(key, undefined);
     return key;
-  }
-
-  copies(id, { includeArchived = false } = {}) {
-    return this.orm.select().from(occurrences).where(and(
-      id === null ? isNull(occurrences.task_id) : eq(occurrences.task_id, id),
-      includeArchived ? undefined : eq(occurrences.is_archived, 0),
-    )).orderBy(occurrences.position, occurrences.id).all();
-  }
-
-  updateOccurrence(row, { raw, parent, archived }) {
-    const task = new Task(raw);
-
-    this.orm.update(occurrences).set({
-      raw, parent, date: task.date, status: task.status, is_archived: Number(archived),
-    }).where(eq(occurrences.id, row.id)).run();
-  }
-
-  items(rows = this.rows()) {
-    return rows.map(row => ({
-      id: row.task_id, path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
-      occurrence: `occ:${row.id}`, raw: row.raw, status: row.status,
-      text: row.raw.trimStart().replace(/^- \[.\] /, ""),
-    }));
   }
 
   group(id) {
@@ -168,6 +152,12 @@ export class TaskTables {
 
     return family.sort((a, b) => a.position - b.position || a.id - b.id);
   }
+
+  row(id) { return TaskOccurrence.find(id, this.orm); }
+  rows() { return TaskOccurrence.readAll(this.orm); }
+  copies(id, options) { return TaskOccurrence.copies(this.orm, id, options); }
+  archivedCopies(id) { return TaskOccurrence.archived(this.orm).get(id) ?? []; }
+  updateOccurrence(row, fields) { return TaskOccurrence.update(this.orm, row, fields); }
 
   // Keep row identities when Tasks edits one occurrence or produces its next repeat. Match
   // unchanged copies and dates first, so the completed Friday retains its own id.

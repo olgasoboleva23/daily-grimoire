@@ -4,14 +4,13 @@ import { TasksUnavailable } from "#/shared/host/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { VariantProblem } from "../model/variant.js";
-import { taskDatabase } from "../model/repository/taskDatabase.js";
+import { TaskEdit } from "../model/taskEdit.js";
 import { saveRecords } from "./task.js";
 import { changeSubtasks } from "./subtasks.js";
 
-export const writeTask = change => taskDatabase.write(change);
 
 export const editTaskLine = (task, fn, options = {}) =>
-  writeTask(tables => changeTaskLine(task, fn, {}, options, tables));
+  TaskEdit.transaction(tables => changeTaskLine(task, fn, {}, options, tables));
 
 export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, tables) {
   const { id, src } = t;
@@ -60,7 +59,7 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, sk
       && !Object.values(all).some(r => r.subtasks?.includes(id))
       && !isProjectTask(id, tables.orm)) patches[id] = null;
     if (Object.keys(patches).length && !await saveRecords(patches, null, tables)) return false;
-    return taskDatabase.undo(tables, isProjectTask);
+    return tables.undo(isProjectTask);
   } catch (error) {
     if (!(error instanceof VariantProblem || error instanceof TasksUnavailable)) throw error;
     return say(error.message);

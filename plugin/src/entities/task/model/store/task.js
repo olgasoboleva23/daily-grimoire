@@ -1,33 +1,38 @@
-// Publish definitions and occurrences from the same saved database version.
-import { TaskTables } from "../repository/taskTables.js";
-import { Collection } from "#/shared/db/collection.js";
 import { Store } from "#/shared/lib/store.js";
 import { Task } from "../task.js";
-import { records } from "../repository/tasks.js";
+import { TaskDefinition } from "../taskDefinition.js";
+import { TaskOccurrence } from "../taskOccurrence.js";
+import { DATABASE } from "#/shared/config/paths.js";
+import { archive } from "../../contract/task.js";
 
-class TaskStore extends Store {
-  constructor({ repository }) {
+export class TaskStore extends Store {
+  constructor() {
     super({
       state: { ready: false, masterItems: [], records: new Map(), pool: [], archived: [] },
       getters: {
         tasks: ({ masterItems, records }) => Task.occurrences(masterItems, records),
       },
     });
-    this.repository = repository;
-    Collection.watch({
-      scope: "tasks",
-      onChange: rows => this.#publish(rows),
-      onClose: () => { this.state.ready = false; },
-    });
+    TaskDefinition.watch(data => { Object.assign(this.state, data); },
+      () => { this.state.ready = false; }, orm => ({
+        ...TaskStore.fromRows(TaskDefinition.readAll(orm)),
+        masterItems: TaskOccurrence.items(TaskOccurrence.readAll(orm)), ready: true,
+      }));
   }
 
-  #publish(rows) {
-    const tables = new TaskTables(rows);
-    Object.assign(this.state, this.repository.tasksFrom(tables.allRecords()),
-      { masterItems: tables.items(), ready: true });
+  static fromRows(rows) {
+    const records = new Map(), pool = [], archived = [];
+
+    for (const { id, ...rec } of rows) {
+      records.set(id, rec);
+      if ("archived" in rec) {
+        if (!archive(rec.archived).valid) throw new TypeError(`Invalid archived copies for ${id}`);
+        archived.push(Task.fromArchive(id, rec, DATABASE));
+      } else if (rec.pool) pool.push(Task.of({ id, pool: true, rec, path: DATABASE }));
+    }
+
+    return { records, pool, archived };
   }
 }
 
-const store = new TaskStore({ repository: records });
-
-export const taskStore = store.state;
+export const taskStore = new TaskStore().state;

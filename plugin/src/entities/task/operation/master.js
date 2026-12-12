@@ -1,12 +1,12 @@
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
-import { taskDatabase } from "../model/repository/taskDatabase.js";
+import { TaskEdit } from "../model/taskEdit.js";
 import { withSubtasks } from "../model/taskGroup.js";
 import { Task } from "../model/task.js";
 import * as taskLine from "../model/taskLine.js";
-import { editTaskLine, writeTask } from "./changeTaskLine.js";
+import { editTaskLine } from "./changeTaskLine.js";
 
-export const removeUndatedLines = (candidates, isProjectTask) => writeTask(tables => {
+export const removeUndatedLines = (candidates, isProjectTask) => TaskEdit.transaction(tables => {
   const removed = new Set();
 
   for (const id of candidates) {
@@ -43,14 +43,14 @@ export const removeUndatedLines = (candidates, isProjectTask) => writeTask(table
   return true;
 });
 
-export const taskFromPool = (t, day, done, today) => writeTask(tables => {
+export const taskFromPool = (t, day, done, today) => TaskEdit.transaction(tables => {
   const all = tables.allRecords(), record = all[t.id];
 
   if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec))
     return say("task record changed, try again");
   const group = withSubtasks(taskLine.place(taskLine.create(t.id, today), day, done), t.id, all);
   tables.replace([], group);
-  return taskDatabase.undo(tables);
+  return tables.undo();
 });
 
 export async function placeTask(t, day, done, today) {

@@ -4,7 +4,7 @@ import { seedTasks, fixtureTaskRows } from "./stubs/task-data.mjs";
 // Recurring-task writes keep the next variant in SQLite and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
-import { archiveTask, Task, taskDatabase, taskLine } from "#/entities/task/index.js";
+import { archiveTask, Task, TaskEdit, taskLine } from "#/entities/task/index.js";
 import { database } from "#/shared/db/connection.js";
 import { DATABASE } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
@@ -35,11 +35,11 @@ async function setup(t, text = before) {
 }
 const rec = () => taskStore.records.get(1);
 const currentLines = () => taskStore.masterItems.map(item => item.raw).join("\n");
-const update = patch => taskDatabase.write(tables => {
+const update = patch => TaskEdit.transaction(tables => {
   tables.setRecord(1, { ...tables.record(1), ...patch });
   return true;
 });
-const replaceLines = text => taskDatabase.write(tables => {
+const replaceLines = text => TaskEdit.transaction(tables => {
   tables.replace(tables.rows(), fixtureTaskRows(text ? text.split("\n") : []));
   return true;
 });
@@ -332,7 +332,7 @@ async function setupSubtasks(t, records = { 1: record }, lines = [before]) {
   const { app } = await testDatabase(t);
   const api = { editTaskLineModal: async line => line };
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: api };
-  await taskDatabase.write(tables => {
+  await TaskEdit.transaction(tables => {
     for (const [id, rec] of Object.entries(records)) tables.setRecord(Number(id), rec);
     tables.replace([], fixtureTaskRows(lines));
     return true;

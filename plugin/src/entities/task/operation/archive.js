@@ -2,13 +2,13 @@
 import { isDate, todayYmd } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
-import { writeTask } from "./changeTaskLine.js";
+import { TaskEdit } from "../model/taskEdit.js";
 import { withSubtasks } from "../model/taskGroup.js";
 import * as taskLine from "../model/taskLine.js";
 
 const changed = () => say("task changed, try again");
 
-export const archiveTask = t => writeTask(tables => {
+export const archiveTask = t => TaskEdit.transaction(tables => {
   const record = tables.record(t.id);
 
   if (!record || record.archived || !RecordOperations.matches(record, t.rec)) return changed();
@@ -36,7 +36,7 @@ export const archiveTask = t => writeTask(tables => {
   return true;
 });
 
-export const restoreTask = (t, when) => writeTask(tables => {
+export const restoreTask = (t, when) => TaskEdit.transaction(tables => {
   const record = tables.record(t.id);
 
   if (!t.isArchived || !RecordOperations.matches(record, t.rec)) return changed();

@@ -1,7 +1,7 @@
-import { Task, taskDatabase } from "#/entities/task/index.js";
+import { Task, TaskEdit } from "#/entities/task/index.js";
 
 export function readTaskEdit(t) {
-  return taskDatabase.read(tables => {
+  return TaskEdit.read(tables => {
     if (!t.id) return null;
     const record = tables.record(t.id);
 

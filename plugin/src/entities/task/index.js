@@ -13,9 +13,9 @@ export { VariantProblem } from "./model/variant.js";
 
 export { taskStore } from "./model/store/task.js";
 
-export { taskDatabase } from "./model/repository/taskDatabase.js";
+export { TaskEdit } from "./model/taskEdit.js";
 
-export { editTaskLine, changeTaskLine, writeTask } from "./operation/changeTaskLine.js";
+export { editTaskLine, changeTaskLine } from "./operation/changeTaskLine.js";
 
 export { archiveTask, restoreTask } from "./operation/archive.js";
 

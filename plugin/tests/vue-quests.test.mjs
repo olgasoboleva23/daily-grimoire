@@ -1,13 +1,13 @@
 import "./stubs/dom.mjs";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { taskDatabase } from "#/entities/task/index.js";
+import { TaskEdit } from "#/entities/task/index.js";
 import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 
 let QuestsCard, loadQuests;
-const activeLines = () => taskDatabase.read(tables => tables.rows().map(row => row.raw));
+const activeLines = () => TaskEdit.read(tables => tables.rows().map(row => row.raw));
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -128,7 +128,7 @@ test("a pending completion protects edited, reparented and replaced occurrences"
       app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
         executeToggleTaskDoneCommand: line => { toggled++; return line.replace("[ ]", "[x]"); },
       } };
-      await taskDatabase.write(tables => {
+      await TaskEdit.transaction(tables => {
         const row = tables.row(target.src.dbId);
         if (change === "edit") tables.updateOccurrence(row, { raw: child + " [start:: 2026-11-10]", parent: row.parent, archived: false });
         else if (change === "reparent") {

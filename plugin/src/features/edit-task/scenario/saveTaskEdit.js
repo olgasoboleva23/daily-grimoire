@@ -2,13 +2,13 @@
 import { Notice } from "obsidian";
 import { isProjectTask } from "#/entities/project/index.js";
 import {
-  SubtaskDrafts, taskLine, changeTaskLine, taskContract, saveRecords, taskDatabase,
-  writeTask,
+  SubtaskDrafts, taskLine, changeTaskLine, taskContract, saveRecords,
+  TaskEdit,
 } from "#/entities/task/index.js";
 
 export async function saveTaskEdit(t, { record, line }, pick, edited) {
   if (!t.isPool && !edited) return;
-  return writeTask(async tables => {
+  return TaskEdit.transaction(async tables => {
     const { id } = t;
     const name = t.isPool ? pick.name || t.name : taskLine.fromEditor(edited, id).name || t.name;
     const prepared = SubtaskDrafts.prepare(pick, tables, name);
@@ -26,7 +26,7 @@ export async function saveTaskEdit(t, { record, line }, pick, edited) {
       if (pick.name) patch.name = pick.name;
       const saved = await saveRecords({ [id]: patch }, { [id]: record }, tables);
 
-      return saved && taskDatabase.undo(tables, isProjectTask);
+      return saved && tables.undo(isProjectTask);
     }
 
     const back = taskLine.fromEditor(edited, id);

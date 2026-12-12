@@ -3,13 +3,13 @@ import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
-  Task, SubtaskDrafts, taskLine, VariantProblem, taskDatabase,
-  saveRecords, taskContract, withSubtasks, writeTask,
+  Task, SubtaskDrafts, taskLine, VariantProblem, TaskEdit,
+  saveRecords, taskContract, withSubtasks,
 } from "#/entities/task/index.js";
 
 // Reuse a matching definition by name. A Pool entry needs only a definition.
 // A dated task saves its occurrences and any new child definitions in the same transaction.
-export const saveNewTask = (...args) => writeTask(tables => saveNew(tables, ...args));
+export const saveNewTask = (...args) => TaskEdit.transaction(tables => saveNew(tables, ...args));
 
 async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   const parsed = tables.allRecords();
@@ -36,7 +36,7 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   if (!checked.valid) return void new Notice(checked.problem);
   const patches = { [id]: patch };
   const saved = () => {
-    if (onSaved) onSaved(taskDatabase.undo(tables, isProjectTask));
+    if (onSaved) onSaved(tables.undo(isProjectTask));
     return id;
   };
 

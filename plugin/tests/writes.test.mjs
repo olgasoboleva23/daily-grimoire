@@ -5,11 +5,11 @@ import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedProjects } from "./stubs/project-data.mjs";
-import { purchases } from "#/entities/shop/model/repository/purchases.js";
+import { Purchase } from "#/entities/shop/model/purchase.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
 import {
-  taskDatabase, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, taskStore,
+  TaskEdit, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, taskStore,
 } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
@@ -21,7 +21,7 @@ import { Stage } from "#/entities/project/index.js";
 
 const lines = () => taskStore.masterItems.map(item => item.raw).join("\n");
 const definitions = () => Object.fromEntries(taskStore.records);
-const replaceLine = line => taskDatabase.write(tables => {
+const replaceLine = line => TaskEdit.transaction(tables => {
   tables.replace(tables.rows(), fixtureTaskRows([line]));
   return true;
 });
@@ -31,7 +31,7 @@ async function setup(t, text = "", records = {}, { projects, bought } = {}) {
   const fixture = await testDatabase(t);
   await seedTasks(records, text);
   if (projects) await seedProjects(projects);
-  if (bought) await seedRecords(purchases, bought);
+  if (bought) await seedRecords(Purchase, bought);
   return fixture;
 }
 // done tasks' records: their difficulty is their gold
@@ -40,9 +40,9 @@ const RECS = { 1: { difficulty: "medium" }, 2: { difficulty: "easy" }, 3: { diff
 test("a purchase is logged only when the gold covers it", async t => {
   await setup(t, "- [x] 1\n- [x] 2\n", RECS, { bought: { 1: { date: "2026-10-01", name: "Tea", price: 3 } } });
   assert.equal(await logPurchase("Coffee", 5), false);   // 5 + 2 earned − 3 spent = 4
-  assert.doesNotMatch(JSON.stringify(await purchases.all()), /Coffee/);
+  assert.doesNotMatch(JSON.stringify(await Purchase.all()), /Coffee/);
   assert.equal(await logPurchase("Candy", 4), true);
-  assert.deepEqual((await purchases.all())[2], { date: "2026-11-02", name: "Candy", price: 4 });
+  assert.deepEqual((await Purchase.find(2)), { id: 2, date: "2026-11-02", name: "Candy", price: 4 });
 });
 
 test("a new task is inserted first, including in an empty database", async t => {
@@ -142,7 +142,7 @@ test("saveRecords creates records and merges subsequent patches", async t => {
 
 test("SQLite allocates independent task IDs after a definition is removed", async t => {
   await setup(t);
-  await taskDatabase.write(tables => {
+  await TaskEdit.transaction(tables => {
     const first = tables.addRecord({ name: "First" });
     tables.setRecord(first, null);
     const second = tables.addRecord({ name: "Second" });
@@ -307,21 +307,21 @@ test("a pool item dropped on a day: its id in a new open line", async t => {
 test("a purchase's price is independent of digits in the reward name", async t => {
   await setup(t, "- [x] 1\n", RECS, { bought: { 1: { date: "2026-10-01", name: "1984", price: 2 } } });
   assert.equal(await logPurchase("Candy", 3), true);   // 5 earned − 2 spent = 3
-  assert.match(JSON.stringify(await purchases.all()), /Candy/);
+  assert.match(JSON.stringify(await Purchase.all()), /Candy/);
 });
 
 test("two purchases at once: the second sees the first (10 gold, two for 10: one goes through)", async t => {
   await setup(t, "- [x] 1\n- [x] 1\n", RECS);
   const [one, two] = await Promise.all([logPurchase("Tea", 10), logPurchase("Cake", 10)]);
   assert.deepEqual([one, two], [true, false]);
-  assert.doesNotMatch(JSON.stringify(await purchases.all()), /Cake/);
+  assert.doesNotMatch(JSON.stringify(await Purchase.all()), /Cake/);
 });
 
 test("a purchase for 2.5 counts 2.5", async t => {
   await setup(t, "- [x] 1\n", RECS, { bought: { 1: { date: "2026-10-01", name: "Tea", price: 2.5 } } });
   assert.equal(await logPurchase("Cake", 3), false);   // 5 − 2.5 = 2.5
   assert.equal(await logPurchase("Gum", 2.5), true);
-  assert.equal((await purchases.all())[2].price, 2.5);
+  assert.equal((await Purchase.find(2)).price, 2.5);
 });
 
 test("a purchase costing 1000 is charged in full", async t => {

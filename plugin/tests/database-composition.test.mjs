@@ -1,14 +1,14 @@
+import { TaskDefinition } from "#/entities/task/model/taskDefinition.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eq } from "drizzle-orm";
 import { tasks, task_steps as steps, task_subtasks as subtasks } from "#/shared/db/tables.js";
-import { Collection } from "#/shared/db/collection.js";
-import { taskDatabase } from "#/entities/task/index.js";
+import { TaskEdit } from "#/entities/task/index.js";
 import { testDatabase } from "./stubs/database.mjs";
 
 test("SQLite keeps steps and subtasks mutually exclusive, including when changing mode", async t => {
   await testDatabase(t);
-  await Collection.write("tasks", ({ orm }) => {
+  await TaskDefinition.transaction(orm => {
     orm.insert(tasks).values({ id: 1 }).run();
     orm.insert(tasks).values({ id: 2 }).run();
     orm.insert(tasks).values({ id: 3, composition_mode: "steps" }).run();
@@ -17,22 +17,50 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
     return true;
   });
 
-  await assert.rejects(Collection.write("tasks", ({ orm }) =>
+  await assert.rejects(TaskDefinition.transaction(orm =>
     orm.insert(steps).values({ task_id: 1, position: 0, name: "Wipe the shelf" }).run()),
   /composition mode does not match steps/);
-  await assert.rejects(Collection.write("tasks", ({ orm }) =>
+  await assert.rejects(TaskDefinition.transaction(orm =>
     orm.insert(subtasks).values({ task_id: 3, position: 0, child_id: 2 }).run()),
   /composition mode does not match subtasks/);
-  await assert.rejects(Collection.write("tasks", ({ orm }) =>
+  await assert.rejects(TaskDefinition.transaction(orm =>
     orm.update(tasks).set({ composition_mode: "steps" }).where(eq(tasks.id, 1)).run()),
   /remove previous task composition/);
 
   const record = { composition_mode: "steps", steps: [
     { name: "Wipe the shelf", sticker: "shelf.png" }, { name: "Sweep the floor" },
   ] };
-  await taskDatabase.write(tables => {
+  await TaskEdit.transaction(tables => {
     tables.setRecord(1, record);
     return true;
   });
-  assert.deepEqual(await taskDatabase.read(tables => tables.record(1)), record);
+  const [shelf, floor] = (await TaskDefinition.find(1)).steps;
+  assert.deepEqual([shelf, floor], [
+    { id: 2, name: "Wipe the shelf", sticker: "shelf.png" }, { id: 3, name: "Sweep the floor" },
+  ]);
+  await TaskEdit.transaction(edit => {
+    edit.setRecord(1, { ...record, steps: [floor, { ...shelf, name: "Polish the shelf" }] });
+    return true;
+  });
+  assert.deepEqual((await TaskDefinition.find(1)).steps, [floor, { ...shelf, name: "Polish the shelf" }]);
+});
+
+
+test("removing and reordering siblings preserves their subtask link IDs", async t => {
+  await testDatabase(t);
+  await TaskEdit.transaction(edit => {
+    for (let id = 1; id <= 4; id++) edit.addRecord();
+    edit.setRecord(1, { subtasks: [2, 3, 4] });
+    return true;
+  });
+
+  const links = () => TaskDefinition.read(orm => orm.select({
+    id: subtasks.id, child: subtasks.child_id,
+  }).from(subtasks).where(eq(subtasks.task_id, 1)).orderBy(subtasks.position).all());
+  const [first, , last] = await links();
+  await TaskEdit.transaction(edit => {
+    edit.setRecord(1, { subtasks: [4, 2] });
+    return true;
+  });
+  assert.deepEqual(await links(), [last, first]);
 });
