@@ -24,8 +24,11 @@ export async function newTask(stage, day = null) {
     return null;
   }
 
-  const initial = taskLine.create(found.name, todayYmd());
-  const edited = await api.editTaskLineModal(day ? taskLine.setDue(initial, day) : initial);
+  const today = todayYmd();
+  const initial = taskLine.setDue(taskLine.create(found.name, today), day);
+  const edited = await api.editTaskLineModal(
+    day && day < today ? taskLine.place(initial, day, true) : initial,
+  );
 
   if (!edited) return null;
   let undo, setLink;

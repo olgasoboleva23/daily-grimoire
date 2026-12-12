@@ -78,7 +78,7 @@ function pick(d) {
       :day="picked"
       :focus="layout === 'week'"
       :ring="layout === 'week'"
-      :allow-create="layout === 'week' && !movingTask"
+      :allow-create="!movingTask"
       format="dddd D MMMM"
     >
       <div v-if="picker.previewDay.value" class="ui-cal__task ui-cal__pick-preview">

@@ -2,6 +2,8 @@
      ✓ mark each day's action; dragging reveals its drop target. -->
 <script setup>
 import { computed, inject } from "vue";
+import { newTask } from "#/features/new-task/index.js";
+import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import DayFill from "../DayFill.vue";
 import DayRing from "../DayRing.vue";
@@ -14,6 +16,7 @@ const view = inject("calendar");
 const movingTask = inject("movingTask");
 const pick = inject("pick");
 const zones = computed(() => view.drag.active && !view.drag.fan);
+const dayLabel = day => window.moment(day).format("D MMMM");
 </script>
 
 <template>
@@ -39,6 +42,13 @@ const zones = computed(() => view.drag.active && !view.drag.fan);
           <span>{{ c.load.done }}/{{ c.load.total }} · ★{{ c.load.stars }}</span>
         </div>
         <PickDay v-if="movingTask" :day="c.d" />
+        <UiButton
+          v-else-if="!view.drag.active"
+          kind="add"
+          class="ui-cal__day-add"
+          :title="`Создать задачу на ${dayLabel(c.d)}`"
+          @click.stop="newTask(null, c.d)"
+        >+</UiButton>
       </div>
       <div :inert="!!movingTask">
         <DayFill :day="c.d" compact @pick="!movingTask && $emit('pick', $event)" />

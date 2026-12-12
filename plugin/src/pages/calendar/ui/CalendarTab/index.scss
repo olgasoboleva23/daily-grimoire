@@ -132,7 +132,11 @@ $cut-focus: 30px;
     inset-inline-end: $space-xl;
   }
   @media (hover: hover) {
-    &__day:not(:hover, :focus-within) > &__day-add { opacity: 0; pointer-events: none; }
+    &__day:not(:hover, :focus-within) > &__day-add,
+    &__cell:not(:hover, :focus-within) > &__cell-head > &__day-add {
+      opacity: 0;
+      pointer-events: none;
+    }
   }
   &__head-day { font-size: $text-s; letter-spacing: 1px; color: var(--ui-gold-deep); }
   &__head-num { font-family: $font-deco; font-size: $text-4xl; font-weight: 600; color: var(--ui-purple-deep); }

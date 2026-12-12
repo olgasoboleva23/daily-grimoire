@@ -87,25 +87,37 @@ test("the desktop week: seven octagons, today the tall one, long names clipped w
   assert.ok([...el.querySelectorAll(".ui-cal__day")].every(d => d.querySelector(":scope > .ui-cal__day-body")));
 });
 
-test("week add opens Tasks with the clicked day's due date on desktop and phone", async t => {
+test("week and month add open Tasks with the selected day on desktop and phone", async t => {
   const { Search } = await import("#/shared/ui/Search/index.ts");
   t.mock.method(Search, "pickGrouped", async () => ({ name: "Walk", picks: { area: "body", difficulty: "easy" } }));
-  const { promise, resolve } = Promise.withResolvers();
-  let capture = resolve;
+  const now = window.moment(TODAY).valueOf();
+  t.mock.method(window.moment, "now", () => now);
+  let capture;
   const previous = app.plugins;
   app.plugins = { plugins: { "obsidian-tasks-plugin": { apiV1: {
     editTaskLineModal: async line => { capture(line); return null; },
   } } } };
   t.after(() => { app.plugins = previous; Platform.isMobile = false; });
-  const day = "2026-11-06";
-  const desktop = mount();
-  desktop.el.querySelectorAll(".ui-cal__day-add")[desktop.view.ctx.days.indexOf(day)].click();
-  assert.equal(new Task(await promise).date, day);
-  Platform.isMobile = true;
-  const phone = mount({ picked: day });
-  const mobileLine = new Promise(resolve => { capture = resolve; });
-  phone.el.querySelector(".ui-cal__day-add").click();
-  assert.equal(new Task(await mobileLine).date, day);
+  for (const [day, doneOn] of [["2026-11-03", "2026-11-03"], [TODAY, null], ["2026-11-06", null]]) {
+    for (const mode of ["week", "month"]) {
+      for (const mobile of [false, true]) {
+        Platform.isMobile = mobile;
+        const calendar = mount({ view: mode, picked: day });
+        const button = mobile ? calendar.el.querySelector(".ui-cal__day-add")
+          : mode === "month" ? calendar.el.querySelector(`[data-day="${day}"] .ui-cal__day-add`)
+            : calendar.el.querySelectorAll(".ui-cal__day-add")[calendar.view.ctx.days.indexOf(day)];
+        assert.ok(button);
+        const line = new Promise(resolve => { capture = resolve; });
+        button.click();
+        const task = new Task(await line);
+
+        assert.equal(task.date, day);
+        assert.equal(task.doneOn, doneOn);
+        assert.equal(task.isDone, Boolean(doneOn));
+        assert.equal(calendar.st.view, mode);
+      }
+    }
+  }
 });
 
 test("a parent in the No date panel keeps its Other group and shows its role next to the name", () => {
