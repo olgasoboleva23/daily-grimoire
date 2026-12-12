@@ -59,11 +59,6 @@ const dishes = sqliteTable("dishes", {
   link: text(),
   is_archived: integer({ mode: "boolean" })
 });
-const finance_rules = sqliteTable("finance_rules", {
-  id: integer().primaryKey(),
-  key: text().notNull(),
-  value: text({ mode: "json" }).notNull()
-});
 const food_days = sqliteTable("food_days", {
   id: integer().primaryKey(),
   date: text().notNull(),
@@ -143,8 +138,9 @@ const notes = sqliteTable("notes", {
   link: text(),
   at: text()
 });
-const pomodoro = sqliteTable("pomodoro", {
+const preferences = sqliteTable("preferences", {
   id: integer().primaryKey(),
+  kind: text().notNull(),
   key: text().notNull(),
   value: text({ mode: "json" }).notNull()
 });
@@ -200,11 +196,6 @@ const rewards = sqliteTable("rewards", {
   id: integer().primaryKey(),
   name: text().notNull(),
   cost: real().notNull()
-});
-const settings = sqliteTable("settings", {
-  id: integer().primaryKey(),
-  key: text().notNull(),
-  value: text({ mode: "json" }).notNull()
 });
 const shopping_list = sqliteTable("shopping_list", {
   id: integer().primaryKey(),
@@ -271,7 +262,6 @@ export {
   dish_ingredients,
   dish_types,
   dishes,
-  finance_rules,
   food_days,
   food_marks,
   food_meals,
@@ -284,7 +274,7 @@ export {
   journals,
   medication_courses,
   notes,
-  pomodoro,
+  preferences,
   product_marks,
   products,
   project_links,
@@ -293,7 +283,6 @@ export {
   projects,
   reward_purchases,
   rewards,
-  settings,
   shopping_list,
   shopping_needs,
   task_occurrences,

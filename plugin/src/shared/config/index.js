@@ -1,7 +1,7 @@
 // Saved settings, vault paths and the page catalogue.
 export { settingsStore, applyConfig } from "./store/settings.js";
 
-export { saveConfig } from "./operation/settings.js";
+export { saveConfig, patchConfig } from "./operation/settings.js";
 
 export { Setting } from "./setting.js";
 

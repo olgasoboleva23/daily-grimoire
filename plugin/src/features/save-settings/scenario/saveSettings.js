@@ -2,7 +2,7 @@
 import { say } from "#/shared/ui/notice.js";
 import { moveAreas, taskStore } from "#/entities/task/index.js";
 import {
-  settingsStore, Setting, settingsAreas, settingsProblem, toConfig,
+  settingsStore, Setting, patchConfig, settingsAreas, settingsProblem, toConfig,
 } from "#/shared/config/index.js";
 
 // Area keys that changed with ☑ Apply, from their old keys to the new ones.
@@ -25,7 +25,7 @@ export async function saveSettings(values) {
     const moved = moveAreas(transaction, areaMoves(values, patch.areas));
 
     if (moved) scopes.push("tasks");
-    Setting.patch(transaction, patch);
+    patchConfig(transaction, patch);
     return { moved };
   }, scopes);
 

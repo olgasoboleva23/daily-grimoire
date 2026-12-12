@@ -1,9 +1,11 @@
+import { FinanceRule } from "#/entities/ledger/model/financeRule.js";
+import { Pomodoro } from "#/widgets/pomodoro/model/pomodoro.js";
+import { readConfig } from "#/shared/config/operation/settings.js";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
-import { storedConfig } from "./stubs/preferences.mjs";
+import { storedConfig, writeRawSettings } from "./stubs/preferences.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { settings, dish_types } from "#/shared/db/tables.js";
-import { writeRawSettings } from "./stubs/preferences.mjs";
+import { dish_types } from "#/shared/db/tables.js";
 import { TaskEdit } from "#/entities/task/index.js";
 // Settings validation, configuration writes and area moves against an in-memory vault.
 import { test } from "node:test";
@@ -108,7 +110,7 @@ test("saveSettings writes and applies config, moves checked areas and reports th
     const next = { ...values, base: 75, step: 0, areas };
 
     assert.deepEqual(await saveSettings(next), { moved: 2 });
-    assert.deepEqual(await Setting.all(), { ...original, ...toConfig(next) });
+    assert.deepEqual(await Setting.read(readConfig), { ...original, ...toConfig(next) });
     assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
     assert.equal(settingsStore.areaMap.home, "Sanctuary");
     assert.deepEqual(await storedTasks(), {
@@ -215,4 +217,18 @@ test("dish type edits are independent, normalized, validated and saved in displa
       assert.ok(settingsProblem({ ...v, dishTypes: [...v.dishTypes, row] }, new Map(), settingsStore));
     }
   } finally { applyConfig(); }
+});
+
+test("a preference key can have an independent JSON value in each kind", async t => {
+  await testDatabase(t);
+  await Setting.transaction(orm => {
+    Setting.patch(orm, { example: true });
+    Pomodoro.patch(orm, { example: { seconds: 60 } });
+    FinanceRule.patch(orm, { example: ["food"] });
+    Setting.patch(orm, { example: null });
+    return true;
+  });
+  assert.equal((await Setting.all()).example, null);
+  assert.deepEqual((await Pomodoro.all()).example, { seconds: 60 });
+  assert.deepEqual((await FinanceRule.all()).example, ["food"]);
 });

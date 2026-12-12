@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 8.
+-- Daily Grimoire SQLite schema, version 9.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE tasks (
@@ -274,20 +274,12 @@ CREATE TABLE reward_purchases (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, price REAL NOT NULL, date TEXT NOT NULL
 );
 
-CREATE TABLE settings (
+CREATE TABLE preferences (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  key TEXT NOT NULL UNIQUE,
-  value TEXT NOT NULL CHECK(json_valid(value))
-);
-CREATE TABLE finance_rules (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  key TEXT NOT NULL UNIQUE,
-  value TEXT NOT NULL CHECK(json_valid(value))
-);
-CREATE TABLE pomodoro (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  key TEXT NOT NULL UNIQUE,
-  value TEXT NOT NULL CHECK(json_valid(value))
+  kind TEXT NOT NULL CHECK(kind IN ('settings','pomodoro','finance_rules')),
+  key TEXT NOT NULL,
+  value TEXT NOT NULL CHECK(json_valid(value)),
+  UNIQUE(kind, key)
 );
 CREATE TABLE dish_types (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -300,4 +292,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 8;
+PRAGMA user_version = 9;

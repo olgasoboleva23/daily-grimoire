@@ -1,11 +1,19 @@
-// The settings, timer and finance tables each store named preferences with JSON values.
-import { sql } from "drizzle-orm";
-import { DbModel } from "./dbModel.js";
+// Each kind has its own keys in the shared preferences table.
+import { and, eq, sql } from "drizzle-orm";
+import { RecordModel } from "../lib/recordModel.js";
+import { preferences } from "./tables.js";
 
-export class Preference extends DbModel {
+export class Preference extends RecordModel {
+  static table = preferences;
+  static kind;
+
+  static byKey(key) {
+    return and(eq(preferences.kind, this.kind), eq(preferences.key, key));
+  }
+
   static readAll(orm) {
     const rows = orm.select({ key: this.table.key, value: this.table.value })
-      .from(this.table).all();
+      .from(this.table).where(eq(preferences.kind, this.kind)).all();
 
     return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
   }
@@ -14,8 +22,10 @@ export class Preference extends DbModel {
     for (const [key, value] of Object.entries(values)) {
       // A JSON null is a saved preference and the column disallows SQL NULL.
       const encoded = value === null ? sql`'null'` : value;
-      transaction.insert(this.table).values({ key, value: encoded })
-        .onConflictDoUpdate({ target: this.table.key, set: { value: encoded } }).run();
+      transaction.insert(this.table).values({ kind: this.kind, key, value: encoded })
+        .onConflictDoUpdate({
+          target: [preferences.kind, preferences.key], set: { value: encoded },
+        }).run();
     }
 
     return values;
