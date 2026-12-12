@@ -97,6 +97,22 @@ test("a compact task shows its full name when its text or the ellipsis cuts the 
   } finally { w.unmount(); }
 });
 
+test("a week task shows its full name when the label is clipped inside a fitting row", async t => {
+  const w = mount(TaskRow, { props: { task: info(), kind: "open", clip: true }, global, attachTo: document.body });
+  t.after(() => w.unmount());
+  const label = w.get(".ui-task__name");
+  let available = 60;
+  Object.defineProperty(label.element, "clientWidth", { get: () => available });
+  Object.defineProperty(label.element, "scrollWidth", { get: () => Math.max(available, 100) });
+  for (const [width, expected] of [[60, info().label], [110, null]]) {
+    available = width;
+    await label.trigger("pointerover");
+    await new Promise(resolve => setTimeout(resolve, 120));
+    assert.equal(document.querySelector(".tooltip")?.textContent ?? null, expected);
+    await label.trigger("pointerout");
+  }
+});
+
 test("the calendar pencil opens Edit task, then passes the named line to Tasks", async t => {
   const previousMoment = window.moment;
   window.moment = () => ({ format: () => "2026-11-11" });

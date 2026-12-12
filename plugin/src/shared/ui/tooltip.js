@@ -8,6 +8,7 @@ import { displayTooltip, setTooltip } from "obsidian";
 const shadows = new WeakMap();
 
 function labelIsClipped(el) {
+  if (el.scrollWidth > el.clientWidth) return true;
   const row = el.parentElement;
   const box = row.getBoundingClientRect(), label = el.getBoundingClientRect();
 
