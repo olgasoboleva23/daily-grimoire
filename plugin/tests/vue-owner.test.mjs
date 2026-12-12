@@ -126,18 +126,41 @@ test("a card's block without a box of its own (display: contents) counts as show
   host.unload();
 });
 
-test("a card: its placeholder until the first data, then the view inside it; ui-drawn once drawn", async () => {
+test("a card: its placeholder until the first data, then the view inside it", async () => {
   const s = slow(), el = document.body.appendChild(document.createElement("div"));
-  let drawn = 0;
-  el.addEventListener("ui-drawn", () => drawn++);
   const { host } = mount({ load: s.load, card: { title: "Weight" } }, el);
   await settle();
   assert.ok(el.querySelector(".ui-card .ui-card__body .ui-card__skeleton"));
   s.loads[0].ok({ n: 4 }); await settle();
   assert.equal(el.querySelector(".ui-card__body").textContent, "4");
   assert.equal(el.querySelector(".ui-card__title-inner").textContent, "Weight");
-  assert.equal(drawn, 1);
   host.unload();
+});
+
+test("dashboard loading ends after its last current widget draws, fails or closes", async () => {
+  const dashboardLoads = new Set();
+  const first = slow(), second = slow(), provide = { dashboardLoads };
+  const a = mount({ load: first.load, provide }), b = mount({ load: second.load, provide });
+  first.loads[0].ok({ n: 1 }); second.loads[0].ok({ n: 2 }); await settle();
+  const firstRun = a.host.refresh(), secondRun = b.host.refresh();
+  assert.equal(dashboardLoads.size, 2);
+  const newer = b.host.refresh();
+  second.loads[1].ok({ n: 7 }); await secondRun;
+  first.loads[1].ok({ n: 3 }); await firstRun;
+  assert.equal(a.el.textContent, "3");
+  assert.equal(dashboardLoads.size, 1);
+  second.loads[2].ok({ n: 5 }); await newer;
+  assert.equal(b.el.textContent, "5");
+  assert.equal(dashboardLoads.size, 0);
+  const failing = a.host.refresh();
+  const quiet = console.error; console.error = () => {};
+  try { first.loads[2].fail(new Error("disk")); await failing; } finally { console.error = quiet; }
+  assert.match(a.el.textContent, /disk/);
+  assert.equal(dashboardLoads.size, 0);
+  void b.host.refresh();
+  assert.equal(dashboardLoads.size, 1);
+  b.host.unload(); a.host.unload();
+  assert.equal(dashboardLoads.size, 0);
 });
 
 test("the view gets retry by inject: it loads again", async () => {

@@ -10,10 +10,10 @@ import { applyConfig } from "#/shared/config/index.js";
 const day = "2026-11-02", today = "2026-11-04";
 
 test("LevelToday counts XP through the selected day and health as of today", () => {
-  setTaskRecords({ t1: { difficulty: "medium" }, t2: { difficulty: "easy" } });
+  setTaskRecords({ 1: { difficulty: "medium" }, 2: { difficulty: "easy" } });
   setMaster([
-    "- [x] t1 [completion:: 2026-11-02]", "- [ ] t1 [scheduled:: 2026-11-03]",
-    "- [x] t2 [completion:: 2026-11-04]",
+    "- [x] 1 [completion:: 2026-11-02]", "- [ ] 1 [scheduled:: 2026-11-03]",
+    "- [x] 2 [completion:: 2026-11-04]",
   ].join("\n"));
   const w = mount(LevelTodayCard, { props: { day, today } });
   assert.equal(w.get(".ui-level__text").text(), "Level: 1 | Total XP: 10");
@@ -34,9 +34,9 @@ test("Life Areas totals four weeks through the selected date and reads the appli
     borderColor = config.data.datasets[0].borderColor({ chart: { canvas } });
     return { destroy() {} };
   };
-  setTaskRecords({ t1: { difficulty: "medium", area: "body" } });
+  setTaskRecords({ 1: { difficulty: "medium", area: "body" } });
   setMaster(["2026-10-05", "2026-10-06", day, "2026-11-03"]
-    .map(d => `- [x] t1 [completion:: ${d}]`).join("\n"));
+    .map(d => `- [x] 1 [completion:: ${d}]`).join("\n"));
   const w = mount(LifeAreasCard, { attachTo: document.body, props: { day } });
   try {
     await nextTick();
@@ -64,8 +64,8 @@ test("a hidden dashboard draws the latest radar when its chart box gains width",
     labels = config.data.datasets[0].data;
     return { destroy() {} };
   };
-  setTaskRecords({ t1: { difficulty: "medium", area: "body" } });
-  setMaster("- [x] t1 [completion:: 2026-11-04]");
+  setTaskRecords({ 1: { difficulty: "medium", area: "body" } });
+  setMaster("- [x] 1 [completion:: 2026-11-04]");
   const w = mount(LifeAreasCard, { attachTo: document.body, props: { day } });
   try {
     await w.setProps({ day: today });

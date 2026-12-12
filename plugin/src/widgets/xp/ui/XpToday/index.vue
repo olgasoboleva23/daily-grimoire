@@ -1,14 +1,12 @@
 <!-- XP Today: the day's XP and aura, ↑/↓ against the 7-day average, the month as a heatmap -->
 <script setup>
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { taskStore } from "#/entities/task/index.js";
 import { XpToday } from "../../model/xpToday.js";
 
 const props = defineProps({ day: { type: String, required: true } });
-const emit = defineEmits(["drawn"]);
 const data = computed(() => new XpToday(taskStore.tasks, props.day));
-watch(data, () => emit("drawn"), { flush: "post" });
 </script>
 
 <template>

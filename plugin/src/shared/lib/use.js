@@ -30,24 +30,6 @@ export function useNewDay(c, fn) {
   }, 60_000));
 }
 
-// a write to a file watched(path) adds `cls` to el() (the dashboard's --busy: dimmed, the ✦ pill
-// spinning) until the tab draws again and takes it off; 5 s at most
-export function useBusy(c, watched, el, cls) {
-  let timer = 0;
-  c.register(() => window.clearTimeout(timer));
-  const busy = () => {
-    const target = el();
-
-    if (!target) return;
-    target.classList.add(cls);
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => target.classList.remove(cls), 5000);
-  };
-
-  c.registerEvent(c.app.vault.on("modify", file => { if (watched(file.path)) busy(); }));
-  return busy;
-}
-
 // fn() after Dataview re-indexes a file this widget reads through it.
 /**
  * @param {any} c @param {() => void} fn

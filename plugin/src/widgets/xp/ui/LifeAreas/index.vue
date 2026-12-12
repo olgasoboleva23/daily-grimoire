@@ -9,7 +9,6 @@ import UiFailed from "#/shared/ui/UiFailed.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 
 const props = defineProps({ day: { type: String, required: true } });
-const emit = defineEmits(["drawn"]);
 const data = computed(() => new LifeAreaReport(taskStore.tasks, props.day));
 const chart = shallowRef(null), error = ref(null);
 onErrorCaptured(e => { error.value = e.message; console.error(e); return false; });
@@ -20,7 +19,6 @@ onMounted(() => {
     error.value = null;
   }, { immediate: true });
 });
-watch(data, () => emit("drawn"), { flush: "post" });
 </script>
 
 <template>

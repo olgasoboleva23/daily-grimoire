@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { useRedraw, useNewDay, useBusy, useDataviewChanges, useFileChanges, useWhenIndexed } from "#/shared/lib/use.js";
+import { useRedraw, useNewDay, useDataviewChanges, useFileChanges, useWhenIndexed } from "#/shared/lib/use.js";
 import { openNote, setApp } from "#/shared/host/index.js";
 
 // a component that keeps what it's given: DOM listeners by type, workspace / vault events by name, intervals
@@ -48,17 +48,6 @@ test("useNewDay: the handler runs once when the date changes", () => {
   tick();
   day = "2026-11-02"; tick(); tick();
   assert.deepEqual(seen, ["2026-11-02"]);
-});
-
-test("useBusy: a write to a watched file adds the class, a write elsewhere doesn't", () => {
-  const c = component(), el = { classList: new Set() };
-  el.classList.add = el.classList.add.bind(el.classList);
-  globalThis.window = { setTimeout: () => 0, clearTimeout: () => {} };
-  useBusy(c, p => p.startsWith("Tasks/"), () => el, "x--busy");
-  c.events.modify[0]({ path: "Notes/a.md" });
-  assert.equal(el.classList.has("x--busy"), false);
-  c.events.modify[0]({ path: "Tasks/a.md" });
-  assert.equal(el.classList.has("x--busy"), true);
 });
 
 test("useDataviewChanges: a re-indexed file it watches runs fn, another does not", () => {

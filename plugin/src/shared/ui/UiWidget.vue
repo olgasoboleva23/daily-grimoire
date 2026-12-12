@@ -7,6 +7,7 @@ const heights = new WeakMap();
 import {
   inject, nextTick, onMounted, onActivated, onErrorCaptured, provide, reactive, ref, watch,
 } from "vue";
+import { useDashboardLoad } from "#/shared/lib/useDashboardLoad.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
 import {
   useDataviewChanges, useFileChanges, useRedraw, useWhenIndexed,
@@ -26,6 +27,7 @@ const props = defineProps({
   card: { type: Object, default: null },
 });
 const root = ref(null), owner = useObsidian(), state = reactive({ data: null, error: null });
+const loading = useDashboardLoad();
 const dashboardDate = inject("dashboardDate", null);
 const sourcePath = props.note;
 const kept = heights.get(props.load)?.get(sourcePath);
@@ -39,6 +41,8 @@ onErrorCaptured(error => { state.error = error.message; console.error(error); re
 
 async function refresh() {
   const n = ++runs;
+
+  if (props.follows) loading.start(state.data !== null || state.error !== null);
 
   try {
     const day = dashboardDate?.value;
@@ -54,11 +58,13 @@ async function refresh() {
 
     if (!heights.has(props.load)) heights.set(props.load, new Map());
     heights.get(props.load).set(sourcePath, body.offsetHeight);
-    el().dispatchEvent(new CustomEvent("ui-drawn", { bubbles: true }));
   } catch (error) {
     if (gone || n !== runs) return;
     console.error(error);
     state.error = error.message;
+    await nextTick();
+  } finally {
+    if (n === runs) loading.finish();
   }
 }
 

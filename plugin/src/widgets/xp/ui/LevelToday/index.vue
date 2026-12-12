@@ -1,7 +1,7 @@
 <!-- Level and XP: the level, total XP, progress to the next level; HP and MP bars, their reasons in
      the tooltip (v-tip) -->
 <script setup>
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { taskStore } from "#/entities/task/index.js";
 import { LevelToday } from "../../model/levelToday.js";
@@ -12,11 +12,9 @@ const props = defineProps({
   day: { type: String, required: true },
   today: { type: String, required: true },
 });
-const emit = defineEmits(["drawn"]);
 const cycleStore = useCycleStore();
 const data = computed(() =>
   new LevelToday(taskStore.tasks, props.day, props.today, cycleStore.log, cycleStore.period));
-watch(data, () => emit("drawn"), { flush: "post" });
 </script>
 
 <template>

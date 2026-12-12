@@ -1,7 +1,7 @@
 <!-- Goals: per goal "X of Y this week", Mon–Sun dots (done, missed, planned or none; the page's day
      ringed), the minimum version and how often it was done -->
 <script setup>
-import { computed, watch } from "vue";
+import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { GoalWeek } from "../model/goalWeek.js";
 import { Goal, useGoalStore } from "#/entities/goal/index.js";
@@ -14,12 +14,10 @@ const props = defineProps({
   day: { type: String, required: true },
   today: { type: String, required: true },
 });
-const emit = defineEmits(["drawn"]);
 const goalStore = useGoalStore();
 const dates = computed(() => GoalWeek.datesByGoal(taskStore.tasks));
 const goals = computed(() => Goal.fromRecords(goalStore.goals).map(goal =>
   new GoalWeek(goal, dates.value.get(goal.key) ?? [], props.day, props.today)));
-watch(goals, () => emit("drawn"), { flush: "post" });
 </script>
 
 <template>

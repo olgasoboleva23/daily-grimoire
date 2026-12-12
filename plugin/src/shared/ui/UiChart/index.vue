@@ -1,10 +1,12 @@
 <!-- a chart by the Charts plugin (window.renderChart), block ui-chart: drawn again when its
      config changes, destroyed with it; never wider than its place (index.scss) -->
 <script setup>
+import { useDashboardLoad } from "#/shared/lib/useDashboardLoad.js";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const props = defineProps({ config: { type: Object, default: null } });   // null: no chart
 const box = ref(null), hasWidth = ref(false);
+const loading = useDashboardLoad();
 let chart = null, runs = 0, observer;
 
 async function draw() {
@@ -12,11 +14,16 @@ async function draw() {
   chart?.destroy();
   chart = null;
   box.value?.replaceChildren();
-  if (!props.config || !box.value?.clientWidth) return;
-  const made = await window.renderChart(props.config, box.value);
+  if (!props.config || !box.value?.clientWidth) return loading.finish();
+  loading.start(n > 1);
+  try {
+    const made = await window.renderChart(props.config, box.value);
 
-  if (n !== runs) return made?.destroy();   // a newer config, or gone meanwhile
-  chart = made;
+    if (n !== runs) return made?.destroy();   // superseded or unmounted
+    chart = made;
+  } finally {
+    if (n === runs) loading.finish();
+  }
 }
 
 // Charts can keep a 0×0 canvas if it starts inside a detached Obsidian tab.

@@ -1,10 +1,8 @@
 <script setup>
-import { computed, provide, ref } from "vue";
+import { computed, provide, ref, shallowReactive } from "vue";
 import { Platform } from "obsidian";
-import { DATA, DATABASE } from "#/shared/config/index.js";
-import { Collection } from "#/shared/db/collection.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
-import { useBusy, useNewDay } from "#/shared/lib/use.js";
+import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { CycleCard } from "#/widgets/cycle/index.js";
 import { DailyNoteCard } from "#/widgets/daily-note/index.js";
@@ -22,26 +20,21 @@ import DashboardDate from "./DashboardDate.vue";
 defineOptions({ name: "DashboardPage" });
 const props = defineProps({ state: { type: Object, required: true } });
 const state = props.state;
-const root = ref(null), owner = useObsidian(), today = ref(todayYmd());
+const owner = useObsidian(), today = ref(todayYmd());
 const date = computed(() => state.date ?? today.value);
 const go = day => { state.date = day === today.value ? null : day; };
 
 useNewDay(owner, day => { today.value = day; });
 provide("dashboardDate", date);
-const busy = useBusy(owner, path => path !== DATABASE && path.startsWith(`${DATA}/`),
-  () => root.value, "ui-dash--busy");
-owner.register(Collection.watch({
-  onChange: (_reader, scope) => { if (scope !== "pomodoro") busy(); },
-}));
-const drawn = () => root.value.classList.remove("ui-dash--busy");
+const pending = shallowReactive(new Set());
+provide("dashboardLoads", pending);
 </script>
 
 <template>
   <div
-    ref="root"
     class="ui-view__page markdown-preview-view markdown-rendered dashboard ui-dash"
     :data-date="date"
-    @ui-drawn="drawn"
+    :class="{ 'ui-dash--busy': pending.size }"
   >
     <div class="ui-busy">
       <div class="ui-busy__pill" title="saving…"><span class="ui-busy__star">✦</span></div>
@@ -60,19 +53,19 @@ const drawn = () => root.value.classList.remove("ui-dash--busy");
       </div>
       <div class="ui-dash__columns">
         <div class="ui-dash__column">
-          <LevelTodayCard :day="date" :today="today" @drawn="drawn" />
+          <LevelTodayCard :day="date" :today="today" />
           <CycleCard />
           <PomodoroCard />
-          <GoalsCard :day="date" :today="today" @drawn="drawn" />
+          <GoalsCard :day="date" :today="today" />
         </div>
         <div class="ui-dash__column">
-          <LifeAreasCard :day="date" @drawn="drawn" />
-          <WeightCard :day="date" :today="today" @drawn="drawn" />
+          <LifeAreasCard :day="date" />
+          <WeightCard :day="date" :today="today" />
         </div>
         <div class="ui-dash__column">
-          <XpTodayCard :day="date" @drawn="drawn" />
+          <XpTodayCard :day="date" />
           <QuestsCard />
-          <MarketCard :today="today" @drawn="drawn" />
+          <MarketCard :today="today" />
           <UiCard title="Finance" class="ui-dash__finance">
             <FinanceMonthCard />
             <SavingsCard />

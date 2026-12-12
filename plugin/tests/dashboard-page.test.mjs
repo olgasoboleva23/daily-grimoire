@@ -68,8 +68,8 @@ test("Goals follows the selected date and XP catches up with a changed task on r
   const { setMaster, setTaskRecords } = await import("./stubs/task-data.mjs");
   const { settingsStore, applyConfig } = await import("#/shared/config/index.js");
   goalStore.goals = { g1: { name: "Practice", days: [1] } };
-  setTaskRecords({ t1: { name: "Practice", difficulty: "easy", goal: "g1" } });
-  setMaster("- [ ] t1");
+  setTaskRecords({ 1: { name: "Practice", difficulty: "easy", goal: "g1" } });
+  setMaster("- [ ] 1");
   const { state, wrapper } = page();
   const aura = () => wrapper.get(".ui-xp__aura").text();
   const selected = () => wrapper.get(".ui-goal__dot--sel").attributes("aria-label");
@@ -82,7 +82,7 @@ test("Goals follows the selected date and XP catches up with a changed task on r
     assert.equal(selected(), "2026-11-03");
     assert.match(aura(), /• 0 XP$/);
     wrapper.element.hidden = true;
-    setMaster("- [x] t1 [completion:: 2026-11-03]");
+    setMaster("- [x] 1 [completion:: 2026-11-03]");
     await vue.nextTick();
     wrapper.element.hidden = false;
     assert.ok(aura().endsWith(`• ${settingsStore.xpMap.easy} XP`));
@@ -91,4 +91,42 @@ test("Goals follows the selected date and XP catches up with a changed task on r
     await vue.nextTick();
     assert.match(aura(), /• 11 XP$/);
   } finally { wrapper.unmount(); applyConfig(); }
+});
+
+test("the dashboard keeps its busy pill through the last overlapping widget reload", async () => {
+  const { default: Widget } = await import("#/shared/ui/UiWidget.vue");
+  const cards = [];
+  const TestWidget = { ...Widget, __name: "TestWidget" };
+  const controlled = vue.defineComponent({
+    inheritAttrs: false,
+    setup() {
+      const widget = vue.ref(null);
+      const pending = [];
+      const load = () => new Promise(resolve => pending.push(resolve));
+      cards.push({ widget, pending });
+      return () => vue.h(TestWidget, { ref: widget, load },
+        { default: ({ data }) => vue.h("div", data.label) });
+    },
+  });
+  const wrapper = mount(Dashboard, {
+    props: { state: { date: "2026-11-10" } },
+    global: { stubs: { UiWidget: controlled } },
+  });
+  try {
+    assert.ok(cards.length >= 2);
+    for (const card of cards) card.pending.shift()({ label: "initial" });
+    await vue.nextTick(); await vue.nextTick();
+    assert.equal(wrapper.classes("ui-dash--busy"), false);
+    const [first, last] = cards.slice(0, 2).map(card => card.widget.value.refresh());
+    await vue.nextTick();
+    assert.equal(wrapper.classes("ui-dash--busy"), true);
+    cards[0].pending.shift()({ label: "first update" });
+    await first;
+    assert.match(wrapper.text(), /first update/);
+    assert.equal(wrapper.classes("ui-dash--busy"), true);
+    cards[1].pending.shift()({ label: "last update" });
+    await last; await vue.nextTick();
+    assert.match(wrapper.text(), /last update/);
+    assert.equal(wrapper.classes("ui-dash--busy"), false);
+  } finally { wrapper.unmount(); }
 });

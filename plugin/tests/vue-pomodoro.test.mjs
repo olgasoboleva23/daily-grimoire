@@ -56,6 +56,10 @@ test("sync restores the changed timer and layout, while a replacement with the s
   try {
     await w.find(".ui-pomodoro__btn--play").trigger("click"); await saved();
     await Collection.write("pomodoro", reader => writePreferences(reader, pomodoro, { mini: true }));
+    const current = (await readPomodoro()).current;
+    await Collection.write("fixture", reader => writePreferences(reader, pomodoro, {
+      current: Object.fromEntries(Object.entries(current).reverse()),
+    }));
     const running = fixture.image();
     await Collection.write("fixture", reader => writePreferences(reader, pomodoro, { other: 1 }));
     fixture.files[DATABASE] = running;

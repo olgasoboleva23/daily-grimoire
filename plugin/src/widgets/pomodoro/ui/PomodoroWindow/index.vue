@@ -1,4 +1,5 @@
 <script setup>
+import cloneDeep from "lodash/cloneDeep.js";
 import { computed, inject, reactive, ref } from "vue";
 import { isStreamUrl, playerSettings, sources, youtubeVideo } from "../../lib/player.js";
 import { WINDOW } from "#/shared/ui/Window/index.ts";
@@ -31,7 +32,7 @@ const clipLabels = {
 const { focusMin, breakMin, meditationMin, music } = props.settings;
 const v = reactive({ focusMin, breakMin, meditationMin, music: music ?? null });
 const previousPlayer = playerSettings(props.settings.player);
-const prefs = reactive(JSON.parse(JSON.stringify(previousPlayer)));
+const prefs = reactive(cloneDeep(previousPlayer));
 const clip = computed({
   get: () => prefs.clips[prefs.clip],
   set: entry => { prefs.clips[prefs.clip] = entry; },
@@ -85,7 +86,7 @@ const validClips = computed(() => prefs.clips.every(item =>
 
 function submit() {
   keepStation();
-  const settings = { ...props.settings, ...v, player: JSON.parse(JSON.stringify(prefs)) };
+  const settings = { ...props.settings, ...v, player: cloneDeep(prefs) };
 
   if (prefs.station >= prefs.stations.length)
     settings.player.station = Math.min(previousPlayer.station,

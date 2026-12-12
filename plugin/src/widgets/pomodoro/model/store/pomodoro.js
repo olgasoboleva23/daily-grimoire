@@ -1,4 +1,5 @@
 // All open cards share one timer, one end-of-session alarm and one displayed value.
+import isEqual from "lodash/isEqual.js";
 import { Notice } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
 import { app, keepAwake } from "#/shared/host/index.js";
@@ -15,8 +16,7 @@ import { Radio, playerDefaults, playerSettings, sources } from "../../lib/player
 class PomodoroStore extends Store {
   #timer;
   #sessionApp;
-  #savedSession;
-  #savedMini;
+  #saved;
   #views = 0;
   #interval;
   #alarm;
@@ -31,12 +31,15 @@ class PomodoroStore extends Store {
       scope: "pomodoro",
       onChange: (reader, scope) => {
         const saved = readTimer(reader);
-        const session = JSON.stringify([saved.settings, saved.current]);
         const mini = saved.mini ?? true;
 
         if (!scope) {
-          if (this.#views && mini !== this.#savedMini) this.state.syncedLayout = { mini };
-          if (session !== this.#savedSession) {
+          if (this.#views && mini !== (this.#saved?.mini ?? true)) {
+            this.state.syncedLayout = { mini };
+          }
+
+          if (!isEqual(saved.settings, this.#saved?.settings)
+            || !isEqual(saved.current, this.#saved?.current)) {
             if (this.#views) {
               this.#timer = new Timer(saved.settings, currentSession(saved));
               this.#restorePlayer();
@@ -45,10 +48,9 @@ class PomodoroStore extends Store {
           }
         }
 
-        this.#savedSession = session;
-        this.#savedMini = mini;
+        this.#saved = saved;
       },
-      onClose: () => { this.#sessionApp = null; this.#savedSession = undefined; },
+      onClose: () => { this.#sessionApp = null; this.#saved = undefined; },
     });
   }
 
