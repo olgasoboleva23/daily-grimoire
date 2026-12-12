@@ -5,9 +5,10 @@ import {
   tasks, task_occurrences as occurrences, task_subtasks as subtasks,
 } from "#/shared/db/tables.js";
 
-import { TaskDefinition } from "./taskDefinition.js";
-import { TaskOccurrence } from "./taskOccurrence.js";
-import { Task } from "./task.js";
+import { TaskDefinition } from "../model/taskDefinition.js";
+import { TaskOccurrence } from "../model/taskOccurrence.js";
+import { Task } from "../model/task.js";
+import { TaskRecords } from "./taskRecords.js";
 
 export class TaskEdit {
   constructor(orm) { this.orm = orm; }
@@ -21,7 +22,7 @@ export class TaskEdit {
   #rowsBefore = new Map();
 
   record(id) {
-    const row = id && TaskDefinition.find(id, this.orm);
+    const row = id && TaskRecords.read(this.orm, id)[0];
 
     if (!row) return undefined;
     const { id: _id, ...fields } = row;
@@ -90,7 +91,7 @@ export class TaskEdit {
   }
 
   allRecords() {
-    return Object.fromEntries(TaskDefinition.readAll(this.orm).map(({ id, ...fields }) =>
+    return Object.fromEntries(TaskRecords.read(this.orm).map(({ id, ...fields }) =>
       [id, fields]));
   }
 
@@ -105,7 +106,7 @@ export class TaskEdit {
     const before = this.record(id);
 
     if (!this.#recordsBefore.has(id)) this.#recordsBefore.set(id, before);
-    TaskDefinition.save(this.orm, id, record, before);
+    TaskRecords.save(this.orm, id, record, before);
   }
 
   insert({ raw, task_id }, parent, position, id = null) {

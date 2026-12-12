@@ -1,6 +1,6 @@
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
-import { TaskEdit } from "../model/taskEdit.js";
+import { TaskEdit } from "./taskEdit.js";
 import { withSubtasks } from "../model/taskGroup.js";
 import { Task } from "../model/task.js";
 import * as taskLine from "../model/taskLine.js";

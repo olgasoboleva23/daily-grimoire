@@ -34,7 +34,8 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
     tables.setRecord(1, record);
     return true;
   });
-  const [shelf, floor] = (await TaskDefinition.find(1)).steps;
+  const getTask = () => TaskEdit.read(edit => edit.record(1));
+  const [shelf, floor] = (await getTask()).steps;
   assert.deepEqual([shelf, floor], [
     { id: 2, name: "Wipe the shelf", sticker: "shelf.png" }, { id: 3, name: "Sweep the floor" },
   ]);
@@ -42,7 +43,7 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
     edit.setRecord(1, { ...record, steps: [floor, { ...shelf, name: "Polish the shelf" }] });
     return true;
   });
-  assert.deepEqual((await TaskDefinition.find(1)).steps, [floor, { ...shelf, name: "Polish the shelf" }]);
+  assert.deepEqual((await getTask()).steps, [floor, { ...shelf, name: "Polish the shelf" }]);
 });
 
 

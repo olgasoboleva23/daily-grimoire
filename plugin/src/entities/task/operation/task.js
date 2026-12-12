@@ -2,9 +2,9 @@
 import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
 import { tasks, task_subtasks as subtasks } from "#/shared/db/tables.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { TaskDefinition } from "../model/taskDefinition.js";
+import { TaskRecords } from "./taskRecords.js";
 import { Task } from "../model/task.js";
-import { TaskEdit } from "../model/taskEdit.js";
+import { TaskEdit } from "./taskEdit.js";
 
 class TaskOperations extends RecordOperations {
   saveRecords = (patch, expected = null, tables = null) => {
@@ -52,8 +52,8 @@ class TaskOperations extends RecordOperations {
   // The goal and its changed links share a transaction. Leave every other task field alone.
   changeGoalLinks = (transaction, changes) => {
     for (const { id, from, to } of changes) {
-      const fromId = TaskDefinition.goalIdFor(transaction, from);
-      const toId = TaskDefinition.goalIdFor(transaction, to);
+      const fromId = TaskRecords.goalIdFor(transaction, from);
+      const toId = TaskRecords.goalIdFor(transaction, to);
       const updated = transaction.update(tasks).set({ goal_id: toId }).where(and(
         eq(tasks.id, id),
         fromId === null ? isNull(tasks.goal_id) : eq(tasks.goal_id, fromId),

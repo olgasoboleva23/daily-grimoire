@@ -4,7 +4,7 @@ import { seedTasks, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { tasks as taskTable, goals as goalTable } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { Goal } from "#/entities/goal/model/goal.js";
-import { TaskEdit } from "#/entities/task/model/taskEdit.js";
+import { TaskEdit } from "#/entities/task/operation/taskEdit.js";
 import { addGoal, saveGoal, useGoalStore } from "#/entities/goal/index.js";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";

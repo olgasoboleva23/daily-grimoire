@@ -1,6 +1,6 @@
 // Seed the same task store used by mounted views and operations.
 import { MASTER } from "#/shared/config/index.js";
-import { TaskEdit } from "#/entities/task/model/taskEdit.js";
+import { TaskEdit } from "#/entities/task/operation/taskEdit.js";
 import { Task } from "#/entities/task/model/task.js";
 import { TaskStore } from "#/entities/task/model/store/task.js";
 import { taskStore } from "#/entities/task/model/store/task.js";

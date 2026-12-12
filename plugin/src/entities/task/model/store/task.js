@@ -2,7 +2,8 @@ import { Store } from "#/shared/lib/store.js";
 import { Task } from "../task.js";
 import { TaskDefinition } from "../taskDefinition.js";
 import { TaskOccurrence } from "../taskOccurrence.js";
-import { DATABASE } from "#/shared/config/paths.js";
+import { TaskRecords } from "../../operation/taskRecords.js";
+import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { archive } from "../../contract/task.js";
 
 export class TaskStore extends Store {
@@ -13,11 +14,22 @@ export class TaskStore extends Store {
         tasks: ({ masterItems, records }) => Task.occurrences(masterItems, records),
       },
     });
+  }
+
+  watch() {
     TaskDefinition.watch(data => { Object.assign(this.state, data); },
       () => { this.state.ready = false; }, orm => ({
-        ...TaskStore.fromRows(TaskDefinition.readAll(orm)),
-        masterItems: TaskOccurrence.items(TaskOccurrence.readAll(orm)), ready: true,
+        ...TaskStore.fromRows(TaskRecords.read(orm)),
+        masterItems: TaskStore.occurrenceItems(TaskOccurrence.readAll(orm)), ready: true,
       }));
+  }
+
+  static occurrenceItems(rows) {
+    return rows.map(row => ({
+      id: row.task_id, path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
+      occurrence: `occ:${row.id}`, raw: row.raw, status: row.status,
+      text: row.raw.trimStart().replace(/^- \[.\] /, ""),
+    }));
   }
 
   static fromRows(rows) {
@@ -35,4 +47,7 @@ export class TaskStore extends Store {
   }
 }
 
-export const taskStore = new TaskStore().state;
+const store = new TaskStore();
+store.watch();
+
+export const taskStore = store.state;

@@ -4,7 +4,7 @@ import { TasksUnavailable } from "#/shared/host/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { VariantProblem } from "../model/variant.js";
-import { TaskEdit } from "../model/taskEdit.js";
+import { TaskEdit } from "./taskEdit.js";
 import { saveRecords } from "./task.js";
 import { changeSubtasks } from "./subtasks.js";
 

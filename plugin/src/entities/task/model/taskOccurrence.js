@@ -1,11 +1,10 @@
 // Ordered copies of task lines, with the original raw text, dates and archive history.
 import { and, eq, isNull } from "drizzle-orm";
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { task_occurrences as occurrences } from "#/shared/db/tables.js";
-import { MASTER } from "#/shared/config/paths.js";
 import { Task } from "./task.js";
 
-export class TaskOccurrence extends DbModel {
+export class TaskOccurrence extends RecordModel {
   static table = occurrences;
   static scope = "tasks";
   static archived(orm) {
@@ -34,20 +33,11 @@ export class TaskOccurrence extends DbModel {
       .orderBy(occurrences.position, occurrences.id).all();
   }
 
-
   static copies(orm, id, { includeArchived = false } = {}) {
     return orm.select().from(occurrences).where(and(
       id === null ? isNull(occurrences.task_id) : eq(occurrences.task_id, id),
       includeArchived ? undefined : eq(occurrences.is_archived, false),
     )).orderBy(occurrences.position, occurrences.id).all();
-  }
-
-  static items(rows) {
-    return rows.map(row => ({
-      id: row.task_id, path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
-      occurrence: `occ:${row.id}`, raw: row.raw, status: row.status,
-      text: row.raw.trimStart().replace(/^- \[.\] /, ""),
-    }));
   }
 
   static update(orm, row, { raw, parent, archived }) {
@@ -57,5 +47,4 @@ export class TaskOccurrence extends DbModel {
       raw, parent, date: task.date, status: task.status, is_archived: archived,
     }).where(eq(occurrences.id, row.id)).run();
   }
-
 }

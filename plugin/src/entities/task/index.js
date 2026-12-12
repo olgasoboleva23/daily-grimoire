@@ -13,7 +13,7 @@ export { VariantProblem } from "./model/variant.js";
 
 export { taskStore } from "./model/store/task.js";
 
-export { TaskEdit } from "./model/taskEdit.js";
+export { TaskEdit } from "./operation/taskEdit.js";
 
 export { editTaskLine, changeTaskLine } from "./operation/changeTaskLine.js";
 
