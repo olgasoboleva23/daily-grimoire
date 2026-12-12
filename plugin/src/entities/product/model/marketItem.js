@@ -1,8 +1,28 @@
 // One list entry and the product it refers to in the catalog.
-import { RecordModel } from "#/shared/lib/recordModel.js";
+import { DbModel } from "#/shared/db/dbModel.js";
+import { eq } from "drizzle-orm";
+import { shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
 import { catOf } from "../lib/product.js";
 
-export class MarketItem extends RecordModel {
+export class MarketItem extends DbModel {
+  static scope = "shopping";
+  static table = entries;
+
+  static readAll(orm) {
+    const rows = orm.select({ entry: entries, dish: needs.dish, amount: needs.amount })
+      .from(entries)
+      .leftJoin(needs, eq(needs.list_id, entries.id)).orderBy(entries.id, needs.position).all();
+    const records = {};
+
+    for (const { entry: { id, product_id, purchased_on }, dish, amount } of rows) {
+      const record = records[id] ??= { item: product_id, done: purchased_on };
+
+      if (dish !== null) (record.needs ??= []).push({ dish, amount });
+    }
+
+    return records;
+  }
+
   constructor(record, id, product = null) {
     super(record, id);
     this.product = product;

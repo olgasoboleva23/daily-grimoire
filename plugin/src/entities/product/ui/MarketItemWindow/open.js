@@ -1,7 +1,7 @@
 // Open a new or existing product, loading its food marks through the caller when needed.
 import { Notice } from "obsidian";
 import { openWindow } from "#/shared/ui/Window/index.ts";
-import { readMarketItem } from "../../model/repository/items.js";
+import { Product } from "../../model/product.js";
 import MarketItemWindow from "./index.vue";
 
 // the new product's id, null closed
@@ -10,7 +10,7 @@ export const openNewProduct = async (name, readMarks) =>
 
 // true once saved, null closed; a gone item: the notice, no window
 export async function openEditItem(id, readMarks) {
-  const before = await readMarketItem(id);
+  const before = await Product.find(id);
 
   if (!before) return void new Notice("Item no longer exists");
   const marks = before.type === "food" ? await readMarks() : [];

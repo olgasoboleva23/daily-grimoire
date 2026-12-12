@@ -1,39 +1,15 @@
-// Publish catalog and shopping-list changes after their database writes are saved.
-import { ref } from "vue";
-import { Collection } from "#/shared/db/collection.js";
 import { Store } from "#/shared/lib/store.js";
-import { readProductRecords } from "../repository/items.js";
-import { readShoppingRecords } from "../repository/list.js";
+import { Product } from "../product.js";
+import { MarketItem } from "../marketItem.js";
 
-export const productCatalogRevision = ref(0);
+const catalog = new Store({ state: { products: {} } });
+Product.watch(products => { catalog.state.products = products; },
+  () => { catalog.state.products = {}; });
 
-class ProductCatalogStore extends Store {
-  constructor() {
-    super({ state: { products: null } });
-    Collection.watch({
-      scope: "products",
-      onChange: reader => {
-        this.state.products = readProductRecords(reader);
-        productCatalogRevision.value++;
-      },
-    });
-  }
-}
+const shopping = new Store({ state: { entries: null } });
+MarketItem.watch(entries => { shopping.state.entries = entries; },
+  () => { shopping.state.entries = null; });
 
-class ShoppingListStore extends Store {
-  constructor() {
-    super({ state: { entries: null } });
-    Collection.watch({
-      scope: "shopping",
-      onChange: reader => { this.state.entries = readShoppingRecords(reader); },
-    });
-  }
-}
+export const useProductCatalogStore = () => catalog.state;
 
-const productCatalogStore = new ProductCatalogStore();
-
-const shoppingListStore = new ShoppingListStore();
-
-export const useProductCatalogStore = () => productCatalogStore.state;
-
-export const useShoppingListStore = () => shoppingListStore.state;
+export const useShoppingListStore = () => shopping.state;

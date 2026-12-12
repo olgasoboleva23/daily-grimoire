@@ -1,5 +1,7 @@
 // Category labels and ranked catalog choices for the add-to-list search.
-import { marketCats, readMarket } from "#/entities/product/index.js";
+import {
+  marketCats, Market, useProductCatalogStore, useShoppingListStore,
+} from "#/entities/product/index.js";
 
 export const catLabel = type => marketCats.find(c => c.type === type)?.label ?? type;
 
@@ -26,7 +28,7 @@ export function marketChoices(history, open, records) {
 }
 
 export async function readMarketChoices() {
-  const { history, open, records } = await readMarket();
+  const market = new Market(useShoppingListStore().entries, useProductCatalogStore().products);
 
-  return marketChoices(history, open, records);
+  return marketChoices(market.history, market.open, market.records);
 }

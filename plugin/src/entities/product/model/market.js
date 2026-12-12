@@ -1,7 +1,7 @@
 // Join shopping entries to catalog products for open items, history and forecasts.
 import { MarketItem } from "./marketItem.js";
 import { MarketHistory } from "./marketHistory.js";
-import { activeItems } from "./repository/items.js";
+import { Product } from "./product.js";
 
 export class Market {
   constructor(entries, products) {
@@ -10,7 +10,7 @@ export class Market {
       .map(([id, entry]) => new MarketItem(entry, Number(id), catalog[entry.item]));
 
     this.missing = entries === null;
-    this.records = activeItems(catalog);
+    this.records = Product.active(catalog);
     this.items = all.filter(item => !item.product?.deleted);
     this.purchases = all.filter(i => i.isDone && i.doneOn)
       .map(i => ({ id: i.item, name: i.name, type: i.type, date: i.doneOn }));

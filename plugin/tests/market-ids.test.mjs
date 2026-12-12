@@ -3,7 +3,7 @@ import { SupplyList } from "#/pages/supplies/model/supplyList.js";
 import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
 import {
-  addProduct, buyItem, editProduct, readMarketItem, removeItem, writeShoppingList,
+  addProduct, buyItem, editProduct, Product, removeItem, writeShoppingList,
 } from "#/entities/product/index.js";
 import { MarketHistory } from "#/entities/product/model/marketHistory.js";
 import { readMarketChoices } from "#/features/add-to-list/lib/market.js";
@@ -97,7 +97,7 @@ test("editing a catalog item changes both lists and preserves the purchase log",
   const records = { 1: { name: "Tea", type: "other" } };
   await testDatabase(t);
   await seedMarket({ list, products: records });
-  const before = await readMarketItem(1);
+  const before = await Product.find(1);
   assert.equal(await editProduct(1, { name: " Green tea ", type: "food" }, before), true);
   const saved = await readMarketRows();
   assert.deepEqual(saved.list, list);
@@ -110,18 +110,18 @@ test("editing a catalog item changes both lists and preserves the purchase log",
 test("editing a market record rejects stale values and only stores marks for food", async t => {
   const { image } = await testDatabase(t);
   await seedMarket({ products: { 1: { name: "Milk", type: "food" } } });
-  const before = await readMarketItem(1);
+  const before = await Product.find(1);
   const marked = { ...before, marks: [2] };
 
   assert.equal(await editProduct(1, marked, before), true);
-  assert.deepEqual(await readMarketItem(1), marked);
+  assert.deepEqual(await Product.find(1), marked);
   const stored = image();
   assert.equal(await editProduct(1, { ...before, name: "Stale" }, before), false);
   assert.equal(image(), stored);
 
   assert.equal(await editProduct(1, { ...marked, type: "other" }, marked), true);
-  assert.deepEqual(await readMarketItem(1), { name: "Milk", type: "other" });
-  assert.equal(await readMarketItem(2), null);
+  assert.deepEqual(await Product.find(1), { name: "Milk", type: "other" });
+  assert.equal(await Product.find(2), null);
 });
 
 test("addProduct uses the latest catalog IDs and records only the new product", async t => {
@@ -139,7 +139,7 @@ test("addProduct uses the latest catalog IDs and records only the new product", 
   const id = await addProduct({ name: " Tea ", marks: [1] });
 
   assert.equal(id, 11);
-  assert.deepEqual(await readMarketItem(id), { name: "Tea", type: "food", marks: [1] });
+  assert.deepEqual(await Product.find(id), { name: "Tea", type: "food", marks: [1] });
   assert.deepEqual((await readMarketRows()).list, list);
 });
 
@@ -174,7 +174,7 @@ test("archived products stay out of the market, supplies and shopping choices", 
     assert.deepEqual(view.groups.flatMap(g => g.rows.map(r => r.id)), [2]);
   }
   assert.deepEqual((await readMarketChoices()).map(r => r.id), [2]);
-  assert.equal(await readMarketItem(1), null);
+  assert.equal(await Product.find(1), null);
   const before = image();
   assert.deepEqual(await writeShoppingList([{ item: 1, dish: "Soup", amount: "1 cup" }]),
     { added: 0, joined: 0 });
