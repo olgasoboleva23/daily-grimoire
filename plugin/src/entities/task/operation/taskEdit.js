@@ -8,7 +8,7 @@ import {
 import { TaskDefinition } from "../model/taskDefinition.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { Task } from "../model/task.js";
-import { TaskRecords } from "./taskRecords.js";
+import { TaskOperations } from "./task.js";
 
 export class TaskEdit {
   constructor(orm) { this.orm = orm; }
@@ -22,7 +22,7 @@ export class TaskEdit {
   #rowsBefore = new Map();
 
   record(id) {
-    const row = id && TaskRecords.read(this.orm, id)[0];
+    const row = id && TaskOperations.readRecords(this.orm, id)[0];
 
     if (!row) return undefined;
     const { id: _id, ...fields } = row;
@@ -91,7 +91,7 @@ export class TaskEdit {
   }
 
   allRecords() {
-    return Object.fromEntries(TaskRecords.read(this.orm).map(({ id, ...fields }) =>
+    return Object.fromEntries(TaskOperations.readRecords(this.orm).map(({ id, ...fields }) =>
       [id, fields]));
   }
 
@@ -102,11 +102,9 @@ export class TaskEdit {
     return id;
   }
 
-  setRecord(id, record) {
-    const before = this.record(id);
-
+  setRecord(id, record, before = this.record(id)) {
     if (!this.#recordsBefore.has(id)) this.#recordsBefore.set(id, before);
-    TaskRecords.save(this.orm, id, record, before);
+    TaskOperations.saveRecord(this.orm, id, record, before);
   }
 
   insert({ raw, task_id }, parent, position, id = null) {

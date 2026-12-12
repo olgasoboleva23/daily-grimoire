@@ -2,7 +2,7 @@ import { Store } from "#/shared/lib/store.js";
 import { Task } from "../task.js";
 import { TaskDefinition } from "../taskDefinition.js";
 import { TaskOccurrence } from "../taskOccurrence.js";
-import { TaskRecords } from "../../operation/taskRecords.js";
+import { TaskOperations } from "../../operation/task.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { archive } from "../../contract/task.js";
 
@@ -19,7 +19,7 @@ export class TaskStore extends Store {
   watch() {
     TaskDefinition.watch(data => { Object.assign(this.state, data); },
       () => { this.state.ready = false; }, orm => ({
-        ...TaskStore.fromRows(TaskRecords.read(orm)),
+        ...TaskStore.fromRows(TaskOperations.readRecords(orm)),
         masterItems: TaskStore.occurrenceItems(TaskOccurrence.all(orm)), ready: true,
       }));
   }
