@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { Notice, Platform } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
 import { testDatabase, readMeasurements } from "./stubs/database.mjs";
-import { PURCHASES_JSON } from "#/shared/config/index.js";
+import { purchases } from "#/entities/shop/model/repository/purchases.js";
 
 // The Cmd+P windows of new notes, journals, the shop and the pomodoro's lengths
 // opened through the test frame as their openers do, and the commands that open them.
@@ -113,8 +113,8 @@ test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed 
       { name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], lag: 1, entries: {} });
   });
 
-test("Buy reward: Name and a number Cost required; not enough gold: a notice, false", async () => {
-  const { files } = vault();
+test("Buy reward: Name and a number Cost required; not enough gold: a notice, false", async t => {
+  await testDatabase(t);
   setMaster("- [x] t1");
   setTaskRecords({ t1: { difficulty: "epic" } });
   const poor = openWindow(win.buy);
@@ -132,7 +132,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await w.submit();
   assert.equal(await poor, false);
   assert.equal(Notice.last, "✦ Not enough gold for Kite");
-  assert.equal(PURCHASES_JSON in files, false);
+  assert.deepEqual(await purchases.all(), {});
 
   const rich = openWindow(win.buy);
   const again = await windows.next();
@@ -141,7 +141,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await inputs(again)[1].setValue("1");
   await again.submit();
   assert.equal(await rich, true);
-  assert.deepEqual(JSON.parse(files[PURCHASES_JSON]).p1, { date: "2026-11-20", name: "Tea", price: 1 });
+  assert.deepEqual(await purchases.get("p1"), { date: "2026-11-20", name: "Tea", price: 1 });
   setMaster("");
   setTaskRecords({});
 });
