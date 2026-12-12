@@ -21,14 +21,14 @@ export class TaskTables {
     const signature = row => row && [row.raw, row.parent, row.is_archived];
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-    return async tables => {
+    return tables => {
       const changed = new Map(records.map(([id, before]) => [id, before]));
 
       for (const [id, before, after] of records) {
         if (!same(tables.record(id), after)) return false;
         if (!before && (tables.referencedBy(id).some(owner =>
           !changed.has(owner) || changed.get(owner)?.subtasks?.includes(id))
-          || checkProject && await checkProject(id)
+          || checkProject && checkProject(id, tables.orm)
           || tables.copies(id, { includeArchived: true })
             .some(row => !rows.some(([key]) => key === row.id)))) return false;
       }

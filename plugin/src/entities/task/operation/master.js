@@ -7,9 +7,10 @@ import { Task } from "../model/task.js";
 import * as taskLine from "../model/taskLine.js";
 import { editTaskLine, writeTask } from "./changeTaskLine.js";
 
-export const removeUndatedLines = exclusive => writeTask(tables => {
+export const removeUndatedLines = (candidates, isProjectTask) => writeTask(tables => {
   const removed = new Set();
-  for (const id of exclusive) {
+  for (const id of candidates) {
+    if (isProjectTask(id, tables.orm)) continue;
     for (const row of tables.copies(id)) {
       const task = new Task(row.raw);
       if (task.isOpen && !task.date && !task.fields.start) removed.add(row.id);

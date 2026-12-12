@@ -114,45 +114,30 @@ class ProjectOperations extends RecordOperations {
     return saved;
   };
 
-  removeProjectRecord = async (key, before) => {
-    if (!before) return null;
-    let shared = false;
-    const saved = await this.repository.edit(all => {
-      if (!RecordOperations.matches(all[key], before)) return null;
-      delete all[key];
-      shared = Object.values(all).some(p => p?.cover === before.cover);
-      return all;
-    });
-
-    if (!saved) {
+  removeProjectRecord = (orm, key, before) => {
+    if (!before || !RecordOperations.matches(this.repository.read(orm, key)[key], before)) {
       this.changedProject();
       return null;
     }
 
-    return { unusedCover: shared ? null : before.cover };
+    this.repository.delete(orm, key);
+    return { unusedCover: this.repository.sharesCover(orm, before.cover) ? null : before.cover };
   };
 
-  // Check the confirmed stage and find tasks that no remaining stage uses in the same write.
-  removeStageRecord = async (key, index, before, deleteTasks) => {
-    if (!before) return null;
-    const exclusive = new Set(deleteTasks ? before.tasks : []);
-    const saved = await this.repository.edit(all => {
-      const stages = all[key]?.stages;
-      const stage = stages?.[index];
+  removeStageRecord = (orm, key, index, before, deleteTasks) => {
+    const record = this.repository.read(orm, key)[key];
+    const stage = record?.stages[index];
 
-      if (!stage || stage.id !== before.id || stage.name !== before.name
-        || !RecordOperations.matches(stage.tasks, before.tasks)) {
-        this.changedProject();
-        return null;
-      }
+    if (!before || !stage || stage.id !== before.id || stage.name !== before.name
+      || !RecordOperations.matches(stage.tasks, before.tasks)) {
+      this.changedProject();
+      return null;
+    }
 
-      stages.splice(index, 1);
-      if (exclusive.size) for (const p of Object.values(all))
-        for (const other of p.stages ?? []) for (const id of other.tasks) exclusive.delete(id);
-      return all;
-    });
+    const stages = record.stages.filter((_, i) => i !== index);
 
-    return saved ? exclusive : null;
+    this.repository.save(orm, key, { ...record, stages }, record);
+    return new Set(deleteTasks ? stage.tasks : []);
   };
 }
 

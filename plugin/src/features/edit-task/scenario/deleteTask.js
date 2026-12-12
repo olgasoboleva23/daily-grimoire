@@ -21,7 +21,7 @@ export async function deleteTaskLine(t) {
 
     const hasLine = tables.copies(id, { includeArchived: true }).length > 0;
     const keepRecord = hasLine || Object.values(all).some(r => r.subtasks?.includes(id))
-      || await isProjectTask(id);
+      || isProjectTask(id, tables.orm);
     const patch = keepRecord ? { pool: undefined } : null;
 
     return saveRecords({ [id]: patch }, { [id]: record }, tables);

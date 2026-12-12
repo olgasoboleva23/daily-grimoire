@@ -52,7 +52,7 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, dr
     if (isProjectTask && result === null && record && !record.pool && !record.archived
       && !tables.copies(id, { includeArchived: true }).length
       && !Object.values(all).some(r => r.subtasks?.includes(id))
-      && !await isProjectTask(id)) patches[id] = null;
+      && !isProjectTask(id, tables.orm)) patches[id] = null;
     if (Object.keys(patches).length && !await saveRecords(patches, null, tables)) return false;
     return taskDatabase.undo(tables, isProjectTask);
   } catch (error) {

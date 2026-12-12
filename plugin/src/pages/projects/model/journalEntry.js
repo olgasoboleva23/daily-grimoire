@@ -5,8 +5,4 @@ export class JournalEntry extends RecordModel {
   belongsTo(project) {
     return this.record.owner?.kind === "project" && this.record.owner.id === project;
   }
-
-  targetsStage(stage) {
-    return this.record.target.kind === "stage" && this.record.target.id === stage;
-  }
 }

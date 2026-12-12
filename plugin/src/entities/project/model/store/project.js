@@ -1,16 +1,16 @@
-// Projects in file order, with the task IDs attached to their stages.
+// The Projects and Calendar pages share the saved projects and stage memberships.
 import { Store } from "#/shared/lib/store.js";
-import { vaultSync } from "#/shared/vault/index.js";
 import { projects } from "../repository/projects.js";
 
 class ProjectStore extends Store {
-  constructor({ repository }) {
+  constructor(repository) {
     super({ state: { projects: null, inProject: new Set() } });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: json => Object.assign(this.state, repository.projectsFrom(json)),
+    repository.watch(records => {
+      this.state.projects = records && new Map(Object.entries(records));
+      this.state.inProject = new Set(Object.values(records ?? {})
+        .flatMap(project => project.stages.flatMap(stage => stage.tasks)));
     });
   }
 }
 
-export const projectStore = new ProjectStore({ repository: projects }).state;
+export const projectStore = new ProjectStore(projects).state;

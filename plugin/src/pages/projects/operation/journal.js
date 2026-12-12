@@ -1,7 +1,6 @@
-// Apply journal changes to the current page-owned records in notes.json.
+// Apply journal changes to the current page-owned SQLite records.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import * as contract from "../contract/journal.js";
-import { JournalEntry } from "../model/journalEntry.js";
 import { notes } from "../model/repository/notes.js";
 
 const editorFields = record => [record.title ?? "", record.text ?? "", record.link ?? "",
@@ -22,21 +21,9 @@ class JournalOperations extends RecordOperations {
 
   removeNote = id => this.remove(id);
 
-  removeOwned = key => this.repository.edit(all => {
-    const owned = Object.entries(all).filter(([, n]) => new JournalEntry(n).belongsTo(key));
+  removeOwned = (orm, key) => this.repository.removeOwned(orm, key);
 
-    if (!owned.length) return null;
-    for (const [id] of owned) delete all[id];
-    return all;
-  });
-
-  retarget = (stage, key) => this.repository.edit(all => {
-    const related = Object.values(all).filter(n => new JournalEntry(n).targetsStage(stage));
-
-    if (!related.length) return null;
-    for (const n of related) n.target = { kind: "project", id: key };
-    return all;
-  });
+  retarget = (orm, stage, key) => this.repository.retarget(orm, stage, key);
 }
 
 export const { addNote, editNote, removeNote, removeOwned, retarget } =

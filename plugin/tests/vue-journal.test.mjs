@@ -1,17 +1,18 @@
 import "./stubs/dom.mjs";
-import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks } from "./stubs/task-data.mjs";
+import { seedProjectNotes, seedProjects } from "./stubs/project-data.mjs";
+import { notes as journal } from "#/pages/projects/model/repository/notes.js";
+import { testDatabase } from "./stubs/database.mjs";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { applyConfig, NOTES, PROJECTS } from "#/shared/config/index.js";
+import { applyConfig } from "#/shared/config/index.js";
 
 // A project's journal: the card on its page (the count, the last entry, the two prompts) and the
 // window with the timeline (newest first, a filter by what an entry is about, + Entry, ✏️, ×)
-const MASTER = "00 System/Data/Tasks/Master.md";
-const RECORDS = "00 System/Data/Tasks/tasks.json";
-let vue, noteStore, openJournal, Card, testWindows, settingsStore, files, app;
+let vue, noteStore, openJournal, Card, testWindows, settingsStore, app;
 
 before(async () => {
   HTMLElement.prototype.setText = function (t) { this.textContent = t; };
@@ -42,17 +43,11 @@ const notes = {
     target: { kind: "project", id: "p2" }, title: "Shed note", text: "", link: "" },
 };
 
-beforeEach(() => {
-  const records = { t1: { name: "dig" }, t2: { name: "rake" } };
-
-  ({ files, app } = vault({
-    [MASTER]: "- [ ] t1\n- [ ] t2", [RECORDS]: JSON.stringify(records),
-    [PROJECTS]: JSON.stringify(projects), [NOTES]: JSON.stringify(notes), "Notes/soil.md": "",
-  }));
-  setMaster("- [ ] t1\n- [ ] t2");
-  setTaskRecords(records);
-  projectStore.projects = new Map(Object.entries(structuredClone(projects)));
-  noteStore.notes = new Map(Object.entries(structuredClone(notes)));
+beforeEach(async t => {
+  ({ app } = await testDatabase(t, vault({ "Notes/soil.md": "" })));
+  await seedTasks({ t1: { name: "dig" }, t2: { name: "rake" } }, "- [ ] t1\n- [ ] t2");
+  await seedProjects(projects);
+  await seedProjectNotes(notes);
 });
 
 const mount = (C, props) => {
@@ -133,7 +128,7 @@ test("+ Entry: About lists the project, its stages and tasks; the note is owned 
     await w.wrapper.find("textarea").setValue("chose beds");
     await w.submit();
   } finally { windows.restore(); }
-  const saved = Object.values(JSON.parse(files[NOTES])).at(-1);
+  const saved = Object.values(await journal.all()).at(-1);
 
   assert.deepEqual(saved.owner, { kind: "project", id: "p1" });
   assert.deepEqual(saved.target, { kind: "stage", id: "st1" });
@@ -143,7 +138,7 @@ test("+ Entry: About lists the project, its stages and tasks; the note is owned 
 
 test("+ Entry with nothing written: nothing saved, a Notice says why, the window stays", async () => {
   const windows = testWindows();
-  const before = files[NOTES];
+  const before = noteStore.notes;
 
   try {
     const el = await showJournal(windows);
@@ -151,7 +146,7 @@ test("+ Entry with nothing written: nothing saved, a Notice says why, the window
     const w = await windows.next();
 
     await w.submit();
-    assert.equal(files[NOTES], before);
+    assert.equal(noteStore.notes, before);
     assert.match(Notice.last, /title, a text or a note/);
     assert.equal(windows.all.length, 2);
   } finally { windows.restore(); }
@@ -182,8 +177,8 @@ test("✏️ an entry: its fields prefilled, About not asked again, the edit sav
     await w.submit();
     assert.equal(windows.all.length, 1);
   } finally { windows.restore(); }
-  assert.equal(JSON.parse(files[NOTES]).n2.title, "Dug the beds");
-  assert.equal(JSON.parse(files[NOTES]).n2.link, "Notes/soil.md");
+  assert.equal((await journal.all()).n2.title, "Dug the beds");
+  assert.equal((await journal.all()).n2.link, "Notes/soil.md");
 });
 
 test("the card: the count, the last entry in one line, Start and Final", () => {
@@ -203,13 +198,13 @@ test("saving an older journal editor preserves a newer entry", async t => {
   el.querySelector(".ui-journal__entry [title=Edit]").click();
   const w = await windows.next();
   const newer = { ...notes.n2, text: "Newer text from the other editor" };
-  files[NOTES] = JSON.stringify({ ...notes, n2: newer });
+  await journal.update("n2", () => newer);
 
   await w.wrapper.get('input[placeholder="empty: the name of what it is about"]')
     .setValue("My heading");
   await w.submit();
 
-  assert.deepEqual(JSON.parse(files[NOTES]).n2, newer);
+  assert.deepEqual((await journal.all()).n2, newer);
   assert.equal(windows.all.at(-1), w);
   assert.match(Notice.last, /entry changed/);
 });
@@ -256,11 +251,11 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
     assert.deepEqual(w.props, { title: "Delete entry?", submit: "Delete",
       lines: [{ name: "Entry", text: "Beds chosen" }] });
     await w.close();
-    assert.ok(JSON.parse(files[NOTES]).n3);
+    assert.ok((await journal.all()).n3);
     remove(1);
     await (await windows.next()).submit();
     await tick();
-    assert.deepEqual(Object.keys(JSON.parse(files[NOTES])), ["n1", "n2", "n4"]);
+    assert.deepEqual(Object.keys((await journal.all())), ["n1", "n2", "n4"]);
   } finally { windows.restore(); }
 });
 

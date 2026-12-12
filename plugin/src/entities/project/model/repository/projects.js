@@ -1,16 +1,13 @@
-// The projects.json collection and current project / stage snapshots.
-import { PROJECTS } from "#/shared/config/index.js";
-import { Collection } from "#/shared/vault/index.js";
+import { eq } from "drizzle-orm";
+import { Records } from "#/shared/db/records.js";
+import {
+  projects as projectTable, project_stage_tasks as memberships,
+} from "#/shared/db/tables.js";
+import { readProjects, saveProjectRecord } from "./projectRows.js";
 
-class ProjectRepository extends Collection {
-  projectsFrom(json) {
-    const records = this.recordsFrom(json);
-    const projects = records === null ? null : new Map(Object.entries(records));
-    const inProject = new Set(Array.from(projects?.values() ?? [])
-      .flatMap(project => (project.stages ?? []).flatMap(stage => stage.tasks ?? [])));
-
-    return { projects, inProject };
-  }
+class ProjectRepository extends Records {
+  read = readProjects;
+  save = saveProjectRecord;
 
   readStage = async (key, index, name) => {
     const stage = (await this.get(key))?.stages?.[index];
@@ -18,14 +15,19 @@ class ProjectRepository extends Collection {
     return stage && stage.name === name ? stage : null;
   };
 
-  hasTask = async id => {
-    const json = await this.all();
+  delete(orm, key) { orm.delete(projectTable).where(eq(projectTable.id, key)).run(); }
 
-    if (json === null) throw new TypeError(`Expected projects in ${this.path}`);
-    return this.projectsFrom(json).inProject.has(id);
-  };
+  sharesCover(orm, cover) {
+    return cover && Boolean(orm.select({ id: projectTable.id }).from(projectTable)
+      .where(eq(projectTable.cover, cover)).limit(1).get());
+  }
 }
 
-export const projects = new ProjectRepository(PROJECTS);
+export const projects = new ProjectRepository(projectTable, "projects");
 
-export const { get: readProject, readStage, hasTask: isProjectTask } = projects;
+export const { get: readProject, readStage } = projects;
+
+export function isProjectTask(id, orm) {
+  return Boolean(orm.select({ id: memberships.stage_id }).from(memberships)
+    .where(eq(memberships.task_id, id)).limit(1).get());
+}

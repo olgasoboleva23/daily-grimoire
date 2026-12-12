@@ -1,18 +1,22 @@
 import "./stubs/dom.mjs";
-import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks } from "./stubs/task-data.mjs";
+import { seedProjects } from "./stubs/project-data.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { taskStore } from "#/entities/task/index.js";
+import { readPreferences, writePreferences } from "#/shared/db/preferences.js";
+import { settings } from "#/shared/db/tables.js";
+import { Collection } from "#/shared/db/collection.js";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Menu, Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { applyConfig, CONFIG, PROJECTS } from "#/shared/config/index.js";
+import { applyConfig } from "#/shared/config/index.js";
 
 // The Projects tab: its list of project cards (cover, status, description, progress, the next task)
 // and a project's page (header, stages, task rows, Result and Notes), and the windows their
 // buttons open
-const MASTER = "00 System/Data/Tasks/Master.md";
-const RECORDS = "00 System/Data/Tasks/tasks.json";
-let vue, Projects, settingsStore, PROMPT_VARIABLES, Search, testWindows, files, app;
+let vue, Projects, settingsStore, PROMPT_VARIABLES, Search, testWindows, files, app, io;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-12" });
   vue = await import("vue");
@@ -24,24 +28,21 @@ before(async () => {
 });
 
 // made-up projects: Garden (3 of 8 done, its first stage complete), Shed (no stages), Poem, Kite
-beforeEach(() => {
+beforeEach(async t => {
   const master = ["- [x] t1", "- [x] t2", "- [x] t3", "- [ ] t4", "- [ ] t5", "- [ ] t6", "- [ ] t7", "- [ ] t8"].join("\n");
   const records = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(i => [`t${i}`, { name: `step ${i}` }]));
   const projects = {
     p1: { name: "Garden", status: "active", description: "beds by the wall", cover: null,
       result: "a full basket", notes: "water at dawn",
-      stages: [{ name: "A", tasks: ["t1", "t2", "t3"] }, { name: "B", tasks: ["t4", "t5", "t6", "t7", "t8"] }] },
+      stages: [{ id: "st1", name: "A", tasks: ["t1", "t2", "t3"] }, { id: "st2", name: "B", tasks: ["t4", "t5", "t6", "t7", "t8"] }] },
     p2: { name: "Shed", status: "paused", description: "", cover: "Media/shed.webp", stages: [] },
     p3: { name: "Poem", status: "idea", description: "", cover: null, stages: [] },
     p4: { name: "Kite", status: "done", description: "", cover: null, stages: [] },
   };
-  ({ files, app } = vault({
-    [MASTER]: master, [RECORDS]: JSON.stringify(records), [PROJECTS]: JSON.stringify(projects), "Media/shed.webp": "",
-  }));
+  ({ files, app, io } = await testDatabase(t, vault({ "Media/shed.webp": "" })));
   app.vault.getResourcePath = f => `app://x/${f.path}`;
-  setMaster(master);
-  setTaskRecords(records);
-  projectStore.projects = new Map(Object.entries(projects));
+  await seedTasks(records, master);
+  await seedProjects(projects);
 });
 
 function mount(over = {}) {
@@ -159,7 +160,8 @@ test("A filter that matches nothing shows UiEmpty 'No <status> projects'", () =>
 });
 
 // the project's page
-const saved = () => JSON.parse(files[PROJECTS]).p1;
+const saved = () => projectStore.projects.get("p1");
+const taskLines = () => taskStore.masterItems.map(item => item.raw).join("\n");
 const until = async ok => { for (let i = 0; i < 50 && !ok(); i++) await new Promise(r => setTimeout(r, 2)); };
 const stages = el => [...el.querySelectorAll(".ui-project__stage")];
 const texts = (el, sel) => [...el.querySelectorAll(sel)].map(e => e.textContent.trim());
@@ -231,8 +233,8 @@ test("+ task reuses an existing task's picks and attaches the saved ID to the st
     assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8", "t9"]);
     await Notice.last.querySelector("button").onclick();
     assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8"]);
-    assert.equal(JSON.parse(files[RECORDS]).t9, undefined);
-    assert.ok(!files[MASTER].includes("t9"));
+    assert.equal(taskStore.records.get("t9"), undefined);
+    assert.ok(!taskLines().includes("t9"));
     assert.deepEqual(saved().stages[0].tasks, ["t1", "t2", "t3"]);
   } finally { Search.pickGrouped = pick; }
 });
@@ -267,12 +269,12 @@ test("+ task opens New task for a new name and needs difficulty and area", async
     await w.submit();
     await until(() => saved().stages[1].tasks.includes("t9"));
     assert.deepEqual(native, ["- [ ] Harvest [created:: 2026-11-12]"]);
-    assert.equal(JSON.parse(files[RECORDS]).t9.name, "Harvest");
+    assert.equal(taskStore.records.get("t9").name, "Harvest");
     assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8", "t9"]);
     await Notice.last.querySelector("button").onclick();
     assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8"]);
-    assert.equal(JSON.parse(files[RECORDS]).t9, undefined);
-    assert.ok(!files[MASTER].includes("t9"));
+    assert.equal(taskStore.records.get("t9"), undefined);
+    assert.ok(!taskLines().includes("t9"));
   } finally { windows.restore(); }
 });
 
@@ -284,7 +286,7 @@ test("+ stage submits its name to addStage", async () => {
   await vue.nextTick();
   el.querySelector(".ui-project .ui-add-form__submit").click();
   await until(() => saved().stages.length === 3);
-  assert.deepEqual(saved().stages[2], { id: "st1", name: "Harvest", tasks: [] });
+  assert.deepEqual(saved().stages[2], { id: "st3", name: "Harvest", tasks: [] });
 });
 
 test("Result and Notes show their text; Edit asks in ✦ Notes (lines), saves it", async () => {
@@ -317,11 +319,11 @@ test("Edit of a project removed while its window is open writes nothing, no thro
     const { el } = mount({ open: "p1" });
     button(el.querySelector(".ui-project__notes"), "Edit").click();
     const w = await windows.next();
-    projectStore.projects = new Map(); files[PROJECTS] = "{}";
+    await seedProjects({});
     await w.wrapper.find("textarea").setValue("late");
     await w.submit();
     await new Promise(r => setTimeout(r, 30));
-    assert.equal(files[PROJECTS], "{}");
+    assert.equal(projectStore.projects.size, 0);
   } finally { windows.restore(); }
 });
 
@@ -337,11 +339,11 @@ test("stage ✏️ asks the new name in ✦ Rename stage, saves it; closed: noth
     await w.submit();
     await until(() => saved().stages[1].name === "Planting");
     assert.deepEqual(saved().stages.map(s => s.name), ["A", "Planting"]);
-    const before = files[PROJECTS];
+    const before = saved();
     stages(el)[0].querySelector("[aria-label=rename]").click();
     await (await windows.next()).close();
     await new Promise(r => setTimeout(r, 10));
-    assert.equal(files[PROJECTS], before);
+    assert.equal(saved(), before);
   } finally { windows.restore(); }
 });
 
@@ -358,7 +360,7 @@ test("Delete project? names the project and what is kept; closed it stays, else 
     await s.close();
     await new Promise(r => setTimeout(r, 10));
     assert.equal(shed.view.state.open, "p2");
-    assert.ok(JSON.parse(files[PROJECTS]).p2);
+    assert.ok(projectStore.projects.get("p2"));
 
     const { el, view } = mount({ open: "p1" });
     button(el, "Delete project").click();
@@ -368,7 +370,6 @@ test("Delete project? names the project and what is kept; closed it stays, else 
     await until(() => view.state.open === null);
     assert.equal(view.state.open, null);
     assert.equal(saved(), undefined);
-    projectStore.projects = new Map(Object.entries(JSON.parse(files[PROJECTS])));
     await vue.nextTick();
     assert.deepEqual(names(el), ["Shed", "Poem", "Kite"]);
   } finally { windows.restore(); }
@@ -424,12 +425,12 @@ test("✦ New project: Status lit Active, Create greyed until a name; the cover 
     // no Image Converter: the cover can't be saved, the window stays with what was typed
     assert.match(Notice.last, /image-converter/);
     assert.equal(windows.all.length, 1);
-    assert.equal(JSON.parse(files[PROJECTS]).p5, undefined);
+    assert.equal(projectStore.projects.get("p5"), undefined);
 
     converter();
     await w.submit();
     await until(() => seen.length);
-    const { name, description, status, cover } = JSON.parse(files[PROJECTS]).p5;
+    const { name, description, status, cover } = projectStore.projects.get("p5");
     assert.deepEqual({ name, description, status, cover },
       { name: "Orchard", description: "apples\npears", status: "idea", cover: "Media/orchard.webp" });
     assert.deepEqual(seen, [["projects", { open: "p5" }]]);
@@ -463,9 +464,11 @@ test("Edit project: its values from disk and the calendar checkbox; Save writes 
     assert.equal(saved().stages.length, 2);
     assert.equal(windows.all.length, 0);
 
-    // gone from disk meanwhile: the notice, no window
-    files[PROJECTS] = "{}";
-    button(el, "Edit project").click();
+    // An old view can be clicked before it receives a replacement image.
+    const edit = button(el, "Edit project");
+    const removal = seedProjects({});
+    edit.click();
+    await removal;
     await until(() => /changed or was deleted/.test(Notice.last));
     assert.match(Notice.last, /changed or was deleted/);
     assert.equal(windows.all.length, 0);
@@ -476,7 +479,7 @@ test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox dele
   const windows = testWindows();
   try {
     const { el } = mount({ open: "p1" });
-    const master = files[MASTER];
+    const master = taskLines();
     stages(el)[0].querySelector("[aria-label=delete]").click();
     const a = await windows.next();
     assert.equal(a.title, "Delete stage?");
@@ -495,8 +498,8 @@ test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox dele
     await b.submit();
     await until(() => saved().stages.length === 1);
     assert.deepEqual(saved().stages.map(s => s.name), ["A"]);
-    await until(() => files[MASTER] !== master);
-    assert.equal(files[MASTER], "- [x] t1\n- [x] t2\n- [x] t3");
+    await until(() => taskLines() !== master);
+    assert.equal(taskLines(), "- [x] t1\n- [x] t2\n- [x] t3");
   } finally { windows.restore(); }
 });
 
@@ -519,11 +522,9 @@ test("+ link: ✦ New link, Add greyed until a URL; not a web address or a faile
     assert.match(Notice.last, /web address/);
     assert.equal(windows.all.length, 1);
 
-    const process = app.vault.process;
-    app.vault.process = async () => { throw new Error("disk"); };
+    io.failing = 1;
     await url.setValue("https://example.com/seeds");
     await w.submit();
-    app.vault.process = process;
     assert.equal(Notice.last, "✦ Not saved (disk)");
     assert.equal(windows.all.length, 1);
 
@@ -537,8 +538,8 @@ test("Промпты: tabs Start and Final, a text and its variables each; Со�
   const windows = testWindows();
   const { promptStart, promptFinal } = settingsStore;
   t.after(() => { applyConfig({ promptStart, promptFinal }); windows.restore(); });
-  files[CONFIG] = "{}";
-  applyConfig({ promptStart: "Start {Project_Name}", promptFinal: "Final" });
+  await Collection.write("settings", rows => writePreferences(rows, settings,
+    { promptStart: "Start {Project_Name}", promptFinal: "Final" }));
   const { el } = mount();
   button(el, "Промпты").click();
   const w = await windows.next();
@@ -556,7 +557,7 @@ test("Промпты: tabs Start and Final, a text and its variables each; Со�
   assert.equal(submitButton(w).element.disabled, true);
   await final.find("textarea").setValue(" Wrap up ");
   await w.submit();
-  assert.deepEqual(JSON.parse(files[CONFIG]),
+  assert.deepEqual(await Collection.read(rows => readPreferences(rows, settings)),
     { promptStart: "Start {Project_Name}", promptFinal: "Wrap up" });
   assert.equal(windows.all.length, 0);
 });
