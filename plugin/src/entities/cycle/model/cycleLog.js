@@ -95,6 +95,8 @@ export function cycleDateLimits(log, boundary, today) {
     const period = new CycleLog(log).periodAt(day);
 
     if (kind !== "end" || !period || period.start !== start || period.end) return null;
+    if (!log.some(e => e.kind === "start" && e.date === start && e.id === boundary.startId))
+      return null;
     return { min: start, max: day < today ? day : today };
   }
 
@@ -102,7 +104,7 @@ export function cycleDateLimits(log, boundary, today) {
     a.date.localeCompare(b.date) || b.kind.localeCompare(a.kind));
   const matches = ordered.filter(entry => entry.kind === kind && entry.date === date);
 
-  if (matches.length !== 1) return null;
+  if (matches.length !== 1 || matches[0].id !== boundary.id) return null;
   const index = ordered.indexOf(matches[0]);
   const prev = ordered[index - 1], next = ordered[index + 1];
   const min = prev && addDays(prev.date, prev.kind === "start" && kind === "end" ? 0 : 1);

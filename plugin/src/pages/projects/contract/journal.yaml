@@ -32,7 +32,7 @@ definitions:
         additionalProperties: false
         properties: &referenceFields
           kind: *text
-          id: *text
+          id: { type: integer, minimum: 1 }
       target:
         type: object
         required: *referenceKeys

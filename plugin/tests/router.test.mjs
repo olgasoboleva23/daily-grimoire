@@ -10,7 +10,7 @@ test("readState: junk and old shapes become a whole state", () => {
   for (const page of Object.keys(pages)) assert.equal(readState({ page }).page, page);
   assert.equal(readState({ page: "constructor" }).page, "dashboard");
   assert.equal(readState({ page: "projects", projects: { open: "p1" } }).page, "projects");
-  assert.equal(readState({ projects: { open: "p1" } }).projects.open, "p1");
+  assert.equal(readState({ projects: { open: "p1" } }).projects.open, 1);
 });
 
 test("saved: the calendar's area and picked day stay out", () => {
@@ -39,7 +39,7 @@ test("isStep: a page or an open project is a step; a calendar week is not", () =
   assert.equal(isStep(a, withParams(a, "calendar", { date: "2026-12-01" })), false);
   assert.equal(isStep(a, withParams(a, "calendar", {})), false);
   assert.equal(isStep(a, withParams(a, "calendar")), false);
-  assert.equal(isStep(a, withParams(a, "projects", { open: "p1" })), true);
+  assert.equal(isStep(a, withParams(a, "projects", { open: 1 })), true);
 });
 
 test("readState: the Recipes page's tab is a tag (⚙ Settings has the list), else all", () => {

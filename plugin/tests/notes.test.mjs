@@ -159,7 +159,7 @@ test("a journal is created with cleaned reasons and a numeric lag", async t => {
     name: " Test journal ", reasons: ["  Mint ", "", "  ", " Tea"], lag: 2,
   });
 
-  assert.equal(id, "j1");
+  assert.equal(id, 1);
   assert.deepEqual((await readMeasurements()).journals[id],
     { name: "Test journal", reasons: ["Mint", "Tea"], lag: 2, entries: {} });
 });

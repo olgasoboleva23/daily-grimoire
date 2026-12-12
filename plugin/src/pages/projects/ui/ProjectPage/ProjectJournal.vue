@@ -14,7 +14,7 @@ import { journalOf } from "../../lib/projects.js";
 import { taskStore } from "#/entities/task/index.js";
 import { openJournal } from "../JournalWindow/open.js";
 
-const props = defineProps({ project: { type: String, required: true } });
+const props = defineProps({ project: { type: Number, required: true } });
 const entries = computed(() => journalOf(props.project, {
   projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records,
 }));

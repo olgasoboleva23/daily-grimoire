@@ -9,7 +9,7 @@ import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
 import { addLink } from "#/entities/project/index.js";
 
-const props = defineProps({ project: { type: String, required: true } });
+const props = defineProps({ project: { type: Number, required: true } });
 const emit = defineEmits(["done"]);
 
 const v = reactive({ title: "", url: "" });

@@ -14,14 +14,23 @@ export class CycleSummary {
   get mark() {
     if (this.cycle?.isPeriod && !this.cycle.ended) {
       const { start, end } = this.journal.periodAt(this.day);
-      if (!end) return { kind: "end", start, day: this.day, text: "Завершить месячные" };
-      return { kind: "end", date: end, text: "Изменить окончание" };
+
+      if (!end) {
+        const startId = this.log.find(e => e.kind === "start" && e.date === start)?.id;
+
+        return { kind: "end", start, startId, day: this.day, text: "Завершить месячные" };
+      }
+
+      const entry = this.log.find(e => e.kind === "end" && e.date === end);
+
+      return { ...entry, text: "Изменить окончание" };
     }
+
     return { kind: "start", text: "started today" };
   }
 
   get history() {
-    return this.log.map(({ kind, date }) => ({ kind, date, value: kind === "start" ? "Start" : "End" }));
+    return this.log.map(entry => ({ ...entry, value: entry.kind === "start" ? "Start" : "End" }));
   }
 
   get head() {

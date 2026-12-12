@@ -6,9 +6,7 @@ import { purchases } from "../repository/purchases.js";
 class RewardStore extends Store {
   constructor({ repository }) {
     super({ state: { rewards: null } });
-    repository.watch(records => {
-      this.state.rewards = records === null ? null : Object.entries(records).map(([id, record]) => ({ id, ...record }));
-    });
+    repository.watchRows(rows => { this.state.rewards = rows; });
   }
 }
 
@@ -19,9 +17,7 @@ export const useRewardStore = () => rewardStore.state;
 class PurchaseStore extends Store {
   constructor({ repository }) {
     super({ state: { purchases: null } });
-    repository.watch(records => {
-      this.state.purchases = records === null ? null : Object.values(records);
-    });
+    repository.watchRows(rows => { this.state.purchases = rows; });
   }
 }
 

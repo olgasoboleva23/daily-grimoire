@@ -12,13 +12,14 @@ class ShopOperations extends RecordOperations {
   missingRecordMessage = "that reward is gone";
 
   buy = (name, price, date, availableGold = () => Infinity) =>
-    this.apply(contract.purchase(name, price, date), purchase => recordPurchase(purchase, availableGold));
+    this.apply(contract.purchase(name, price, date), purchase =>
+      recordPurchase(purchase, availableGold));
 
-  addReward = values => this.add(contract.reward(values), "r");
+  addReward = values => this.add(contract.reward(values));
 
   saveReward = (id, values, before) => this.change(id,
     () => contract.reward(values),
-    (record, value) => ({ ...record, ...value }), { before });
+    (_record, value) => value, { before });
 
   deleteReward = (id, before) => this.remove(id, ok, { before });
 }

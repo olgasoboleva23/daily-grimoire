@@ -18,7 +18,7 @@ import { addNote, editNote } from "../../operation/journal.js";
 import { taskStore } from "#/entities/task/index.js";
 
 const props = defineProps({
-  project: { type: String, required: true },
+  project: { type: Number, required: true },
   entry: { type: Object, default: null },   // edit: the entry ({ id, title, text, link, at })
 });
 const emit = defineEmits(["done"]);
@@ -56,7 +56,8 @@ const save = () => run(async () => {
   if (entry) return editNote(entry.id, { ...note, at: v.at }, before);
   const [kind, id] = v.about.split(":");
 
-  return addNote({ owner: { kind: "project", id: props.project }, target: { kind, id }, ...note });
+  return addNote({ ...note, owner: { kind: "project", id: props.project },
+    target: { kind, id: Number(id) } });
 });
 </script>
 

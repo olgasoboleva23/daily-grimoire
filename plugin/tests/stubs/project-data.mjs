@@ -1,6 +1,32 @@
-// Seed related SQLite rows through their owning repositories. Tests read through the stores or ORM.
-import { projects } from "#/entities/project/model/repository/projects.js";
-import { notes } from "#/pages/projects/model/repository/notes.js";
+// Replace project fixtures in a single database snapshot.
+import { Collection } from "#/shared/db/collection.js";
+import { projects, project_stages, project_links, project_stage_tasks, notes } from "#/shared/db/tables.js";
+import { readProjects } from "#/entities/project/model/repository/projectRows.js";
 
-export const seedProjects = records => projects.edit(() => structuredClone(records));
-export const seedProjectNotes = records => notes.edit(() => structuredClone(records));
+export const allProjects = () => Collection.read(({ orm }) => Object.fromEntries(readProjects(orm)));
+
+export const seedProjects = records => Collection.write("projects", ({ orm }) => {
+  orm.delete(projects).run();
+  for (const [position, [key, record]] of Object.entries(records).entries()) {
+    const id = Number(key);
+    const { stages = [], links = [], showInCalendar, ...fields } = record;
+    orm.insert(projects).values({ id, position, ...fields,
+      is_shown_in_calendar: showInCalendar == null ? null : Number(showInCalendar) }).run();
+    links.forEach((link, position) =>
+      orm.insert(project_links).values({ ...link, project_id: id, position }).run());
+    stages.forEach((stage, position) => {
+      orm.insert(project_stages).values({ id: stage.id, name: stage.name, project_id: id, position }).run();
+      (stage.tasks ?? []).forEach((task_id, position) =>
+        orm.insert(project_stage_tasks).values({ stage_id: stage.id, position, task_id }).run());
+    });
+  }
+  return true;
+});
+
+export const seedProjectNotes = records => Collection.write("projectNotes", ({ orm }) => {
+  orm.delete(notes).run();
+  for (const [id, { owner, target, ...fields }] of Object.entries(records))
+    orm.insert(notes).values({ ...fields, id: Number(id), owner_id: owner?.id,
+      owner_kind: owner?.kind, target_id: target.id, target_kind: target.kind }).run();
+  return true;
+});

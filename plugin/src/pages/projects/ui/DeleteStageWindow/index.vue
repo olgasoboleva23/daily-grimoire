@@ -9,7 +9,7 @@ import { useWrite } from "#/shared/ui/Window/index.ts";
 import { deleteStage } from "../../scenario/deleteStage.js";
 
 const props = defineProps({
-  project: { type: String, required: true },
+  project: { type: Number, required: true },
   index: { type: Number, required: true },
   stage: { type: Object, required: true },
 });

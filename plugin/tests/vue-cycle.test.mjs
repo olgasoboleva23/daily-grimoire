@@ -1,3 +1,4 @@
+import { seedRecords } from "./stubs/records.mjs";
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -15,7 +16,7 @@ before(async () => {
 });
 
 const data = {
-  day: "2026-11-04", info: true, mark: { kind: "end", start: "2026-11-02", day: "2026-11-04", text: "Завершить месячные" },
+  day: "2026-11-04", info: true, mark: { kind: "end", startId: 1, start: "2026-11-02", day: "2026-11-04", text: "Завершить месячные" },
   head: { day: 3, period: true, phase: "period", title: "MP 1/4\n\nday 1–5 · period", next: "02.12", when: "in 28 d" },
   rows: [{ start: "2026-11-02", when: "02.11 – now", length: "3 d period · 3 d so far", pills: ["period", "period", "period"] }],
   charts: [{ title: "cycle", kind: "len", avg: "avg 29 d", line: 96, cols: [{ v: 28, height: 93 }, { v: 30, height: 100 }] }],
@@ -24,12 +25,9 @@ const data = {
 test("Cycle: folded shows the head and the buttons; a click on the head unfolds it (kept on this device); end date defaults to two days ago and saves the chosen date", async t => {
   const windows = testWindows();
   t.after(() => windows.restore());
-  const records = { c1: { kind: "start", date: "2026-11-02" } };
-  const { useCycleStore } = await import("#/entities/cycle/index.js");
-  const cycleStore = useCycleStore();
-  cycleStore.log = Object.values(records);
+  const records = { 1: { kind: "start", date: "2026-11-02" } };
   const { local } = await testDatabase(t);
-  await cycles.edit(() => records);
+  await seedRecords(cycles, records);
   const w = mount(CycleWidget, { props: { state: { data } } });
   assert.ok(w.classes().includes("ui-cycle--folded"));
   assert.equal(w.find(".ui-cycle__day").text(), "day 3 · period");
@@ -47,7 +45,7 @@ test("Cycle: folded shows the head and the buttons; a click on the head unfolds 
   assert.deepEqual(await cycles.all(), records);
   await date.setValue("2026-11-03");
   await modal.submit();
-  assert.deepEqual(await cycles.all(), { ...records, c2: { kind: "end", date: "2026-11-03" } });
+  assert.deepEqual(await cycles.all(), { ...records, 2: { kind: "end", date: "2026-11-03" } });
 });
 
 test("Cycle shows the missing file or the empty journal when its data changes", async () => {
@@ -67,16 +65,14 @@ test("Cycle shows the missing file or the empty journal when its data changes", 
 test("an end date cannot be applied to another period after the date field opens", async t => {
   const windows = testWindows();
   t.after(() => windows.restore());
-  const { useCycleStore } = await import("#/entities/cycle/index.js");
-  const old = { c1: { kind: "start", date: "2026-11-02" } };
-  useCycleStore().log = Object.values(old);
+  const old = { 1: { kind: "start", date: "2026-11-02" } };
   await testDatabase(t);
-  await cycles.edit(() => old);
+  await seedRecords(cycles, old);
   const widget = mount(CycleWidget, { props: { state: { data } } });
   await widget.get(".ui-cycle__btns button").trigger("click");
   const modal = await windows.next();
-  const changed = { ...old, c2: { kind: "start", date: data.day } };
-  await cycles.edit(() => changed);
+  const changed = { ...old, 2: { kind: "start", date: data.day } };
+  await seedRecords(cycles, changed);
   await modal.submit();
   assert.deepEqual(await cycles.all(), changed);
   assert.ok(windows.all.includes(modal));
@@ -86,16 +82,13 @@ test("an end date cannot be applied to another period after the date field opens
 test("history edits saved start and end dates in place, including a one-day period", async t => {
   const windows = testWindows();
   t.after(() => windows.restore());
-  const { useCycleStore } = await import("#/entities/cycle/index.js");
   const { loadCycle } = await import("#/widgets/cycle/lib/cycle.js");
-  const records = { c1: { kind: "start", date: "2026-11-01" }, c2: { kind: "end", date: "2026-11-03" } };
+  const records = { 1: { kind: "start", date: "2026-11-01" }, 2: { kind: "end", date: "2026-11-03" } };
   await testDatabase(t);
-  await cycles.edit(() => records);
-  const store = useCycleStore();
-  store.log = Object.values(records);
+  await seedRecords(cycles, records);
   const state = { data: await loadCycle({ day: data.day }) };
   const widget = mount(CycleWidget, { props: { state } });
-  for (const [key, date] of [["c1", "2026-11-02"], ["c2", "2026-11-02"]]) {
+  for (const [key, date] of [[1, "2026-11-02"], [2, "2026-11-02"]]) {
     await widget.get(".ui-cycle__btns button:last-child").trigger("click");
     const history = await windows.next();
     const row = history.wrapper.findAll(".ui-field").find(el => el.text().includes(records[key].date));
@@ -104,12 +97,11 @@ test("history edits saved start and end dates in place, including a one-day peri
     const input = modal.wrapper.get("input");
     assert.equal(input.element.value, records[key].date);
     await input.setValue("2026-10-31");
-    if (key === "c2") assert.equal(modal.wrapper.get(".ui-window__submit").element.disabled, true);
+    if (key === 2) assert.equal(modal.wrapper.get(".ui-window__submit").element.disabled, true);
     await input.setValue(date);
     await modal.submit();
     records[key].date = date;
     assert.deepEqual(await cycles.all(), records);
-    store.log = Object.values(records);
     await widget.setProps({ state: { data: await loadCycle({ day: data.day }) } });
   }
   widget.unmount();

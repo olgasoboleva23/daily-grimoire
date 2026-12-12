@@ -4,8 +4,9 @@ import { notes } from "../repository/notes.js";
 class ProjectJournalStore extends Store {
   constructor(repository) {
     super({ state: { notes: null } });
-    repository.watch(records => {
-      this.state.notes = records && new Map(Object.entries(records));
+    repository.watchRows(rows => {
+      this.state.notes = rows && new Map(rows.map(({ id, ...fields }) =>
+        [id, repository.decode(fields)]));
     });
   }
 }

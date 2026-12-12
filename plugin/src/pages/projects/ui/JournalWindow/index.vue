@@ -16,7 +16,7 @@ import { journalOf } from "../../lib/projects.js";
 import { taskStore } from "#/entities/task/index.js";
 
 defineOptions({ inheritAttrs: false });
-const props = defineProps({ project: { type: String, required: true } });
+const props = defineProps({ project: { type: Number, required: true } });
 const ctx = inject(WINDOW);
 const title = `🕒 Journal · ${projectStore.projects?.get(props.project)?.name ?? ""}`;
 

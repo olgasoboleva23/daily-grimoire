@@ -1,3 +1,4 @@
+import { seedRecords } from "./stubs/records.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { drizzle } from "drizzle-orm/sql-js";
@@ -21,33 +22,33 @@ test("scoped readers subscribe before or after startup and unsubscribe independe
   t.after(off);
   assert.deepEqual(first, []);
   await testDatabase(t);
-  await cycles.edit(() => ({ c1: boundary }));
-  assert.deepEqual(first, [{}, { c1: boundary }]);
+  await seedRecords(cycles, { 1: boundary });
+  assert.deepEqual(first, [{}, { 1: boundary }]);
   const otherOff = subscribe(second);
   t.after(otherOff);
   const cancelled = [];
   subscribe(cancelled)();
   await database.read(() => {});
-  assert.deepEqual(second, [{ c1: boundary }]);
+  assert.deepEqual(second, [{ 1: boundary }]);
   assert.deepEqual(cancelled, []);
   off();
-  await cycles.remove("c1");
-  assert.deepEqual(first, [{}, { c1: boundary }]);
-  assert.deepEqual(second, [{ c1: boundary }, {}]);
+  await cycles.remove(1);
+  assert.deepEqual(first, [{}, { 1: boundary }]);
+  assert.deepEqual(second, [{ 1: boundary }, {}]);
   otherOff();
-  await cycles.edit(() => ({ c1: boundary }));
+  await seedRecords(cycles, { 1: boundary });
   assert.equal(second.length, 2);
 });
 
 test("Cycle subscribes after startup and keeps the same log when the period changes", async t => {
   await testDatabase(t);
-  await cycles.edit(() => ({ c1: boundary }));
+  await seedRecords(cycles, { 1: boundary });
   await saveConfig({ cycle: { period: 4 } });
   const { useCycleStore } = await import("#/entities/cycle/model/store/cycle.js");
   const cycleStore = useCycleStore();
   await database.read(() => {});
   const log = cycleStore.log;
-  assert.deepEqual(log, [boundary]);
+  assert.deepEqual(log, [{ id: 1, ...boundary }]);
   const journal = new CycleLog(log);
   assert.equal(journal.on("2026-10-02", cycleStore.period).period, 4);
 
@@ -61,7 +62,7 @@ test("Cycle follows database replacements and ignores reads from an unloaded plu
   const state = useCycleStore();
   const first = await testDatabase(t);
   const empty = first.image();
-  await cycles.edit(() => ({ c1: boundary }));
+  await seedRecords(cycles, { 1: boundary });
   await saveConfig({ cycle: { period: 6 } });
   const populated = first.image(), good = state.log;
 
@@ -90,7 +91,7 @@ test("Cycle follows database replacements and ignores reads from an unloaded plu
   assert.equal(state.period, 8);
   first.files[DATABASE] = populated;
   await database.refresh();
-  assert.deepEqual(state.log, [boundary]);
+  assert.deepEqual(state.log, [{ id: 1, ...boundary }]);
   assert.equal(state.period, 6);
 });
 

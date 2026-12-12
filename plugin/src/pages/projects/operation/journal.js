@@ -13,11 +13,11 @@ class JournalOperations extends RecordOperations {
     at = window.moment().format("YYYY-MM-DDTHH:mm") }) => {
     const result = contract.entry({ owner, target, title, text, link, at });
 
-    return this.add(result, "n", null);
+    return this.add(result, null);
   };
 
   editNote = (id, fields, before) => this.change(id, () => contract.edit(fields),
-    (current, value) => ({ ...current, ...value }), { before });
+    (_current, value) => value, { before });
 
   removeNote = id => this.remove(id);
 

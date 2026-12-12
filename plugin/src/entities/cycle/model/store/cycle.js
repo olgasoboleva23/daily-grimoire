@@ -9,7 +9,7 @@ class CycleStore extends Store {
       state: { log: null },
       getters: { period: () => settingsStore.cycle.period },
     });
-    repository.watch(records => { this.state.log = repository.logFrom(records); });
+    repository.watchRows(rows => { this.state.log = rows; });
   }
 }
 

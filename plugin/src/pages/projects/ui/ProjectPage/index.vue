@@ -34,7 +34,7 @@ const page = computed(() => {
 
   if (!p) return null;
   const stages = (p.stages ?? [])
-    .map(s => ({ name: s.name, entries: new Stage(s).entries(props.stageEntries) }));
+    .map(s => ({ id: s.id, name: s.name, entries: new Stage(s).entries(props.stageEntries) }));
   const entries = stages.flatMap(s => s.entries);
 
   return {
@@ -119,7 +119,7 @@ async function remove() {
       <div class="ui-col ui-gap-l">
         <ProjectStage
           v-for="(s, i) in page.stages"
-          :key="`${i} ${s.name}`"
+          :key="s.id"
           :project="page.key"
           :index="i"
           :stage="s"

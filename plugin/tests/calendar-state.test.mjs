@@ -49,6 +49,6 @@ test("the Projects tab is a known tab", () => {
 test("the Projects tab's state: a key and a known filter, else the defaults", async () => {
   const projects = await import("#/pages/projects/lib/tabState.js");
   assert.deepEqual(projects.readState(undefined), projects.DEFAULT);
-  assert.deepEqual(projects.readState({ open: 5, filter: "x" }), projects.DEFAULT);
-  assert.deepEqual(projects.readState({ open: "p2", filter: "paused" }), { open: "p2", filter: "paused" });
+  assert.deepEqual(projects.readState({ open: -1, filter: "x" }), projects.DEFAULT);
+  assert.deepEqual(projects.readState({ open: "p2", filter: "paused" }), { open: 2, filter: "paused" });
 });

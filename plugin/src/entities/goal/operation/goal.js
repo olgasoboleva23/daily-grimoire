@@ -12,7 +12,7 @@ class GoalOperations extends RecordOperations {
   persist(values, before, linkTasks) {
     return this.apply(contract.goal(values), value =>
       Collection.write(linkTasks ? ["goals", "tasks"] : "goals", reader => {
-        const current = this.repository.read(reader.orm, value.key)[value.key];
+        const current = this.repository.find(reader.orm, value.key);
 
         if (before === undefined && current) return this.say("that goal key is taken");
         if (before !== undefined) {
@@ -20,14 +20,16 @@ class GoalOperations extends RecordOperations {
 
           if (!check.valid) return this.say(check.problem);
         }
+
+        this.repository.save(reader.orm, value.key, contract.goalRecord(value), !current);
         if (linkTasks && !linkTasks(reader)) return false;
-        this.repository.save(reader.orm, value.key, contract.goalRecord(value));
         return true;
       }));
   }
 
   addGoal = (values, linkTasks) => this.persist(values, undefined, linkTasks);
-  saveGoal = (id, values, before, linkTasks) => this.persist({ ...values, key: id }, before, linkTasks);
+  saveGoal = (id, values, before, linkTasks) =>
+    this.persist({ ...values, key: id }, before, linkTasks);
 
   deleteGoal = (id, before) => this.remove(id, ok, { before });
 }

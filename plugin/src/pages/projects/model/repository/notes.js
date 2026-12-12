@@ -1,11 +1,11 @@
 import { and, eq } from "drizzle-orm";
 import { Records } from "#/shared/db/records.js";
-import { project_notes as entries } from "#/shared/db/tables.js";
-import { readProjectNotes, saveProjectNote } from "./noteRows.js";
+import { notes as entries } from "#/shared/db/tables.js";
+import { noteFields, noteColumns } from "./noteRows.js";
 
 class JournalRepository extends Records {
-  read = readProjectNotes;
-  save = saveProjectNote;
+  decode = noteFields;
+  encode = noteColumns;
 
   removeOwned(orm, key) {
     orm.delete(entries).where(and(

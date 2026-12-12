@@ -13,7 +13,7 @@ import { filled, useWrite } from "#/shared/ui/Window/index.ts";
 import { editProject, newProject } from "../../operation/project.js";
 
 const props = defineProps({
-  project: { type: String, default: null },   // edit: its key
+  project: { type: Number, default: null },   // edit: its key
   before: { type: Object, default: null },    // edit: the project read from disk
 });
 const emit = defineEmits(["done"]);

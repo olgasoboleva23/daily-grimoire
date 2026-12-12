@@ -9,7 +9,7 @@ import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
 import { addReward, saveReward, deleteReward } from "../../operation/shop.js";
 
 const props = defineProps({
-  id: { type: String, default: null },
+  id: { type: Number, default: null },
   before: { type: Object, default: null },
 });
 const emit = defineEmits(["done"]);

@@ -6,8 +6,8 @@ class ProjectStore extends Store {
   constructor(repository) {
     super({ state: { projects: null, inProject: new Set() } });
     repository.watch(records => {
-      this.state.projects = records && new Map(Object.entries(records));
-      this.state.inProject = new Set(Object.values(records ?? {})
+      this.state.projects = records;
+      this.state.inProject = new Set([...records?.values() ?? []]
         .flatMap(project => project.stages.flatMap(stage => stage.tasks)));
     });
   }

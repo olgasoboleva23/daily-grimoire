@@ -28,24 +28,24 @@ before(async () => {
 
 // made-up: Garden with a stage of two tasks, its three notes and one of another project
 const projects = {
-  p1: { name: "Garden", status: "active", result: "", notes: "", stages: [
-    { id: "st1", name: "Beds", tasks: ["t1", "t2"] }] },
-  p2: { name: "Shed", status: "idea", stages: [] },
+  1: { name: "Garden", status: "active", result: "", notes: "", stages: [
+    { id: 1, name: "Beds", tasks: [1, 2] }] },
+  2: { name: "Shed", status: "idea", stages: [] },
 };
 const notes = {
-  n1: { at: "2026-11-01T09:00", owner: { kind: "project", id: "p1" },
-    target: { kind: "project", id: "p1" }, title: "Started", text: "planning", link: "" },
-  n2: { at: "2026-11-10T18:30", owner: { kind: "project", id: "p1" },
-    target: { kind: "task", id: "t1" }, title: "", text: "dug it", link: "Notes/soil.md" },
-  n3: { at: "2026-11-05T12:00", owner: { kind: "project", id: "p1" },
-    target: { kind: "stage", id: "st1" }, title: "Beds chosen", text: "", link: "" },
-  n4: { at: "2026-11-15T12:00", owner: { kind: "project", id: "p2" },
-    target: { kind: "project", id: "p2" }, title: "Shed note", text: "", link: "" },
+  1: { at: "2026-11-01T09:00", owner: { kind: "project", id: 1 },
+    target: { kind: "project", id: 1 }, title: "Started", text: "planning", link: "" },
+  2: { at: "2026-11-10T18:30", owner: { kind: "project", id: 1 },
+    target: { kind: "task", id: 1 }, title: "", text: "dug it", link: "Notes/soil.md" },
+  3: { at: "2026-11-05T12:00", owner: { kind: "project", id: 1 },
+    target: { kind: "stage", id: 1 }, title: "Beds chosen", text: "", link: "" },
+  4: { at: "2026-11-15T12:00", owner: { kind: "project", id: 2 },
+    target: { kind: "project", id: 2 }, title: "Shed note", text: "", link: "" },
 };
 
 beforeEach(async t => {
   ({ app } = await testDatabase(t, vault({ "Notes/soil.md": "" })));
-  await seedTasks({ t1: { name: "dig" }, t2: { name: "rake" } }, "- [ ] t1\n- [ ] t2");
+  await seedTasks({ 1: { name: "dig" }, 2: { name: "rake" } }, "- [ ] 1\n- [ ] 2");
   await seedProjects(projects);
   await seedProjectNotes(notes);
 });
@@ -59,7 +59,7 @@ const mount = (C, props) => {
 const headings = el => [...el.querySelectorAll(".ui-journal__heading")].map(h => h.textContent);
 const tick = () => new Promise(r => setTimeout(r));
 
-async function showJournal(windows, project = "p1") {
+async function showJournal(windows, project = 1) {
   void openJournal(project);
   return (await windows.next()).wrapper.element;
 }
@@ -92,10 +92,10 @@ test("the window's filter: what an entry is about, with counts", async t => {
 });
 
 test("the window of a project without entries says so", async t => {
-  projectStore.projects = new Map(Object.entries({ ...structuredClone(projects), p3: { name: "Kite", stages: [] } }));
+  projectStore.projects = new Map([...projectStore.projects, [3, { name: "Kite", stages: [] }]]);
   const windows = testWindows();
   t.after(windows.restore);
-  const el = await showJournal(windows, "p3");
+  const el = await showJournal(windows, 3);
 
   assert.match(el.querySelector(".ui-journal__empty").textContent, /No entries yet/);
 });
@@ -117,21 +117,21 @@ test("+ Entry: About lists the project, its stages and tasks; the note is owned 
 
     assert.deepEqual(about.findAll("option").map(o => o.text()),
       ["Project · Garden", "Stage 01 · Beds", "Task · dig", "Task · rake"]);
-    assert.equal(about.element.value, "project:p1");
+    assert.equal(about.element.value, "project:1");
     assert.deepEqual([w.wrapper.find("input"), w.wrapper.find("textarea")]
       .map(i => i.attributes("placeholder")),
     ["empty: the name of what it is about", "what came out of it"]);
     assert.equal(w.wrapper.find(".ui-field-pick__button").text(), "Choose…");
     assert.equal(w.wrapper.find(".ui-window__submit").text(), "Add");
-    await about.setValue("stage:st1");
+    await about.setValue("stage:1");
     await w.wrapper.find("input").setValue(" ");
     await w.wrapper.find("textarea").setValue("chose beds");
     await w.submit();
   } finally { windows.restore(); }
   const saved = Object.values(await journal.all()).at(-1);
 
-  assert.deepEqual(saved.owner, { kind: "project", id: "p1" });
-  assert.deepEqual(saved.target, { kind: "stage", id: "st1" });
+  assert.deepEqual(saved.owner, { kind: "project", id: 1 });
+  assert.deepEqual(saved.target, { kind: "stage", id: 1 });
   assert.equal(saved.title, "");
   assert.equal(saved.text, "chose beds");
 });
@@ -177,12 +177,12 @@ test("✏️ an entry: its fields prefilled, About not asked again, the edit sav
     await w.submit();
     assert.equal(windows.all.length, 1);
   } finally { windows.restore(); }
-  assert.equal((await journal.all()).n2.title, "Dug the beds");
-  assert.equal((await journal.all()).n2.link, "Notes/soil.md");
+  assert.equal((await journal.all())[2].title, "Dug the beds");
+  assert.equal((await journal.all())[2].link, "Notes/soil.md");
 });
 
 test("the card: the count, the last entry in one line, Start and Final", () => {
-  const el = mount(Card, { project: "p1" });
+  const el = mount(Card, { project: 1 });
 
   assert.match(el.querySelector(".ui-project__journal-open").textContent, /🕒\s*3/);
   assert.match(el.querySelector(".ui-project__journal-last").textContent, /dig/);
@@ -197,14 +197,14 @@ test("saving an older journal editor preserves a newer entry", async t => {
   const el = await showJournal(windows);
   el.querySelector(".ui-journal__entry [title=Edit]").click();
   const w = await windows.next();
-  const newer = { ...notes.n2, text: "Newer text from the other editor" };
-  await journal.update("n2", () => newer);
+  const newer = { ...notes[2], text: "Newer text from the other editor" };
+  await journal.update(2, () => newer);
 
   await w.wrapper.get('input[placeholder="empty: the name of what it is about"]')
     .setValue("My heading");
   await w.submit();
 
-  assert.deepEqual((await journal.all()).n2, newer);
+  assert.deepEqual((await journal.all())[2], newer);
   assert.equal(windows.all.at(-1), w);
   assert.match(Notice.last, /entry changed/);
 });
@@ -213,7 +213,7 @@ test("both journal openers use the window and its note link closes it", async ()
   const windows = testWindows();
   const opened = [];
   app.workspace.openLinkText = path => opened.push(path);
-  const el = mount(Card, { project: "p1" });
+  const el = mount(Card, { project: 1 });
   try {
     for (const selector of [".ui-project__journal-open", ".ui-project__journal-last"]) {
       el.querySelector(selector).click();
@@ -231,8 +231,8 @@ test("both journal openers use the window and its note link closes it", async ()
 });
 
 test("the card of a project without entries: no last line, the count 0", async () => {
-  projectStore.projects = new Map(Object.entries({ ...structuredClone(projects), p3: { name: "Kite", stages: [] } }));
-  const el = mount(Card, { project: "p3" });
+  projectStore.projects = new Map([...projectStore.projects, [3, { name: "Kite", stages: [] }]]);
+  const el = mount(Card, { project: 3 });
 
   await tick();
   assert.match(el.querySelector(".ui-project__journal-open").textContent, /0/);
@@ -251,11 +251,11 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
     assert.deepEqual(w.props, { title: "Delete entry?", submit: "Delete",
       lines: [{ name: "Entry", text: "Beds chosen" }] });
     await w.close();
-    assert.ok((await journal.all()).n3);
+    assert.ok((await journal.all())[3]);
     remove(1);
     await (await windows.next()).submit();
     await tick();
-    assert.deepEqual(Object.keys((await journal.all())), ["n1", "n2", "n4"]);
+    assert.deepEqual(Object.keys(await journal.all()).map(Number), [1, 2, 4]);
   } finally { windows.restore(); }
 });
 
@@ -268,7 +268,7 @@ test("🚀 Start asks the task for this session, then copies the prompt; closed:
   });
   applyConfig({ promptStart: "{Project_Name}: {Current_Task_Or_Input}" });
   t.after(() => { applyConfig({ promptStart: start }); windows.restore(); });
-  const el = mount(Card, { project: "p1" });
+  const el = mount(Card, { project: 1 });
   const startButton = [...el.querySelectorAll("button")]
     .find(b => b.textContent.trim() === "🚀 Start");
 

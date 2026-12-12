@@ -9,8 +9,12 @@ export const FILTERS = ["all", "idea", "active", "paused", "done"];
 export function readState(saved) {
   const s = saved && typeof saved === "object" ? saved : {};
 
+  // TODO: remove the v6 workspace key conversion once layouts from v6 are retired.
+  const open = typeof s.open === "string" && /^p[1-9]\d*$/.test(s.open)
+    ? Number(s.open.slice(1)) : s.open;
+
   return {
-    open: typeof s.open === "string" ? s.open : null,
+    open: Number.isSafeInteger(open) && open > 0 ? open : null,
     filter: FILTERS.includes(s.filter) ? s.filter : "all",
   };
 }

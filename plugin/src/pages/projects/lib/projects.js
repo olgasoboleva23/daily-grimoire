@@ -31,7 +31,7 @@ export function journalOf(key, { projects, notes, tasks }) {
   }
 
   return entries.sort((a, b) => b.at.localeCompare(a.at)
-    || Number(b.id.slice(1)) - Number(a.id.slice(1)));
+    || b.id - a.id);
 }
 
 // the cover's resource path; null when there is no cover or its file is gone (the card then shows

@@ -1,7 +1,5 @@
 // Apply project, stage and link changes to current records and manage project covers.
-import { fail } from "#/shared/lib/check.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { nextId } from "#/shared/lib/ids.js";
 import { app as vaultApp } from "#/shared/host/index.js";
 import { importCover } from "#/shared/vault/index.js";
 import * as contract from "../contract/project.js";
@@ -21,7 +19,7 @@ class ProjectOperations extends RecordOperations {
     value => this.addRecord(value));
 
   addRecord(values) {
-    return this.repository.add({ ...values, result: "", notes: "", stages: [] }, "p");
+    return this.repository.add({ ...values, result: "", notes: "" });
   }
 
   newProject = async ({ cover: file, ...values }, upload = importCover) =>
@@ -33,7 +31,7 @@ class ProjectOperations extends RecordOperations {
     }, null);
 
   saveProject = (key, patch) => this.change(key, () => contract.patch(patch),
-    (record, value) => ({ ...record, ...value }));
+    (_record, value) => value);
 
   editProject = async (key, { name, description, cover: file, showInCalendar }, before,
     upload = importCover) => this.apply(contract.project({ name, description }), fields => {
@@ -42,101 +40,52 @@ class ProjectOperations extends RecordOperations {
       const prepare = file ? async () => await upload(vaultApp, file) || false : undefined;
 
       return this.change(key, () => contract.patch(patch),
-        (record, value, cover) => ({ ...record, ...value, cover: cover ?? record.cover ?? null }),
+        (_record, value, cover) => ({ ...value, ...(cover && { cover }) }),
         { before, prepare });
     });
 
-  renameStage = (key, index, name, next) => {
+  renameStage = async (key, index, expected, next) => {
     const checked = contract.stageName(next);
 
-    if (!checked.valid || checked.value === name) return false;
-    const check = p => p.stages?.[index]?.name === name
-      ? checked : fail("project changed, try again");
-
-    return this.change(key, check, (p, value) => ({
-      ...p, stages: p.stages.map((s, i) => i === index ? { ...s, name: value } : s),
-    }));
+    if (!checked.valid || checked.value === expected.name) return false;
+    return await this.repository.renameStage(key, index, expected, checked.value)
+      || this.say("project changed, try again");
   };
 
-  addLink = (key, input) => this.change(key, () => contract.link(input), (p, { title, url }) => ({
-    ...p, links: [...p.links ?? [], { title: title || url, url }],
-  }));
+  addLink = (key, input) => this.apply(contract.link(input), async ({ title, url }) =>
+    await this.repository.addLink(key, title || url, url) || this.changedProject());
 
-  removeLink = (key, index, url) => this.repository.update(key, p =>
-    p.links?.[index]?.url === url ? { ...p, links: p.links.filter((_, i) => i !== index) } : null);
+  removeLink = (key, index, url) => this.repository.removeLink(key, index, url);
 
   addStage = (key, input) => this.apply(contract.stageName(input), name =>
-    this.repository.edit(all => {
-      const p = all[key];
+    this.repository.addStage(key, name));
 
-      if (!p) return null;
-      const ids = Object.values(all).flatMap(project => (project.stages ?? []).map(s => s.id));
-      const id = nextId("st", ids);
+  addTaskToStage = async (key, index, expected, task, onLinked) => {
+    if (!Number.isSafeInteger(task) || task < 1) return false;
+    const saved = await this.repository.addTask(key, index, expected, task);
 
-      p.stages = [...p.stages ?? [], { id, name, tasks: [] }];
-      return all;
-    }));
-
-  addTaskToStage = async (key, index, stageName, id, onLinked) => {
-    if (!id) return false;
-    let linkedStage;
-    const saved = await this.repository.update(key, p => {
-      const stage = p.stages?.[index];
-
-      if (!stage || stage.name !== stageName) {
-        this.say("project changed, try again");
-        return null;
-      }
-
-      if (stage.tasks.includes(id)) return p;
-      linkedStage = stage;
-      return {
-        ...p,
-        stages: p.stages.map((st, i) => i === index ? { ...st, tasks: [...st.tasks, id] } : st),
-      };
-    });
-
-    if (saved && linkedStage && onLinked) {
-      // Identify this exact stage; an existing link never belongs to this creation's Undo.
-      const setLink = present => this.repository.update(key, p => {
-        const at = linkedStage.id ? p.stages?.findIndex(s => s.id === linkedStage.id) : index;
-        const stage = p.stages?.[at];
-
-        if (!stage || (!linkedStage.id && stage.name !== stageName)) return null;
-        if (stage.tasks.includes(id) === present) return null;
-        const tasks = present ? [...stage.tasks, id] : stage.tasks.filter(t => t !== id);
-
-        return { ...p, stages: p.stages.map((st, i) => i === at ? { ...st, tasks } : st) };
-      });
-      onLinked(setLink);
-    }
-
-    return saved;
+    if (!saved) return this.say("project changed, try again");
+    if (saved.added && onLinked)
+      onLinked(present => this.repository.setTask(expected.id, task, present));
+    return true;
   };
 
   removeProjectRecord = (orm, key, before) => {
-    if (!before || !RecordOperations.matches(this.repository.read(orm, key)[key], before)) {
-      this.changedProject();
-      return null;
-    }
+    const result = this.repository.removeConfirmed(orm, key, before, RecordOperations.matches);
 
-    this.repository.delete(orm, key);
-    return { unusedCover: this.repository.sharesCover(orm, before.cover) ? null : before.cover };
+    if (!result) this.changedProject();
+    return result;
   };
 
   removeStageRecord = (orm, key, index, before, deleteTasks) => {
-    const record = this.repository.read(orm, key)[key];
-    const stage = record?.stages[index];
+    const stage = before && this.repository.stageWithTasks(orm, key, index, before);
 
-    if (!before || !stage || stage.id !== before.id || stage.name !== before.name
-      || !RecordOperations.matches(stage.tasks, before.tasks)) {
+    if (!stage || !RecordOperations.matches(stage.tasks, before.tasks)) {
       this.changedProject();
       return null;
     }
 
-    const stages = record.stages.filter((_, i) => i !== index);
-
-    this.repository.save(orm, key, { ...record, stages }, record);
+    this.repository.deleteStage(orm, stage.id);
     return new Set(deleteTasks ? stage.tasks : []);
   };
 }

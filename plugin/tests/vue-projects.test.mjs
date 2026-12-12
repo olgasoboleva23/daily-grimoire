@@ -29,15 +29,15 @@ before(async () => {
 
 // made-up projects: Garden (3 of 8 done, its first stage complete), Shed (no stages), Poem, Kite
 beforeEach(async t => {
-  const master = ["- [x] t1", "- [x] t2", "- [x] t3", "- [ ] t4", "- [ ] t5", "- [ ] t6", "- [ ] t7", "- [ ] t8"].join("\n");
-  const records = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(i => [`t${i}`, { name: `step ${i}` }]));
+  const master = ["- [x] 1", "- [x] 2", "- [x] 3", "- [ ] 4", "- [ ] 5", "- [ ] 6", "- [ ] 7", "- [ ] 8"].join("\n");
+  const records = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map(i => [i, { name: `step ${i}` }]));
   const projects = {
-    p1: { name: "Garden", status: "active", description: "beds by the wall", cover: null,
+    1: { name: "Garden", status: "active", description: "beds by the wall", cover: null,
       result: "a full basket", notes: "water at dawn",
-      stages: [{ id: "st1", name: "A", tasks: ["t1", "t2", "t3"] }, { id: "st2", name: "B", tasks: ["t4", "t5", "t6", "t7", "t8"] }] },
-    p2: { name: "Shed", status: "paused", description: "", cover: "Media/shed.webp", stages: [] },
-    p3: { name: "Poem", status: "idea", description: "", cover: null, stages: [] },
-    p4: { name: "Kite", status: "done", description: "", cover: null, stages: [] },
+      stages: [{ id: 1, name: "A", tasks: [1, 2, 3] }, { id: 2, name: "B", tasks: [4, 5, 6, 7, 8] }] },
+    2: { name: "Shed", status: "paused", description: "", cover: "Media/shed.webp", stages: [] },
+    3: { name: "Poem", status: "idea", description: "", cover: null, stages: [] },
+    4: { name: "Kite", status: "done", description: "", cover: null, stages: [] },
   };
   ({ files, app, io } = await testDatabase(t, vault({ "Media/shed.webp": "" })));
   app.vault.getResourcePath = f => `app://x/${f.path}`;
@@ -99,9 +99,9 @@ test("No cover: a block with the word project; a cover: its picture", () => {
 });
 
 test("a project page: stage buttons, the Links card with its links", () => {
-  projectStore.projects = new Map(Object.entries({ p1: { name: "Garden", status: "active", cover: null,
-    links: [{ title: "Seeds", url: "https://example.com/s" }], stages: [{ name: "A", tasks: [] }] } }));
-  const el = mount({ open: "p1" }).el;
+  projectStore.projects = new Map([[1, { name: "Garden", status: "active", cover: null,
+    links: [{ title: "Seeds", url: "https://example.com/s" }], stages: [{ id: 1, name: "A", tasks: [] }] }]]);
+  const el = mount({ open: 1 }).el;
   assert.ok(el.querySelector(".ui-project__stage [aria-label=rename]"));
   assert.ok(el.querySelector(".ui-project__stage [aria-label=delete]"));
   const a = el.querySelector(".ui-project__links a");
@@ -110,7 +110,7 @@ test("a project page: stage buttons, the Links card with its links", () => {
 });
 
 test("a project without links field has a Links card with + link only", () => {
-  const el = mount({ open: "p1" }).el;
+  const el = mount({ open: 1 }).el;
   assert.equal(el.querySelectorAll(".ui-project__links a").length, 0);
   assert.match(el.querySelector(".ui-project__links").textContent, /\+ link/);
 });
@@ -118,7 +118,7 @@ test("a project without links field has a Links card with + link only", () => {
 test("Clicking a card sets state.open", () => {
   const { el, view } = mount();
   cards(el)[1].click();
-  assert.equal(view.state.open, "p2");
+  assert.equal(view.state.open, 2);
 });
 
 test("a project card opens through projects.open (the router's step later)", async () => {
@@ -127,19 +127,19 @@ test("a project card opens through projects.open (the router's step later)", asy
   view.open = (k, e) => { opened.push(k); assert.ok(e instanceof MouseEvent); open(k); };
   cards(el)[0].click();
   await vue.nextTick();
-  assert.deepEqual(opened, ["p1"]);
+  assert.deepEqual(opened, [1]);
   assert.ok(el.querySelector(".ui-project"));
   el.querySelector(".ui-project__back").click();
   await vue.nextTick();
-  assert.deepEqual(opened, ["p1", null]);
+  assert.deepEqual(opened, [1, null]);
   assert.deepEqual(names(el), ["Garden", "Shed", "Poem", "Kite"]);
 });
 
 test("An open key in the store shows its page; one that isn't shows the list", () => {
-  const page = mount({ open: "p1" }).el;
+  const page = mount({ open: 1 }).el;
   assert.ok(page.querySelector(".ui-project"));
   assert.equal(page.querySelector(".ui-projects"), null);
-  const list = mount({ open: "p9" }).el;
+  const list = mount({ open: 9 }).el;
   assert.equal(list.querySelector(".ui-project"), null);
   assert.deepEqual(names(list), ["Garden", "Shed", "Poem", "Kite"]);
 });
@@ -153,14 +153,14 @@ test("No projects: UiEmpty 'No projects yet'", () => {
 test("A filter that matches nothing shows UiEmpty 'No <status> projects'", () => {
   const { el } = mount({ filter: "paused" });
   assert.equal(el.querySelector(".ui-empty"), null);
-  projectStore.projects = new Map(Object.entries({ p3: { name: "Poem", status: "idea", stages: [] } }));
+  projectStore.projects = new Map([[3, { name: "Poem", status: "idea", stages: [] }]]);
   const none = mount({ filter: "paused" }).el;
   assert.equal(none.querySelector(".ui-empty").textContent, "✦ No paused projects");
   assert.deepEqual(names(none), []);
 });
 
 // the project's page
-const saved = () => projectStore.projects.get("p1");
+const saved = () => projectStore.projects.get(1);
 const taskLines = () => taskStore.masterItems.map(item => item.raw).join("\n");
 const until = async ok => { for (let i = 0; i < 50 && !ok(); i++) await new Promise(r => setTimeout(r, 2)); };
 const stages = el => [...el.querySelectorAll(".ui-project__stage")];
@@ -169,7 +169,7 @@ const KEPT = "Journal entries are deleted. Tasks, calendar and history stay.";
 const button = (el, label) => [...el.querySelectorAll("button")].find(b => b.textContent.trim() === label);
 
 test("the header: the name, status, description, 3/8; ← Projects clears state.open", async () => {
-  const { el, view } = mount({ open: "p1" });
+  const { el, view } = mount({ open: 1 });
   const header = el.querySelector(".ui-project__header");
   assert.equal(header.querySelector(".ui-card__title-inner").textContent, "Garden");
   assert.equal(header.querySelector(".ui-status").textContent, "Active");
@@ -180,7 +180,7 @@ test("the header: the name, status, description, 3/8; ← Projects clears state.
 });
 
 test("the status pill: a menu of the four statuses, a pick saves it", async () => {
-  const { el } = mount({ open: "p1" });
+  const { el } = mount({ open: 1 });
   el.querySelector(".ui-project__status").click();
   assert.deepEqual(Menu.last.items.map(i => i.title), ["Idea", "Active", "Paused", "Done"]);
   assert.deepEqual(Menu.last.items.map(i => i.checked), [false, true, false, false]);
@@ -190,7 +190,7 @@ test("the status pill: a menu of the four statuses, a pick saves it", async () =
 });
 
 test("stages numbered 01, 02 with done/total; a complete stage starts folded and shows ✓", async () => {
-  const { el } = mount({ open: "p1" });
+  const { el } = mount({ open: 1 });
   assert.deepEqual(texts(el, ".ui-project__stage-num"), ["01", "02"]);
   assert.deepEqual(texts(el, ".ui-project__stage-name"), ["A", "B"]);
   assert.deepEqual(texts(el, ".ui-project__stage-count"), ["3/3", "0/5"]);
@@ -205,7 +205,7 @@ test("stages numbered 01, 02 with done/total; a complete stage starts folded and
 });
 
 test("a task row: checkbox (✅ static when done), TaskText, ✏️ and 📅 on open ones", async () => {
-  const { el } = mount({ open: "p1" });
+  const { el } = mount({ open: 1 });
   const [a, b] = stages(el);
   a.querySelector(".ui-project__fold").click();
   await vue.nextTick();
@@ -227,15 +227,15 @@ test("+ task reuses an existing task's picks and attaches the saved ID to the st
   Search.pickGrouped = async () => ({ name: "step 9", isNew: false, picks: { difficulty: "easy", area: "body" } });
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { editTaskLineModal: async () => "- [ ] step 9" } };
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     button(stages(el)[1], "+ task").click();
-    await until(() => saved().stages[1].tasks.includes("t9"));
-    assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8", "t9"]);
+    await until(() => saved().stages[1].tasks.includes(9));
+    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 9]);
     await Notice.last.querySelector("button").onclick();
-    assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8"]);
-    assert.equal(taskStore.records.get("t9"), undefined);
-    assert.ok(!taskLines().includes("t9"));
-    assert.deepEqual(saved().stages[0].tasks, ["t1", "t2", "t3"]);
+    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
+    assert.equal(taskStore.records.get(9), undefined);
+    assert.ok(!taskLines().includes("] 9"));
+    assert.deepEqual(saved().stages[0].tasks, [1, 2, 3]);
   } finally { Search.pickGrouped = pick; }
 });
 
@@ -249,7 +249,7 @@ test("+ task opens New task for a new name and needs difficulty and area", async
   } } };
 
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     button(stages(el)[1], "+ task").click();
     await until(() => windows.all.length);
     assert.equal(windows.all.length, 1);
@@ -267,32 +267,32 @@ test("+ task opens New task for a new name and needs difficulty and area", async
     assert.equal(submit.element.disabled, false);
     assert.deepEqual(native, []);
     await w.submit();
-    await until(() => saved().stages[1].tasks.includes("t9"));
+    await until(() => saved().stages[1].tasks.includes(9));
     assert.deepEqual(native, ["- [ ] Harvest [created:: 2026-11-12]"]);
-    assert.equal(taskStore.records.get("t9").name, "Harvest");
-    assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8", "t9"]);
+    assert.equal(taskStore.records.get(9).name, "Harvest");
+    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 9]);
     await Notice.last.querySelector("button").onclick();
-    assert.deepEqual(saved().stages[1].tasks, ["t4", "t5", "t6", "t7", "t8"]);
-    assert.equal(taskStore.records.get("t9"), undefined);
-    assert.ok(!taskLines().includes("t9"));
+    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
+    assert.equal(taskStore.records.get(9), undefined);
+    assert.ok(!taskLines().includes("] 9"));
   } finally { windows.restore(); }
 });
 
 test("+ stage submits its name to addStage", async () => {
-  const { el } = mount({ open: "p1" });
+  const { el } = mount({ open: 1 });
   const input = el.querySelector(".ui-project .ui-add-form__input");
   input.value = "Harvest";
   input.dispatchEvent(new Event("input"));
   await vue.nextTick();
   el.querySelector(".ui-project .ui-add-form__submit").click();
   await until(() => saved().stages.length === 3);
-  assert.deepEqual(saved().stages[2], { id: "st3", name: "Harvest", tasks: [] });
+  assert.deepEqual(saved().stages[2], { id: 3, name: "Harvest", tasks: [] });
 });
 
 test("Result and Notes show their text; Edit asks in ✦ Notes (lines), saves it", async () => {
   const windows = testWindows();
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     assert.equal(el.querySelector(".ui-project__result .ui-project__text").textContent, "a full basket");
     const notes = el.querySelector(".ui-project__notes");
     assert.equal(notes.querySelector(".ui-project__text").textContent, "water at dawn");
@@ -316,7 +316,7 @@ test("Result and Notes show their text; Edit asks in ✦ Notes (lines), saves it
 test("Edit of a project removed while its window is open writes nothing, no throw", async () => {
   const windows = testWindows();
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     button(el.querySelector(".ui-project__notes"), "Edit").click();
     const w = await windows.next();
     await seedProjects({});
@@ -330,7 +330,7 @@ test("Edit of a project removed while its window is open writes nothing, no thro
 test("stage ✏️ asks the new name in ✦ Rename stage, saves it; closed: nothing", async () => {
   const windows = testWindows();
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     stages(el)[1].querySelector("[aria-label=rename]").click();
     const w = await windows.next();
     assert.deepEqual(w.props, { title: "✦ Rename stage", name: "Name", value: "B", required: true,
@@ -350,7 +350,7 @@ test("stage ✏️ asks the new name in ✦ Rename stage, saves it; closed: noth
 test("Delete project? names the project and what is kept; closed it stays, else back", async () => {
   const windows = testWindows();
   try {
-    const shed = mount({ open: "p2" });
+    const shed = mount({ open: 2 });
     button(shed.el, "Delete project").click();
     const s = await windows.next();
     assert.deepEqual(s.props, { title: "Delete project?", submit: "Delete", lines: [
@@ -359,10 +359,10 @@ test("Delete project? names the project and what is kept; closed it stays, else 
     ] });
     await s.close();
     await new Promise(r => setTimeout(r, 10));
-    assert.equal(shed.view.state.open, "p2");
-    assert.ok(projectStore.projects.get("p2"));
+    assert.equal(shed.view.state.open, 2);
+    assert.ok(projectStore.projects.get(2));
 
-    const { el, view } = mount({ open: "p1" });
+    const { el, view } = mount({ open: 1 });
     button(el, "Delete project").click();
     const w = await windows.next();
     assert.equal(w.props.lines[1].text, KEPT);
@@ -425,15 +425,15 @@ test("✦ New project: Status lit Active, Create greyed until a name; the cover 
     // no Image Converter: the cover can't be saved, the window stays with what was typed
     assert.match(Notice.last, /image-converter/);
     assert.equal(windows.all.length, 1);
-    assert.equal(projectStore.projects.get("p5"), undefined);
+    assert.equal(projectStore.projects.get(5), undefined);
 
     converter();
     await w.submit();
     await until(() => seen.length);
-    const { name, description, status, cover } = projectStore.projects.get("p5");
+    const { name, description, status, cover } = projectStore.projects.get(5);
     assert.deepEqual({ name, description, status, cover },
       { name: "Orchard", description: "apples\npears", status: "idea", cover: "Media/orchard.webp" });
-    assert.deepEqual(seen, [["projects", { open: "p5" }]]);
+    assert.deepEqual(seen, [["projects", { open: 5 }]]);
     assert.equal(windows.all.length, 0);
   } finally { windows.restore(); }
 });
@@ -441,7 +441,7 @@ test("✦ New project: Status lit Active, Create greyed until a name; the cover 
 test("Edit project: its values from disk and the calendar checkbox; Save writes them", async () => {
   const windows = testWindows();
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     button(el, "Edit project").click();
     const w = await windows.next();
     assert.equal(w.title, "✦ Edit project");
@@ -478,7 +478,7 @@ test("Edit project: its values from disk and the calendar checkbox; Save writes 
 test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox deletes its open tasks", async () => {
   const windows = testWindows();
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     const master = taskLines();
     stages(el)[0].querySelector("[aria-label=delete]").click();
     const a = await windows.next();
@@ -499,14 +499,14 @@ test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox dele
     await until(() => saved().stages.length === 1);
     assert.deepEqual(saved().stages.map(s => s.name), ["A"]);
     await until(() => taskLines() !== master);
-    assert.equal(taskLines(), "- [x] t1\n- [x] t2\n- [x] t3");
+    assert.equal(taskLines(), "- [x] 1\n- [x] 2\n- [x] 3");
   } finally { windows.restore(); }
 });
 
 test("+ link: ✦ New link, Add greyed until a URL; not a web address or a failed write: it stays", async () => {
   const windows = testWindows();
   try {
-    const { el } = mount({ open: "p1" });
+    const { el } = mount({ open: 1 });
     button(el, "+ link").click();
     const w = await windows.next();
     assert.equal(w.title, "✦ New link");
