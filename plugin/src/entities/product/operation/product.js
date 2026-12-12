@@ -104,15 +104,11 @@ class ProductOperations extends RecordOperations {
     return and(eq(entries.id, id), eq(entries.product_id, item), isNull(entries.purchased_on));
   }
 
-  buyItem = async ({ listId, id }) => {
-    return await MarketItem.transaction(orm => {
-      const where = this.#openEntry(listId, id);
-
-      if (!orm.select({ id: entries.id }).from(entries).where(where).get()) return false;
-      orm.update(entries).set({ purchased_on: todayYmd() }).where(where).run();
-      return true;
-    }) || this.say(changed);
-  };
+  buyItem = async ({ listId, id }) =>
+    await MarketItem.transaction(orm => Boolean(orm.update(entries)
+      .set({ purchased_on: todayYmd() })
+      .where(this.#openEntry(listId, id)).returning({ id: entries.id }).get()))
+      || this.say(changed);
 
   removeItem = async ({ listId, id }) =>
     await MarketItem.transaction(orm => Boolean(orm.delete(entries)
