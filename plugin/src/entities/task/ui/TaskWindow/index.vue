@@ -23,10 +23,10 @@ const props = defineProps({
   stickers: { type: Array, default: () => [] },
 });
 const emit = defineEmits(["done"]);
-const { variants: presetVariants, currVariant, ...initial } = props.preset;
+const { variants: presetVariants, current_variant, ...initial } = props.preset;
 const v = reactive({
   difficulty: null, area: null, daytime: null, sticker: null, ...initial,
-  variantsText: (presetVariants ?? []).join("\n"), currVariant: currVariant ?? null,
+  variantsText: (presetVariants ?? []).join("\n"), current_variant: current_variant ?? null,
 });
 const hasName = "name" in initial;
 const ready = computed(() => (!props.isNew || contract.hasRequiredFields(v))
@@ -79,16 +79,16 @@ const pickSubtask = selected => pickExistingTask(id => !selected.includes(id)
   && !Task.contains(id, props.taskId, key => taskStore.records.get(key)), undefined, createSubtask);
 
 function submit() {
-  const { currVariant, ...picks } = v;
+  const { current_variant, ...picks } = v;
 
   delete picks.variantsText;
   if (picks.subtasks) picks.subtasks = picks.subtasks.map(id => drafts.get(id) ?? id);
   if (!props.variants) return emit("done", picks);
-  const next = names.value.length ? currVariant ?? names.value[0] : null;
+  const next = names.value.length ? current_variant ?? names.value[0] : null;
   const checked = contract.variants(names.value, next);
 
   if (!checked.valid) return void new Notice(checked.problem);
-  emit("done", { ...picks, variants: names.value, currVariant: next });
+  emit("done", { ...picks, variants: names.value, current_variant: next });
 }
 </script>
 
@@ -140,7 +140,7 @@ function submit() {
         />
       </UiField>
       <UiField name="Next variant">
-        <UiFieldChoice v-model="v.currVariant" :choices="nextChoices" />
+        <UiFieldChoice v-model="v.current_variant" :choices="nextChoices" />
       </UiField>
     </template>
     <UiField

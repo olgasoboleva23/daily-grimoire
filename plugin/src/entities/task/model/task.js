@@ -1,5 +1,5 @@
 // One task: its line in the Tasks plugin's Dataview format (status, rule, dates) and the
-// plugin's own part, its record in tasks.json (name, difficulty, area, daytime, goal, sticker,
+// plugin's own part, its record in SQLite (name, difficulty, area, daytime, goal, sticker,
 // subtasks), found by the line's id. The model reads these native fields:
 //   - [ ] / [x] done / [-] skipped · t12 (its id: the record's key)
 //   fields [key:: value]: repeat (the rule, up to its ]) · due · scheduled (wins over due) · start
@@ -105,12 +105,12 @@ export class Task extends LineItem {
   isOverdue(today) { return this.isOpen && !!this.date && this.date < today; }
   // its sticker's file name
   get sticker()    { return this.rec?.sticker ?? null; }
-  get currVariant(){
-    return this.variants.length ? this.rec?.currVariant ?? this.variants[0] : null;
+  get current_variant(){
+    return this.variants.length ? this.rec?.current_variant ?? this.variants[0] : null;
   }
   get variants()   { return this.rec?.variants ?? []; }
   get text()       {
-    return this.isOpen && this.currVariant ? `${this.name} · ${this.currVariant}` : this.name;
+    return this.isOpen && this.current_variant ? `${this.name} · ${this.current_variant}` : this.name;
   }
   // a name compared with another: its words (not an id, even if it looks like one), lowercased
   static nameKey = name => new Task(`- [ ] ${name}`).words.toLowerCase();
@@ -126,7 +126,7 @@ export class Task extends LineItem {
       daytime: this.daytime, sticker: this.sticker,
       ...this.rec?.subtasks?.length ? { subtasks: [...this.rec.subtasks] } : {},
       ...this.variants.length ? { variants: [...this.variants],
-        currVariant: this.currVariant } : {},
+        current_variant: this.current_variant } : {},
     };
   }
   firstDay(today) { return this.repeatRule?.firstDay(today) ?? null; }
@@ -180,7 +180,7 @@ export class Task extends LineItem {
     const open = tasks.filter(t => t.id === this.id && t.isOpen && t.isRecurring);
 
     if (!done.length || !open.length) return null;
-    const variant = this.currVariant;
+    const variant = this.current_variant;
     const result = contract.variants(variants, variant);
 
     if (!result.valid) throw new VariantProblem(result.problem);

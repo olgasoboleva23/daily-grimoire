@@ -3,19 +3,21 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { MarkdownRenderer, Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
+import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import {
-  settingsStore, CONFIG, DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS, applyConfig,
+  settingsStore, CONFIG, FOOD_DATA, applyConfig,
 } from "#/shared/config/index.js";
 
 // The recipe book: the page (the dishes, a search, + Dish, 🛒, ✏️) and a dish's window (its
 // ingredients with amounts, the marks, the recipe note's steps drawn below, 🛒 ✏️ 📄 🗑)
-let mount, reactive, RecipesPage, openDish, readRecipes, testWindows;
+let mount, reactive, RecipesPage, MarketCard, openDish, readRecipes, testWindows;
 before(async () => {
   HTMLElement.prototype.setText = function (t) { this.textContent = t; };
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
   ({ mount } = await import("@vue/test-utils"));
   ({ reactive } = await import("vue"));
   RecipesPage = (await import("#/pages/recipes/ui/index.vue")).default;
+  ({ MarketCard } = await import("#/widgets/market/index.js"));
   ({ openDish } = await import("#/widgets/dish-window/index.js"));
   ({ readRecipes } = await import("#/features/food-catalog/index.js"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
@@ -41,11 +43,16 @@ const DISH = {
   d2: { name: "Cake from the café", ingredients: [{ item: "m3", amount: null }], link: "" },
 };
 const NOTE = "---\ntype: recipe\n---\n\n## Steps\n- boil the milk\n";
-const files = () => vault({
-  [MARKET_RECORDS]: JSON.stringify(ITEMS), [DISHES]: JSON.stringify(DISH),
-  [FOOD_DATA]: JSON.stringify({ marks: MARKS }), [MARKET_LIST]: JSON.stringify({}),
-  "Recipes/Porridge.md": NOTE,
-});
+async function fixture(t, market = {}) {
+  const result = await testDatabase(t, vault({
+    [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
+    "Recipes/Porridge.md": NOTE,
+  }));
+  await seedMarket({ products: ITEMS, dishes: DISH, ...market });
+  return result;
+}
+const storedList = async () => (await readMarketRows()).list;
+const storedDishes = async () => (await readMarketRows()).dishes;
 // the page in the app's tab: its saved state (the tab picked) is the tab's ui.state.recipes;
 // types: the displayed type of each dish by id
 const TABS = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" },
@@ -60,8 +67,8 @@ const page = async (types = {}, recipes = { course: "all" }, tabs = TABS) => {
   });
 };
 
-test("the recipes page: a dish a row by name, its ingredients and marks; 📄 when it has a note", async () => {
-  files();
+test("the recipes page: a dish a row by name, its ingredients and marks; 📄 when it has a note", async t => {
+  await fixture(t);
   const w = await page();
   const rows = w.findAll(".ui-table__row");
 
@@ -71,8 +78,8 @@ test("the recipes page: a dish a row by name, its ingredients and marks; 📄 wh
   assert.equal(rows[0].find(".ui-recipes__marks").text(), "🍫");
 });
 
-test("the recipes page: the search finds a dish by its name or an ingredient", async () => {
-  files();
+test("the recipes page: the search finds a dish by its name or an ingredient", async t => {
+  await fixture(t);
   const w = await page();
 
   await w.find(".ui-recipes__search").setValue("oat");
@@ -81,8 +88,8 @@ test("the recipes page: the search finds a dish by its name or an ingredient", a
   assert.match(w.find(".ui-recipes__none").text(), /Nothing found/);
 });
 
-test("the recipes page: no dishes yet says so, + Dish opens the dish form", async () => {
-  vault({ [FOOD_DATA]: JSON.stringify({ marks: MARKS }) });
+test("the recipes page: no dishes yet says so, + Dish opens the dish form", async t => {
+  await fixture(t, { dishes: {} });
   const w = await page();
 
   assert.match(w.find(".ui-empty").text(), /No dishes yet/);
@@ -127,8 +134,8 @@ async function cart(button, answer = l => l) {
 }
 
 test("the recipes page: a dish's name opens its window; 🛒 asks, then puts its products on the list",
-  async () => {
-    const { files: written } = files();
+  async t => {
+    await fixture(t);
     const windows = testWindows();
     const w = await page();
 
@@ -148,47 +155,45 @@ test("the recipes page: a dish's name opens its window; 🛒 asks, then puts its
     assert.deepEqual(await cart(button, null),
       ["To the shopping list?", { dish: "Porridge", lines: [
         { on: true, name: "oats", amount: "1 чашка" }, { on: true, name: "milk", amount: "" }] }]);
-    assert.deepEqual(JSON.parse(written[MARKET_LIST]), {});
+    assert.deepEqual(await storedList(), {});
     await cart(button);
-    assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 чашка"}]},
-    l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: ""}]} });
+    assert.deepEqual(await storedList(), { 1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 чашка"}]},
+    2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: ""}]} });
     assert.match(Notice.last, /2 → Celestial Market/);
   });
 
-test("🛒: a product on the list already gets the dish's amount; the notice says so", async () => {
-  const { files: written } = vault({
-    [MARKET_RECORDS]: JSON.stringify(ITEMS), [DISHES]: JSON.stringify(DISH),
-    [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
-    [MARKET_LIST]: JSON.stringify({ l1: {item: "m1", done: null, needs: [{dish: "Muesli", amount: "2 cups"}]} }),
-  });
+test("🛒: a product on the list already gets the dish's amount; the notice says so", async t => {
+  await fixture(t, { list: { 1: { item: "m1", done: null, needs: [{ dish: "Muesli", amount: "2 cups" }] } } });
   const w = await page();
 
   await cart(w.findAll(".ui-recipes__cart")[1]);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Muesli", amount: "2 cups"}, {dish: "Porridge", amount: "1 чашка"}]},
-    l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: ""}]} });
+  assert.deepEqual(await storedList(), { 1: {item: "m1", done: null, needs: [{dish: "Muesli", amount: "2 cups"}, {dish: "Porridge", amount: "1 чашка"}]},
+    2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: ""}]} });
   assert.match(Notice.last, /1 → Celestial Market.*1 on the list already/);
 });
 
 test("the dish window: 🛒 asks too, then puts the dish's products on the list", async t => {
-  const { files: written } = files();
+  await fixture(t);
   const windows = testWindows();
   t.after(windows.restore);
   const w = await showDish(windows, "d2");
 
   assert.deepEqual(await cart(w.find(".ui-dish__cart")), ["To the shopping list?",
     { dish: "Cake from the café", lines: [{ on: true, name: "cocoa", amount: "" }] }]);
-  assert.equal(Object.keys(JSON.parse(written[MARKET_LIST])).length, 1);
+  assert.equal(Object.keys(await storedList()).length, 1);
 });
 
 test("portions scale main and alternative amounts and keep qualified amounts and the saved recipe intact", async t => {
-  const { files: written } = files();
-  written[DISHES] = JSON.stringify({ d1: { ...DISH.d1, ingredients: [
+  const recipe = { ...DISH.d1, ingredients: [
     { item: "m1", amount: { value: 150, to: 200, unit: "g" }, alt: [{ item: "m3", amount: { value: 0.5, to: 1, unit: "tsp" } }] },
     { item: "m2", amount: { text: "600 г (1 упаковка)" } },
-  ] } });
-  const before = written[DISHES];
+  ] };
+  await fixture(t, { dishes: { d1: recipe },
+    list: { 1: { item: "m1", done: null, needs: [{ dish: "Stew", amount: "400 g" }] } } });
   const windows = testWindows();
   t.after(windows.restore);
+  const market = mount(MarketCard, { props: { today: "2026-11-20" } });
+  t.after(() => market.unmount());
   const viewer = await showDish(windows, "d1");
   const amounts = () => viewer.findAll(".ui-dish__amount").map(el => el.text());
   const portions = viewer.get('select[aria-label="Порции"]');
@@ -199,17 +204,23 @@ test("portions scale main and alternative amounts and keep qualified amounts and
   assert.deepEqual(amounts(), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка) · исходное количество"]);
   const [, shown] = await cart(viewer.get(".ui-dish__cart"), line => ({ ...line, on: true }));
   assert.deepEqual(shown.lines.map(line => line.amount), ["600–800 г", "2–4 ч. л.", "600 г (1 упаковка)"]);
-  assert.deepEqual(Object.values(JSON.parse(written[MARKET_LIST])).map(line =>
-    [line.item, line.needs[0].amount]), [["m1", "600–800 г"], ["m3", "2–4 ч. л."], ["m2", "600 г (1 упаковка)"]]);
+  assert.deepEqual(await storedList(), {
+    1: { item: "m1", done: null, needs: [{ dish: "Stew", amount: "400 g" },
+      { dish: "Porridge", amount: "600–800 г" }] },
+    2: { item: "m3", done: null, needs: [{ dish: "Porridge", amount: "2–4 ч. л." }] },
+    3: { item: "m2", done: null, needs: [{ dish: "Porridge", amount: "600 г (1 упаковка)" }] },
+  });
+  assert.equal(market.findAll(".ui-market__need")[0].attributes("aria-label"),
+    "• Stew — 400 g\n• Porridge — 600–800 г\nИтого: 1000–1200 г");
   await portions.setValue("0.5");
   assert.deepEqual(amounts(), ["75–100 г", "0,25–0,5 ч. л.", "600 г (1 упаковка) · исходное количество"]);
   await portions.setValue("1");
   assert.deepEqual(amounts(), ["150–200 г", "½–1 ч. л.", "600 г (1 упаковка)"]);
-  assert.equal(written[DISHES], before);
+  assert.deepEqual(await storedDishes(), { d1: recipe });
 });
 
 test("the dish viewer renders the recipe steps with the window's owner", async t => {
-  const { app } = files();
+  const { app } = await fixture(t);
   const opened = [], windows = testWindows();
   app.workspace.openLinkText = path => opened.push(path);
   t.after(windows.restore);
@@ -235,10 +246,11 @@ test("the dish viewer renders the recipe steps with the window's owner", async t
 });
 
 test("the dish window: an ordered dish has no steps; a gone product is marked", async t => {
-  vault({
-    [MARKET_RECORDS]: JSON.stringify(ITEMS), [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
-    [DISHES]: JSON.stringify({ d2: { ...DISH.d2, ingredients: [{ item: "m7", amount: null }] } }),
+  await fixture(t, {
+    products: { ...ITEMS, m7: { name: "Gone", type: "food" } },
+    dishes: { d2: { ...DISH.d2, ingredients: [{ item: "m7", amount: null }] } },
   });
+  await seedMarket({ products: { m7: { name: "Gone", type: "food", deleted: true } } });
   const windows = testWindows();
   t.after(windows.restore);
   const w = await showDish(windows, "d2");
@@ -248,7 +260,7 @@ test("the dish window: an ordered dish has no steps; a gone product is marked", 
 });
 
 test("a dish reopened during note loading draws the current note", async t => {
-  const { app } = files();
+  const { app } = await fixture(t);
   const windows = testWindows();
   t.after(windows.restore);
   let finish;
@@ -269,8 +281,8 @@ test("a dish reopened during note loading draws the current note", async t => {
 });
 
 test("the dish window: 🗑 asks Delete dish? with its name; closed it stays, Delete deletes, closes",
-  async () => {
-    const { files: written } = files();
+  async t => {
+    await fixture(t);
     const windows = testWindows();
 
     try {
@@ -281,12 +293,12 @@ test("the dish window: 🗑 asks Delete dish? with its name; closed it stays, De
       assert.deepEqual(no.props, { title: "Delete dish?", submit: "Delete",
         lines: [{ name: "Dish", text: "Cake from the café" }] });
       await no.close();
-      assert.deepEqual(Object.keys(JSON.parse(written[DISHES])), ["d1", "d2"]);
+      assert.deepEqual(Object.keys(await storedDishes()), ["d1", "d2"]);
       assert.equal(windows.all.length, 1);
       await w.find(".ui-dish__delete").trigger("click");
       await (await windows.next()).submit();
       await tick();
-      assert.deepEqual(JSON.parse(written[DISHES]).d2, { ...DISH.d2, deleted: true });
+      assert.deepEqual((await storedDishes()).d2, { ...DISH.d2, deleted: true });
       const recipes = await page();
       assert.deepEqual(recipes.findAll(".ui-recipes__name").map(n => n.text()), ["🍲 Porridge 📄"]);
       await recipes.find(".ui-recipes__search").setValue("cake");
@@ -296,8 +308,8 @@ test("the dish window: 🗑 asks Delete dish? with its name; closed it stays, De
   });
 
 test("the recipes page: a tab a course, its count following the search; the tab is saved state",
-  async () => {
-    files();
+  async t => {
+    await fixture(t);
     const recipes = reactive({ course: "all" });
     const w = await page({ d1: "main" }, recipes);
     const tabs = () => w.findAll(".ui-tabs__tab").map(t => t.text());
@@ -314,16 +326,16 @@ test("the recipes page: a tab a course, its count following the search; the tab 
     assert.deepEqual(names(), ["🍲 Cake from the café"]);
   });
 
-test("the recipes page: a course with no dishes yet says so", async () => {
-  files();
+test("the recipes page: a course with no dishes yet says so", async t => {
+  await fixture(t);
   const w = await page({}, { course: "soup" });
 
   assert.equal(w.find(".ui-recipes__none").text(), "Nothing here yet");
 });
 
 test("the recipes page: the tabs are ⚙ Settings' (their names and order); a gone one shows all",
-  async () => {
-    files();
+  async t => {
+    await fixture(t);
     const w = await page({ d1: "main" }, { course: "soup" }, [{ key: "main", name: "Второе" }]);
 
     assert.deepEqual(w.findAll(".ui-tabs__tab").map(t => t.text()), ["All 2", "Второе 1", "Other 1"]);
@@ -367,12 +379,11 @@ test("⚙ Settings saves recipe tabs by key and name, including an empty list", 
 
 test("an alternative of two products: «oats / cocoa + milk» on the page, each with its amount "
   + "under the main one in the window and in 🛒 (unticked there)", async t => {
-  const { files: written } = vault({
-    [MARKET_RECORDS]: JSON.stringify(ITEMS), [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
-    [DISHES]: JSON.stringify({ d1: { ...DISH.d1, ingredients: [{ item: "m1", amount: { value: 1, unit: "cup" },
-      alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }, { item: "m2", amount: { value: 1, unit: "glass" } }] }] } }),
-    [MARKET_LIST]: JSON.stringify({}),
-  });
+  await fixture(t, { dishes: { d1: { ...DISH.d1, ingredients: [
+    { item: "m1", amount: { value: 1, unit: "cup" }, alt: [
+      { item: "m3", amount: { value: 2, unit: "tsp" } }, { item: "m2", amount: { value: 1, unit: "glass" } },
+    ] },
+  ] } } });
   const w = await page();
 
   assert.equal(w.find(".ui-recipes__ingredients").text(), "oats / cocoa + milk");
@@ -380,8 +391,8 @@ test("an alternative of two products: «oats / cocoa + milk» on the page, each 
 
   assert.deepEqual(asked.lines, [{ on: true, name: "oats", amount: "1 чашка" },
     { on: false, name: "↳ cocoa", amount: "2 ч. л." }, { on: false, name: "↳ milk", amount: "1 стакан" }]);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 ч. л."}]},
-    l2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "1 стакан"}]} });
+  assert.deepEqual(await storedList(), { 1: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 ч. л."}]},
+    2: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "1 стакан"}]} });
 
   const windows = testWindows();
   t.after(windows.restore);
@@ -392,38 +403,36 @@ test("an alternative of two products: «oats / cocoa + milk» on the page, each 
   [["cocoa", "2 ч. л."], ["milk", "1 стакан"]]);
 });
 
-test("🛒: an amount changed in the window goes onto the list", async () => {
-  const { files: written } = files();
+test("🛒: an amount changed in the window goes onto the list", async t => {
+  await fixture(t);
   const w = await page();
 
   await cart(w.findAll(".ui-recipes__cart")[1],
     l => ({ ...l, amount: l.name === "oats" ? "2 cups" : "" }));
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]).l1, { item: "m1", done: null, needs: [{ dish: "Porridge", amount: "2 cups" }] });
+  assert.deepEqual((await storedList())["1"], { item: "m1", done: null, needs: [{ dish: "Porridge", amount: "2 cups" }] });
 });
 
-test("🛒: a line a checkbox, all ticked; an unticked line stays off the list", async () => {
-  const { files: written } = files();
+test("🛒: a line a checkbox, all ticked; an unticked line stays off the list", async t => {
+  await fixture(t);
   const w = await page();
 
   await cart(w.findAll(".ui-recipes__cart")[1], l => ({ ...l, on: l.name !== "milk" }));
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 чашка"}]} });
+  assert.deepEqual(await storedList(), { 1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "1 чашка"}]} });
 });
 
-test("🛒: all unticked: nothing is added, and the notice says so", async () => {
-  const { files: written } = files();
+test("🛒: all unticked: nothing is added, and the notice says so", async t => {
+  await fixture(t);
   const w = await page();
 
   await cart(w.findAll(".ui-recipes__cart")[1], l => ({ ...l, on: false }));
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), {});
+  assert.deepEqual(await storedList(), {});
   assert.match(Notice.last, /nothing ticked/);
 });
 
-test("✏️ on the page and in the dish window: the form gets each line's alternative", async () => {
-  vault({
-    [MARKET_RECORDS]: JSON.stringify(ITEMS), [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
-    [DISHES]: JSON.stringify({ d1: { ...DISH.d1, ingredients: [
-      { item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }] }] } }),
-  });
+test("✏️ on the page and in the dish window: the form gets each line's alternative", async t => {
+  await fixture(t, { dishes: { d1: { ...DISH.d1, ingredients: [
+    { item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }] },
+  ] } } });
   const windows = testWindows(), asked = [];
   const readPicks = async () => {
     const f = await windows.next();
@@ -446,33 +455,31 @@ test("✏️ on the page and in the dish window: the form gets each line's alter
 });
 
 
-test("the cart skips archived mains and alternatives but keeps active and missing ingredient rows", async () => {
+test("the cart uses the saved archive status and keeps active ingredients", async t => {
   const recipe = { ...DISH.d1, ingredients: [
     { item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m2", amount: { value: 2, unit: "cup" } }] },
-    { item: "m3", amount: { value: 1, unit: "tsp" }, alt: [{ item: "m4", amount: null }, { item: "m7", amount: null }] },
+    { item: "m3", amount: { value: 1, unit: "tsp" }, alt: [
+      { item: "m4", amount: null }, { item: "m7", amount: null },
+    ] },
   ] };
-  const { files: written } = vault({
-    [MARKET_RECORDS]: JSON.stringify({ ...ITEMS, m4: { name: "sugar", type: "food" } }),
-    [DISHES]: JSON.stringify({ d1: recipe }), [MARKET_LIST]: JSON.stringify({}),
+  const sugar = { name: "sugar", type: "food" };
+  await fixture(t, {
+    products: { ...ITEMS, m4: sugar, m7: { name: "Gone", type: "food" } },
+    dishes: { d1: recipe },
   });
+  await seedMarket({ products: { m7: { name: "Gone", type: "food", deleted: true } } });
   const w = await page();
-  const records = JSON.parse(written[MARKET_RECORDS]);
-  records.m1.deleted = true;
-  records.m4.deleted = true;
-  written[MARKET_RECORDS] = JSON.stringify(records);
+  await seedMarket({ products: { m1: { ...ITEMS.m1, deleted: true }, m4: { ...sugar, deleted: true } } });
   const [, asked] = await cart(w.get(".ui-recipes__cart"), l => ({ ...l, on: true }));
 
   assert.deepEqual(asked.lines, [
     { on: false, name: "↳ milk", amount: "2 чашки" }, { on: true, name: "cocoa", amount: "1 ч. л." },
-    { on: false, name: "↳ m7", amount: "" },
   ]);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "2 чашки"}]},
-    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "1 ч. л."}]} });
-  records.m2.deleted = true;
-  records.m3.deleted = true;
-  written[MARKET_RECORDS] = JSON.stringify(records);
+  assert.deepEqual(await storedList(), { 1: {item: "m2", done: null, needs: [{dish: "Porridge", amount: "2 чашки"}]},
+    2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "1 ч. л."}]} });
+  await seedMarket({ products: { m2: { ...ITEMS.m2, deleted: true }, m3: { ...ITEMS.m3, deleted: true } } });
   const [, onlyMissing] = await cart(w.get(".ui-recipes__cart"));
-  assert.deepEqual(onlyMissing.lines, [{ on: false, name: "↳ m7", amount: "" }]);
+  assert.deepEqual(onlyMissing.lines, []);
   assert.match(Notice.last, /nothing ticked, nothing added/);
-  assert.deepEqual(JSON.parse(written[DISHES]).d1, recipe);
+  assert.deepEqual((await storedDishes()).d1, recipe);
 });

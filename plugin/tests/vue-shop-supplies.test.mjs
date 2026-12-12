@@ -3,16 +3,14 @@ import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { loadMarketFiles } from "./stubs/market.mjs";
-import { useProductCatalogStore, useShoppingListStore } from "#/entities/product/index.js";
-import { MARKET_LIST, MARKET_RECORDS, PURCHASES_JSON } from "#/shared/config/index.js";
+import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
+import { editProduct } from "#/entities/product/index.js";
+import { PURCHASES_JSON } from "#/shared/config/index.js";
 import { useRewardStore, usePurchaseStore } from "#/entities/shop/index.js";
 import { Notice } from "obsidian";
 
-const shoppingListStore = useShoppingListStore();
 const rewardStore = useRewardStore();
 const purchaseStore = usePurchaseStore();
-const productCatalogStore = useProductCatalogStore();
 
 let mount, nextTick, ShopPage, SuppliesPage, testWindows;
 before(async () => {
@@ -74,34 +72,30 @@ test("Shop refreshes its balance when the earned gold changes", async t => {
 test("Supplies updates its purchase forecast and shopping-list status as the two stores change", async t => {
   const tea = { name: "Tea", type: "food" };
   const entries = {
-    l1: { item: "m1", done: "2026-10-13" },
-    l2: { item: "m1", done: "2026-10-20" },
-    l3: { item: "m1", done: "2026-10-27" },
+    1: { item: "m1", done: "2026-10-13" },
+    2: { item: "m1", done: "2026-10-20" },
+    3: { item: "m1", done: "2026-10-27" },
   };
-  const { files } = vault({
-    [MARKET_LIST]: JSON.stringify(entries), [MARKET_RECORDS]: JSON.stringify({ m1: tea }),
-  });
-  loadMarketFiles({});
+  await testDatabase(t);
   const page = mount(SuppliesPage);
   t.after(() => page.unmount());
   assert.equal(page.get("h2").text(), "Supplies");
   assert.equal(page.get(".ui-card--hero .ui-supplies").text(), "✦ Nothing bought twice yet");
 
-  loadMarketFiles(files);
+  await seedMarket({ products: { m1: tea }, list: entries });
   await nextTick();
   assert.equal(page.get(".ui-group-header").text(), "🌿 Harvest");
   assert.equal(page.get(".ui-supplies__row--due .ui-supplies__info").text(), "9 of ~7 days ⏳");
 
   await page.get(".ui-btn--pill").trigger("click");
   await tick();
-  assert.deepEqual(JSON.parse(files[MARKET_LIST]), { ...entries, l4: { item: "m1", done: null } });
+  assert.deepEqual((await readMarketRows()).list, { ...entries, 4: { item: "m1", done: null } });
   assert.equal(Notice.last, "✦ Tea → Celestial Market");
-  shoppingListStore.entries = JSON.parse(files[MARKET_LIST]);
   await nextTick();
   assert.equal(page.get(".ui-supplies__info").text(), "on the shopping list ✦");
   assert.equal(page.find(".ui-btn--pill").exists(), false);
 
-  productCatalogStore.products = { m1: { name: "Herbal tea", type: "health" } };
+  assert.equal(await editProduct("m1", { name: "Herbal tea", type: "health" }, tea), true);
   await nextTick();
   assert.equal(page.get(".ui-group-header").text(), "✨ Vitality");
   assert.equal(page.get(".ui-supplies__name").text(), "Herbal tea");
@@ -110,13 +104,13 @@ test("Supplies updates its purchase forecast and shopping-list status as the two
 test("Supplies: ✎ opens the item's Edit item window", async t => {
   const windows = testWindows();
   t.after(() => windows.restore());
-  const { files } = vault({
-    [MARKET_LIST]: JSON.stringify({
-      l1: { item: "m1", done: "2026-10-01" }, l2: { item: "m1", done: "2026-11-01" },
-    }),
-    [MARKET_RECORDS]: JSON.stringify({ m1: { name: "rice", type: "food" } }),
+  await testDatabase(t);
+  await seedMarket({
+    list: {
+      1: { item: "m1", done: "2026-10-01" }, 2: { item: "m1", done: "2026-11-01" },
+    },
+    products: { m1: { name: "rice", type: "food" } },
   });
-  loadMarketFiles(files);
   const page = mount(SuppliesPage);
   t.after(() => page.unmount());
   await page.get('[aria-label="edit item"]').trigger("click");

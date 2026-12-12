@@ -15,7 +15,8 @@ export class Dish extends RecordModel {
     let missing = false;
     const ingredients = d.ingredients.map(({ item, amount, alt }) => {
       const product = products.get(item);
-      const alternatives = (Array.isArray(alt) ? alt : []).map(({ item, amount }) => {
+      const choices = Array.isArray(alt) ? alt.filter(choice => choice?.item) : [];
+      const alternatives = choices.map(({ item, amount }) => {
         const replacement = products.get(item);
 
         if (!replacement) missing = true;

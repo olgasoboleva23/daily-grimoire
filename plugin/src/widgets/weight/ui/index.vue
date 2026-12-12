@@ -7,17 +7,19 @@
 // @ts-check
 import { computed, ref, watch } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import UiMissing from "#/shared/ui/UiMissing.vue";
 import { confirm, openWindow } from "#/shared/ui/Window/index.ts";
-import { WEIGHT_JSON } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
-import { logWeight, logBody, NewJournalWindow, removeJournal, useWeightStore } from "#/entities/weight/index.js";
+import { logWeight, logBody, NewJournalWindow, removeJournal } from "#/entities/weight/index.js";
 import WeightMode from "./WeightMode.vue";
 import BodyLogMode from "./BodyLogMode.vue";
 import { useCycleStore } from "#/entities/cycle/index.js";
 import { WeightOverview } from "../model/weightOverview.js";
 
 const props = defineProps({
+  records: {
+    type: /** @type {import("vue").PropType<ConstructorParameters<typeof WeightOverview>[0]>} */
+      (Array), required: true,
+  },
   journals: {
     type: /** @type {import("vue").PropType<ConstructorParameters<typeof WeightOverview>[1]>} */
       (Array), required: true,
@@ -26,10 +28,9 @@ const props = defineProps({
   today: { type: String, required: true },
 });
 const emit = defineEmits(["drawn"]);
-const weightStore = useWeightStore();
 const cycleStore = useCycleStore();
 const overview = computed(() =>
-  new WeightOverview(weightStore.entries, props.journals, cycleStore.log, props.today, props.day));
+  new WeightOverview(props.records, props.journals, cycleStore.log, props.today, props.day));
 watch(overview, () => emit("drawn"), { flush: "post" });
 const w = computed(() => overview.value.weight), logs = computed(() => overview.value.logs);
 const mode = ref("weight");   // or "log"
@@ -124,7 +125,6 @@ const saveLog = () =>
       @save="saveLog"
       @delete="deleteJournal(log)"
     />
-    <UiMissing v-else-if="w.missing" :path="WEIGHT_JSON" />
     <WeightMode
       v-else
       v-model="kg"

@@ -3,7 +3,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { settingsStore, DISHES, FOOD_DATA, MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
+import { settingsStore, FOOD_DATA } from "#/shared/config/index.js";
+import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 
 // The recipe book's windows: the dish form (its ingredients, an
 // ingredient's alternatives in their own window, a product picked or edited in the market's
@@ -16,10 +17,10 @@ const ITEMS = {
 const DISH = { name: "Porridge", type: "main", link: "",
   ingredients: [{ item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }] },
     { item: "m2", amount: null }] };
-const files = (dishes = { d1: DISH }) => vault({
-  [MARKET_RECORDS]: JSON.stringify(ITEMS), [DISHES]: JSON.stringify(dishes),
-  [FOOD_DATA]: JSON.stringify({ marks: [] }), [MARKET_LIST]: JSON.stringify({}),
-});
+async function fixture(t, dishes = { d1: DISH }, products = ITEMS) {
+  await testDatabase(t, vault({ [FOOD_DATA]: JSON.stringify({ marks: [] }) }));
+  await seedMarket({ products, dishes });
+}
 const TYPES = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" }];
 let Search, testWindows, windows, openDishForm, openCart, readRecipes;
 before(async () => {
@@ -42,11 +43,11 @@ const lines = w => w.wrapper.findAll(".ui-field-list__line:not(.ui-field-list__l
 const picks = (w, n) => lines(w)[n].findAll(".ui-field-pick__button");
 const choices = w => w.wrapper.findAll(".ui-field-choice");
 const lit = w => choices(w).filter(c => c.classes("mod-cta")).map(c => c.text());
-const dish = (written, id) => JSON.parse(written[DISHES])[id];
+const dish = async id => (await readMarketRows()).dishes[id];
 
 test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save greyed until a name "
   + "and a line with a product", async t => {
-  const { files: written } = files({});
+  await fixture(t, {});
   const running = openDishForm({ name: "Stew" });
   const w = await windows.next();
 
@@ -73,13 +74,13 @@ test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save 
   await w.submit();
 
   assert.equal(await running, "d1");
-  assert.deepEqual(dish(written, "d1"),
+  assert.deepEqual(await dish("d1"),
     { name: "Stew", type: "", link: "", ingredients: [{ item: "m2", amount: null }] });
 });
 
 test("Edit dish: its lines (Or «a + b»), its type lit; a chosen product opens Edit item, its new "
-  + "name shown after", async () => {
-  const { files: written } = files({ d1: { ...DISH, ingredients: [{ ...DISH.ingredients[0],
+  + "name shown after", async t => {
+  await fixture(t, { d1: { ...DISH, ingredients: [{ ...DISH.ingredients[0],
     alt: [{ item: "m3", amount: null }, { item: "m2", amount: null }] }] } });
   const running = openDishForm({ id: "d1" });
   const w = await windows.next();
@@ -100,11 +101,11 @@ test("Edit dish: its lines (Or «a + b»), its type lit; a chosen product opens 
   await choices(w)[0].trigger("click");   // —: no type
   await w.submit();
   assert.equal(await running, "d1");
-  assert.equal(dish(written, "d1").type, "");
+  assert.equal((await dish("d1")).type, "");
 });
 
-test("edit quantities and units independently for a product and its alternative", async () => {
-  const { files: written } = files({ d1: { ...DISH, ingredients: [
+test("edit quantities and units independently for a product and its alternative", async t => {
+  await fixture(t, { d1: { ...DISH, ingredients: [
     { item: "m1", amount: { value: 150, to: 200, unit: "g" }, alt: [{ item: "m3", amount: { value: 0.5, unit: "tsp" } }] },
     { item: "m2", amount: { text: "100 мл (по желанию)" } },
   ] } });
@@ -130,19 +131,19 @@ test("edit quantities and units independently for a product and its alternative"
   await alt.submit();
   await w.submit();
   assert.equal(await running, "d1");
-  assert.deepEqual(dish(written, "d1").ingredients, [
+  assert.deepEqual((await dish("d1")).ingredients, [
     { item: "m1", amount: { value: 1.5, to: 2, unit: "kg" }, alt: [{ item: "m3", amount: { value: 0.5, to: 1, unit: "tbsp" } }] },
     { item: "m2", amount: { text: "100 мл (по желанию)" } },
   ]);
 });
 
 test("Edit dish: changed meanwhile, the notice, the window stays; a gone dish: no window",
-  async () => {
-    const { files: written } = files();
+  async t => {
+    await fixture(t);
     const running = openDishForm({ id: "d1" });
     const w = await windows.next();
 
-    written[DISHES] = JSON.stringify({ d1: { ...DISH, name: "Oat porridge" } });
+    await seedMarket({ dishes: { d1: { ...DISH, name: "Oat porridge" } } });
     await w.submit();
     assert.equal(Notice.last, "✦ dish could not be saved. Open it again to edit.");
     assert.equal(windows.all.includes(w), true);
@@ -156,7 +157,7 @@ test("Edit dish: changed meanwhile, the notice, the window stays; a gone dish: n
 
 test("Or: «Instead of …», a table of Product and Amount; OK gives the lines with a product",
   async t => {
-    const { files: written } = files();
+    await fixture(t);
     const running = openDishForm({ id: "d1" });
     const w = await windows.next();
 
@@ -180,13 +181,13 @@ test("Or: «Instead of …», a table of Product and Amount; OK gives the lines 
     assert.equal(picks(w, 0)[1].text(), "cocoa + milk");
     await w.submit();
     assert.equal(await running, "d1");
-    assert.deepEqual(dish(written, "d1").ingredients[0].alt,
+    assert.deepEqual((await dish("d1")).ingredients[0].alt,
       [{ item: "m3", amount: { value: 2, unit: "tsp" } }, { item: "m2", amount: { text: "1 glass" } }]);
     assert.deepEqual(DISH.ingredients[0].alt, [{ item: "m3", amount: { value: 2, unit: "tsp" } }]);
   });
 
-test("Instead of …: closed, the line keeps its alternatives", async () => {
-  files();
+test("Instead of …: closed, the line keeps its alternatives", async t => {
+  await fixture(t);
   const running = openDishForm({ id: "d1" });
   const w = await windows.next();
 
@@ -198,8 +199,8 @@ test("Instead of …: closed, the line keeps its alternatives", async () => {
 });
 
 test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): main lines ticked, "
-  + "alternatives (↳) not; amounts editable; Add puts the ticked ones", async () => {
-  const { files: written } = files();
+  + "alternatives (↳) not; amounts editable; Add puts the ticked ones", async t => {
+  await fixture(t);
   const [d] = (await readRecipes()).dishes;
   const running = openCart(d);
   const w = await windows.next();
@@ -221,14 +222,14 @@ test("To the shopping list?: the dish, a fixed table (Buy, Product, Amount): mai
   await w.submit();
 
   assert.deepEqual(await running, { added: 2, joined: 0 });
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), { l1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "2 cups"}]},
-    l2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 ч. л."}]} });
+  assert.deepEqual((await readMarketRows()).list, { 1: {item: "m1", done: null, needs: [{dish: "Porridge", amount: "2 cups"}]},
+    2: {item: "m3", done: null, needs: [{dish: "Porridge", amount: "2 ч. л."}]} });
   assert.match(Notice.last, /2 → Celestial Market/);
   assert.deepEqual(d.ingredients[0].amount, { value: 1, unit: "cup" });   // the dish given is not changed
 });
 
-test("To the shopping list?: nothing ticked, the notice, nothing added", async () => {
-  const { files: written } = files();
+test("To the shopping list?: nothing ticked, the notice, nothing added", async t => {
+  await fixture(t);
   const [d] = (await readRecipes()).dishes;
   const running = openCart(d);
   const w = await windows.next();
@@ -236,14 +237,13 @@ test("To the shopping list?: nothing ticked, the notice, nothing added", async (
   for (const l of lines(w)) await l.find("input[type=checkbox]").setValue(false);
   await w.submit();
   assert.match(Notice.last, /nothing ticked/);
-  assert.deepEqual(JSON.parse(written[MARKET_LIST]), {});
+  assert.deepEqual((await readMarketRows()).list, {});
   await w.close();
   assert.equal(await running, null);
 });
 
-test("the dish form offers active products and keeps stored ingredients when only the name changes", async () => {
-  const { files: written } = files();
-  written[MARKET_RECORDS] = JSON.stringify({ ...ITEMS, m3: { ...ITEMS.m3, deleted: true } });
+test("the dish form offers active products and keeps stored ingredients when only the name changes", async t => {
+  await fixture(t, { d1: DISH }, { ...ITEMS, m3: { ...ITEMS.m3, deleted: true } });
   const running = openDishForm({ id: "d1" });
   const w = await windows.next();
 
@@ -251,5 +251,5 @@ test("the dish form offers active products and keeps stored ingredients when onl
   await w.wrapper.find("input").setValue("Weekend porridge");
   await w.submit();
   assert.equal(await running, "d1");
-  assert.deepEqual(dish(written, "d1"), { ...DISH, name: "Weekend porridge" });
+  assert.deepEqual(await dish("d1"), { ...DISH, name: "Weekend porridge" });
 });

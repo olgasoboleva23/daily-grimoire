@@ -1,5 +1,6 @@
 // Publish definitions and occurrences from the same saved database version.
-import { taskDatabase } from "../repository/taskDatabase.js";
+import { TaskTables } from "../repository/taskTables.js";
+import { Collection } from "#/shared/db/collection.js";
 import { Store } from "#/shared/lib/store.js";
 import { Task } from "../task.js";
 import { records } from "../repository/tasks.js";
@@ -13,16 +14,20 @@ class TaskStore extends Store {
       },
     });
     this.repository = repository;
+    Collection.watch({
+      scope: "tasks",
+      onChange: rows => this.#publish(rows),
+      onClose: () => { this.state.ready = false; },
+    });
   }
 
-  async start(plugin) {
-    await taskDatabase.start(plugin, (records, items) => {
-      Object.assign(this.state, this.repository.tasksFrom(records), { masterItems: items, ready: true });
-    });
-    plugin.register(() => { this.state.ready = false; });
+  #publish(rows) {
+    const tables = new TaskTables(rows);
+    Object.assign(this.state, this.repository.tasksFrom(tables.allRecords()),
+      { masterItems: tables.items(), ready: true });
   }
 }
 
 const store = new TaskStore({ repository: records });
+
 export const taskStore = store.state;
-export const startTasks = plugin => store.start(plugin);

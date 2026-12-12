@@ -11,7 +11,7 @@ export { Task } from "./model/task.js";
 
 export { VariantProblem } from "./model/variant.js";
 
-export { taskStore, startTasks } from "./model/store/task.js";
+export { taskStore } from "./model/store/task.js";
 
 export { taskDatabase } from "./model/repository/taskDatabase.js";
 

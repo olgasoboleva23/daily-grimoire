@@ -14,8 +14,8 @@ export const hasRequiredFields = record => !!(record.subtasks?.length
 
 export const variantNames = text => text.split("\n").map(s => s.trim()).filter(Boolean);
 
-export function variants(names, currVariant) {
-  const queue = check(schema.queue, { variants: names, currVariant });
+export function variants(names, current_variant) {
+  const queue = check(schema.queue, { variants: names, current_variant });
 
   if (!queue.valid) return queue;
   // Ajv indexes strings on an object. Prefixing also distinguishes duplicate "__proto__" names.
@@ -36,7 +36,7 @@ export function task(input, record) {
   result.value.difficulty = difficultyOf(updated);
   result.value.area = areaOf(updated);
   if (!("variants" in input)) return result;
-  const queue = variants(input.variants, input.currVariant);
+  const queue = variants(input.variants, input.current_variant);
 
   return queue.valid ? ok({ ...result.value, ...queue.value }) : queue;
 }

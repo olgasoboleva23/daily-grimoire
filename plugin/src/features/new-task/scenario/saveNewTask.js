@@ -34,7 +34,7 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
     ...resultFields.value, name: final, ...pick.pool ? { pool: true } : {},
   };
   const record = { ...records.get(id), ...patch };
-  const checked = taskContract.variants(record.variants ?? [], record.currVariant);
+  const checked = taskContract.variants(record.variants ?? [], record.current_variant);
 
   if (!checked.valid) return void new Notice(checked.problem);
   const patches = { ...drafts.records, [id]: patch };
@@ -54,7 +54,7 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
     return void say(error.message);
   }
 
-  if (variant !== null) patch.currVariant = variant;
+  if (variant !== null) patch.current_variant = variant;
   const treeRecords = { ...parsed, ...drafts.records, [id]: record };
   const lines = back.line.split("\n").map(line => withSubtasks(line, treeRecords)).join("\n");
   if (!await saveRecords(patches, expected, tables)) return false;

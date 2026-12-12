@@ -1,5 +1,7 @@
 // Catalog products, shopping-list operations and purchase history.
-export { useProductCatalogStore, useShoppingListStore } from "./model/store/product.js";
+export {
+  productCatalogRevision, useProductCatalogStore, useShoppingListStore,
+} from "./model/store/product.js";
 
 export { Market } from "./model/market.js";
 

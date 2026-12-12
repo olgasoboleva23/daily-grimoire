@@ -1,4 +1,4 @@
-// Record operations validate input before changing a vault file.
+// Record operations validate input before changing stored data.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
@@ -7,7 +7,8 @@ import { markDay, saveCycleDate } from "#/entities/cycle/index.js";
 import { createDoc, KINDS } from "#/entities/doc/index.js";
 import { buy } from "#/entities/shop/index.js";
 import { logBody, logWeight, removeJournal } from "#/entities/weight/index.js";
-import { CYCLE_JSON, JOURNALS_JSON, WEIGHT_JSON } from "#/shared/config/index.js";
+import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
+import { CYCLE_JSON } from "#/shared/config/index.js";
 
 globalThis.window ??= {};
 window.moment = () => ({ format: () => "2026-11-08" });
@@ -22,11 +23,10 @@ for (const [name, change] of [
   ["reward price", () => buy("Tea", NaN, "2026-11-08")],
   ["document title", () => createDoc(KINDS.recipe, { title: "" })],
 ]) {
-  test(`an invalid ${name} is reported and leaves vault files untouched`, async () => {
-    const original = { [JOURNALS_JSON]: JSON.stringify({
-      [journal]: { name: "Example", reasons: [], lag: 0, entries: {} },
-    }) };
-    const { files } = vault({ ...original });
+  test(`an invalid ${name} is reported and leaves vault files untouched`, async t => {
+    const { files } = await testDatabase(t);
+    await seedMeasurements({}, { [journal]: { name: "Example", reasons: [], lag: 0, entries: {} } });
+    const original = structuredClone(files);
     Notice.last = "";
     await change();
     assert.deepEqual(files, original);
@@ -46,22 +46,18 @@ test("cycle buttons use the latest start and record each boundary only once", as
   });
 });
 
-test("zero weight leaves the existing measurement untouched", async () => {
-  const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2026-11-08", kg: 70 } }) });
+test("zero weight leaves the existing measurement untouched", async t => {
+  const weights = { w1: { date: "2026-11-08", kg: 70 } };
+  await testDatabase(t);
+  await seedMeasurements(weights);
   Notice.last = "";
   assert.equal(await logWeight(0), false);
   assert.match(Notice.last, /weight greater than zero/);
-  assert.equal(files[WEIGHT_JSON], JSON.stringify({ w1: { date: "2026-11-08", kg: 70 } }));
+  assert.deepEqual((await readMeasurements()).weights, weights);
 });
 
-test("two first measurements on the same date create one file and keep the last value", async () => {
-  const { files, app } = vault({});
-  const create = app.vault.create;
-  app.vault.create = async (path, text) => {
-    await new Promise(resolve => setTimeout(resolve, 1));
-    if (path in files) throw Error("file already exists");
-    return create(path, text);
-  };
+test("two first measurements on the same date create one row and keep the last value", async t => {
+  await testDatabase(t);
   assert.deepEqual(await Promise.all([logWeight(65), logWeight(66)]), [true, true]);
-  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w1: { date: "2026-11-08", kg: 66 } });
+  assert.deepEqual((await readMeasurements()).weights, { w1: { date: "2026-11-08", kg: 66 } });
 });

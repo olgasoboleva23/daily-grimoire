@@ -60,7 +60,7 @@ const ctx = await esbuild.context({
   bundle: true,
   format: "cjs",
   platform: "browser",
-  loader: { ".wasm": "binary" },
+  loader: { ".wasm": "binary", ".sql": "text" },
   target: "es2022",
   external: ["obsidian", "electron", "@codemirror/*", "@lezer/*"],
   sourcemap: watch ? "inline" : false,

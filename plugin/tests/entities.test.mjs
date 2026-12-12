@@ -6,8 +6,7 @@ import * as contract from "#/entities/goal/contract/goal.js";
 import { Goal } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
 import { CycleLog } from "#/entities/cycle/index.js";
-import { vault } from "./stubs/vault.mjs";
-import { JOURNALS_JSON, WEIGHT_JSON } from "#/shared/config/index.js";
+import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
 import { logWeight, logBody, readJournals, WeightLog } from "#/entities/weight/index.js";
 import { Market } from "#/entities/product/model/market.js";
 import { catLabel } from "#/features/add-to-list/lib/market.js";
@@ -109,7 +108,7 @@ test("CycleLog with end dates", () => {
   assert.equal(cycleLog(s, []).on("2026-09-13").isPeriod, false);
 });
 
-test("WeightLog: entries by date, the last one, a day set", async () => {
+test("WeightLog: entries by date, the last one, a day set", async t => {
   const log = new WeightLog([{ date: "2026-10-21", kg: 70.1 }, { date: "2026-10-08", kg: 70.8 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.entries, [{ date: "2026-10-08", kg: 70.8 }, { date: "2026-10-21", kg: 70.1 }, { date: "2026-10-23", kg: 70.5 }]);
   assert.deepEqual(log.last, { date: "2026-10-23", kg: 70.5 });
@@ -122,14 +121,12 @@ test("WeightLog: entries by date, the last one, a day set", async () => {
   // A new date gets an ID; recording the same date preserves its ID and other entries.
   globalThis.window = { moment: () => ({ format: () => "2026-10-23" }) };
   const old = { date: "2026-10-21", kg: 70.1 };
-  const { files } = vault({ [WEIGHT_JSON]: JSON.stringify({ w8: old }) });
+  await testDatabase(t);
+  await seedMeasurements({ w8: old });
   await logWeight("70,5");
-  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w8: old, w9: { date: "2026-10-23", kg: 70.5 } });
+  assert.deepEqual((await readMeasurements()).weights, { w8: old, w9: { date: "2026-10-23", kg: 70.5 } });
   await logWeight(71);
-  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w8: old, w9: { date: "2026-10-23", kg: 71 } });
-  delete files[WEIGHT_JSON];
-  await logWeight(70.5);
-  assert.deepEqual(JSON.parse(files[WEIGHT_JSON]), { w1: { date: "2026-10-23", kg: 70.5 } });
+  assert.deepEqual((await readMeasurements()).weights, { w8: old, w9: { date: "2026-10-23", kg: 71 } });
 });
 
 test("MarketItem: its name and category from its record; without one, its id", () => {
@@ -192,7 +189,7 @@ test("CycleLog.last: the latest finished cycles, their length and period length"
   assert.deepEqual(cycleLog(["2026-10-27"]).last(4), []);   // the current one isn't finished
 });
 
-test("body journal saves an entry by date without changing other dates or journals", async () => {
+test("body journal saves an entry by date without changing other dates or journals", async t => {
   const filesOnDisk = {
     j1: { name: "Skin", reasons: ["rain, sleep"], lag: 1, entries: {
       "2026-10-30": { level: 2, reasons: ["rain, sleep"] },
@@ -200,10 +197,11 @@ test("body journal saves an entry by date without changing other dates or journa
     } },
     j2: { name: "Energy", reasons: [], lag: 0, entries: {} },
   };
-  const { files } = vault({ [JOURNALS_JSON]: JSON.stringify(filesOnDisk) });
+  await testDatabase(t);
+  await seedMeasurements({}, filesOnDisk);
   assert.equal(await logBody("j1", 1, ["rain, sleep"], "2026-10-31"), true);
   assert.equal(await logBody("j2", 3, [], "2026-11-01"), true);
-  assert.deepEqual(JSON.parse(files[JOURNALS_JSON]), {
+  assert.deepEqual((await readMeasurements()).journals, {
     j1: { ...filesOnDisk.j1, entries: {
       "2026-10-30": { level: 2, reasons: ["rain, sleep"] },
       "2026-10-31": { level: 1, reasons: ["rain, sleep"] },

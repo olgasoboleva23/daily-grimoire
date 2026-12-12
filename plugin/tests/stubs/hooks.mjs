@@ -9,6 +9,10 @@ export const resolve = (spec, ctx, next) =>
   spec === "obsidian" ? { url: new URL("./obsidian.mjs", import.meta.url).href, shortCircuit: true } : next(spec, ctx);
 
 export async function load(url, ctx, next) {
+  if (url.endsWith(".sql")) return {
+    format: "module", shortCircuit: true,
+    source: `export default ${JSON.stringify(readFileSync(new URL(url), "utf8"))};`,
+  };
   if (url.endsWith(".wasm")) return {
     format: "module", shortCircuit: true,
     source: `import { readFileSync } from "node:fs"; export default readFileSync(new URL(import.meta.url));`,

@@ -1,10 +1,8 @@
-// Read both vault files for actions that need the latest shopping list and catalog.
+// Read the shopping list and catalog from the same saved database version.
+import { Collection } from "#/shared/db/collection.js";
 import { Market } from "../market.js";
-import { readItems } from "./items.js";
-import { readList } from "./list.js";
+import { readProductRecords } from "./items.js";
+import { readShoppingRecords } from "./list.js";
 
-export async function readMarket() {
-  const [entries, records] = await Promise.all([readList(), readItems({ includeDeleted: true })]);
-
-  return new Market(entries, records);
-}
+export const readMarket = () => Collection.read(rows =>
+  new Market(readShoppingRecords(rows), readProductRecords(rows)));

@@ -42,6 +42,7 @@ watch(() => ui.state.page, async () => {
           v-slot="state"
           :load="pageMap[ui.state.page].load"
           :watches="pageMap[ui.state.page].watches"
+          :stores="pageMap[ui.state.page].stores"
           :watches-note="pageMap[ui.state.page].watchesNote"
           :note="page.note"
           :card="page.card ? { meta: ['hero'] } : undefined"

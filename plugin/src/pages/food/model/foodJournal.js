@@ -24,22 +24,12 @@ export class FoodJournal {
     }]));
   }
 
-  get choices() {
-    const { log, today } = this.data;
-    const counts = new Map(), last = new Map(), since = addDays(today, -6);
-
-    for (const [day, entry] of Object.entries(log)) {
-      for (const id of new Set(entry.eaten)) {
-        counts.set(id, (counts.get(id) ?? 0) + 1);
-        if (day >= since && day <= today && day > (last.get(id) ?? "")) last.set(id, day);
-      }
-    }
-
+  choices(frequency) {
     return [...this.menu().values()].sort((a, b) =>
-      (last.get(b.id) ?? "").localeCompare(last.get(a.id) ?? "")
-        || (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) || byName(a, b))
+      (frequency.get(b.id)?.last ?? "").localeCompare(frequency.get(a.id)?.last ?? "")
+        || (frequency.get(b.id)?.count ?? 0) - (frequency.get(a.id)?.count ?? 0) || byName(a, b))
       .map(({ id, kind, name, ingredients, icons }) =>
-        ({ id, kind, name, ingredients, icons, recent: last.has(id) }));
+        ({ id, kind, name, ingredients, icons, recent: !!frequency.get(id)?.last }));
   }
 
   week(days) {

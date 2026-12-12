@@ -2,15 +2,14 @@
 import "./stubs/dom.mjs";
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import { vault } from "./stubs/vault.mjs";
-import { loadMarketFiles } from "./stubs/market.mjs";
+import { testDatabase, seedMeasurements, seedMarket } from "./stubs/database.mjs";
 import { testWindows } from "./stubs/windows.mjs";
 import cycleWidget from "#/widgets/cycle/ui/CycleWidget.vue";
 import { loadCycle } from "#/widgets/cycle/lib/cycle.js";
 import weight from "#/widgets/weight/ui/index.vue";
 import celestialMarket from "#/widgets/market/ui/index.vue";
-import { MARKET_LIST, MARKET_RECORDS } from "#/shared/config/index.js";
 
 async function checkWindow(card, props, button, title, expected) {
   const windows = testWindows();
@@ -19,6 +18,7 @@ async function checkWindow(card, props, button, title, expected) {
     const trigger = view.findAll("button").find(b => b.text() === button);
     assert.ok(trigger, button);
     await trigger.trigger("click");
+    await flushPromises();
     const [modal] = windows.all;
     assert.equal(modal?.title, title);
     const rows = modal.wrapper.findAll(".ui-field").map(row =>
@@ -47,30 +47,33 @@ test("Cycle dates shows every recorded boundary, including older cycles, newest 
   ]);
 });
 
-test("Weight list includes measurements older than its chart", async () => {
-  vault();
-  const { useWeightStore } = await import("#/entities/weight/index.js");
-  const weightStore = useWeightStore();
-  weightStore.entries = [{ date: "2026-10-10", kg: 61.5 }, { date: "2025-02-01", kg: 60 }];
-  await checkWindow(weight, { today: "2026-10-10", journals: [] }, "✦ list", "Weight history", [
+test("Weight list includes measurements older than its chart", async t => {
+  const recent = { date: "2026-10-10", kg: 61.5 };
+  await testDatabase(t);
+  await seedMeasurements({ w1: recent, w2: { date: "2025-02-01", kg: 60 } });
+  await checkWindow(weight, { today: recent.date, day: recent.date, records: [recent], journals: [] }, "✦ list", "Weight history", [
     ["2026-10-10", "61.5 kg"], ["2025-02-01", "60 kg"],
   ]);
 });
 
-test("Market history keeps repeated purchases and past purchases of archived items", async () => {
-  const { files } = vault({ [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Tea" }, m2: { name: "Pear", deleted: true } }),
-    [MARKET_LIST]: JSON.stringify({ l1: {item: "m2", done: "2025-01-01"},
-    l2: {item: "m1", done: "2026-02-01"},
-    l3: {item: "m1", done: "2026-02-01"},
-    l4: {item: "m3", done: null} }) });
-  loadMarketFiles(files);
+test("Market history keeps repeated purchases and past purchases of archived items", async t => {
+  await testDatabase(t);
+  await seedMarket({
+    products: { m1: { name: "Tea", type: "food" }, m2: { name: "Pear", type: "food", deleted: true },
+      m3: { name: "Rice", type: "food" } },
+    list: { 1: { item: "m2", done: "2025-01-01" },
+      2: { item: "m1", done: "2026-02-01" },
+      3: { item: "m1", done: "2026-02-01" },
+      4: { item: "m3", done: null } },
+  });
   await checkWindow(celestialMarket, { today: "2026-10-10" }, "✦ history", "Market history", [
     ["2026-02-01", "Tea"], ["2026-02-01", "Tea"], ["2025-01-01", "Pear"],
   ]);
 });
 
-test("Market history can be opened before the first purchase", async () => {
-  const { files } = vault({ [MARKET_LIST]: JSON.stringify({ l1: {item: "m3", done: null} }) });
-  loadMarketFiles(files);
+test("Market history can be opened before the first purchase", async t => {
+  await testDatabase(t);
+  await seedMarket({ products: { m3: { name: "Rice", type: "food" } },
+    list: { 1: { item: "m3", done: null } } });
   await checkWindow(celestialMarket, { today: "2026-10-10" }, "✦ history", "Market history", []);
 });

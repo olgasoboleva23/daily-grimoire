@@ -4,7 +4,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice, Platform } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { JOURNALS_JSON, PURCHASES_JSON } from "#/shared/config/index.js";
+import { testDatabase, readMeasurements } from "./stubs/database.mjs";
+import { PURCHASES_JSON } from "#/shared/config/index.js";
 
 // The Cmd+P windows of new notes, journals, the shop and the pomodoro's lengths
 // opened through the test frame as their openers do, and the commands that open them.
@@ -82,8 +83,8 @@ test("New game: a Genre text instead of the Type; Create needs only the title", 
 });
 
 test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed without a title",
-  async () => {
-    const { files } = vault();
+  async t => {
+    await testDatabase(t);
     const running = openWindow(win.journal);
     const w = await windows.next();
 
@@ -108,7 +109,7 @@ test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed 
 
     const id = await running;
     assert.equal(id, "j1");
-    assert.deepEqual(JSON.parse(files[JOURNALS_JSON])[id],
+    assert.deepEqual((await readMeasurements()).journals[id],
       { name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], lag: 1, entries: {} });
   });
 
@@ -298,9 +299,9 @@ test("the radio list can delete default stations and stay empty across saves", a
 });
 
 // the commands as Cmd+P runs them: a fake plugin collects them
-const commands = async () => {
+const commands = async (fixture = vault()) => {
   const list = {}, opened = [];
-  const { app } = vault();
+  const { app } = fixture;
 
   app.workspace.getLeaf = () => ({ openFile: async f => opened.push(f.path) });
   registerCommands({
@@ -310,8 +311,8 @@ const commands = async () => {
   return { list, opened };
 };
 
-test("the New … commands: their windows, then the new note opened in a tab", async () => {
-  const { list, opened } = await commands();
+test("the New … commands: their windows, then the new note opened in a tab", async t => {
+  const { list, opened } = await commands(await testDatabase(t));
 
   const read = list["new-read-item"]();
   const item = await windows.next();
@@ -338,6 +339,7 @@ test("the New … commands: their windows, then the new note opened in a tab", a
   await inputs(pick)[0].setValue("Energy");
   await pick.submit();
   await journal;
+  assert.equal((await readMeasurements()).journals.j1.name, "Energy");
   assert.deepEqual(opened, [`${KINDS.recipe.folder}/Plum pie.md`]);
 });
 

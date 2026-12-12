@@ -5,17 +5,24 @@
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
+import { readWeightHistory } from "#/entities/weight/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
 /** @typedef {import("../model/weightOverview.js").WeightOverview["weight"]} WeightSummary */
-/** @typedef {Extract<WeightSummary, { missing: false }>} LoadedWeight */
 defineProps({
-  weight: { type: /** @type {import("vue").PropType<LoadedWeight>} */ (Object), required: true },
+  weight: { type: /** @type {import("vue").PropType<WeightSummary>} */ (Object), required: true },
 });
 defineEmits(["save"]);
 const kg = defineModel({
   type: /** @type {import("vue").PropType<string | number>} */ ([String, Number]), default: "",
 });
+
+async function history() {
+  const records = await readWeightHistory();
+  const entries = records.map(({ date, kg }) => ({ date, value: `${kg} kg` }));
+
+  return openHistory("Weight history", entries);
+}
 
 const INPUT = {
   name: "kg", type: "number", step: "0.1", inputmode: "decimal", placeholder: "today, kg",
@@ -43,6 +50,6 @@ const INPUT = {
   <UiButton
     kind="pill"
     class="ui-weight__list"
-    @click="openHistory('Weight history', weight.history)"
+    @click="history"
   >✦ list</UiButton>
 </template>

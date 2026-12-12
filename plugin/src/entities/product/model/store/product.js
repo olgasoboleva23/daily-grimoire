@@ -1,31 +1,38 @@
-// The catalog and shopping list each follow their own vault file.
+// Publish catalog and shopping-list changes after their database writes are saved.
+import { ref } from "vue";
+import { Collection } from "#/shared/db/collection.js";
 import { Store } from "#/shared/lib/store.js";
-import { vaultSync } from "#/shared/vault/index.js";
-import { catalog } from "../repository/items.js";
-import { list } from "../repository/list.js";
+import { readProductRecords } from "../repository/items.js";
+import { readShoppingRecords } from "../repository/list.js";
+
+export const productCatalogRevision = ref(0);
 
 class ProductCatalogStore extends Store {
-  constructor(repository) {
+  constructor() {
     super({ state: { products: null } });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: json => { this.state.products = repository.recordsFrom(json); },
+    Collection.watch({
+      scope: "products",
+      onChange: reader => {
+        this.state.products = readProductRecords(reader);
+        productCatalogRevision.value++;
+      },
     });
   }
 }
 
 class ShoppingListStore extends Store {
-  constructor(repository) {
+  constructor() {
     super({ state: { entries: null } });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: json => { this.state.entries = repository.recordsFrom(json); },
+    Collection.watch({
+      scope: "shopping",
+      onChange: reader => { this.state.entries = readShoppingRecords(reader); },
     });
   }
 }
 
-const productCatalogStore = new ProductCatalogStore(catalog);
-const shoppingListStore = new ShoppingListStore(list);
+const productCatalogStore = new ProductCatalogStore();
+
+const shoppingListStore = new ShoppingListStore();
 
 export const useProductCatalogStore = () => productCatalogStore.state;
 

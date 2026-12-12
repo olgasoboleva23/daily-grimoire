@@ -1,12 +1,14 @@
 // Task definitions, pool membership and archived copies from the SQLite tasks table.
-import { taskDatabase, DATABASE } from "./taskDatabase.js";
-import { Collection } from "#/shared/vault/index.js";
+import { taskDatabase } from "./taskDatabase.js";
+import { DATABASE } from "#/shared/config/paths.js";
 import { Task } from "../task.js";
 import { archive } from "../../contract/task.js";
 
-class TaskRepository extends Collection {
+class TaskRepository {
+  path = DATABASE;
+
   tasksFrom(json) {
-    const records = new Map(Object.entries(this.recordsFrom(json) ?? {}));
+    const records = new Map(Object.entries(json ?? {}));
     const pool = [], archived = [];
 
     for (const [id, rec] of records) {
@@ -24,4 +26,4 @@ class TaskRepository extends Collection {
   edit = change => taskDatabase.write(tables => tables.editRecords(change));
 }
 
-export const records = new TaskRepository(DATABASE);
+export const records = new TaskRepository();

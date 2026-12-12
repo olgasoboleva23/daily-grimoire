@@ -6,7 +6,10 @@ definitions:
     required: [name, type]
     properties:
       name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: enter an item name } }
-      type: { type: string, minLength: 1, errorMessage: { minLength: choose a category } }
+      type:
+        type: string
+        enum: [food, care, pet, home, health, other]
+        errorMessage: { enum: choose a category }
       marks: { type: array, items: { type: string } }
   requests:
     type: array

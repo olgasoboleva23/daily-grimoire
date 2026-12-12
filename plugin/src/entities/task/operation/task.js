@@ -99,7 +99,7 @@ class TaskOperations extends RecordOperations {
 
     if (target < 0) return;
     siblings.splice(target + (after ? 1 : 0), 0, t);
-    const order = siblings.map((item, i) => [item.id, { order: i }]);
+    const order = siblings.map((item, position) => [item.id, { position }]);
 
     return this.saveRecords(Object.fromEntries(order));
   };

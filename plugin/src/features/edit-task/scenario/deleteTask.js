@@ -1,4 +1,4 @@
-// Delete a task record only when its last use in Master, Pool and Projects is gone.
+// Delete a task record only when its last occurrence, Pool entry and project link are gone.
 import { isProjectTask } from "#/entities/project/index.js";
 import {
   editTaskLine, saveRecords, writeTask,
@@ -19,7 +19,7 @@ export async function deleteTaskLine(t) {
       return false;
     }
 
-    const hasLine = tables.copies(id).length > 0;
+    const hasLine = tables.copies(id, { includeArchived: true }).length > 0;
     const keepRecord = hasLine || Object.values(all).some(r => r.subtasks?.includes(id))
       || await isProjectTask(id);
     const patch = keepRecord ? { pool: undefined } : null;

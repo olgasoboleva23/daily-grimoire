@@ -5,7 +5,9 @@ export { DEFAULT_MARKS, FoodSettings } from "./model/foodSettings.js";
 
 export { readFoodSettings, readMarks } from "./model/repository/food.js";
 
-export { readLog } from "./model/repository/log.js";
+export { foodLogRevision } from "./model/store/log.js";
+
+export { readLog, readFoodFrequency } from "./model/repository/log.js";
 
 export {
   logEaten, removeEaten, setFoodNote, saveMarks, setTrainingTask,

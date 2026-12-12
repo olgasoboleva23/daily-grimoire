@@ -1,14 +1,15 @@
 import "./stubs/dom.mjs";
+import { testDatabase } from "./stubs/database.mjs";
 import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 // Recurring-task writes keep the next variant in JSON and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
-import { Task, startTasks, taskDatabase, taskLine } from "#/entities/task/index.js";
+import { archiveTask, Task, taskDatabase, taskLine } from "#/entities/task/index.js";
 import { vault } from "./stubs/vault.mjs";
 import { MASTER, TASK_RECORDS } from "#/shared/config/index.js";
-import { Component, Notice } from "obsidian";
+import { Notice } from "obsidian";
 
-const record = { name: "Training", variants: ["Core", "Arms"], currVariant: "Core", goal: "workout" };
+const record = { name: "Training", variants: ["Core", "Arms"], current_variant: "Core", goal: "workout" };
 const rule = "[repeat:: every week on Monday, Wednesday, Friday when done]";
 const before = `- [ ] t1 ${rule} [due:: 2026-11-11]`;
 const done = `- [x] t1 ${rule} [due:: 2026-11-11] [completion:: 2026-11-11]`;
@@ -46,15 +47,15 @@ const failRecordsOnce = v => {
 
 test("The completion chooses the next JSON variant, wrapping at the end", () => {
   assert.equal(new Task(before, null, record).nextVariantAfter(completed), "Arms");
-  assert.equal(new Task(before, null, { ...record, currVariant: "Arms" }).nextVariantAfter(completed), "Core");
-  assert.equal(new Task(before, null, { ...record, variants: ["Core", "Arms", "Legs"], currVariant: "Arms" }).nextVariantAfter(completed), "Legs");
-  assert.throws(() => new Task(before, null, { ...record, currVariant: "Missing" }).nextVariantAfter(completed), /variant/i);
+  assert.equal(new Task(before, null, { ...record, current_variant: "Arms" }).nextVariantAfter(completed), "Core");
+  assert.equal(new Task(before, null, { ...record, variants: ["Core", "Arms", "Legs"], current_variant: "Arms" }).nextVariantAfter(completed), "Legs");
+  assert.throws(() => new Task(before, null, { ...record, current_variant: "Missing" }).nextVariantAfter(completed), /variant/i);
 });
 
 test("Skip, reopening and date edits preserve the queue", async () => {
   const v = setup();
   await makeActions({ today: "2026-11-11", TASKS: v.api }).skip(v.task);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
   assert.equal(v.files[MASTER], taskLine.skipLines(completed));
   assert.equal(new Task(done, null, record).nextVariantAfter(before), null);
   assert.equal(new Task(before, null, record).nextVariantAfter(next), null);
@@ -77,7 +78,7 @@ test("Tick preserves native Tasks output and changes the queue; undo restores bo
   const v = setup();
   await tick(v.task);
   assert.equal(v.files[MASTER], completed);
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
   const undo = Notice.last.querySelector("button").onclick;
   await undo(); await undo();
   assert.equal(v.files[MASTER], before);
@@ -91,29 +92,29 @@ test("Later log edits or queue edits prevent undo from changing either file", as
   v.files[MASTER] = completed.replace("2026-11-13", "2026-11-16");
   await undo();
   assert.equal(v.files[MASTER], completed.replace("2026-11-13", "2026-11-16"));
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
   v = setup(); await tick(v.task);
   undo = Notice.last.querySelector("button").onclick;
-  update(v, { currVariant: "Core" });
+  update(v, { current_variant: "Core" });
   await undo();
   assert.equal(v.files[MASTER], completed);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
 });
 
 test("Record failure rolls back completion; failed undo restores completion and can be retried", async () => {
   let v = setup(); failRecordsOnce(v);
   await assert.rejects(() => tick(v.task), /disk/);
   assert.equal(v.files[MASTER], before);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
   v = setup(); await tick(v.task);
   const undo = Notice.last.querySelector("button").onclick;
   failRecordsOnce(v);
   await assert.rejects(() => undo(), /disk/);
   assert.equal(v.files[MASTER], completed);
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
   await undo();
   assert.equal(v.files[MASTER], before);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
 });
 
 test("A log write failure and two simultaneous clicks cannot advance the queue twice", async () => {
@@ -124,18 +125,18 @@ test("A log write failure and two simultaneous clicks cannot advance the queue t
     return process(file, fn);
   };
   await assert.rejects(() => tick(v.task), /log disk/);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
   v = setup();
   await Promise.all([tick(v.task), tick(v.task)]);
   assert.equal(v.files[MASTER], completed);
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
 });
 
 test("Backdated calendar completion keeps Wednesday and advances the same JSON queue", async () => {
   const v = setup();
   await makeActions({ today: "2026-11-11", TASKS: v.api }).place(v.task, "2026-11-10", true);
   assert.equal(new Task(v.files[MASTER].split("\n")[0]).date, "2026-11-11");
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
 });
 
 test("Another open occurrence or stale completion cannot start an extra chain", async () => {
@@ -143,11 +144,11 @@ test("Another open occurrence or stale completion cannot start an extra chain", 
   await tick(v.task);
   assert.match(Notice.last, /another open copy/);
   assert.equal(v.files[MASTER], `${before}\n${next}`);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
   v = setup(); v.files[MASTER] = done;
   await tick(v.task);
   assert.equal(v.files[MASTER], done);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
 });
 
 test("A tasks.json that isn't valid JSON: a tick says so and writes nothing", async () => {
@@ -160,9 +161,9 @@ test("A tasks.json that isn't valid JSON: a tick says so and writes nothing", as
 
 test("Open tasks use the current name; training history always uses the common name", () => {
   assert.equal(new Task(before, null, record).text, "Training · Core");
-  assert.equal(new Task(before, null, { ...record, currVariant: "Arms" }).text, "Training · Arms");
+  assert.equal(new Task(before, null, { ...record, current_variant: "Arms" }).text, "Training · Arms");
   assert.equal(new Task(done, null, record).text, "Training");
-  assert.equal(new Task(done, null, { ...record, currVariant: "Arms" }).text, "Training");
+  assert.equal(new Task(done, null, { ...record, current_variant: "Arms" }).text, "Training");
   assert.equal(new Task(taskLine.skipLines(done), null, record).text, "Training");
 });
 
@@ -173,20 +174,20 @@ test("Task editing reads disk values and saves the selected variant in JSON", as
   assert.equal(read.line, before);
   assert.equal(read.record.name, "Training");
   assert.equal(read.preset.area, "body");
-  assert.equal(read.preset.currVariant, "Core");
+  assert.equal(read.preset.current_variant, "Core");
   assert.equal(read.variants, true);
   const edited = taskLine.withName(read.line, read.record.name);
 
-  await saveTaskEdit(v.task, read, { ...read.preset, currVariant: "Arms" }, edited);
+  await saveTaskEdit(v.task, read, { ...read.preset, current_variant: "Arms" }, edited);
   assert.equal(v.files[MASTER], `${before}\n${done}`);
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
   assert.equal(rec(v).name, "Training");
 });
 
 test("An invalid variant selection keeps the native task and its JSON record together", async () => {
   const v = setup();
   const read = await readTaskEdit(v.task);
-  const picked = { ...read.preset, currVariant: "Missing" };
+  const picked = { ...read.preset, current_variant: "Missing" };
 
   await saveTaskEdit(v.task, read, picked, completed.replaceAll("t1", "Training"));
   assert.equal(Notice.last, "Choose the next variant");
@@ -197,17 +198,17 @@ test("An invalid variant selection keeps the native task and its JSON record tog
 test("Completion in the editor rotates from its selected variant", async () => {
   const v = setup();
   const read = await readTaskEdit(v.task);
-  const pick = { ...read.preset, currVariant: "Arms" };
+  const pick = { ...read.preset, current_variant: "Arms" };
 
   await saveTaskEdit(v.task, read, pick, completed.replaceAll("t1", "Training"));
   assert.equal(v.files[MASTER], completed);
-  assert.equal(rec(v).currVariant, "Core");
+  assert.equal(rec(v).current_variant, "Core");
 });
 
 test("Cancellation, concurrent edits and a failed task save preserve both files", async () => {
   const v = setup();
   let read = await readTaskEdit(v.task);
-  const pick = { ...read.preset, currVariant: "Arms" };
+  const pick = { ...read.preset, current_variant: "Arms" };
   const edited = completed.replaceAll("t1", "Training");
 
   await saveTaskEdit(v.task, read, pick, "");
@@ -237,10 +238,10 @@ test("Pool editing uses a null line and saves the name and variant without Tasks
   assert.equal(read.line, null);
   assert.equal(read.variants, true);
   assert.equal(read.preset.name, "Training");
-  await saveTaskEdit(t, read, { ...read.preset, name: "Workout", currVariant: "Arms" }, null);
+  await saveTaskEdit(t, read, { ...read.preset, name: "Workout", current_variant: "Arms" }, null);
   assert.equal(v.files[MASTER], before);
   assert.equal(rec(v).name, "Workout");
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
 });
 
 test("Reading an edit rejects a task whose file or original occurrence is gone", async () => {
@@ -253,15 +254,15 @@ test("Reading an edit rejects a task whose file or original occurrence is gone",
 
 test("Creating a recurring task already done advances its JSON queue once", async () => {
   const { files } = vault({ [MASTER]: "", [TASK_RECORDS]: "{}" });
-  await saveNewTask("Training", { variants: ["Core", "Arms"], currVariant: "Arms", difficulty: "easy", area: "body" },
+  await saveNewTask("Training", { variants: ["Core", "Arms"], current_variant: "Arms", difficulty: "easy", area: "body" },
     completed.replaceAll("t1", "Training"));
   assert.equal(files[MASTER], `${completed}\n`);
-  assert.equal(JSON.parse(files[TASK_RECORDS]).t1.currVariant, "Core");
+  assert.equal(JSON.parse(files[TASK_RECORDS]).t1.current_variant, "Core");
 });
 
 test("A failed new-task save leaves the previous log and queue intact", async () => {
   const v = setup(done); failRecordsOnce(v);
-  await assert.rejects(() => saveNewTask("Training", { ...record, currVariant: "Arms" }, completed.replaceAll("t1", "Training")), /disk/);
+  await assert.rejects(() => saveNewTask("Training", { ...record, current_variant: "Arms" }, completed.replaceAll("t1", "Training")), /disk/);
   assert.equal(v.files[MASTER], done);
   assert.deepEqual(rec(v), record);
 });
@@ -274,7 +275,7 @@ test("Task window updates next variants and stays open for invalid picks", async
 
   try {
     const result = openWindow(TaskWindow, {
-      preset: { variants: ["Core", "Arms"], currVariant: "Core" },
+      preset: { variants: ["Core", "Arms"], current_variant: "Core" },
     });
     const w = await windows.next();
     const names = w.wrapper.find("textarea");
@@ -299,7 +300,7 @@ test("Task window updates next variants and stays open for invalid picks", async
     await w.submit();
     const pick = await result;
     assert.deepEqual(pick.variants, ["Core", "Arms"]);
-    assert.equal(pick.currVariant, "Arms");
+    assert.equal(pick.current_variant, "Arms");
   } finally { windows.restore(); }
 });
 
@@ -308,7 +309,7 @@ test("Two backdated clicks on an unchanged upcoming date advance the queue only 
   const v = setup();
   const actions = makeActions({ today: "2026-11-11", TASKS: v.api });
   await Promise.all([actions.place(v.task, "2026-11-10", true), actions.place(v.task, "2026-11-10", true)]);
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
   assert.equal(v.files[MASTER].split("\n").filter(l => new Task(l).isDone).length, 1);
 });
 
@@ -318,33 +319,24 @@ test("A record changed during the log write wins and the pending completion is r
   let first = true;
   v.app.vault.process = async (file, fn) => {
     await process(file, fn);
-    if (file.path === MASTER && first) { first = false; update(v, { currVariant: "Arms", sticker: "new.webp" }); }
+    if (file.path === MASTER && first) { first = false; update(v, { current_variant: "Arms", sticker: "new.webp" }); }
   };
   await tick(v.task);
   assert.equal(v.files[MASTER], before);
-  assert.equal(rec(v).currVariant, "Arms");
+  assert.equal(rec(v).current_variant, "Arms");
   assert.equal(rec(v).sticker, "new.webp");
 });
 
 async function setupSubtasks(t, records = { t1: record }, lines = [before]) {
-  const { app, files } = vault();
-  const plugin = new Component();
-  plugin.app = app;
-  const storeBinary = (path, data) => { files[path] = data; };
-  Object.assign(app.vault, {
-    on: () => ({ off() {} }),
-    createBinary: storeBinary,
-    modifyBinary: (file, data) => storeBinary(file.path, data),
-    readBinary: file => files[file.path],
-  });
-  app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { editTaskLineModal: async line => line } };
-  await startTasks(plugin);
-  t.after(() => plugin.unload());
+  const { app } = await testDatabase(t);
+  const api = { editTaskLineModal: async line => line };
+  app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: api };
   await taskDatabase.write(tables => {
     for (const [id, rec] of Object.entries(records)) tables.setRecord(id, rec);
     tables.replace([], lines);
     return true;
   });
+  return api;
 }
 
 test("edit a parent: search by name, add and remove its subtask and undo", async t => {
@@ -353,7 +345,7 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
   const { testWindows } = await import("./stubs/windows.mjs");
   const text = before + "\n- [ ] t2 [due:: 2026-11-13]";
   const records = {
-    t1: record, t2: { name: "Помыть голову", after: "t3" }, t3: { name: "Плавание" },
+    t1: record, t2: { name: "Помыть голову", after_id: "t3" }, t3: { name: "Плавание" },
   };
   await setupSubtasks(t, records, text.split("\n"));
   const windows = testWindows();
@@ -374,27 +366,27 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
     await form.submit();
     await editing;
     assert.equal(taskStore.tasks.some(child => child.id === "t2" && child.src.parent != null), adding);
-    assert.deepEqual(taskStore.records.get("t1").subtasks, adding ? ["t2"] : []);
+    assert.deepEqual(taskStore.records.get("t1").subtasks ?? [], adding ? ["t2"] : []);
     assert.deepEqual(taskStore.records.get("t3"), records.t3);
   }
   await Notice.last.querySelector("button").onclick();
   assert.deepEqual(taskStore.records.get("t1").subtasks, ["t2"]);
 });
 
-test("a new task and its subtasks save and undo together in the calendar and Pool", async () => {
+test("a new task and its subtasks save and undo together in the calendar and Pool", async t => {
+  await setupSubtasks(t);
   for (const pool of [true, false]) {
-    const v = setup();
     let undo;
     const id = await saveNewTask("Swimming", {
       pool, subtasks: ["t1"],
     }, "- [ ] Swimming [due:: 2026-11-14]", null, fn => { undo = fn; });
     assert.ok(id);
-    assert.deepEqual(JSON.parse(v.files[TASK_RECORDS])[id].subtasks, ["t1"]);
-    assert.equal(v.files[MASTER].includes("[due:: 2026-11-14]"), !pool);
+    assert.deepEqual(taskStore.records.get(id).subtasks, ["t1"]);
+    assert.equal(taskStore.tasks.some(task => task.date === "2026-11-14"), !pool);
     assert.ok(await undo());
-    assert.equal(rec(v).after ?? null, null);
-    assert.deepEqual(Object.keys(JSON.parse(v.files[TASK_RECORDS])), ["t1"]);
-    assert.equal(v.files[MASTER], before);
+    assert.equal(taskStore.records.get("t1").after ?? null, null);
+    assert.deepEqual([...taskStore.records.keys()], ["t1"]);
+    assert.deepEqual(taskStore.tasks.map(task => task.src.raw), [before]);
   }
 });
 
@@ -450,122 +442,108 @@ test("new dated and Pool parents save drafted children with their parent and und
   }
 });
 
-test("a cycle rejected during a lead edit preserves the native line and all records", async () => {
-  const v = setup();
+test("a cycle rejected during a lead edit preserves the native line and all records", async t => {
   const all = { t1: { ...record }, t2: { name: "Swimming", subtasks: ["t1"] } };
-  v.files[TASK_RECORDS] = JSON.stringify(all);
-  setTaskRecords(all);
+  await setupSubtasks(t, all);
   const task = taskStore.tasks[0];
   const read = await readTaskEdit(task);
   const undo = await saveTaskEdit(task, read, {
     ...read.preset, subtasks: ["t2"],
   }, "- [ ] Modified [due:: 2026-11-11]");
   assert.ok(!undo);
-  assert.deepEqual(JSON.parse(v.files[TASK_RECORDS]), all);
-  assert.equal(v.files[MASTER], before);
+  assert.deepEqual(Object.fromEntries(taskStore.records), all);
+  assert.deepEqual(taskStore.tasks.map(task => task.src.raw), [before]);
 });
 
-test("Friday's two child checkboxes complete only their occurrence, advance the repeat and undo together", async () => {
+test("Friday's two child checkboxes complete only their occurrence, advance the repeat and undo together", async t => {
   const friday = "2026-11-13", nextFriday = "2026-11-20", sunday = "2026-11-15";
   const records = { t1: { name: "Физуха", subtasks: ["t2", "t3"] },
-    t2: { name: "Тренировка", variants: ["Arms", "Legs"], currVariant: "Arms" },
+    t2: { name: "Тренировка", variants: ["Arms", "Legs"], current_variant: "Arms" },
     t3: { name: "Помыть голову" } };
   const parent = `- [ ] t1 [repeat:: every week on Friday] [due:: ${friday}]`;
   const hair = `- [ ] t3 [due:: ${sunday}]`;
-  const before = [parent, `    - [ ] t2 [due:: ${friday}]`, `    - [ ] t3 [due:: ${friday}]`, hair].join("\n");
+  const lines = [parent, `    - [ ] t2 [due:: ${friday}]`, `    - [ ] t3 [due:: ${friday}]`, hair];
+  const api = await setupSubtasks(t, records, lines);
+  api.executeToggleTaskDoneCommand = line => {
+    const checked = taskLine.place(line, friday, true);
+    return new Task(line).isRecurring ? line.replace(friday, nextFriday) + "\n" + checked : checked;
+  };
+  const { tickTask } = await import("#/features/complete-task/index.js");
   for (const manual of [true, false]) {
-    const v = setup(before);
-    v.files[TASK_RECORDS] = JSON.stringify(records);
-    const tasks = () => {
-      setMaster(v.files[MASTER]);
-      setTaskRecords(JSON.parse(v.files[TASK_RECORDS]));
-      return taskStore.tasks;
-    };
-    v.api.executeToggleTaskDoneCommand = line => {
-      const checked = taskLine.place(line, friday, true);
-      return new Task(line).isRecurring ? line.replace(friday, nextFriday) + "\n" + checked : checked;
-    };
-    const { tickTask } = await import("#/features/complete-task/index.js");
     let initialUndo;
     if (!manual) {
-      initialUndo = await tickTask(tasks()[2]);
-      assert.deepEqual(tasks().map(t => t.status), [" ", " ", "x", " "]);
+      initialUndo = await tickTask(taskStore.tasks[2]);
+      assert.deepEqual(taskStore.tasks.map(task => task.status), [" ", " ", "x", " "]);
     }
-    const undo = await tickTask(tasks()[manual ? 0 : 1]);
-    assert.deepEqual(tasks().map(t => [t.id, t.status, t.date]), [
+    const undo = await tickTask(taskStore.tasks[manual ? 0 : 1]);
+    assert.deepEqual(taskStore.tasks.map(task => [task.id, task.status, task.date]), [
       ["t1", " ", nextFriday], ["t2", " ", nextFriday], ["t3", " ", nextFriday],
       ["t1", "x", friday], ["t2", "x", friday], ["t3", "x", friday], ["t3", " ", sunday],
     ]);
-    assert.equal(JSON.parse(v.files[TASK_RECORDS]).t2.currVariant, "Legs");
+    assert.equal(taskStore.records.get("t2").current_variant, "Legs");
     assert.ok(await undo());
     if (initialUndo) assert.ok(await initialUndo());
-    assert.equal(v.files[MASTER], before);
-    assert.deepEqual(JSON.parse(v.files[TASK_RECORDS]), records);
+    assert.deepEqual(taskStore.tasks.map(task => task.src.raw), lines);
+    assert.deepEqual(Object.fromEntries(taskStore.records), records);
   }
 });
 
-test("washing hair stays done when training is skipped or moved; each action opens the next Friday once", async () => {
+test("washing hair stays done when training is skipped or moved; each action opens the next Friday once", async t => {
   const day = "2026-11-13", next = "2026-11-20", sun = "2026-11-15";
   const base = `- [ ] t1 [repeat:: every week on Friday] [due:: ${day}]`;
-  const text = [base, `    - [ ] t2 [due:: ${day}]`,
-    `    - [x] t3 [due:: ${day}] [completion:: ${day}]`, `- [ ] t3 [due:: ${sun}]`].join("\n");
+  const lines = [base, `    - [ ] t2 [due:: ${day}]`,
+    `    - [x] t3 [due:: ${day}] [completion:: ${day}]`, `- [ ] t3 [due:: ${sun}]`];
+  const records = { t1: { name: "Физуха", subtasks: ["t2", "t3"] },
+    t2: { name: "Тренировка" }, t3: { name: "Помыть голову" } };
   for (const action of ["skip", "move"]) {
-    const v = setup(text);
-    const records = { t1: { name: "Физуха", subtasks: ["t2", "t3"] },
-      t2: { name: "Тренировка" }, t3: { name: "Помыть голову" } };
-    v.files[TASK_RECORDS] = JSON.stringify(records);
-    setTaskRecords(records);
-    v.api.executeToggleTaskDoneCommand = line => {
-      const checked = taskLine.place(line, day, true);
-      return new Task(line).isRecurring ? line.replace(day, next) + "\n" + checked : checked;
-    };
-    const actions = makeActions({ today: day, TASKS: v.api });
-    const training = taskStore.tasks[1];
-    assert.ok(training.canSkip);
-    if (action === "skip") await actions.skip(training);
-    else await actions.place(training, sun, false);
-    setMaster(v.files[MASTER]);
-    assert.deepEqual(taskStore.tasks.filter(t => t.date === day).map(t => [t.id, t.status]),
-      [["t1", "-"], ["t2", "-"], ["t3", "x"]]);
-    assert.deepEqual(taskStore.tasks.filter(t => t.date === next).map(t => [t.id, t.status]),
-      [["t1", " "], ["t2", " "], ["t3", " "]]);
-    assert.deepEqual(taskStore.tasks.filter(t => t.date === sun).map(t => [t.id, t.src.parent]),
-      action === "skip" ? [["t3", undefined]] : [["t2", undefined], ["t3", undefined]]);
+    await t.test(action, async t => {
+      const api = await setupSubtasks(t, records, lines);
+      api.executeToggleTaskDoneCommand = line => {
+        const checked = taskLine.place(line, day, true);
+        return new Task(line).isRecurring ? line.replace(day, next) + "\n" + checked : checked;
+      };
+      const actions = makeActions({ today: day, TASKS: api });
+      const training = taskStore.tasks[1];
+      assert.ok(training.canSkip);
+      if (action === "skip") await actions.skip(training);
+      else await actions.place(training, sun, false);
+      assert.deepEqual(taskStore.tasks.filter(t => t.date === day).map(t => [t.id, t.status]),
+        [["t1", "-"], ["t2", "-"], ["t3", "x"]]);
+      assert.deepEqual(taskStore.tasks.filter(t => t.date === next).map(t => [t.id, t.status]),
+        [["t1", " "], ["t2", " "], ["t3", " "]]);
+      assert.deepEqual(taskStore.tasks.filter(t => t.date === sun).map(t => [t.id, t.src.parent]),
+        action === "skip" ? [["t3", undefined]] : [["t2", undefined], ["t3", undefined]]);
+    });
   }
 });
 
-test("add Training to Fitness with an archived child, then finish both active children", async () => {
+test("add Training to Fitness with an archived child, then finish both active children", async t => {
   const day = "2026-12-09";
   const parent = `- [ ] t214 [repeat:: every week] [due:: ${day}]`;
   const hair = `    - [ ] t66 [due:: ${day}]`;
   const separate = "- [ ] t139";
   const records = {
     t214: { name: "физуха", subtasks: ["t140", "t66"] },
-    t140: { name: "треня(upper only)", archived: ["- [ ] t140"] },
+    t140: { name: "треня(upper only)" },
     t66: { name: "помыть голову" }, t139: { name: "Тренировка" },
   };
-  const v = setup([parent, hair, separate].join("\n"));
-  v.files[TASK_RECORDS] = JSON.stringify(records);
-  setTaskRecords(records);
-  const t = taskStore.tasks[0], read = await readTaskEdit(t);
+  const api = await setupSubtasks(t, records, [parent, hair, separate, "- [ ] t140"]);
+  assert.ok(await archiveTask(taskStore.tasks.find(task => task.id === "t140")));
+  const task = taskStore.tasks[0], read = await readTaskEdit(task);
   const ids = ["t140", "t66", "t139"];
-  const undo = await saveTaskEdit(t, read, { ...read.preset, subtasks: ids }, parent);
+  const undo = await saveTaskEdit(task, read, { ...read.preset, subtasks: ids }, parent);
 
   assert.equal(typeof undo, "function");
-  assert.deepEqual(JSON.parse(v.files[TASK_RECORDS]).t214.subtasks, ids);
-  assert.equal(v.files[MASTER], [parent, hair, `    - [ ] t139 [due:: ${day}]`, separate].join("\n"));
+  assert.deepEqual(taskStore.records.get("t214").subtasks, ids);
+  assert.deepEqual(taskStore.tasks.map(task => task.src.raw),
+    [parent, hair, `    - [ ] t139 [due:: ${day}]`, separate]);
 
-  v.api.executeToggleTaskDoneCommand = line => {
+  api.executeToggleTaskDoneCommand = line => {
     const checked = taskLine.place(line, day, true);
     return new Task(line).isRecurring ? line.replace(day, "2026-12-16") + "\n" + checked : checked;
   };
-  setTaskRecords(JSON.parse(v.files[TASK_RECORDS]));
   const { tickTask } = await import("#/features/complete-task/index.js");
-  for (const n of [1, 2]) {
-    setMaster(v.files[MASTER]);
-    assert.ok(await tickTask(taskStore.tasks[n]));
-  }
-  setMaster(v.files[MASTER]);
+  for (const n of [1, 2]) assert.ok(await tickTask(taskStore.tasks[n]));
   assert.deepEqual(taskStore.tasks.filter(x => x.date === day).map(x => [x.id, x.status]),
     [["t214", "x"], ["t66", "x"], ["t139", "x"]]);
   assert.deepEqual(taskStore.tasks.filter(x => x.date === "2026-12-16").map(x => x.id),

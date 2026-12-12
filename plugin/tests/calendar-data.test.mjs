@@ -297,7 +297,7 @@ test("a day's open task goes before or after another only in its own group and f
 
 test("a day's open tasks go by their record's order, those without one after, in file order", () => {
   const [a, b, c, d] = ["a", "b", "c", "d"].map(x => task(" ", `${x} [due:: 2026-10-28]`));
-  b.rec.order = 0; a.rec.order = 1;
+  b.rec.position = 0; a.rec.position = 1;
   assert.deepEqual(texts(data([a, c, b, d]).byDay[TODAY].map(e => e.t)), ["b", "a", "c", "d"]);
 });
 
@@ -314,7 +314,7 @@ test("a day's one-offs sort by time and then by their saved order", () => {
   const plain = task(" ", "plain [due:: 2026-10-28]");
   const early = task(" ", "early #time/morning [due:: 2026-10-28]");
   const early2 = task(" ", "early2 #time/morning [due:: 2026-10-28]");
-  early2.rec.order = 0;
+  early2.rec.position = 0;
   assert.deepEqual(texts(data([late, plain, early, early2]).byDay[TODAY].map(e => e.t)), ["early2", "early", "plain", "late"]);
 });
 
@@ -359,7 +359,7 @@ test("links spanning three time groups follow the dated root regardless of input
 test("a Friday projection shows its children, while Sunday's independent copy has no parent", () => {
   const dates = ["2026-11-13", "2026-11-15", "2026-11-20"];
   const recs = new Map([["t1", { name: "Физуха", subtasks: ["t2", "t3"] }],
-    ["t2", { name: "Тренировка", area: "body" }], ["t3", { name: "Помыть голову", order: 1 }]]);
+    ["t2", { name: "Тренировка", area: "body" }], ["t3", { name: "Помыть голову", position: 1 }]]);
   const lines = ["- [ ] t1 [repeat:: every week on Friday] [due:: 2026-11-13]",
     "    - [ ] t2 [due:: 2026-11-13]", "    - [ ] t3 [due:: 2026-11-13]", "- [ ] t3 [due:: 2026-11-15]"];
   const source = { tasks: Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), recs),
@@ -381,7 +381,7 @@ test("a Friday projection shows its children, while Sunday's independent copy ha
 test("Training previews advance from the current variant on each projected workout", () => {
   const today = "2026-12-09", friday = "2026-12-11", monday = "2026-12-14";
   const rule = `[repeat:: every week on Monday, Wednesday, Friday when done] [due:: ${today}]`;
-  const training = Object.freeze({ name: "Training", variants: ["Legs", "Arms", "Core"], currVariant: "Arms", area: "body" });
+  const training = Object.freeze({ name: "Training", variants: ["Legs", "Arms", "Core"], current_variant: "Arms", area: "body" });
   const records = new Map([["t1", { name: "Fitness", subtasks: ["t2"] }], ["t2", training]]);
   const preview = (lines, days) => {
     const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);

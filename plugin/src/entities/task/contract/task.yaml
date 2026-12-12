@@ -25,7 +25,7 @@ definitions:
           type: string
           pattern: '\S'
           errorMessage: { pattern: Variant names must be non-empty text }
-      currVariant: { type: [string, 'null'] }
+      current_variant: { type: [string, 'null'] }
   distinctNames:
     type: array
     items: { type: string }
@@ -33,7 +33,7 @@ definitions:
     errorMessage: { uniqueItems: Each variant needs a different name }
   selection:
     type: object
-    required: [variants, currVariant]
+    required: [variants, current_variant]
     properties:
       variants: { type: array }
-      currVariant: { enum: { $data: '1/variants' } }
+      current_variant: { enum: { $data: '1/variants' } }

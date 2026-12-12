@@ -4,20 +4,18 @@
      journal's level after its lag (the reasons in the tip), 💊 the medication courses on that
      day, the day's note. ⚙ edits the marks -->
 <script>
-import { readLog } from "#/entities/food-log/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { readFoodCatalog } from "#/features/food-catalog/index.js";
-import { readJournals } from "#/entities/weight/index.js";
 import { readCourses } from "#/entities/course/index.js";
 import { forFood } from "../lib/food.js";
 
 export async function loadFood() {
-  const [data, days, journals, taking] = await Promise.all([
-    readFoodCatalog({ includeDeleted: true }), readLog(), readJournals(), readCourses(),
+  const [data, taking] = await Promise.all([
+    readFoodCatalog({ includeDeleted: true }), readCourses(),
   ]);
 
   return {
-    ...data, today: todayYmd(), log: days, journals,
+    ...data, today: todayYmd(),
     courses: Object.values(taking).map(forFood),
   };
 }
@@ -26,7 +24,7 @@ export async function loadFood() {
 <script setup>
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import { say } from "#/shared/ui/notice.js";
-import { computed, inject, ref } from "vue";
+import { computed, inject, ref, shallowRef, watch } from "vue";
 import { Keymap } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
@@ -34,9 +32,13 @@ import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
+import { journalRevision, readJournals } from "#/entities/weight/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
-import { readMarks, removeEaten, setFoodNote } from "#/entities/food-log/index.js";
+import UiFailed from "#/shared/ui/UiFailed.vue";
+import {
+  foodLogRevision, readLog, readMarks, removeEaten, setFoodNote,
+} from "#/entities/food-log/index.js";
 import { pickTrainingTask } from "./pickTrainingTask.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { addEaten, editEaten } from "./eaten.js";
@@ -51,6 +53,24 @@ const props = defineProps({ state: { type: Object, required: true } });
 const d = computed(() => props.state.data);
 const monday = ref(weekOf(d.value.today)[0]);
 const days = computed(() => weekOf(monday.value));
+const week = shallowRef(null);
+const error = ref("");
+const retry = ref(0);
+watch([monday, foodLogRevision, journalRevision, retry], async ([from], _, onCleanup) => {
+  let current = true;
+  onCleanup(() => { current = false; });
+  error.value = "";
+  try {
+    const to = addDays(from, 6);
+    const [log, journals] = await Promise.all([
+      readLog(from, to), readJournals({ from, to, food: true }),
+    ]);
+
+    if (current) week.value = { from, log, journals };
+  } catch (e) {
+    if (current) error.value = e.message;
+  }
+}, { immediate: true });
 const short = date => dayLabel(date).split(",")[0];
 const step = n => { monday.value = n ? addDays(monday.value, 7 * n) : weekOf(d.value.today)[0]; };
 
@@ -62,7 +82,9 @@ const training = computed(() => {
 
   return { name: taskStore.records.get(id)?.name ?? id, days: new Set(done.map(t => t.doneOn)) };
 });
-const journal = computed(() => new FoodJournal({ ...d.value, task: training.value }));
+const journal = computed(() => new FoodJournal({
+  ...d.value, ...week.value, task: training.value,
+}));
 const rows = computed(() => journal.value.week(days.value).map(r => ({
   ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "",
 })));
@@ -70,15 +92,18 @@ const columns = computed(() => [
   { key: "label", label: "День", class: "ui-food__day" },
   { key: "items", label: "Еда", class: "ui-food__items" },
   ...d.value.marks.map(m => ({
-    key: `mark:${m.tag}`, label: m.icon, align: "center", tip: m.name, mobileLabel: m.name, tag: m.tag,
+    key: `mark:${m.tag}`, label: m.icon, align: "center", tip: m.name,
+    mobileLabel: m.name, tag: m.tag,
   })),
-  ...d.value.journals.map((j, i) => ({
+  ...week.value.journals.map((j, i) => ({
     key: `journal:${i}`, label: j.lag ? `${j.name} +${j.lag}д` : j.name, align: "center", i,
     tip: j.lag ? `уровень через ${j.lag} дн. после еды` : "уровень в тот же день",
   })),
   ...(training.value
-    ? [{ key: "trained", label: "🏋", align: "center", mobileLabel: training.value.name, tip: training.value.name }] : []),
-  { key: "courses", label: "💊", align: "center", mobileLabel: "Лекарства", tip: "курс лекарств в этот день" },
+    ? [{ key: "trained", label: "🏋", align: "center", mobileLabel: training.value.name,
+      tip: training.value.name }] : []),
+  { key: "courses", label: "💊", align: "center", mobileLabel: "Лекарства",
+    tip: "курс лекарств в этот день" },
   { key: "note", label: "Заметка", class: "ui-food__note" },
 ]);
 
@@ -114,7 +139,9 @@ const act = async (write) => {
       </UiButton>
       <UiButton kind="text" title="the marks" @click="act(editMarks)">⚙</UiButton>
     </div>
+    <UiFailed v-if="error" :text="error" @retry="retry++" />
     <UiTable
+      v-else-if="week?.from === monday"
       class="ui-food__grid"
       sticky-header
       sticky-first-column

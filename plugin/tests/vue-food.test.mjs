@@ -1,9 +1,11 @@
 import "./stubs/dom.mjs";
 import { setMaster } from "./stubs/task-data.mjs";
-import { test, before } from "node:test";
+import { test, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
+import { testDatabase, seedFood, seedMarket, seedMeasurements } from "./stubs/database.mjs";
+import { readLog } from "#/entities/food-log/index.js";
 import { vault } from "./stubs/vault.mjs";
-import { COURSES, DISHES, FOOD_DATA, FOOD_LOG, JOURNALS_JSON, MARKET_RECORDS } from "#/shared/config/index.js";
+import { COURSES, FOOD_DATA } from "#/shared/config/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
@@ -11,7 +13,9 @@ import { forFood } from "#/pages/food/lib/food.js";
 let mount, FoodPage, loadFood, DEFAULT_MARKS, Search, testWindows;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-04" });   // a Wednesday
-  ({ mount } = await import("@vue/test-utils"));
+  const utils = await import("@vue/test-utils");
+  mount = utils.mount;
+  utils.enableAutoUnmount(afterEach);
   ({ default: FoodPage, loadFood } = await import("#/pages/food/ui/index.vue"));
   ({ DEFAULT_MARKS } = await import("#/entities/food-log/index.js"));
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
@@ -25,21 +29,36 @@ const REC = {
   notes: "", marks: { "2026-11-03": { "МА🌙": "✅" } }, dayNotes: {},
 };
 const data = () => ({
-  today: "2026-11-04", marks: DEFAULT_MARKS, log: LOG,
+  today: "2026-11-04", marks: DEFAULT_MARKS,
   items: [{ id: "m1", name: "каша с 4 ч", type: "food", marks: ["m1"] },
     { id: "m2", name: "кофе с бзм", type: "food", marks: ["m3"] }],
   dishes: [{ id: "d1", record: {
     name: "оладьи", ingredients: [{ item: "m1", amount: null }], link: "",
   } }],
-  journals: [{ id: "j1", name: "Высыпания", lag: 1, entries: new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]) }],
   courses: [forFood(new Course(REC, "c1"))],
 });
 
-test("the food page: the week, a row a day: what was eaten with its marks, the marks counted, the journal the next day, the course, the note", async () => {
+async function seedJournal() {
+  const { items, dishes } = data();
+
+  await seedMarket({
+    products: Object.fromEntries(items.map(({ id, ...item }) => [id, item])),
+    dishes: Object.fromEntries(dishes.map(({ id, record }) => [id, record])),
+  });
+  await seedFood(LOG);
+}
+
+test("the food page: the week, a row a day: what was eaten with its marks, the marks counted, the journal the next day, the course, the note", async t => {
+  await testDatabase(t);
+  await seedJournal();
+  await seedMeasurements({}, {
+    j1: { name: "Высыпания", reasons: [], lag: 1, entries: { "2026-11-03": { level: 2, reasons: ["🍰"] } } },
+  });
   const went = [];
   const w = mount(FoodPage, { props: { state: { data: data() } }, global: {
     provide: { ui: { go: (...args) => went.push(args) } },
   } });
+  await tick();
   const rows = w.findAll(".ui-table__row");
 
   assert.equal(rows.length, 7);
@@ -65,42 +84,38 @@ test("the food page: the week, a row a day: what was eaten with its marks, the m
   assert.ok(rows[2].classes().includes("ui-food__row--today"));
 });
 
-test("the food page: ‹ › step a week; × takes an eaten one off; a note typed is written", async () => {
-  const { files } = vault({ [FOOD_LOG]: JSON.stringify(LOG) });
-  const day = date => JSON.parse(files[FOOD_LOG])[date];
+test("the food page: ‹ › step a week; × takes an eaten one off; a note typed is written", async t => {
+  await testDatabase(t);
+  await seedJournal();
+  const day = async date => (await readLog(date, date))[date];
   const w = mount(FoodPage, { props: { state: { data: data() } } });
 
   await w.find(".ui-food__prev").trigger("click");
   assert.match(w.find(".ui-food__week").text(), /26 окт – 1 ноя/);
-  await w.find(".ui-food__next").trigger("click");
+  await w.find(".ui-food__next").trigger("click"); await tick();
   await w.findAll(".ui-table__row")[0].findAll(".ui-food__off")[1].trigger("click"); await tick();
-  assert.deepEqual(day("2026-11-02"), { eaten: ["m1", "d1"], note: "сыпь" });
+  assert.deepEqual(await day("2026-11-02"), { eaten: ["m1", "d1"], note: "сыпь" });
   const input = w.findAll(".ui-table__row")[1].find(".ui-food__note textarea");
 
   input.element.value = "ок";
   await input.trigger("change"); await tick();
-  assert.deepEqual(day("2026-11-03"), { eaten: [], note: "ок" });
+  assert.deepEqual(await day("2026-11-03"), { eaten: [], note: "ок" });
 });
 
-test("loadFood: the foods and marks, the log, the journals, the medication courses", async () => {
-  vault({
+test("loadFood: the foods, marks and medication courses", async t => {
+  await testDatabase(t, vault({
     [FOOD_DATA]: JSON.stringify({ marks: [{ tag: "m1", icon: "🍫", name: "какао" }] }),
-    [MARKET_RECORDS]: JSON.stringify({ m1: { name: "чай", type: "food" }, m2: { name: "мыло", type: "care" } }),
-    [DISHES]: JSON.stringify({ d1: { name: "чай с мёдом", ingredients: [{ item: "m1", amount: null }], link: "" } }),
-    [FOOD_LOG]: JSON.stringify(LOG),
-    [JOURNALS_JSON]: JSON.stringify({
-      j1: { name: "Высыпания", lag: 1, reasons: [], entries: { "2026-11-03": { level: 1, reasons: [] } } },
-    }),
     [COURSES]: JSON.stringify({ c1: { ...REC, marks: { "2026-11-02": { "МА🌙": "✅" }, "2026-11-03": { "МА🌙": "❌" } } } }),
+  }));
+  await seedMarket({
+    products: { m1: { name: "чай", type: "food" }, m2: { name: "мыло", type: "care" } },
+    dishes: { d1: { name: "чай с мёдом", ingredients: [{ item: "m1", amount: null }], link: "" } },
   });
   const d = await loadFood();
 
   assert.deepEqual(d.items, [{ id: "m1", name: "чай", type: "food", marks: [] }]);
   assert.deepEqual(d.dishes.map(x => x.id), ["d1"]);
   assert.deepEqual(d.marks.map(m => m.icon), ["🍫"]);
-  assert.deepEqual(d.log, LOG);
-  assert.deepEqual([d.journals[0].name, d.journals[0].lag], ["Высыпания", 1]);
-  assert.equal(d.journals[0].entries.get("2026-11-03").level, 1);
   assert.deepEqual(d.courses.map(({ course, name, meds }) => ({
     id: course.id, name, start: course.start, days: course.days, meds,
   })), [{ id: "c1", name: "мастодинон", start: "2026-11-02", days: 2, meds: [{ code: "МА", name: "мастодинон", days: 2, ranges: [{ from: 1, to: 2 }] }] }]);
@@ -108,11 +123,13 @@ test("loadFood: the foods and marks, the log, the journals, the medication cours
 });
 
 test("the food page updates its training column when a completion moves to another day", async t => {
+  await testDatabase(t);
   const { nextTick } = await import("vue");
   taskStore.records = new Map([["t5", { name: "gym" }]]);
   setMaster("- [x] t5 [completion:: 2026-11-02]");
   const w = mount(FoodPage, { props: { state: { data: { ...data(), taskId: "t5" } } } });
   t.after(() => w.unmount());
+  await tick();
   const rows = w.findAll(".ui-table__row");
 
   assert.ok(w.findAll(".ui-table__head").map(h => h.text()).includes("🏋"));
@@ -124,22 +141,23 @@ test("the food page updates its training column when a completion moves to anoth
   assert.equal(rows[1].get(".ui-food__trained").text(), "✓");
 });
 
-test("loadFood: no files yet: the default marks, nothing eaten, no task", async () => {
-  vault();
+test("loadFood: an empty catalog uses the default marks and has no training task", async t => {
+  await testDatabase(t);
   const d = await loadFood();
 
-  assert.deepEqual([d.marks, d.items, d.dishes, d.log, d.courses, d.taskId],
-    [DEFAULT_MARKS, [], [], {}, [], null]);
+  assert.deepEqual([d.marks, d.items, d.dishes, d.courses, d.taskId],
+    [DEFAULT_MARKS, [], [], [], null]);
 });
 
-test("setFoodNote, removeEaten: one day of log.json changed", async () => {
-  const { files } = vault({ [FOOD_LOG]: JSON.stringify(LOG) });
+test("setFoodNote, removeEaten: one day of the food journal changed", async t => {
+  await testDatabase(t);
+  await seedJournal();
   const { removeEaten, setFoodNote } = await import("#/entities/food-log/index.js");
 
   await setFoodNote("2026-11-02", " пятна ");
-  assert.equal(JSON.parse(files[FOOD_LOG])["2026-11-02"].note, "пятна");
+  assert.equal((await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].note, "пятна");
   await removeEaten("2026-11-02", 1);
-  assert.deepEqual(JSON.parse(files[FOOD_LOG])["2026-11-02"].eaten, ["m1", "d1"]);
+  assert.deepEqual((await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].eaten, ["m1", "d1"]);
 });
 
 test("saveMarks trims the values, assigns a tag and preserves the training task", async () => {
@@ -153,26 +171,26 @@ test("saveMarks trims the values, assigns a tag and preserves the training task"
   });
 });
 
-test("logEaten appends a serving and keeps the day's note", async () => {
-  const { files } = vault({ [FOOD_LOG]: JSON.stringify(LOG) });
+test("logEaten appends a serving and keeps the day's note", async t => {
+  await testDatabase(t);
+  await seedJournal();
   const { logEaten } = await import("#/entities/food-log/index.js");
   const date = "2026-11-02";
 
   await logEaten(date, "m1");
-  assert.deepEqual(JSON.parse(files[FOOD_LOG])[date], {
+  assert.deepEqual((await readLog(date, date))[date], {
     eaten: [...LOG[date].eaten, "m1"], note: LOG[date].note,
   });
 });
 
-test("the food page: a dish eaten opens its window, a product its Edit item window", async () => {
-  vault({
-    [MARKET_RECORDS]: JSON.stringify({ m1: { name: "каша с 4 ч", type: "food" } }),
-    [DISHES]: JSON.stringify({ d1: data().dishes[0].record }),
-  });
+test("the food page: a dish eaten opens its window, a product its Edit item window", async t => {
+  await testDatabase(t);
+  await seedJournal();
   const windows = testWindows();
 
   try {
     const w = mount(FoodPage, { props: { state: { data: data() } } });
+    await tick();
     const [porridge, , pancakes] = w.findAll(".ui-table__row")[0].findAll(".ui-food__item-name");
 
     await pancakes.trigger("click"); await tick();
@@ -191,7 +209,8 @@ test("the food page: a dish eaten opens its window, a product its Edit item wind
   } finally { windows.restore(); }
 });
 
-test("the food page: ⚙ opens ✦ Marks with the marks of food.json", async () => {
+test("the food page: ⚙ opens ✦ Marks with the marks of food.json", async t => {
+  await testDatabase(t);
   const marks = [{ tag: "m1", icon: "🍫", name: "какао" }];
   const windows = testWindows();
 
@@ -210,13 +229,12 @@ test("the food page: ⚙ opens ✦ Marks with the marks of food.json", async () 
 
 test("＋ on a day: the search of products and dishes; one picked is logged, a new product " +
   "or dish first gets its window", async t => {
-  const { files } = vault({
-    [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Peas", type: "food" } }),
-    [DISHES]: JSON.stringify({ d1: { name: "Soup", ingredients: [{ item: "m1", amount: null }],
-      link: "" } }),
-    [FOOD_LOG]: JSON.stringify({}),
+  await testDatabase(t);
+  await seedMarket({
+    products: { m1: { name: "Peas", type: "food" } },
+    dishes: { d1: { name: "Soup", ingredients: [{ item: "m1", amount: null }], link: "" } },
   });
-  const windows = testWindows(), logged = () => JSON.parse(files[FOOD_LOG])["2026-11-02"].eaten;
+  const windows = testWindows(), logged = async () => (await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].eaten;
   const answers = [
     hits => hits.find(c => c.kind === "dish"), hits => hits.find(c => c.create === "product"),
     hits => hits.find(c => c.create === "dish"),
@@ -231,34 +249,37 @@ test("＋ on a day: the search of products and dishes; one picked is logged, a n
   });
   try {
     const w = mount(FoodPage, { props: { state: { data: data() } } });
+    await tick();
     const add = () => w.findAll(".ui-table__row")[0].find('[aria-label="add what was eaten"]');
 
     await add().trigger("click"); await tick(); await tick();
-    assert.deepEqual(logged(), ["d1"]);
+    assert.deepEqual(await logged(), ["d1"]);
     await add().trigger("click");
     const product = await windows.next();
 
     assert.equal(product.title, "New product");
     await product.submit(); await tick();
-    assert.deepEqual(logged(), ["d1", "m2"]);
+    assert.deepEqual(await logged(), ["d1", "m2"]);
     await add().trigger("click");
     const dish = await windows.next();
 
     assert.equal(dish.title, "New dish");
     assert.equal(dish.wrapper.find("input").element.value, "Peas");
     await dish.close(); await tick();
-    assert.deepEqual(logged(), ["d1", "m2"]);
+    assert.deepEqual(await logged(), ["d1", "m2"]);
   } finally { windows.restore(); }
 });
 
 test("archived dishes and products keep their names and marks on eaten days and stay out of the picker", async t => {
-  vault({
-    [MARKET_RECORDS]: JSON.stringify({ m1: { name: "Свёкла", type: "food", marks: ["m1"] },
-      m2: { name: "Кефир", type: "food", marks: ["m2"], deleted: true } }),
-    [DISHES]: JSON.stringify({ d1: { name: "Борщ", ingredients: [{ item: "m1" }], deleted: true } }),
-    [FOOD_LOG]: JSON.stringify({ "2026-11-02": { eaten: ["d1", "m2"] } }),
+  await testDatabase(t);
+  await seedMarket({
+    products: { m1: { name: "Свёкла", type: "food", marks: ["m1"] },
+      m2: { name: "Кефир", type: "food", marks: ["m2"], deleted: true } },
+    dishes: { d1: { name: "Борщ", ingredients: [{ item: "m1" }], deleted: true } },
   });
+  await seedFood({ "2026-11-02": { eaten: ["d1", "m2"] } });
   const w = mount(FoodPage, { props: { state: { data: await loadFood() } } });
+  await tick();
   const day = w.findAll(".ui-table__row")[0];
 
   assert.match(day.text(), /Кефир \(deleted\) 🥛/);
@@ -269,4 +290,27 @@ test("archived dishes and products keep their names and marks on eaten days and 
   await day.find('[aria-label="add what was eaten"]').trigger("click");
   await tick();
   assert.deepEqual(choices.map(c => c.name), ["Свёкла"]);
+});
+
+test("two Food tabs keep their chosen weeks after edits, including across New Year", async t => {
+  await testDatabase(t);
+  await seedFood({
+    "2026-12-27": { note: "before" }, "2026-12-28": { note: "Monday" },
+    "2027-01-03": { note: "Sunday" }, "2027-01-04": { note: "next Monday" },
+  });
+  const props = { state: { data: { ...data(), today: "2027-01-01" } } };
+  const a = mount(FoodPage, { props }), b = mount(FoodPage, { props });
+  await tick();
+  const notes = w => w.findAll(".ui-food__note textarea").map(field => field.element.value);
+  assert.deepEqual(notes(a), ["Monday", "", "", "", "", "", "Sunday"]);
+  await b.find(".ui-food__next").trigger("click");
+  await tick();
+  assert.deepEqual(notes(b), ["next Monday", "", "", "", "", "", ""]);
+  const sunday = a.findAll(".ui-food__note textarea")[6];
+  sunday.element.value = "saved Sunday";
+  await sunday.trigger("change"); await tick();
+  assert.equal(notes(a)[6], "saved Sunday");
+  assert.equal(notes(b)[0], "next Monday");
+  await b.find(".ui-food__prev").trigger("click"); await tick();
+  assert.deepEqual(notes(b), notes(a));
 });

@@ -6,7 +6,8 @@
     "#/*": "./src/*"
   },
   "scripts": {
-    "build": "node esbuild.config.mjs",
+    "build": "npm run db:generate && node esbuild.config.mjs",
+    "db:generate": "node scripts/generate-db-tables.mjs",
     "dev": "node esbuild.config.mjs --watch",
     "check": "vue-tsc",
     "lint": "eslint src && stylelint \"src/**/*.scss\" && npm run knip -- --no-exit-code && steiger ./src",
@@ -21,6 +22,8 @@
     "@vue/test-utils": "^2.5.1",
     "ajv": "8.20.0",
     "ajv-keywords": "5.1.0",
+    "better-sqlite3": "12.11.1",
+    "drizzle-kit": "0.31.10",
     "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "eslint-plugin-obsidianmd": "^0.4.2",
@@ -41,5 +44,8 @@
     "vue": "^3.5.44",
     "vue-tsc": "^3.3.14",
     "yaml": "2.9.1"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
   }
 }

@@ -26,7 +26,7 @@ function draw(active = "Core", recs = records, paused = false) {
   const info = vault();
   const settingsStore = { areas: [], areaIcons: { body: "🌺" }, areaMap: { body: "Body" }, areaColors: {} };
   const context = (id, all, pause) => {
-    const task = { status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all.t1, currVariant: id }, path: MASTER, line: 0 };
+    const task = { status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all.t1, current_variant: id }, path: MASTER, line: 0 };
     return { today: DAY, TASKS: {}, settingsStore, areas: new CalendarAreaGrouping(settingsStore), infos: new Map(), records: new Map(Object.entries(all)),
       model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "t1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
       actions: { canSkip: () => !pause } };

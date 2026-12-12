@@ -50,7 +50,7 @@ function chain(list) {
 
   roots.sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
     || slot(a.t) - slot(b.t)
-    || (a.t.rec?.order ?? Infinity) - (b.t.rec?.order ?? Infinity)
+    || (a.t.rec?.position ?? Infinity) - (b.t.rec?.position ?? Infinity)
     || 0);
   for (const root of roots) draw(root, null, root.t.dayGroup);
 
@@ -133,12 +133,12 @@ export class CalendarData {
       dates.forEach(({ entry }, offset) => {
         if (!entry) return;
         const { t } = entry;
-        const index = t.variants.indexOf(t.currVariant);
+        const index = t.variants.indexOf(t.current_variant);
 
         if (index < 0) return;
-        const currVariant = t.variants[(index + offset) % t.variants.length];
+        const current_variant = t.variants[(index + offset) % t.variants.length];
 
-        entry.t = new Task(t.line, t.src, { ...t.rec, currVariant });
+        entry.t = new Task(t.line, t.src, { ...t.rec, current_variant });
       });
     }
 

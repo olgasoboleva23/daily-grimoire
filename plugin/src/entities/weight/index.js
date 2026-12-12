@@ -3,9 +3,17 @@ export { WeightLog } from "./model/weightLog.js";
 
 export { default as NewJournalWindow } from "./ui/NewJournalWindow/index.vue";
 
-export { useWeightStore } from "./model/store/weight.js";
+export { weightRevision } from "./model/store/weight.js";
 
-export { readJournals } from "./model/repository/journals.js";
+export {
+  readWeightHistory, readWeightWindow,
+} from "./model/repository/weight.js";
+
+export { journalRevision } from "./model/store/journal.js";
+
+export {
+  readJournals, readJournalHistory,
+} from "./model/repository/journals.js";
 
 export { createJournal, logBody, removeJournal } from "./operation/journal.js";
 

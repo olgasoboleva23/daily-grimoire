@@ -1,25 +1,7 @@
-// @ts-check
-// The weight records shared by the dashboard and its other readers.
-import { Store } from "#/shared/lib/store.js";
-import { vaultSync } from "#/shared/vault/index.js";
-import { weights } from "../repository/weight.js";
+import { ref } from "vue";
+import { Collection } from "#/shared/db/collection.js";
 
-/** @typedef {import("../../contract/weight.generated.js").Measurement} Measurement */
+// Each open card reloads its own window after a saved or synced measurement changes.
+export const weightRevision = ref(0);
 
-/** @extends {Store<{ entries: Measurement[] | null }>} */
-class WeightStore extends Store {
-  /** @param {typeof weights} repository */
-  constructor(repository) {
-    super({ state: { entries: null } });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: (/** @type {unknown} */ json) => {
-        this.state.entries = repository.entriesFrom(json);
-      },
-    });
-  }
-}
-
-const weightStore = new WeightStore(weights);
-
-export const useWeightStore = () => weightStore.state;
+Collection.watch({ scope: "weight", onChange: () => { weightRevision.value++; } });

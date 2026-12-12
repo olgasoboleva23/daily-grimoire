@@ -3,6 +3,8 @@
 // (`"${GOALS}"`), the vault with it (`${GOALS}.md`).
 export const DATA = "00 System/Data";
 
+export const DATABASE = `${DATA}/daily-grimoire.sqlite`;
+
 export const TASKS = `${DATA}/Tasks`;
 
 export const MASTER = `${TASKS}/Master.md`, POOL = `${TASKS}/Pool.md`;
@@ -38,7 +40,7 @@ export const SAVINGS = `${DATA}/Savings`;
 // Measurements and journal settings with daily levels and reasons.
 export const WEIGHT_JSON = `${DATA}/weight.json`, JOURNALS_JSON = `${DATA}/journals.json`;
 
-// The food catalog and journal, and medication courses, kept in JSON.
+// Food catalog, settings, legacy journal path and medication courses.
 export const DISHES = `${DATA}/Food/dishes.json`;
 
 export const FOOD_DATA = `${DATA}/Food/food.json`, FOOD_LOG = `${DATA}/Food/log.json`;

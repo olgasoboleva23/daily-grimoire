@@ -314,20 +314,16 @@ test("a journal edit refreshes the journal alone and an invalid record leaves it
   assert.equal(noteStore.notes.size, 0);
 });
 
-test("cycle and weight follow JSON events and the configured period", async () => {
-  const { CYCLE_JSON, WEIGHT_JSON, CONFIG } = await import("#/shared/config/index.js");
+test("cycle follows JSON events and the configured period", async () => {
+  const { CYCLE_JSON, CONFIG } = await import("#/shared/config/index.js");
   const { CycleLog, useCycleStore } = await import("#/entities/cycle/index.js");
   const cycleStore = useCycleStore();
-  const { WeightLog, useWeightStore } = await import("#/entities/weight/index.js");
-  const weightStore = useWeightStore();
   const { files, fire, app } = vault({
     [CYCLE_JSON]: JSON.stringify({ c1: { kind: "start", date: "2024-05-04" } }),
-    [WEIGHT_JSON]: JSON.stringify({ w1: { date: "2024-05-05", kg: 71 } }),
     [CONFIG]: JSON.stringify({ cycle: { period: 5 } }),
   });
   vaultSync.start(plugin()); await settle();
   assert.equal(new CycleLog(cycleStore.log).on("2024-05-05", cycleStore.period).period, 5);
-  assert.deepEqual(new WeightLog(weightStore.entries).last, { date: "2024-05-05", kg: 71 });
   const previous = cycleStore.log, reads = [];
   const read = app.vault.cachedRead;
   app.vault.cachedRead = file => { reads.push(file.path); return read(file); };
@@ -335,9 +331,6 @@ test("cycle and weight follow JSON events and the configured period", async () =
   assert.equal(cycleStore.period, 8);
   assert.equal(cycleStore.log, previous);
   assert.deepEqual(reads, [CONFIG]);
-  files[WEIGHT_JSON] = JSON.stringify({ w1: { date: "2024-05-05", kg: 70 } });
-  fire("modify", WEIGHT_JSON); await settle();
-  assert.equal(new WeightLog(weightStore.entries).last.kg, 70);
   delete files[CYCLE_JSON]; fire("delete", CYCLE_JSON); await settle();
   assert.equal(cycleStore.log, null);
 });

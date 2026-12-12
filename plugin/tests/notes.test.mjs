@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Doc, createDoc, KINDS, daily } from "#/entities/doc/index.js";
 import { createJournal } from "#/entities/weight/index.js";
-import { JOURNALS_JSON } from "#/shared/config/index.js";
+import { testDatabase, readMeasurements } from "./stubs/database.mjs";
 import { vault } from "./stubs/vault.mjs";
 
 const make = (kind, v, today = "2026-10-29") => new Doc(KINDS[kind].note(v, today)).text;
@@ -153,13 +153,13 @@ test("work task filenames use the next number and the lowercased title", () => {
   assert.equal(KINDS.work.file({ title: "First" }, []), "1_first");
 });
 
-test("a journal is created with cleaned reasons and a numeric lag", async () => {
-  const { files } = vault();
+test("a journal is created with cleaned reasons and a numeric lag", async t => {
+  await testDatabase(t);
   const id = await createJournal({
     name: " Test journal ", reasons: ["  Mint ", "", "  ", " Tea"], lag: 2,
   });
 
   assert.equal(id, "j1");
-  assert.deepEqual(JSON.parse(files[JOURNALS_JSON])[id],
+  assert.deepEqual((await readMeasurements()).journals[id],
     { name: "Test journal", reasons: ["Mint", "Tea"], lag: 2, entries: {} });
 });

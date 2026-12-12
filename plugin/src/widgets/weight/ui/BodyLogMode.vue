@@ -4,13 +4,22 @@
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
+import { readJournalHistory } from "#/entities/weight/index.js";
 
-defineProps({ log: { type: Object, required: true } });
+const props = defineProps({ log: { type: Object, required: true } });
 const emit = defineEmits(["save", "delete"]);
 const level = defineModel("level", { type: Number, default: null });
 const reasons = defineModel("reasons", { type: Array, default: () => [] });
 
-// a level, a reason (on, again: off): saved at once
+async function history() {
+  const { id, name } = props.log;
+  const entries = await readJournalHistory(id);
+
+  return openHistory(name, entries.map(({ date, level, reasons }) =>
+    ({ date, value: [level, ...reasons].join(" · ") })));
+}
+
+// A level or reason saves the selected day immediately.
 const set = n => { level.value = n; emit("save"); };
 
 const pick = r => {
@@ -47,7 +56,7 @@ const pick = r => {
     <UiButton
       kind="pill"
       class="ui-weight__list"
-      @click="openHistory(log.name, log.history)"
+      @click="history"
     >✦ list</UiButton>
     <UiButton
       title="delete the journal"

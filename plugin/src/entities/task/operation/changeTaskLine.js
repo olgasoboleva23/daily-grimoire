@@ -21,7 +21,7 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, dr
   if (!row || row.raw.trimStart() !== (expected?.line ?? t.line).trimStart()
     || (row.parent ?? undefined) !== src.parent
     || (expected ? !RecordOperations.matches(record, expected.record)
-      : new Task("", null, record).currVariant !== t.currVariant)
+      : new Task("", null, record).current_variant !== t.current_variant)
     || Object.keys(drafts?.records ?? {}).some(key => all[key]))
     return say("task record changed, try again");
   const updated = { ...record, ...patch };
@@ -36,11 +36,11 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, dr
     const rotate = key => {
       const value = new Task("", null, all[key] ?? drafts?.records[key]);
       if (!value.variants.length) return;
-      const pos = value.variants.indexOf(value.currVariant);
+      const pos = value.variants.indexOf(value.current_variant);
       if (pos < 0) throw new VariantProblem("Choose the next variant");
-      patches[key] = { ...patches[key], currVariant: value.variants[(pos + 1) % value.variants.length] };
+      patches[key] = { ...patches[key], current_variant: value.variants[(pos + 1) % value.variants.length] };
     };
-    if (next !== null) patch = { ...patch, currVariant: next };
+    if (next !== null) patch = { ...patch, current_variant: next };
     else if (row.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
     const span = changeSubtasks(lines, index, result, { ...all, ...drafts?.records, [id]: updated }, {
       sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
@@ -50,7 +50,8 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, dr
     tables.replace(family.slice(span.start, span.end), span.lines);
     if (Object.keys(patch).length) patches[id] = { ...patches[id], ...patch };
     if (isProjectTask && result === null && record && !record.pool && !record.archived
-      && !tables.copies(id).length && !Object.values(all).some(r => r.subtasks?.includes(id))
+      && !tables.copies(id, { includeArchived: true }).length
+      && !Object.values(all).some(r => r.subtasks?.includes(id))
       && !await isProjectTask(id)) patches[id] = null;
     if (Object.keys(patches).length && !await saveRecords(patches, null, tables)) return false;
     return taskDatabase.undo(tables, isProjectTask);
