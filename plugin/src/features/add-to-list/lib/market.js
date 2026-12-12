@@ -28,7 +28,8 @@ export function marketChoices(history, open, records) {
 }
 
 export async function readMarketChoices() {
-  const market = new Market(useShoppingListStore().entries, useProductCatalogStore().products);
+  const { products, activeProducts } = useProductCatalogStore();
+  const market = new Market(useShoppingListStore().entries, products);
 
-  return marketChoices(market.history, market.open, market.records);
+  return marketChoices(market.history, market.open, activeProducts);
 }

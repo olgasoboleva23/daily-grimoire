@@ -1,7 +1,7 @@
 import { Product } from "#/entities/product/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Dish } from "#/entities/dish/index.js";
+import { Dish, DishOperations } from "#/entities/dish/index.js";
 import { and, eq } from "drizzle-orm";
 import { products, dish_ingredients, dish_ingredient_alternatives as links } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
@@ -24,11 +24,11 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
       { id: 2, name: "Pepper", type: "food" },
       { id: 3, name: "Paprika", type: "food" },
     ]).run();
-    Dish.save(orm, 1, recipe);
+    DishOperations.saveRecord(orm, 1, recipe);
     return true;
   });
 
-  const stored = await Dish.find(1);
+  const stored = await DishOperations.find(1);
   const [pepper, salt, duplicate] = recipe.ingredients;
   assert.deepEqual(stored, { ...recipe, ingredients: [
     { ...pepper, id: 1, alt: pepper.alt.map((row, index) => ({ ...row, id: 2 + index })) },

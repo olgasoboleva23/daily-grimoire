@@ -1,10 +1,11 @@
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { eq } from "drizzle-orm";
 import { products as productTable, shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
 import { Component } from "obsidian";
 import { startDatabase } from "#/app/database.js";
-import { Dish } from "#/entities/dish/index.js";
-import { Product, MarketItem } from "#/entities/product/index.js";
+import { DishOperations } from "#/entities/dish/index.js";
+import { ProductOperations } from "#/entities/product/index.js";
+import { MarketItemOperations } from "#/entities/product/operation/marketItem.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
 import { vault } from "./vault.mjs";
@@ -95,17 +96,21 @@ function saveShoppingEntry(orm, id, record) {
 }
 
 export async function seedMarket({ products = {}, dishes = {}, list = {} } = {}) {
-  await DbModel.transaction(orm => {
-    for (const [id, record] of Object.entries(products))
-      Product.save(orm, Number(id), record, Product.readAll(orm, eq(productTable.id, Number(id)))[id]);
-    for (const [id, record] of Object.entries(dishes)) Dish.save(orm, Number(id), record);
+  await RecordModel.transaction(orm => {
+    for (const [id, record] of Object.entries(products)) {
+      const key = Number(id);
+      const before = ProductOperations.readAll(orm, eq(productTable.id, key))[id];
+
+      ProductOperations.saveRecord(orm, key, record, before);
+    }
+    for (const [id, record] of Object.entries(dishes)) DishOperations.saveRecord(orm, Number(id), record);
     for (const [id, record] of Object.entries(list)) saveShoppingEntry(orm, Number(id), record);
     return true;
   });
 }
 
-export const readMarketRows = () => DbModel.read(orm => ({
-  products: Product.readAll(orm),
-  list: MarketItem.readAll(orm),
-  dishes: Object.fromEntries(Dish.readAll(orm).map(({ id, record }) => [id, record])),
+export const readMarketRows = () => RecordModel.read(orm => ({
+  products: ProductOperations.readAll(orm),
+  list: MarketItemOperations.readAll(orm),
+  dishes: Object.fromEntries(DishOperations.readAll(orm).map(({ id, record }) => [id, record])),
 }));

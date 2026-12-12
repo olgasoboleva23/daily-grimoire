@@ -5,8 +5,8 @@ import { readFoodFrequency, removeEaten, logEaten } from "#/entities/food-log/in
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { foodCatalogStore } from "#/features/food-catalog/index.js";
-import { editProduct, Product, useProductCatalogStore } from "#/entities/product/index.js";
-import { addDish, editDish, Dish, removeDish } from "#/entities/dish/index.js";
+import { editProduct, ProductOperations, useProductCatalogStore } from "#/entities/product/index.js";
+import { addDish, Dish, DishOperations, editDish, removeDish } from "#/entities/dish/index.js";
 import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
 import { productsToList } from "#/features/add-to-list/scenario/productsToList.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
@@ -76,10 +76,10 @@ test("dish writes allocate distinct IDs, reject bad links and reserve archived I
   assert.deepEqual(ids, [1,2]);
   assert.equal(await editDish(1, { ...dish, link: "gone.md" }), false);
   assert.equal(await addDish({ ...dish, link: "bad.txt" }), null);
-  const before = await Dish.find(2);
+  const before = await DishOperations.find(2);
   assert.equal(await removeDish(2), true);
   assert.deepEqual(await storedDish(2), { ...before, deleted: true });
-  assert.equal(await Dish.find(2), null);
+  assert.equal(await DishOperations.find(2), null);
   assert.equal(await editDish(2, dish), false);
   assert.equal(await addDish(dish), 3);
 });
@@ -133,7 +133,7 @@ test("a new dish stores product IDs and the selected note path", async t => {
   files["Steps.md"] = "Mix";
   const id = await addDish({ ...dish, name: " Stew ", link: "Steps.md" });
 
-  assert.deepEqual(await Dish.find(id), {
+  assert.deepEqual(await DishOperations.find(id), {
     name: "Stew", type: "", ingredients: ingredients.map((row, i) => ({ ...row, id: 3 + i })), link: "Steps.md",
   });
 });
@@ -170,14 +170,14 @@ test("dishes keep their type across edits while it is hidden in settings", async
   try {
     applyConfig({ dishTypes: [] });
     assert.equal(await displayed(), "");
-    const before = await Dish.find(id);
+    const before = await DishOperations.find(id);
     assert.equal(await editDish(id, { ...dish, name: "Renamed", type: "", link: "Steps.md" }, {
       before, offeredTypes: [],
     }), true);
     assert.equal((await storedDish(id)).type, "soup");
   } finally { applyConfig(); }
   assert.equal(await displayed(), "soup");
-  const before = await Dish.find(id);
+  const before = await DishOperations.find(id);
   const offeredTypes = ["soup", "main", "dessert"];
   assert.equal(await editDish(id, { ...dish, name: "Renamed", type: "main" }, {
     before, offeredTypes,
@@ -190,15 +190,15 @@ test("dishes keep their type across edits while it is hidden in settings", async
 
 test("foodProducts returns current names and marks for food records only", async t => {
   await fixture(t, { products: { ...products, 4: { name: "Mint", type: "food" } } });
-  const before = await Product.find(1);
+  const before = await ProductOperations.find(1);
 
   assert.equal(await editProduct(1, { ...before, name: "Green peas" }, before), true);
-  assert.deepEqual(Product.foods(useProductCatalogStore().products), [
-    { id: 1, name: "Green peas", marks: [1] },
-    { id: 2, name: "Beans", marks: [1, 2] },
-    { id: 4, name: "Mint", marks: [] },
+  assert.deepEqual(useProductCatalogStore().foods, [
+    { id: 1, name: "Green peas", type: "food", marks: [1] },
+    { id: 2, name: "Beans", type: "food", marks: [1, 2] },
+    { id: 4, name: "Mint", type: "food", marks: [] },
   ]);
-  assert.deepEqual((await Dish.find(1)).ingredients, ingredients.map((row, i) => ({ ...row, id: i + 1 })));
+  assert.deepEqual((await DishOperations.find(1)).ingredients, ingredients.map((row, i) => ({ ...row, id: i + 1 })));
 });
 
 test("an ingredient stores alternatives with separate amounts and can clear them", async t => {
@@ -223,7 +223,7 @@ test("an ingredient stores alternatives with separate amounts and can clear them
 test("editDish rejects a stale record and keeps the newer ingredients", async t => {
   const { image } = await fixture(t);
   const updated = { ...dish, ingredients: [{ item: 1, amount: { value: 200, unit: "g" } }] };
-  const initial = await Dish.find(1);
+  const initial = await DishOperations.find(1);
   const before = initial;
 
   assert.equal(await editDish(1, updated), true);

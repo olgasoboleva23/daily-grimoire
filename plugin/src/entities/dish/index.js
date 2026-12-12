@@ -3,7 +3,7 @@ export { UNITS } from "./contract/dish.js";
 
 export { Dish } from "./model/dish.js";
 
-export { addDish, editDish, removeDish } from "./operation/dish.js";
+export { addDish, DishOperations, editDish, removeDish } from "./operation/dish.js";
 
 export { useDishStore } from "./model/store/dish.js";
 

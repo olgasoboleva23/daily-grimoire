@@ -2,13 +2,12 @@
 import { prepareFuzzySearch } from "obsidian";
 import { app } from "#/shared/host/index.js";
 import { Search } from "#/shared/ui/Search/index.ts";
-import { Product } from "../model/product.js";
 import { useProductCatalogStore } from "../model/store/product.js";
 import { openNewProduct } from "./MarketItemWindow/open.js";
 
 // a food product's id: picked, or a new one typed (its window first); null closed
 export async function pickOrAddProduct(readMarks) {
-  const items = Product.foods(useProductCatalogStore().products);
+  const items = useProductCatalogStore().foods;
   const pick = await Search.pick(app, "Choose a product", query => {
     const q = query.trim();
 
