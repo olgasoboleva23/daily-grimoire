@@ -1,7 +1,7 @@
 // One task: its line in the Tasks plugin's Dataview format (status, rule, dates) and the
 // plugin's own part, its record in SQLite (name, difficulty, area, daytime, goal, sticker,
-// subtasks), found by the line's id. The model reads these native fields:
-//   - [ ] / [x] done / [-] skipped · t12 (its id: the record's key)
+// subtasks), identified by the occurrence's task_id. The model reads these native fields:
+//   - [ ] / [x] done / [-] skipped · 12 (the description sent to Tasks for a known task)
 //   fields [key:: value]: repeat (the rule, up to its ]) · due · scheduled (wins over due) · start
 //   · completion · cancelled · created
 // No Obsidian globals (tested by tests/task.test.mjs).
@@ -13,13 +13,11 @@ import { settingsStore } from "#/shared/config/index.js";
 import groupBy from "lodash/groupBy.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
-import { nextId } from "#/shared/lib/ids.js";
 import { RepeatRule } from "./repeatRule.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import { LineItem, lineOf } from "#/shared/lib/lineItem.js";
 
 export class Task extends LineItem {
-  static ID = /^t\d+(?=\s|$)/;   // the line's first word
   // a pool item: its id, no checkbox
   static of(t) { return new Task(t.pool ? `- ${t.id}` : lineOf(t), t, t.rec ?? null); }
 
@@ -46,7 +44,7 @@ export class Task extends LineItem {
     return items.map(item => {
       const line = lineOf(item);
 
-      return new Task(line, item, records.get(Task.idOf(line)) ?? null);
+      return new Task(line, item, records.get(item.id) ?? null);
     }).filter(task => !(task.isOpen && task.isArchived));
   }
 
@@ -110,7 +108,8 @@ export class Task extends LineItem {
   }
   get variants()   { return this.rec?.variants ?? []; }
   get text()       {
-    return this.isOpen && this.current_variant ? `${this.name} · ${this.current_variant}` : this.name;
+    return this.isOpen && this.current_variant
+      ? `${this.name} · ${this.current_variant}` : this.name;
   }
   // a name compared with another: its words (not an id, even if it looks like one), lowercased
   static nameKey = name => new Task(`- [ ] ${name}`).words.toLowerCase();
@@ -171,13 +170,13 @@ export class Task extends LineItem {
     return gold;
   }
 
-  nextVariantAfter(after, others = []) {
+  nextVariantAfter(after, otherCopies = []) {
     const { variants } = this;
 
     if (!variants.length || !this.isOpen || !after) return null;
     const lines = after.split("\n"), tasks = lines.map(l => new Task(l));
-    const done = tasks.filter(t => t.id === this.id && t.isDone);
-    const open = tasks.filter(t => t.id === this.id && t.isOpen && t.isRecurring);
+    const done = tasks.filter(t => t.isDone);
+    const open = tasks.filter(t => t.isOpen && t.isRecurring);
 
     if (!done.length || !open.length) return null;
     const variant = this.current_variant;
@@ -186,11 +185,8 @@ export class Task extends LineItem {
     if (!result.valid) throw new VariantProblem(result.problem);
     if (done.length !== 1 || open.length !== 1)
       throw new VariantProblem(`Ambiguous variant copies for ${this.id}`);
-    if (others.some(l => {
-      const t = new Task(l);
-
-      return t.isOpen && t.id === this.id;
-    })) throw new VariantProblem("Task has another open copy; resolve it before completing");
+    if (otherCopies.some(row => row.status === " "))
+      throw new VariantProblem("Task has another open copy; resolve it before completing");
     return variants[(variants.indexOf(variant) + 1) % variants.length];
   }
 
@@ -209,7 +205,4 @@ export class Task extends LineItem {
   static findBySourceKey(key, tasks) {
     return tasks.find(task => task.sourceKey === key) ?? null;
   }
-
-  static newId = (records, tasks = []) =>
-    nextId("t", [...records.keys(), ...tasks.map(t => Task.of(t).id).filter(Boolean)]);
 }

@@ -13,7 +13,7 @@ definitions:
       subtasks:
         type: array
         uniqueItems: true
-        items: { type: string, pattern: '^t[0-9]+$' }
+        items: { type: integer, minimum: 1 }
   queue:
     type: object
     additionalProperties: false

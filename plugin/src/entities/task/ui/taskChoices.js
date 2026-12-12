@@ -11,7 +11,7 @@ export function taskChoices(tasks, records, areaOrder) {
   return [...records].filter(([, record]) => !record.archived).map(([id, r]) => {
     const picks = new Task("", null, r).picks;
 
-    return { id, name: r.name ?? id, area: picks.area, picks,
+    return { id, name: r.name ?? String(id), area: picks.area, picks,
       done: done.get(id)?.count ?? 0, last: done.get(id)?.last || null };
   }).sort((a, b) => rank(a.area) - rank(b.area) || b.done - a.done
     || (b.last ?? "").localeCompare(a.last ?? ""));

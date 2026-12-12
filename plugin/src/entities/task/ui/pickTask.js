@@ -8,7 +8,7 @@ import { taskChoices } from "./taskChoices.js";
 import { taskStore } from "../model/store/task.js";
 import { app } from "#/shared/host/index.js";
 
-export const taskName = id => taskStore.records.get(id)?.name || id;
+export const taskName = id => taskStore.records.get(id)?.name || String(id);
 
 export async function pickExistingTask(accept, unavailable = () => "", create = null) {
   const records = [...taskStore.records].filter(([, task]) => !task.archived);

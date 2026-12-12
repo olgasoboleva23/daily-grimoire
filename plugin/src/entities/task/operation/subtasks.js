@@ -2,11 +2,10 @@
 import { TaskGroup } from "../model/taskGroup.js";
 import { Task } from "../model/task.js";
 import * as taskLine from "../model/taskLine.js";
-import { requireTasks } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 function closeParent(parent, outcome, path) {
-  const toggled = requireTasks().executeToggleTaskDoneCommand(parent.line, path);
+  const toggled = taskLine.toggle(parent.line, parent.id, path);
   const done = toggled.split("\n").map(line => new Task(line)).find(t => t.isDone);
   const today = done?.doneOn ?? todayYmd();
 
@@ -16,15 +15,17 @@ function closeParent(parent, outcome, path) {
     ? taskLine.backdateDone(toggled, outcome.date, today) : toggled;
 }
 
-export function changeSubtasks(lines, index, replacement, records, { sync, skip, path, items }) {
-  const raw = lines[index], updated = replacement === null ? [] : replacement.split("\n");
+export function changeSubtasks(lines, index, replacement, records, { sync, skip, path }) {
+  const { raw, task_id } = lines[index];
+  const updated = replacement === null ? [] : replacement.split("\n");
   const completed = [], detached = [];
 
-  if (!/^\s/.test(raw) && !/^\s/.test(lines[index + 1] ?? "") && !sync &&
-    !records[Task.idOf(raw)]?.subtasks?.length)
-    return { start: index, end: index + 1, lines: updated, completed };
+  if (!/^\s/.test(raw) && !/^\s/.test(lines[index + 1]?.raw ?? "") && !sync &&
+    !records[task_id]?.subtasks?.length)
+    return { start: index, end: index + 1,
+      lines: updated.map(raw => ({ raw, task_id })), completed };
 
-  const { start, end, selected, parents } = TaskGroup.at(lines, index, items);
+  const { start, end, selected, parents } = TaskGroup.at(lines, index);
 
   // Tasks can return both a closed occurrence and its next repeat or moved copy.
   function replacements(group, updatedLines, { sync, nextRepeat }) {
@@ -39,7 +40,8 @@ export function changeSubtasks(lines, index, replacement, records, { sync, skip,
       && tasks.some(task => task.isOpen && task.date !== group.date);
 
     return tasks.map(task => {
-      if (task.isOpen && finishes && !moved) return TaskGroup.fromRecord(task.line, records);
+      if (task.isOpen && finishes && !moved)
+        return TaskGroup.fromRecord(task.line, group.id, records);
       const result = group.updatedOccurrence(task, records, { sync, moved });
 
       detached.push(...result.detached);
@@ -66,7 +68,7 @@ export function changeSubtasks(lines, index, replacement, records, { sync, skip,
   }
 
   const baseIndent = child.indent.length;
-  const outside = detached.flatMap(n => n.toLines(Math.max(0, n.indent.length - baseIndent)));
+  const outside = detached.flatMap(n => n.toRows(Math.max(0, n.indent.length - baseIndent)));
 
-  return { start, end, lines: [...nodes.flatMap(n => n.toLines()), ...outside], completed };
+  return { start, end, lines: [...nodes.flatMap(n => n.toRows()), ...outside], completed };
 }

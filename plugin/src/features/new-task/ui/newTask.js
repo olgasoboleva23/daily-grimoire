@@ -32,7 +32,7 @@ export async function newTask(stage, day = null) {
   const id = await saveNewTask(found.name, pick, edited, found.id, revert => { undo = revert; });
 
   if (!id) return null;
-  if (stage) await addTaskToStage(stage.project, stage.index, stage.name, id,
+  if (stage) await addTaskToStage(stage.project, stage.index, stage, id,
     change => { setLink = change; });
   undoNotice("Создано ·", taskLine.fromEditor(edited, id).name || found.name, async () => {
     if (!setLink) return undo();

@@ -1,5 +1,6 @@
 <!-- Edits a copy of the five settings tabs and keeps invalid values open for correction. -->
 <script setup>
+import cloneDeep from "lodash/cloneDeep.js";
 import { computed, reactive } from "vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
@@ -12,7 +13,7 @@ import { saveSettings } from "../../scenario/saveSettings.js";
 
 const props = defineProps({ values: { type: Object, required: true } });
 const emit = defineEmits(["done"]);
-const v = reactive(JSON.parse(JSON.stringify(props.values)));
+const v = reactive(cloneDeep(props.values));
 const xpTab = "XP Today & Level";
 const xpSlot = `tab:${xpTab}`;
 const tabs = ["Appearance", "Difficulties", "Areas", xpTab, "Recipes"];

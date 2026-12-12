@@ -1,5 +1,5 @@
 import "./stubs/dom.mjs";
-import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { fixtureTaskItems, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import { Task, cancelPendingTaskActions } from "#/entities/task/index.js";
@@ -109,8 +109,8 @@ test("week add opens Tasks with the clicked day's due date on desktop and phone"
 });
 
 test("a parent in the No date panel keeps its Other group and shows its role next to the name", () => {
-  const records = new Map([["t1", { name: "Физуха", subtasks: ["t2"] }], ["t2", { name: "Тренировка" }]]);
-  const tasks = Task.occurrences(Task.itemsFrom("Master.md", "- [ ] t1"), records);
+  const records = new Map([[1, { name: "Физуха", subtasks: [2] }], [2, { name: "Тренировка" }]]);
+  const tasks = Task.occurrences(fixtureTaskItems("Master.md", "- [ ] 1"), records);
   const { el } = mount({ taskList: "nodate" }, {}, { tasks, records, poolLines: [] });
   const panel = el.querySelector(".ui-cal__backlog-grid");
   assert.match(panel.textContent, /Other/);
@@ -119,11 +119,11 @@ test("a parent in the No date panel keeps its Other group and shows its role nex
 
 test("a family keeps its occurrence order and counts a completed child even when hidden", async t => {
   countdown(t);
-  const records = new Map([["t1", { name: "Физуха", subtasks: ["t2", "t3"] }],
-    ["t2", { name: "Тренировка · Arms" }], ["t3", { name: "Помыть голову" }]]);
-  const lines = [`- [ ] t1 [due:: ${TODAY}]`, `    - [ ] t2 [due:: ${TODAY}]`,
-    `    - [x] t3 [due:: ${TODAY}] [completion:: ${TODAY}]`];
-  const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);
+  const records = new Map([[1, { name: "Физуха", subtasks: [2, 3] }],
+    [2, { name: "Тренировка · Arms" }], [3, { name: "Помыть голову" }]]);
+  const lines = [`- [ ] 1 [due:: ${TODAY}]`, `    - [ ] 2 [due:: ${TODAY}]`,
+    `    - [x] 3 [due:: ${TODAY}] [completion:: ${TODAY}]`];
+  const tasks = Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
   for (const phone of [false, true]) {
     Platform.isMobile = phone;
     try {
@@ -138,7 +138,7 @@ test("a family keeps its occurrence order and counts a completed child even when
       assert.equal(family.querySelector(".ui-cal__family-count").textContent.trim(), "1/2");
       family.querySelector(".ui-cal__branch input").click();
       t.mock.timers.tick(5000);
-      assert.deepEqual(ticked.map(task => task.id), ["t2"]);
+      assert.deepEqual(ticked.map(task => task.id), [2]);
       await vue.nextTick();
     } finally { Platform.isMobile = false; }
   }
@@ -735,7 +735,7 @@ test("phone: a pool task goes on a day from the calendar; Missed completes on th
   phone(t);
   const { el, view, placed } = mount({ taskList: "pool" }, {}, {
     tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "move chore [due:: 2026-11-01]")],
-    poolLines: [Task.of({ id: "t900", pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
+    poolLines: [Task.of({ id: 900, pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
   });
   const completed = [];
   view.actions.doneOnItsDay = t => completed.push([t.text, t.date]);
@@ -782,15 +782,15 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
 test("Projects tab: a GroupCard per project with open tasks (a Done one too), a stage title over them, finished tasks hidden", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
   setMaster([
-    "- [ ] t1 [due:: 2026-11-10]", "- [x] t2 [completion:: 2026-11-01]", "- [ ] t3", "- [ ] t4",
+    "- [ ] 1 [due:: 2026-11-10]", "- [x] 2 [completion:: 2026-11-01]", "- [ ] 3", "- [ ] 4",
   ].join("\n"));
-  setTaskRecords({ t1: { name: "pick venue" }, t2: { name: "book flights" },
-    t3: { name: "pack bags" }, t4: { name: "old chore" } });
+  setTaskRecords({ 1: { name: "pick venue" }, 2: { name: "book flights" },
+    3: { name: "pack bags" }, 4: { name: "old chore" } });
   projectStore.projects = new Map(Object.entries({
-    trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: ["t1", "t2"] },
-      { name: "Go", tasks: ["t3"] }, { name: "Back", tasks: ["t2"] }] },
-    old: { name: "Old", status: "done", stages: [{ name: "All", tasks: ["t4"] }] },
-    fin: { name: "Fin", status: "done", stages: [{ name: "All", tasks: ["t2"] }] },
+    trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: [1, 2] },
+      { name: "Go", tasks: [3] }, { name: "Back", tasks: [2] }] },
+    old: { name: "Old", status: "done", stages: [{ name: "All", tasks: [4] }] },
+    fin: { name: "Fin", status: "done", stages: [{ name: "All", tasks: [2] }] },
   }));
   const { el, st } = mount({ tab: "projects" });
   const panel = el.querySelector(".ui-cal__backlog-grid");
@@ -817,9 +817,9 @@ test("Projects tab: no projects at first, then one with an open task shows its s
   projectStore.projects = new Map();
   const { el } = mount({ tab: "projects" });
   assert.equal(el.querySelector(".ui-cal__stage"), null);
-  setMaster("- [ ] t1");
-  setTaskRecords({ t1: { name: "pick venue" } });
-  projectStore.projects = new Map(Object.entries({ trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: ["t1"] }] } }));
+  setMaster("- [ ] 1");
+  setTaskRecords({ 1: { name: "pick venue" } });
+  projectStore.projects = new Map(Object.entries({ trip: { name: "Trip", status: "active", stages: [{ name: "Plan", tasks: [1] }] } }));
   await vue.nextTick();
   assert.equal(el.querySelector(".ui-cal__stage").textContent, "Plan");
   setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
@@ -827,9 +827,9 @@ test("Projects tab: no projects at first, then one with an open task shows its s
 
 test("Projects tab: two stages with one name both show", async () => {
   const { taskStore } = await import("#/entities/task/index.js");
-  setMaster("- [ ] t1\n- [ ] t2");
-  setTaskRecords({ t1: { name: "one" }, t2: { name: "two" } });
-  projectStore.projects = new Map(Object.entries({ x: { name: "X", status: "active", stages: [{ name: "S", tasks: ["t1"] }, { name: "S", tasks: ["t2"] }] } }));
+  setMaster("- [ ] 1\n- [ ] 2");
+  setTaskRecords({ 1: { name: "one" }, 2: { name: "two" } });
+  projectStore.projects = new Map(Object.entries({ x: { name: "X", status: "active", stages: [{ name: "S", tasks: [1] }, { name: "S", tasks: [2] }] } }));
   const { el } = mount({ tab: "projects" });
   assert.deepEqual([...el.querySelectorAll(".ui-cal__stage")].map(g => g.textContent), ["S", "S"]);
   setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
@@ -838,21 +838,21 @@ test("Projects tab: two stages with one name both show", async () => {
 test("the lower panel keeps its selections and counts across lists, including archived projects", async t => {
   phone(t);
   setTaskRecords({
-    t710: { name: "Body routine", area: "body", archived: [
-      "- [ ] t710 [repeat:: every week] [due:: 2027-12-01]", "- [ ] t710 [due:: 2027-12-08]",
+    710: { name: "Body routine", area: "body", archived: [
+      "- [ ] 710 [repeat:: every week] [due:: 2027-12-01]", "- [ ] 710 [due:: 2027-12-08]",
     ] },
-    t711: { name: "Box of games", area: "body", pool: true, archived: [] },
-    t712: { name: "Hidden project job", area: "body", archived: ["- [ ] t712"] },
-    t713: { name: "Visible project job", area: "body", archived: ["- [ ] t713"] },
-    t714: { name: "Other sphere", area: "mind", archived: ["- [ ] t714 [repeat:: every week]"] },
+    711: { name: "Box of games", area: "body", pool: true, archived: [] },
+    712: { name: "Hidden project job", area: "body", archived: ["- [ ] 712"] },
+    713: { name: "Visible project job", area: "body", archived: ["- [ ] 713"] },
+    714: { name: "Other sphere", area: "mind", archived: ["- [ ] 714 [repeat:: every week]"] },
   });
   projectStore.projects = new Map([
-    ["private", { name: "Hidden", showInCalendar: false, stages: [{ name: "First", tasks: ["t712"] }] }],
-    ["public", { name: "Visible", stages: [{ name: "Stage", tasks: ["t713"] }] }],
+    ["private", { name: "Hidden", showInCalendar: false, stages: [{ name: "First", tasks: [712] }] }],
+    ["public", { name: "Visible", stages: [{ name: "Stage", tasks: [713] }] }],
   ]);
   t.after(() => { setTaskRecords({}); projectStore.projects = new Map(); });
   const { el, st, view } = mount({}, {}, {
-    tasks: [], poolLines: [], inProject: new Set(["t712", "t713"]),
+    tasks: [], poolLines: [], inProject: new Set([712, 713]),
   });
   const panel = el.querySelector("[data-part=panel]");
   const pill = name => [...panel.querySelectorAll("button")].find(b => b.textContent.startsWith(name + " ·"));
@@ -885,7 +885,7 @@ test("the lower panel keeps its selections and counts across lists, including ar
   assert.equal(rows.length, 1);
   assert.match(rows[0].textContent, /Body routine/);
   rows[0].querySelector("button").click();
-  assert.deepEqual(calls, [["t710", "function"]]);
+  assert.deepEqual(calls, [[710, "function"]]);
 
   toggle().click(); await vue.nextTick();
   await change("Повторение", "once");
@@ -897,7 +897,7 @@ test("the lower panel keeps its selections and counts across lists, including ar
   const project = panel.querySelector(".ui-cal__backlog-grid");
   assert.match(project.textContent, /Visible.*Stage.*Visible project job/);
   project.querySelector("button").click();
-  assert.deepEqual(calls.at(-1), ["t713", "function"]);
+  assert.deepEqual(calls.at(-1), [713, "function"]);
   pill("Задачи").click(); await vue.nextTick();
   assert.equal(pill("Pool").getAttribute("aria-pressed"), "true");
 });

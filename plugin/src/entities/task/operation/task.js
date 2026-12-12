@@ -1,10 +1,9 @@
 // Merge task records, reorder siblings and move the areas changed by Settings.
-import { and, eq, isNull } from "drizzle-orm";
-import { tasks } from "#/shared/db/tables.js";
+import { and, eq, inArray, isNull, notExists, sql } from "drizzle-orm";
+import { tasks, task_subtasks as subtasks } from "#/shared/db/tables.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { goalIdFor } from "#/shared/db/goalReference.js";
 import { Task } from "../model/task.js";
-import { TaskTables } from "../model/repository/taskTables.js";
-import { areaOf } from "../contract/task.js";
 import { records } from "../model/repository/tasks.js";
 
 class TaskOperations extends RecordOperations {
@@ -25,7 +24,8 @@ class TaskOperations extends RecordOperations {
         else all[id] = { ...all[id], ...p };
       }
 
-      for (const [id, p] of Object.entries(patch)) {
+      for (const [key, p] of Object.entries(patch)) {
+        const id = Number(key);
         const added = p?.subtasks?.filter(child => !before[id]?.subtasks?.includes(child));
 
         if (added?.length && (added.some(child => all[child]?.subtasks?.length)
@@ -50,31 +50,28 @@ class TaskOperations extends RecordOperations {
   // The goal and its changed links share a transaction. Leave every other task field alone.
   changeGoalLinks = ({ orm }, changes) => {
     for (const { id, from, to } of changes) {
-      const updated = orm.update(tasks).set({ goal: to }).where(and(eq(tasks.id, id),
-        from == null ? isNull(tasks.goal) : eq(tasks.goal, from),
+      const updated = orm.update(tasks).set({ goal_id: goalIdFor(orm, to) }).where(and(
+        eq(tasks.id, id),
+        from == null ? isNull(tasks.goal_id) : eq(tasks.goal_id, goalIdFor(orm, from)),
         to ? eq(tasks.is_archived, 0) : undefined,
       )).returning({ id: tasks.id }).get();
 
       if (!updated || (to && from && from !== to))
         return this.say("Связь задачи изменилась. Откройте цель заново.");
     }
+
     return true;
   };
 
-  moveAreas = (reader, moves) => {
+  moveAreas = ({ orm }, moves) => {
     if (!moves.size) return 0;
-    const tables = new TaskTables(reader);
-    let count = 0;
+    const cases = [...moves].map(([from, to]) => sql`when ${from} then ${to}`);
+    const children = orm.select({ id: subtasks.child_id }).from(subtasks)
+      .where(eq(subtasks.task_id, tasks.id));
 
-    for (const [id, record] of Object.entries(tables.allRecords())) {
-      const to = moves.get(areaOf(record));
-
-      if (!to) continue;
-      tables.setRecord(id, { ...record, area: to });
-      count++;
-    }
-
-    return count;
+    orm.update(tasks).set({ area: sql`case ${tasks.area} ${sql.join(cases, sql` `)} end` })
+      .where(and(inArray(tasks.area, [...moves.keys()]), notExists(children))).run();
+    return orm.get(sql`select changes() as moved`).moved;
   };
 
   reorderTasks = (siblings, t, to, after) => {

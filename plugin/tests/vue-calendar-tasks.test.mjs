@@ -121,8 +121,8 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
   const { flushPromises } = await import("@vue/test-utils");
   const { taskStore } = await import("#/entities/task/index.js");
   const { makeActions } = await import("#/pages/calendar/ui/actions.js");
-  const line = "- [ ] t1 [due:: 2026-11-11]";
-  const records = { t1: { name: "Walk", area: "body" } };
+  const line = "- [ ] 1 [due:: 2026-11-11]";
+  const records = { 1: { name: "Walk", area: "body" } };
   const { app } = await testDatabase(t, vault({ [`${STICKERS}/leaf.webp`]: "" }));
   app.vault.getResourcePath = file => `app://x/${file.name}`;
   await seedTasks(records, line);
@@ -151,8 +151,8 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
     await sticker.trigger("click");
     await w.submit();
     assert.deepEqual(asked, ["- [ ] Walk [due:: 2026-11-11]"]);
-    assert.equal(await activeText(), "- [ ] t1 [due:: 2026-11-12]\n- [-] t1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
-    const stored = await taskDatabase.read(tables => tables.record("t1"));
+    assert.equal(await activeText(), "- [ ] 1 [due:: 2026-11-12]\n- [-] 1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
+    const stored = await taskDatabase.read(tables => tables.record(1));
     assert.equal(stored.name, "Walk outside");
     assert.equal(stored.sticker, "leaf.webp");
   } finally { windows.restore(); row.unmount(); }
@@ -161,7 +161,7 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
 test("the Pool pencil opens Name and Save and updates the record directly", async t => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
-  const records = { t1: { name: "Water herbs", pool: true } };
+  const records = { 1: { name: "Water herbs", pool: true } };
   await testDatabase(t);
   const { taskStore } = await import("#/entities/task/index.js");
   await seedTasks(records);
@@ -183,7 +183,7 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
     assert.equal(name.element.value, "Water herbs");
     await name.setValue("Feed herbs");
     await w.submit();
-    assert.equal((await taskDatabase.read(tables => tables.record("t1"))).name, "Feed herbs");
+    assert.equal((await taskDatabase.read(tables => tables.record(1))).name, "Feed herbs");
   } finally { windows.restore(); card.unmount(); }
 });
 
@@ -193,9 +193,9 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
   const { flushPromises } = await import("@vue/test-utils");
   const { taskStore } = await import("#/entities/task/index.js");
   const { makeActions } = await import("#/pages/calendar/ui/actions.js");
-  const line = "- [ ] t1 [repeat:: every week] [due:: 2026-12-04]";
-  const history = "- [x] t1 [completion:: 2026-11-27]";
-  const records = { t1: { name: "Тренировка", area: "body" } };
+  const line = "- [ ] 1 [repeat:: every week] [due:: 2026-12-04]";
+  const history = "- [x] 1 [completion:: 2026-11-27]";
+  const records = { 1: { name: "Тренировка", area: "body" } };
   await testDatabase(t);
   await seedTasks(records, line + "\n" + history);
   const task = taskStore.tasks[0], ctx = { TASKS: null, today: "2026-12-02" };
@@ -214,7 +214,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     t.mock.timers.tick(5000);
     await flushPromises();
     const [archived] = taskStore.archived;
-    assert.equal(archived.id, "t1");
+    assert.equal(archived.id, 1);
     assert.equal(await activeText(), history);
     t.mock.timers.reset();
 
@@ -230,7 +230,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
     await dialog.submit();
     await pending;
     assert.equal(await activeText(), history);
-    assert.ok((await taskDatabase.read(tables => tables.record("t1"))).archived);
+    assert.ok((await taskDatabase.read(tables => tables.record(1))).archived);
     t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
     await selectDay("2026-12-11");
     t.mock.timers.tick(5000);
@@ -246,7 +246,7 @@ test("restore shows the previous dates of real copies and returns a date or null
   const RestoreWindow = (await import("#/pages/calendar/ui/RestoreTaskWindow/index.vue")).default;
   const windows = testWindows();
   const props = { today: "2026-12-02", task: { name: "Тренировка", rec: { archived: [
-    "- [ ] t1 [due:: 2026-12-01]", "- [ ] t1 [scheduled:: 2026-12-05]",
+    "- [ ] 1 [due:: 2026-12-01]", "- [ ] 1 [scheduled:: 2026-12-05]",
   ] } } };
   try {
     for (const later of [true, false]) {

@@ -1,11 +1,13 @@
-import { eq, sql } from "drizzle-orm";
+import isEqual from "lodash/isEqual.js";
+import { eq, getTableColumns } from "drizzle-orm";
 import {
-  tasks, task_occurrences as occurrences, task_steps as steps, task_subtasks as subtasks,
+  goals, tasks, task_occurrences as occurrences, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/tables.js";
+import { goalIdFor } from "#/shared/db/goalReference.js";
 
 const fields = [
-  "name", "area", "difficulty", "daytime", "sticker", "goal",
-  "position", "pool", "current_variant", "after_id",
+  "name", "area", "difficulty", "daytime", "sticker",
+  "position", "current_variant", "after_id",
 ];
 
 export function archivedOccurrences(orm) {
@@ -33,7 +35,8 @@ export function readTaskRecords(orm, id) {
   const byTask = column => id === undefined ? undefined : eq(column, id);
   const results = new Map();
 
-  const rows = orm.select().from(tasks).where(byTask(tasks.id)).orderBy(sql`rowid`).all();
+  const rows = orm.select({ ...getTableColumns(tasks), goal: goals.key }).from(tasks)
+    .leftJoin(goals, eq(goals.id, tasks.goal_id)).where(byTask(tasks.id)).orderBy(tasks.id).all();
 
   for (const row of rows) {
     const record = {};
@@ -41,10 +44,12 @@ export function readTaskRecords(orm, id) {
     for (const field of fields) {
       const value = row[field];
 
-      if (value !== null) record[field] = field === "pool" ? Boolean(value) : value;
+      if (value !== null) record[field] = value;
     }
 
-    const variants = JSON.parse(row.variants);
+    if (row.goal !== null) record.goal = row.goal;
+    if (row.is_pool !== null) record.pool = Boolean(row.is_pool);
+    const variants = row.variants;
 
     if (row.composition_mode === "steps") record.composition_mode = "steps";
     if (variants.length) record.variants = variants;
@@ -84,15 +89,16 @@ export function writeTaskRecord(orm, id, record, before) {
   const row = {};
 
   for (const field of fields) row[field] = record[field] ?? null;
-  if (row.pool !== null) row.pool = Number(row.pool);
+  row.is_pool = record.pool == null ? null : Number(record.pool);
+  row.goal_id = goalIdFor(orm, record.goal);
 
   row.composition_mode = record.composition_mode ?? "subtasks";
-  row.variants = JSON.stringify(record.variants ?? []);
+  row.variants = record.variants ?? [];
   row.is_archived = Number(Array.isArray(record.archived));
 
   const children = record.subtasks ?? [], orderedSteps = record.steps ?? [];
-  const subtasksChanged = JSON.stringify(before?.subtasks ?? []) !== JSON.stringify(children);
-  const stepsChanged = JSON.stringify(before?.steps ?? []) !== JSON.stringify(orderedSteps);
+  const subtasksChanged = !isEqual(before?.subtasks ?? [], children);
+  const stepsChanged = !isEqual(before?.steps ?? [], orderedSteps);
 
   if (subtasksChanged && before?.subtasks?.length)
     orm.delete(subtasks).where(eq(subtasks.task_id, id)).run();

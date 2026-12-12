@@ -15,7 +15,7 @@ import { settingsStore } from "#/shared/config/index.js";
 import * as contract from "../../contract/task.js";
 
 const props = defineProps({
-  taskId: { type: String, default: null },
+  taskId: { type: Number, default: null },
   preset: { type: Object, default: () => ({}) },
   isNew: { type: Boolean, default: false },
   isSubtask: Boolean,
@@ -69,9 +69,8 @@ async function createSubtask(name) {
     return null;
   }
 
-  const key = `draft:${drafts.size}`;
-  drafts.set(key, draft);
-  return key;
+  drafts.set(keyName, draft);
+  return keyName;
 }
 
 const pickSubtask = selected => pickExistingTask(id => !selected.includes(id)

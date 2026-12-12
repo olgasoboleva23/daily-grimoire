@@ -8,12 +8,12 @@ class TaskRepository {
   path = DATABASE;
 
   tasksFrom(json) {
-    const records = new Map(Object.entries(json ?? {}));
+    const records = new Map(Object.entries(json ?? {}).map(([id, record]) => [Number(id), record]));
     const pool = [], archived = [];
 
     for (const [id, rec] of records) {
       if ("archived" in rec) {
-        if (!archive(rec.archived).valid || rec.archived.some(line => Task.idOf(line) !== id))
+        if (!archive(rec.archived).valid)
           throw new TypeError(`Invalid archived copies for ${id}`);
         archived.push(Task.fromArchive(id, rec, this.path));
       } else if (rec.pool) pool.push(Task.of({ id, pool: true, rec, path: this.path }));

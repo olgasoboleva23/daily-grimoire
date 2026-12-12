@@ -1,6 +1,9 @@
 // Each dated or undated occurrence keeps its own key and parent occurrence.
+import isEqual from "lodash/isEqual.js";
 import { and, eq, gt, isNull, sql } from "drizzle-orm";
-import { task_occurrences as occurrences, task_subtasks as subtasks } from "#/shared/db/tables.js";
+import {
+  tasks, task_occurrences as occurrences, task_subtasks as subtasks,
+} from "#/shared/db/tables.js";
 import { MASTER } from "#/shared/config/paths.js";
 import { archivedOccurrences, readTaskRecords, writeTaskRecord } from "./taskRecords.js";
 import { Task } from "../task.js";
@@ -18,14 +21,13 @@ export class TaskTables {
   undo(checkProject) {
     const records = [...this.#recordsBefore].map(([id, before]) => [id, before, this.record(id)]);
     const rows = [...this.#rowsBefore].map(([id, before]) => [id, before, this.row(id)]);
-    const signature = row => row && [row.raw, row.parent, row.is_archived];
-    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const signature = row => row && [row.task_id, row.raw, row.parent, row.is_archived];
 
     return tables => {
       const changed = new Map(records.map(([id, before]) => [id, before]));
 
       for (const [id, before, after] of records) {
-        if (!same(tables.record(id), after)) return false;
+        if (!isEqual(tables.record(id), after)) return false;
         if (!before && (tables.referencedBy(id).some(owner =>
           !changed.has(owner) || changed.get(owner)?.subtasks?.includes(id))
           || checkProject && checkProject(id, tables.orm)
@@ -37,7 +39,7 @@ export class TaskTables {
         if (before?.status === " " && tables.record(before.task_id)?.archived) return false;
         const current = tables.row(id);
 
-        if (!same(signature(current), signature(after))) return false;
+        if (!isEqual(signature(current), signature(after))) return false;
         if (current && tables.children(id).some(row => !rows.some(([key]) => key === row.id)))
           return false;
       }
@@ -46,7 +48,7 @@ export class TaskTables {
         tables.orm.delete(occurrences).where(eq(occurrences.id, id)).run();
       for (const [, before, after] of rows) {
         if (!before) continue;
-        tables.insert(before.raw, before.parent, after?.position ?? before.position, before.id);
+        tables.insert(before, before.parent, after?.position ?? before.position, before.id);
       }
 
       for (const [id, before] of records) tables.setRecord(id, before);
@@ -66,6 +68,13 @@ export class TaskTables {
 
   allRecords() { return readTaskRecords(this.orm); }
 
+  addRecord(record = {}) {
+    const { id } = this.orm.insert(tasks).values({}).returning({ id: tasks.id }).get();
+    this.#recordsBefore.set(id, undefined);
+    if (Object.keys(record).length) this.setRecord(id, record);
+    return id;
+  }
+
   setRecord(id, record) {
     const before = this.record(id);
 
@@ -79,7 +88,7 @@ export class TaskTables {
 
     if (!next) return false;
     for (const id of new Set([...Object.keys(before), ...Object.keys(next)]))
-      if (JSON.stringify(before[id]) !== JSON.stringify(next[id])) this.setRecord(id, next[id]);
+      if (!isEqual(before[id], next[id])) this.setRecord(Number(id), next[id]);
     return true;
   }
 
@@ -92,11 +101,11 @@ export class TaskTables {
 
   archivedCopies(id) { return archivedOccurrences(this.orm).get(id) ?? []; }
 
-  insert(raw, parent, position, id = null) {
+  insert({ raw, task_id }, parent, position, id = null) {
     const task = new Task(raw);
 
     const { key } = this.orm.insert(occurrences).values({
-      id, task_id: task.id ?? null, parent, position, raw,
+      id, task_id, parent, position, raw,
       date: task.date, status: task.status,
     }).returning({ key: occurrences.id }).get();
 
@@ -121,7 +130,7 @@ export class TaskTables {
 
   items(rows = this.rows()) {
     return rows.map(row => ({
-      path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
+      id: row.task_id, path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
       occurrence: `occ:${row.id}`, raw: row.raw, status: row.status,
       text: row.raw.trimStart().replace(/^- \[.\] /, ""),
     }));
@@ -168,11 +177,11 @@ export class TaskTables {
         .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - lines.length
     );
     const reusable = new Set(before);
-    const tasks = lines.map(raw => new Task(raw));
+    const tasks = lines.map(({ raw, task_id }) => new Task(raw, { id: task_id }));
     const chosen = new Array(lines.length);
 
     for (const matches of [
-      (row, task) => row.raw === task.line,
+      (row, task) => row.task_id === task.id && row.raw === task.line,
       (row, task) => row.task_id === task.id && row.date === task.date,
       (row, task) => row.task_id === task.id,
     ]) tasks.forEach((task, i) => {
@@ -192,11 +201,11 @@ export class TaskTables {
       }).where(gt(occurrences.position, before.at(-1).position)).run();
     const parents = [], ids = [];
 
-    for (const [i, raw] of lines.entries()) {
-      const indent = raw.length - raw.trimStart().length;
+    for (const [i, row] of lines.entries()) {
+      const indent = row.raw.length - row.raw.trimStart().length;
 
       while (parents.length && parents.at(-1).indent >= indent) parents.pop();
-      const id = this.insert(raw, parents.at(-1)?.id ?? null, position + i, chosen[i]?.id);
+      const id = this.insert(row, parents.at(-1)?.id ?? null, position + i, chosen[i]?.id);
       parents.push({ id, indent }); ids.push(id);
     }
 

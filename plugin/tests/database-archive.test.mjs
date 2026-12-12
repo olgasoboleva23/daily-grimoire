@@ -3,25 +3,26 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { archiveTask, restoreTask, taskDatabase, taskStore } from "#/entities/task/index.js";
 import { readTaskEdit } from "#/features/edit-task/index.js";
+import { fixtureTaskRows } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 
 test("archive and restore keep both occurrence IDs, subtask links and closed history", async t => {
   const { io } = await testDatabase(t);
   const dates = ["2026-12-04", "2026-12-11"];
   const copies = dates.map(day => [
-    `- [ ] t1 [repeat:: every week] [due:: ${day}]`,
-    `    - [ ] t2 [due:: ${day}]`,
+    `- [ ] 1 [repeat:: every week] [due:: ${day}]`,
+    `    - [ ] 2 [due:: ${day}]`,
   ]);
-  const history = `- [x] t3 [due:: ${dates[0]}] [completion:: ${dates[0]}]`;
-  const separate = "- [ ] t3 [due:: 2026-12-06]";
+  const history = `- [x] 3 [due:: ${dates[0]}] [completion:: ${dates[0]}]`;
+  const separate = "- [ ] 3 [due:: 2026-12-06]";
   const variants = ["Legs", "Arms", "Core"];
 
   await taskDatabase.write(tables => {
-    tables.setRecord("t1", { name: "Физуха", subtasks: ["t2", "t3"], variants, current_variant: "Arms" });
-    tables.setRecord("t2", { name: "Тренировка" });
-    tables.setRecord("t3", { name: "Помыть голову" });
-    tables.setRecord("t4", { name: "Восстановление", subtasks: ["t2"] });
-    tables.replace([], [...copies[0], `    ${history}`, ...copies[1], separate]);
+    tables.setRecord(1, { name: "Физуха", subtasks: [2, 3], variants, current_variant: "Arms" });
+    tables.setRecord(2, { name: "Тренировка" });
+    tables.setRecord(3, { name: "Помыть голову" });
+    tables.setRecord(4, { name: "Восстановление", subtasks: [2] });
+    tables.replace([], fixtureTaskRows([...copies[0], `    ${history}`, ...copies[1], separate]));
     return true;
   });
   const [root, child, done, , , sunday] = taskStore.tasks;
@@ -56,7 +57,7 @@ test("archive and restore keep both occurrence IDs, subtask links and closed his
   ]);
   assert.deepEqual(taskStore.tasks[0].variants, variants);
   assert.equal(taskStore.tasks[0].current_variant, "Arms");
-  assert.deepEqual(taskStore.records.get("t4").subtasks, ["t2"]);
+  assert.deepEqual(taskStore.records.get(4).subtasks, [2]);
 });
 
 test("Pool-only archive restores with a date or back to Pool", async t => {
@@ -65,14 +66,14 @@ test("Pool-only archive restores with a date or back to Pool", async t => {
   t.after(() => { window.moment = previousMoment; });
   await testDatabase(t);
   await taskDatabase.write(tables => {
-    tables.setRecord("t1", { name: "Учёба", pool: true });
+    tables.setRecord(1, { name: "Учёба", pool: true });
     return true;
   });
   assert.equal(await archiveTask(taskStore.pool[0]), true);
-  assert.equal(taskStore.archived[0].id, "t1");
+  assert.equal(taskStore.archived[0].id, 1);
   assert.equal(await restoreTask(taskStore.archived[0], null), true);
-  assert.equal(taskStore.pool[0].id, "t1");
+  assert.equal(taskStore.pool[0].id, 1);
   assert.equal(await archiveTask(taskStore.pool[0]), true);
   assert.equal(await restoreTask(taskStore.archived[0], "2026-12-18"), true);
-  assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date]), [["t1", "2026-12-18"]]);
+  assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date]), [[1, "2026-12-18"]]);
 });

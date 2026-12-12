@@ -13,51 +13,47 @@ export const saveNewTask = (...args) => writeTask(tables => saveNew(tables, ...a
 
 async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   const parsed = tables.allRecords();
-  const records = new Map(Object.entries(parsed));
-  const tasks = tables.items();
-  const final = taskLine.fromEditor(result, "t0").name || name;
-  const same = id => !records.get(id)?.archived &&
-    Task.nameKey(records.get(id)?.name ?? "") === Task.nameKey(final);
-  const old = same(oldId) ? oldId : [...records.keys()].find(same) ?? null;
-  const id = old ?? Task.newId(records, tasks);
+  const final = new Task(result.split("\n", 1)[0]).words || name;
+  const same = id => !parsed[id]?.archived &&
+    Task.nameKey(parsed[id]?.name ?? "") === Task.nameKey(final);
+  const old = same(oldId) ? oldId : Object.keys(parsed).map(Number).find(same) ?? null;
+  const id = old ?? tables.addRecord();
   const back = taskLine.fromEditor(result, id);
 
-  const drafts = new SubtaskDrafts();
-  const prepared = drafts.prepare(pick, parsed, tasks, id, final);
+  const prepared = SubtaskDrafts.prepare(pick, tables, final);
 
   if (!prepared.valid) return void new Notice(prepared.problem);
-  const resultFields = taskContract.task(prepared.value, records.get(id));
+  const resultFields = taskContract.task(prepared.value, parsed[id]);
 
   if (!resultFields.valid) return void new Notice(resultFields.problem);
   const patch = {
     ...old ? {} : { goal: null },
     ...resultFields.value, name: final, ...pick.pool ? { pool: true } : {},
   };
-  const record = { ...records.get(id), ...patch };
+  const record = { ...parsed[id], ...patch };
   const checked = taskContract.variants(record.variants ?? [], record.current_variant);
 
   if (!checked.valid) return void new Notice(checked.problem);
-  const patches = { ...drafts.records, [id]: patch };
-  const expected = { ...drafts.absent, [id]: records.get(id) };
+  const patches = { [id]: patch };
   const saved = () => {
     if (onSaved) onSaved(taskDatabase.undo(tables, isProjectTask));
     return id;
   };
-  if (pick.pool) return await saveRecords(patches, expected, tables) && saved();
+
+  if (pick.pool) return await saveRecords(patches, null, tables) && saved();
   let variant;
 
   try {
-    variant = new Task(taskLine.create(id, ""), null, record)
-      .nextVariantAfter(back.line, tasks.map(t => Task.of(t).line));
+    variant = new Task(taskLine.create(id, ""), { id }, record)
+      .nextVariantAfter(back.line, tables.copies(id));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
     return void say(error.message);
   }
 
   if (variant !== null) patch.current_variant = variant;
-  const treeRecords = { ...parsed, ...drafts.records, [id]: record };
-  const lines = back.line.split("\n").map(line => withSubtasks(line, treeRecords)).join("\n");
-  if (!await saveRecords(patches, expected, tables)) return false;
-  tables.replace([], lines.split("\n"));
+  if (!await saveRecords(patches, null, tables)) return false;
+  const treeRecords = tables.allRecords();
+  tables.replace([], back.line.split("\n").flatMap(line => withSubtasks(line, id, treeRecords)));
   return saved();
 }

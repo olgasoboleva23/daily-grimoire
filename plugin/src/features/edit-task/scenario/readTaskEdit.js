@@ -12,7 +12,7 @@ export function readTaskEdit(t) {
     if (row?.is_archived) return null;
     const line = row?.raw ?? null;
 
-    if (!t.isPool && (!line || !new Task(line).sameAs(task))) return null;
+    if (!t.isPool && (!line || !new Task(line, { id: row.task_id }).sameAs(task))) return null;
     const preset = { ...task.picks, pool: !!record?.pool };
 
     if (t.isPool) preset.name = task.name;

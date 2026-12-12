@@ -13,7 +13,7 @@ test("No XP keeps experience at zero and allows configuring gold", () => {
     assert.equal(noXp.xp, 0);
     assert.equal(noXp.gold, 0);
     applyConfig({ difficulties: { none: { xp: 50, gold: 2 } } });
-    assert.equal(new Task("- [ ] t1", null, { difficulty: "none" }).xp, 0);
+    assert.equal(new Task("- [ ] 1", null, { difficulty: "none" }).xp, 0);
     assert.equal(settingsStore.difficulties.find(d => d.key === "none").gold, 2);
     assert.deepEqual(toConfig(settingsValues(settingsStore)).difficulties.none, { xp: 0, gold: 2 });
   } finally {
@@ -23,22 +23,22 @@ test("No XP keeps experience at zero and allows configuring gold", () => {
 
 test("No XP has no HP effect; existing difficulty HP amounts stay unchanged", () => {
   applyConfig();
-  const missed = ["none", "easy", "medium", "hard", "epic"].map(difficulty => new Task("- [ ] t1", null, { difficulty }));
+  const missed = ["none", "easy", "medium", "hard", "epic"].map(difficulty => new Task("- [ ] 1", null, { difficulty }));
   const doneToday = [missed[0]];
   assert.deepEqual(vitals({ missed, doneToday }), { hp: 30, hpMax: 50, damage: 20, heal: 0 });
 });
 
 test("a parent earns No XP even with a former difficulty, and a leaf earns its own XP", () => {
   applyConfig();
-  const parent = { area: "body", difficulty: "hard", subtasks: ["t2"] };
+  const parent = { area: "body", difficulty: "hard", subtasks: [2] };
   const leaf = { area: "rest", difficulty: "medium" };
-  assert.equal(new Task("- [ ] t1", null, parent).area, null);
+  assert.equal(new Task("- [ ] 1", null, parent).area, null);
   assert.equal(taskContract.task(leaf, parent).value.area, null);
   assert.equal(taskContract.task({ ...leaf, subtasks: [] }, parent).value.area, "rest");
-  assert.equal(taskContract.hasRequiredFields({ subtasks: ["t2"] }), true);
+  assert.equal(taskContract.hasRequiredFields({ subtasks: [2] }), true);
   assert.equal(taskContract.hasRequiredFields({ difficulty: "none" }), false);
-  assert.equal(new Task("- [x] t1", null, parent).xp, 0);
-  assert.equal(new Task("    - [x] t2", null, leaf).xp, settingsStore.xpMap.medium);
+  assert.equal(new Task("- [x] 1", null, parent).xp, 0);
+  assert.equal(new Task("    - [x] 2", null, leaf).xp, settingsStore.xpMap.medium);
   assert.equal(taskContract.task(parent).value.difficulty, "none");
   assert.equal(taskContract.task(leaf, parent).value.difficulty, "none");
   assert.equal(taskContract.task({ ...leaf, subtasks: [] }, parent).value.difficulty, "medium");

@@ -4,14 +4,15 @@ import * as taskLine from "./taskLine.js";
 import { withField } from "#/shared/lib/lineItem.js";
 
 export class TaskGroup extends Task {
-  constructor(line, children = []) {
-    super(line);
+  constructor({ raw, task_id }, children = []) {
+    super(raw, { id: task_id });
     this.children = children;
   }
 
   get indent() { return this.line.match(/^\s*/)[0]; }
 
-  static at(lines, index, items = Task.itemsFrom("", lines.join("\n"))) {
+  static at(lines, index) {
+    const items = Task.itemsFrom("", lines.map(row => row.raw).join("\n"));
     const byLine = new Map(items.map(item => [item.line, item]));
     const parents = [];
     let item = byLine.get(index);
@@ -37,16 +38,15 @@ export class TaskGroup extends Task {
     return { start, end, selected: nodes.get(index), parents: parents.map(i => nodes.get(i)) };
   }
 
-  static fromRecord(line, records, ancestors = new Set()) {
-    const group = new TaskGroup(line);
-    const id = group.id;
+  static fromRecord(line, id, records, ancestors = new Set()) {
+    const group = new TaskGroup({ raw: line, task_id: id });
 
     if (!id || ancestors.has(id)) return group;
     const path = new Set([...ancestors, id]);
 
     for (const child of records[id]?.subtasks ?? []) {
       if (records[child] && !records[child].archived && !path.has(child))
-        group.children.push(TaskGroup.fromRecord(group.childLine(child), records, path));
+        group.children.push(TaskGroup.fromRecord(group.childLine(child), child, records, path));
     }
 
     return group;
@@ -61,13 +61,15 @@ export class TaskGroup extends Task {
     return line;
   }
 
-  toLines(removeIndent = 0) {
-    const children = this.children.flatMap(ch => ch.toLines(removeIndent));
+  toRows(removeIndent = 0) {
+    const children = this.children.flatMap(ch => ch.toRows(removeIndent));
 
-    return [this.line.slice(removeIndent), ...children];
+    return [{ raw: this.line.slice(removeIndent), task_id: this.id }, ...children];
   }
 
-  copy(line = this.line) { return new TaskGroup(line, this.children.map(ch => ch.copy())); }
+  copy(raw = this.line) {
+    return new TaskGroup({ raw, task_id: this.id }, this.children.map(ch => ch.copy()));
+  }
 
   history() { return this.isOpen ? this.children.flatMap(ch => ch.history()) : [this]; }
 
@@ -90,7 +92,7 @@ export class TaskGroup extends Task {
       .flatMap(child => child.history());
     this.children = ids.filter(id => records[id] && (!records[id].archived ||
       (existing.has(id) && !existing.get(id).isOpen)))
-      .map(id => existing.get(id) ?? TaskGroup.fromRecord(this.childLine(id), records));
+      .map(id => existing.get(id) ?? TaskGroup.fromRecord(this.childLine(id), id, records));
     return detached;
   }
 
@@ -135,5 +137,4 @@ export class TaskGroup extends Task {
   }
 }
 
-export const withSubtasks = (line, records) =>
-  TaskGroup.fromRecord(line, records).toLines().join("\n");
+export const withSubtasks = (line, id, records) => TaskGroup.fromRecord(line, id, records).toRows();

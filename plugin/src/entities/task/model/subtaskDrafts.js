@@ -4,17 +4,14 @@ import * as contract from "../contract/task.js";
 import { fail, ok } from "#/shared/lib/check.js";
 
 export class SubtaskDrafts {
-  records = {};
-  get absent() { return Object.fromEntries(Object.keys(this.records).map(id => [id, undefined])); }
-
-  prepare(pick, all, items, parentId, parentName) {
-    if (!pick.subtasks?.some(child => typeof child !== "string")) return ok(pick);
-    const known = new Map(Object.entries(all));
-    known.set(parentId, { name: parentName });
+  static prepare(pick, tables, parentName) {
+    if (!pick.subtasks?.some(child => typeof child !== "number")) return ok(pick);
+    const known = Object.values(tables.allRecords());
+    known.push({ name: parentName });
     const ids = [];
 
     for (const child of pick.subtasks) {
-      if (typeof child === "string") {
+      if (typeof child === "number") {
         ids.push(child);
         continue;
       }
@@ -25,15 +22,14 @@ export class SubtaskDrafts {
         return fail("Проверьте название, сложность и сферу новой подзадачи.");
       const sameName = rec => !rec.archived && Task.nameKey(rec.name ?? "") === Task.nameKey(name);
 
-      if ([...known.values()].some(sameName))
+      if (known.some(sameName))
         return fail(`«${name}» уже существует. Выберите задачу по названию.`);
       const fields = contract.task(child);
 
       if (!fields.valid) return fields;
-      const id = Task.newId(known, items);
-      this.records[id] = { ...fields.value, name, goal: null };
-      known.set(id, this.records[id]);
-      ids.push(id);
+      const record = { ...fields.value, name };
+      ids.push(tables.addRecord(record));
+      known.push(record);
     }
 
     return ok({ ...pick, subtasks: ids });

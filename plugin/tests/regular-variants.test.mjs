@@ -10,9 +10,9 @@ import { MASTER } from "#/shared/config/index.js";
 let mount, reactive, shallowReactive, nextTick, Panel, CalendarData, calendarTaskInfo;
 const DAY = "2026-11-13";
 const records = {
-  t1: { name: "Training", variants: ["Core", "Arms"], goal: "workout", difficulty: "medium", area: "body" },
+  1: { name: "Training", variants: ["Core", "Arms"], goal: "workout", difficulty: "medium", area: "body" },
 };
-const line = () => `- [ ] t1 [repeat:: every week on Monday, Wednesday, Friday when done] [due:: ${DAY}]`;
+const line = () => `- [ ] 1 [repeat:: every week on Monday, Wednesday, Friday when done] [due:: ${DAY}]`;
 
 before(async () => {
   ({ mount } = await import("@vue/test-utils"));
@@ -26,9 +26,9 @@ function draw(active = "Core", recs = records, paused = false) {
   const info = vault();
   const settingsStore = { areas: [], areaIcons: { body: "🌺" }, areaMap: { body: "Body" }, areaColors: {} };
   const context = (id, all, pause) => {
-    const task = { status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all.t1, current_variant: id }, path: MASTER, line: 0 };
-    return { today: DAY, TASKS: {}, settingsStore, areas: new CalendarAreaGrouping(settingsStore), infos: new Map(), records: new Map(Object.entries(all)),
-      model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "t1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
+    const task = { id: 1, status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all[1], current_variant: id }, path: MASTER, line: 0 };
+    return { today: DAY, TASKS: {}, settingsStore, areas: new CalendarAreaGrouping(settingsStore), infos: new Map(), records: new Map([[1, all[1]]]),
+      model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
       actions: { canSkip: () => !pause } };
   };
   const state = reactive({ ...DEFAULT, recurrence: "regular" });

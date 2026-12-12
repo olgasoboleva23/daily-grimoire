@@ -52,7 +52,7 @@ export const restoreTask = (t, when) => writeTask(tables => {
   }
 
   if (!archived.length && days[0]) tables.replace([], withSubtasks(
-    taskLine.setDue(taskLine.create(t.id, todayYmd()), days[0]), tables.allRecords()).split("\n"));
+    taskLine.setDue(taskLine.create(t.id, todayYmd()), days[0]), t.id, tables.allRecords()));
   tables.setRecord(t.id, restored);
   return true;
 });

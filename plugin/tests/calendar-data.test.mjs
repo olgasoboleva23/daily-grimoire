@@ -3,13 +3,14 @@ import assert from "node:assert/strict";
 import { weekOf } from "#/shared/lib/dates.js";
 import { Task } from "#/entities/task/index.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
+import { fixtureTaskItems } from "./stubs/task-data.mjs";
 import { idTask } from "./stubs/idTask.mjs";
 
 // the store's tasks: { status, text, path, line, rec }, from a readable spec (idTask)
 let n = 0;
 const task = (status, spec) => Task.of({ status, ...idTask(spec), path: "Tasks/Master.md", line: n++ });
 // a pool record's item
-const poolItem = spec => { const { text, rec } = idTask(spec); return Task.of({ id: text, pool: true, rec, path: "tasks.json" }); };
+const poolItem = spec => { const { id, rec } = idTask(spec); return Task.of({ id, pool: true, rec, path: "tasks.json" }); };
 const texts = list => list.map(t => t.text);
 const TODAY = "2026-10-28";   // a Wednesday
 const AREAS = ["body", "mind", "base"];
@@ -76,29 +77,29 @@ test("a day's load counts its repeats too: done, all, difficulty stars", () => {
 
 test("day totals and hidden counts include the children of a group once", () => {
   const today = "2026-10-28", friday = "2026-10-30", sunday = "2026-11-01";
-  const records = new Map([["t1", { subtasks: ["t2", "t3"] }],
-    ["t2", { difficulty: "easy", area: "body" }], ["t3", { difficulty: "medium", area: "body" }]]);
+  const records = new Map([[1, { subtasks: [2, 3] }],
+    [2, { difficulty: "easy", area: "body" }], [3, { difficulty: "medium", area: "body" }]]);
   const lines = [
-    `- [x] t1 [due:: ${today}] [completion:: ${today}]`,
-    `    - [x] t2 [due:: ${today}] [completion:: ${today}]`,
-    `    - [x] t3 [due:: ${today}] [completion:: ${today}]`,
-    `- [-] t1 [due:: ${friday}] [cancelled:: ${friday}]`,
-    `    - [x] t2 [due:: ${friday}] [completion:: ${friday}]`,
-    `    - [-] t3 [due:: ${friday}] [cancelled:: ${friday}]`,
-    `- [ ] t3 [due:: ${sunday}]`,
+    `- [x] 1 [due:: ${today}] [completion:: ${today}]`,
+    `    - [x] 2 [due:: ${today}] [completion:: ${today}]`,
+    `    - [x] 3 [due:: ${today}] [completion:: ${today}]`,
+    `- [-] 1 [due:: ${friday}] [cancelled:: ${friday}]`,
+    `    - [x] 2 [due:: ${friday}] [completion:: ${friday}]`,
+    `    - [-] 3 [due:: ${friday}] [cancelled:: ${friday}]`,
+    `- [ ] 3 [due:: ${sunday}]`,
   ];
-  const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);
+  const tasks = Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
   const model = data(tasks);
   const shown = { done: false, skipped: false, repeats: true };
 
   assert.deepEqual(model.dayProgress(today), { done: 2, planned: 2 });
   assert.deepEqual(model.dayLoad(today), { done: 2, total: 2, stars: 3 });
-  assert.deepEqual(model.dayParts(today, shown).done.map(e => e.t.id), ["t2", "t3"]);
+  assert.deepEqual(model.dayParts(today, shown).done.map(e => e.t.id), [2, 3]);
   assert.deepEqual(model.dayProgress(friday), { done: 1, planned: 2 });
-  assert.deepEqual(model.dayParts(friday, shown).skipped.map(e => e.t.id), ["t3"]);
+  assert.deepEqual(model.dayParts(friday, shown).skipped.map(e => e.t.id), [3]);
   assert.deepEqual(model.dayProgress(sunday), { done: 0, planned: 1 });
   assert.deepEqual(model.dayParts(today, { ...shown, done: true }).groups[0].rows.map(e => e.t.id),
-    ["t1", "t2", "t3"]);
+    [1, 2, 3]);
 });
 
 test("pool records become pool items with their own Task", () => {
@@ -358,18 +359,18 @@ test("links spanning three time groups follow the dated root regardless of input
 
 test("a Friday projection shows its children, while Sunday's independent copy has no parent", () => {
   const dates = ["2026-11-13", "2026-11-15", "2026-11-20"];
-  const recs = new Map([["t1", { name: "Физуха", subtasks: ["t2", "t3"] }],
-    ["t2", { name: "Тренировка", area: "body" }], ["t3", { name: "Помыть голову", position: 1 }]]);
-  const lines = ["- [ ] t1 [repeat:: every week on Friday] [due:: 2026-11-13]",
-    "    - [ ] t2 [due:: 2026-11-13]", "    - [ ] t3 [due:: 2026-11-13]", "- [ ] t3 [due:: 2026-11-15]"];
-  const source = { tasks: Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), recs),
+  const recs = new Map([[1, { name: "Физуха", subtasks: [2, 3] }],
+    [2, { name: "Тренировка", area: "body" }], [3, { name: "Помыть голову", position: 1 }]]);
+  const lines = ["- [ ] 1 [repeat:: every week on Friday] [due:: 2026-11-13]",
+    "    - [ ] 2 [due:: 2026-11-13]", "    - [ ] 3 [due:: 2026-11-13]", "- [ ] 3 [due:: 2026-11-15]"];
+  const source = { tasks: Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), recs),
     records: recs, poolLines: [], days: dates, today: dates[0] };
   const model = new CalendarData(source);
   const body = new CalendarData({ ...source, area: "body" });
   for (const day of [dates[0], dates[2]]) {
     const rows = model.byDay[day];
-    assert.deepEqual(body.byDay[day].map(e => e.t.id), ["t2"]);
-    assert.deepEqual(rows.map(e => e.t.id), ["t1", "t2", "t3"]);
+    assert.deepEqual(body.byDay[day].map(e => e.t.id), [2]);
+    assert.deepEqual(rows.map(e => e.t.id), [1, 2, 3]);
     assert.equal(rows[2].follows, rows[0]);
     assert.equal(model.dayParts(day, { repeats: false }).repeats.length, 2);
     assert.equal(model.dayLoad(day).total, 2);
@@ -382,19 +383,19 @@ test("Training previews advance from the current variant on each projected worko
   const today = "2026-12-09", friday = "2026-12-11", monday = "2026-12-14";
   const rule = `[repeat:: every week on Monday, Wednesday, Friday when done] [due:: ${today}]`;
   const training = Object.freeze({ name: "Training", variants: ["Legs", "Arms", "Core"], current_variant: "Arms", area: "body" });
-  const records = new Map([["t1", { name: "Fitness", subtasks: ["t2"] }], ["t2", training]]);
+  const records = new Map([[1, { name: "Fitness", subtasks: [2] }], [2, training]]);
   const preview = (lines, days) => {
-    const tasks = Task.occurrences(Task.itemsFrom("Master.md", lines.join("\n")), records);
+    const tasks = Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
     const model = new CalendarData({ tasks, records, poolLines: [], today, days, area: "body" });
     return days.map(day => model.byDay[day].map(e => e.t.text));
   };
-  for (const lines of [[`- [ ] t2 ${rule}`],
-    [`- [ ] t1 ${rule}`, `    - [ ] t2 [due:: ${today}]`, "- [ ] t2"]]) {
+  for (const lines of [[`- [ ] 2 ${rule}`],
+    [`- [ ] 1 ${rule}`, `    - [ ] 2 [due:: ${today}]`, "- [ ] 2"]]) {
     assert.deepEqual(preview(lines, [today, friday, monday]), [["Training · Arms"], ["Training · Core"], ["Training · Legs"]]);
     assert.deepEqual(preview(lines, [monday]), [["Training · Legs"]]);
   }
   for (const status of ["x", "-"]) {
-    const lines = [`- [ ] t1 ${rule}`, `    - [${status}] t2 [due:: ${today}]`];
+    const lines = [`- [ ] 1 ${rule}`, `    - [${status}] 2 [due:: ${today}]`];
     assert.deepEqual(preview(lines, [friday, monday]), [["Training · Arms"], ["Training · Core"]]);
   }
 });

@@ -1,4 +1,4 @@
-// A Tasks line supplies the checkbox, ID and native fields; its Winx record supplies the rest.
+// A Tasks line supplies the checkbox and native fields; its Winx record supplies the rest.
 import { RecordModel } from "./recordModel.js";
 
 export const FIELD = /\[(\w+):: ([^\]]*)\]/g;
@@ -28,7 +28,7 @@ const wordsOf = line =>
 
 export class LineItem extends RecordModel {
   constructor(line, src = null, rec = null) {
-    super(rec);
+    super(rec, src?.id ?? null);
     this.line = line;
     this.src = src;
   }
@@ -37,8 +37,6 @@ export class LineItem extends RecordModel {
   get status() { return this.line.match(/^\s*- \[(.)\]/)?.[1] ?? null; }
   get isOpen() { return this.status === " "; }
   get isDone() { return /^[xX]$/.test(this.status ?? ""); }
-  static idOf(line) { return wordsOf(line).match(this.ID)?.[0] ?? null; }
-  get id()     { return this.constructor.idOf(this.line); }
   get doneOn() { return this.fields.completion ?? null; }
   // its name: the record's, else the line's words (a line whose id has no record: the id)
   get name()   { return this.rec?.name ?? this.words; }

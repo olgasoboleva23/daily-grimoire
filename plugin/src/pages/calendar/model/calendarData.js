@@ -113,7 +113,7 @@ export class CalendarData {
         const rec = records.get(id);
 
         if (!rec || rec.archived || seen.has(id)) continue;
-        const child = new Task(`- [ ] ${id}`, t.src, rec);
+        const child = new Task(`- [ ] ${id}`, { ...t.src, id }, rec);
         projectRepeat(date, child, visible ? entry : null, new Set([...seen, id]));
       }
     };

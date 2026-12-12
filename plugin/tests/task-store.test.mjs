@@ -1,3 +1,4 @@
+import { seedRecords } from "./stubs/records.mjs";
 import { seedProjects, seedProjectNotes } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
@@ -38,25 +39,25 @@ test("parseNote: a ~~~ block and an indented fence are examples too", () => {
 
 test("opening a saved database publishes matching task definitions, occurrences and Pool", async t => {
   const fixture = await testDatabase(t);
-  await seedTasks({ t1: { name: "a" }, t2: { name: "b" }, t3: { name: "pick me", pool: true } },
-    "- [ ] t1 [due:: 2026-11-09]\n- [x] t2\n- [ ] t9");
+  await seedTasks({ 1: { name: "a" }, 2: { name: "b" }, 3: { name: "pick me", pool: true } },
+    "- [ ] 1 [due:: 2026-11-09]\n- [x] 2\n- [ ] 9");
   fixture.plugin.unload();
   assert.equal(taskStore.ready, false);
   await testDatabase(t, fixture);
   assert.equal(taskStore.ready, true);
   assert.deepEqual(taskStore.tasks.map(task => [task.src.text, task.rec.name ?? null]),
-    [["t1 [due:: 2026-11-09]", "a"], ["t2", "b"], ["t9", null]]);
+    [["1 [due:: 2026-11-09]", "a"], ["2", "b"], ["9", null]]);
   assert.ok(taskStore.tasks.every(task => task instanceof Task));
   assert.ok(taskStore.pool[0] instanceof Task);
   assert.deepEqual(taskStore.pool[0].src,
-    { id: "t3", pool: true, rec: taskStore.records.get("t3"), path: DATABASE });
+    { id: 3, pool: true, rec: taskStore.records.get(3), path: DATABASE });
 });
 
 test("replacement images refresh tasks on vault events and unrelated notes leave them alone", async t => {
   const { app, files, plugin, image } = await testDatabase(t);
-  await seedTasks({ t1: { name: "Walk", pool: true } });
+  await seedTasks({ 1: { name: "Walk", pool: true } });
   const poolOnly = image();
-  await seedTasks({}, "- [ ] t1");
+  await seedTasks({}, "- [ ] 1");
   const withCopy = image();
   plugin.unload();
 
@@ -82,14 +83,14 @@ test("replacement images refresh tasks on vault events and unrelated notes leave
   files[DATABASE] = withCopy;
   events.get("rename")({ path: DATABASE }, "incoming.sqlite");
   await database.read(() => {});
-  assert.equal(taskStore.tasks[0].rec, taskStore.records.get("t1"));
+  assert.equal(taskStore.tasks[0].rec, taskStore.records.get(1));
   assert.equal(taskStore.tasks[0].name, "Walk");
 });
 
 test("missing and invalid database images keep the last snapshot; a restored image refreshes it", async t => {
   const { files, image } = await testDatabase(t);
   const empty = image();
-  await seedTasks({ t1: { name: "Walk", pool: true } }, "- [ ] t1");
+  await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1");
   const { records, tasks, pool } = taskStore;
   delete files[DATABASE];
   await assert.rejects(database.refresh(), /missing/);
@@ -140,27 +141,27 @@ test("a queued replacement after a delayed read keeps the newest task snapshot",
   assert.deepEqual(taskStore.tasks.map(task => task.name), ["Latest"]);
 });
 
-const stage = tasks => ({ p: { name: "Tea garden", stages: [{ id: "st1", name: "A", tasks }] } });
+const stage = tasks => ({ 1: { name: "Tea garden", stages: [{ id: 1, name: "A", tasks }] } });
 
 test("projects keep insertion order and membership across all stages", async t => {
   await testDatabase(t);
   await seedProjects({
-    p1: { name: "Tea garden", stages: [{ id: "st1", name: "A", tasks: ["t1", "t2"] }] },
-    p2: { name: "Shelf", stages: [{ id: "st2", name: "B", tasks: ["t2", "t3"] }] },
+    1: { name: "Tea garden", stages: [{ id: 1, name: "A", tasks: [1, 2] }] },
+    2: { name: "Shelf", stages: [{ id: 2, name: "B", tasks: [2, 3] }] },
   });
-  assert.deepEqual([...projectStore.projects.keys()], ["p1", "p2"]);
-  assert.deepEqual([...projectStore.inProject], ["t1", "t2", "t3"]);
+  assert.deepEqual([...projectStore.projects.keys()], [1, 2]);
+  assert.deepEqual([...projectStore.inProject], [1, 2, 3]);
 });
 
 test("stageTasks: an open line is open, a done line with no open line is done, a skipped-only or missing id is left out", () => {
-  setMaster("- [ ] t1\n- [x] t2\n- [-] t3");
-  const got = new Stage({ name: "A", tasks: ["t1", "t2", "t3", "t9"] }).entries(Stage.index(taskStore.tasks));
-  assert.deepEqual(got.map(s => [s.id, s.done]), [["t1", false], ["t2", true]]);
+  setMaster("- [ ] 1\n- [x] 2\n- [-] 3");
+  const got = new Stage({ name: "A", tasks: [1, 2, 3, 9] }).entries(Stage.index(taskStore.tasks));
+  assert.deepEqual(got.map(s => [s.id, s.done]), [[1, false], [2, true]]);
 });
 
 test("stageTasks: a done 🔁 copy and its open next copy: open", () => {
-  setMaster("- [x] t4 [repeat:: every day when done] ✅ 2026-11-10\n- [ ] t4 [repeat:: every day when done] [due:: 2026-11-12]");
-  const got = new Stage({ name: "A", tasks: ["t4", "t4"] }).entries(Stage.index(taskStore.tasks));
+  setMaster("- [x] 4 [repeat:: every day when done] ✅ 2026-11-10\n- [ ] 4 [repeat:: every day when done] [due:: 2026-11-12]");
+  const got = new Stage({ name: "A", tasks: [4, 4] }).entries(Stage.index(taskStore.tasks));
   assert.equal(got.length, 1);
   assert.equal(got[0].done, false);
   assert.equal(got[0].t.status, " ");
@@ -168,11 +169,11 @@ test("stageTasks: a done 🔁 copy and its open next copy: open", () => {
 
 test("an invalid database replacement keeps projects until unload", async t => {
   const { files, plugin } = await testDatabase(t);
-  await seedProjects(stage(["t1"]));
+  await seedProjects(stage([1]));
   files[DATABASE] = new Uint8Array([1, 2, 3]).buffer;
   await assert.rejects(database.refresh());
-  assert.deepEqual([...projectStore.projects.keys()], ["p"]);
-  assert.deepEqual([...projectStore.inProject], ["t1"]);
+  assert.deepEqual([...projectStore.projects.keys()], [1]);
+  assert.deepEqual([...projectStore.inProject], [1]);
   plugin.unload();
   assert.equal(projectStore.projects, null);
   assert.equal(projectStore.inProject.size, 0);
@@ -180,31 +181,31 @@ test("an invalid database replacement keeps projects until unload", async t => {
 
 test("a project without stages, or a stage without tasks: projects and inProject agree", async t => {
   await testDatabase(t);
-  await seedProjects({ p1: { name: "x" }, p2: { name: "y", stages: [
-    { id: "st1", name: "A" }, { id: "st2", name: "B", tasks: ["t1"] }] } });
-  assert.deepEqual([...projectStore.projects.keys()], ["p1", "p2"]);
-  assert.deepEqual([...projectStore.inProject], ["t1"]);
+  await seedProjects({ 1: { name: "x" }, 2: { name: "y", stages: [
+    { id: 1, name: "A" }, { id: 2, name: "B", tasks: [1] }] } });
+  assert.deepEqual([...projectStore.projects.keys()], [1, 2]);
+  assert.deepEqual([...projectStore.inProject], [1]);
   assert.deepEqual(new Stage({ name: "A" }).entries(new Map()), []);
 });
 
 test("invalid project writes preserve the last records and stage memberships", async t => {
   await testDatabase(t);
-  await seedProjects(stage(["t1"]));
+  await seedProjects(stage([1]));
   const { projects, inProject } = projectStore;
-  for (const invalid of [{ p1: null }, { p1: { name: "Bad", stages: "broken" } }]) {
+  for (const invalid of [{ 1: null }, { 1: { name: "Bad", stages: "broken" } }]) {
     await assert.rejects(seedProjects(invalid));
     assert.equal(projectStore.projects, projects);
     assert.equal(projectStore.inProject, inProject);
   }
-  assert.ok(projectStore.inProject.has("t1"));
+  assert.ok(projectStore.inProject.has(1));
 });
 
 test("a rejected definition change keeps occurrences and Pool on the same saved snapshot", async t => {
   await testDatabase(t);
-  await seedTasks({ t1: { name: "Walk", pool: true } }, "- [ ] t1");
+  await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1");
   const { records, tasks, pool } = taskStore;
   await assert.rejects(taskDatabase.write(tables => {
-    tables.setRecord("t1", { name: "Changed", subtasks: ["unknown"] });
+    tables.setRecord(1, { name: "Changed", subtasks: [9999] });
     return true;
   }));
   assert.equal(taskStore.records, records);
@@ -216,14 +217,14 @@ test("a rejected definition change keeps occurrences and Pool on the same saved 
 test("a journal edit refreshes its store alone, preserving the last valid entries on error", async t => {
   const { noteStore } = await import("#/pages/projects/index.js");
   const { plugin } = await testDatabase(t);
-  const entry = { title: "Seeds", owner: null, target: { kind: "project", id: "p1" } };
+  const entry = { title: "Seeds", owner: null, target: { kind: "project", id: 1 } };
   const tasks = taskStore.tasks, projects = projectStore.projects;
-  await seedProjectNotes({ n1: entry });
-  assert.deepEqual(noteStore.notes.get("n1"), entry);
+  await seedProjectNotes({ 1: entry });
+  assert.deepEqual(noteStore.notes.get(1), entry);
   assert.equal(taskStore.tasks, tasks);
   assert.equal(projectStore.projects, projects);
-  await assert.rejects(seedProjectNotes({ n1: null }));
-  assert.deepEqual(noteStore.notes.get("n1"), entry);
+  await assert.rejects(seedProjectNotes({ 1: null }));
+  assert.deepEqual(noteStore.notes.get(1), entry);
   await seedProjectNotes({});
   assert.equal(noteStore.notes.size, 0);
   plugin.unload();
@@ -236,7 +237,7 @@ test("cycle follows boundary writes and period changes independently", async t =
   const { CycleLog, useCycleStore } = await import("#/entities/cycle/index.js");
   const cycleStore = useCycleStore();
   const { plugin } = await testDatabase(t);
-  await cycles.add({ kind: "start", date: "2024-05-04" }, "c");
+  await cycles.add({ kind: "start", date: "2024-05-04" });
   await saveConfig({ cycle: { period: 5 } });
   assert.equal(new CycleLog(cycleStore.log).on("2024-05-05", cycleStore.period).period, 5);
   const previous = cycleStore.log;
@@ -253,18 +254,18 @@ test("Shop follows offers and purchase history independently", async t => {
   const { usePurchaseStore, useRewardStore } = await import("#/entities/shop/index.js");
   const rewardStore = useRewardStore(), purchaseStore = usePurchaseStore();
   const { plugin } = await testDatabase(t);
-  await rewards.edit(() => ({ r7: { name: "Coffee", cost: 20 } }));
-  assert.deepEqual(rewardStore.rewards, [{ id: "r7", name: "Coffee", cost: 20 }]);
+  await seedRecords(rewards, { 7: { name: "Coffee", cost: 20 } });
+  assert.deepEqual(rewardStore.rewards, [{ id: 7, name: "Coffee", cost: 20 }]);
   assert.deepEqual(purchaseStore.purchases, []);
   const originalOffers = rewardStore.rewards;
   const bought = { date: "2026-11-05", name: "Coffee", price: 20 };
-  await purchases.add(bought, "p");
-  assert.deepEqual(purchaseStore.purchases, [bought]);
+  await purchases.add(bought);
+  assert.deepEqual(purchaseStore.purchases, [{ id: 1, ...bought }]);
   assert.equal(rewardStore.rewards, originalOffers);
   const paid = purchaseStore.purchases;
-  await assert.rejects(rewards.edit(() => ({ r7: { cost: 10 } })));
+  await assert.rejects(seedRecords(rewards, { 7: { cost: 10 } }));
   assert.equal(rewardStore.rewards, originalOffers);
-  await rewards.remove("r7");
+  await rewards.remove(7);
   assert.deepEqual(rewardStore.rewards, []);
   assert.equal(purchaseStore.purchases, paid);
   plugin.unload();

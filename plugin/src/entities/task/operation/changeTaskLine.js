@@ -9,40 +9,46 @@ import { saveRecords } from "./task.js";
 import { changeSubtasks } from "./subtasks.js";
 
 export const writeTask = change => taskDatabase.write(change);
+
 export const editTaskLine = (task, fn, options = {}) =>
   writeTask(tables => changeTaskLine(task, fn, {}, options, tables));
 
-export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, drafts, skip }, tables) {
+export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, tables) {
   const { id, src } = t;
   const all = tables.allRecords(), record = all[id];
   const family = tables.group(src.dbId);
   const index = family.findIndex(row => row.id === src.dbId);
   const row = family[index];
-  if (!row || row.raw.trimStart() !== (expected?.line ?? t.line).trimStart()
+
+  if (!row || row.task_id !== id || row.raw.trimStart() !== (expected?.line ?? t.line).trimStart()
     || (row.parent ?? undefined) !== src.parent
     || (expected ? !RecordOperations.matches(record, expected.record)
-      : new Task("", null, record).current_variant !== t.current_variant)
-    || Object.keys(drafts?.records ?? {}).some(key => all[key]))
+      : new Task("", null, record).current_variant !== t.current_variant))
     return say("task record changed, try again");
   const updated = { ...record, ...patch };
-  const patches = { ...drafts?.records };
-  const lines = family.map(item => item.raw);
+  const patches = {};
+
   try {
-    const result = fn(row.raw, lines);
+    const result = fn(row.raw);
+
     if (record?.archived && (t.isOpen || result?.split("\n").some(l => new Task(l).isOpen)))
       throw new VariantProblem("Restore the archived task first");
-    const next = new Task(row.raw, null, updated).nextVariantAfter(result,
-      tables.copies(id).filter(r => r.id !== row.id && r.parent == null).map(r => r.raw));
+    const next = new Task(row.raw, src, updated).nextVariantAfter(result,
+      tables.copies(id).filter(r => r.id !== row.id && r.parent == null));
     const rotate = key => {
-      const value = new Task("", null, all[key] ?? drafts?.records[key]);
+      const value = new Task("", null, all[key]);
+
       if (!value.variants.length) return;
       const pos = value.variants.indexOf(value.current_variant);
+
       if (pos < 0) throw new VariantProblem("Choose the next variant");
-      patches[key] = { ...patches[key], current_variant: value.variants[(pos + 1) % value.variants.length] };
+      patches[key] = { ...patches[key],
+        current_variant: value.variants[(pos + 1) % value.variants.length] };
     };
+
     if (next !== null) patch = { ...patch, current_variant: next };
     else if (row.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
-    const span = changeSubtasks(lines, index, result, { ...all, ...drafts?.records, [id]: updated }, {
+    const span = changeSubtasks(family, index, result, { ...all, [id]: updated }, {
       sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
       skip, path: src.path,
     });

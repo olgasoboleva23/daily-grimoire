@@ -1,6 +1,7 @@
 // Build the native task lines used by the Tasks editor and Master.md operations.
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { ANY, FIELD, withField } from "#/shared/lib/lineItem.js";
+import { requireTasks } from "#/shared/host/index.js";
 import { Task } from "./task.js";
 
 const DATES = ["due", "scheduled", "start"];
@@ -42,6 +43,15 @@ export function withName(line, name) {
   const box = line.match(ANY)?.[0];
 
   return box ? [`${box} ${name}`, ...line.match(FIELD) ?? []].join(" ") : line;
+}
+
+export function toggle(line, id, path, api) {
+  const tasks = requireTasks(api);
+
+  if (id == null) return tasks.executeToggleTaskDoneCommand(line, path);
+  const result = tasks.executeToggleTaskDoneCommand(withName(line, id), path);
+
+  return result.split("\n").map(raw => withName(raw, id)).join("\n");
 }
 
 // Completing a recurring task in the editor returns two lines. Restore the ID on both.

@@ -1,8 +1,9 @@
 import { seedTasks } from "./stubs/task-data.mjs";
+import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig } from "./stubs/preferences.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 import { Collection } from "#/shared/db/collection.js";
-import { settings } from "#/shared/db/tables.js";
+import { settings, dish_types } from "#/shared/db/tables.js";
 import { writePreferences } from "#/shared/db/preferences.js";
 import { taskDatabase } from "#/entities/task/index.js";
 // Settings validation, configuration writes and area moves against an in-memory vault.
@@ -72,7 +73,7 @@ test("the window's values and back: config.json as the window left it", () => {
 
 test("what the window can't save: an area with tasks taken off, a bad or doubled key, thresholds out of order", () => {
   applyConfig({});
-  const v = settingsValues(settingsStore), records = new Map([["t1", { area: "base" }], ["t2", { area: "base" }]]);
+  const v = settingsValues(settingsStore), records = new Map([[1, { area: "base" }], [2, { area: "base" }]]);
   assert.equal(settingsProblem(v, records, settingsStore), null);
   assert.match(settingsProblem({ ...v, areas: v.areas.filter(a => a.key !== "base") }, records, settingsStore), /Base.*2 tasks/);
   assert.match(settingsProblem({ ...v, areas: [...v.areas, { key: "body", icon: "x", title: "X" }] }, records, settingsStore), /body.*twice/);
@@ -92,9 +93,9 @@ test("saveSettings writes and applies config, moves checked areas and reports th
   async t => {
     const original = { promptStart: "Saved prompt" };
     const records = {
-      t1: { name: "Cook", area: "base" },
-      t2: { name: "Clean", area: "base" },
-      t3: { name: "Walk", area: "body" },
+      1: { name: "Cook", area: "base" },
+      2: { name: "Clean", area: "base" },
+      3: { name: "Walk", area: "body" },
     };
     await testDatabase(t);
     await saveConfig(original);
@@ -112,10 +113,25 @@ test("saveSettings writes and applies config, moves checked areas and reports th
     assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
     assert.equal(settingsStore.areaMap.home, "Sanctuary");
     assert.deepEqual(await storedTasks(), {
-      t1: { ...records.t1, area: "home" }, t2: { ...records.t2, area: "home" }, t3: records.t3,
+      1: { ...records[1], area: "home" }, 2: { ...records[2], area: "home" }, 3: records[3],
     });
     assert.equal(Notice.last, "✦ Settings saved · 2 tasks moved");
   });
+
+test("a chain of area renames uses each task's original area and skips composite tasks", async t => {
+  await testDatabase(t);
+  const initial = { 1: { area: "body" }, 2: { area: "base" },
+    3: { area: "body", subtasks: [2] }, 4: { area: "rest" } };
+  await seedTasks(initial);
+  const values = settingsValues(settingsStore);
+  for (const area of values.areas) {
+    if (area.was === "body") area.key = "base";
+    if (area.was === "base") area.key = "home";
+  }
+
+  assert.deepEqual(await saveSettings(values), { moved: 2 });
+  assert.deepEqual(await storedTasks(), { ...initial, 1: { area: "base" }, 2: { area: "home" } });
+});
 
 test("saveSettings reports zero moves when only a setting changes", async t => {
   await testDatabase(t);
@@ -136,12 +152,12 @@ test("invalid stored settings prevent an edit from changing the active model or 
   applyConfig({ theme: "da2" });
 
   await assert.rejects(saveConfig({ promptStart: "new template" }));
-  assert.deepEqual(await storedConfig(), original);
+  assert.deepEqual(await storedConfig(), { ...original, dishTypes: DISH_TYPES });
   assert.equal(settingsStore.theme, "da2");
 });
 
 test("failed area and settings changes are rolled back together and can be retried", async t => {
-  const records = { t1: { name: "Sweep", area: "base" }, t2: { name: "Walk", area: "body" } };
+  const records = { 1: { name: "Sweep", area: "base" }, 2: { name: "Walk", area: "body" } };
   const { io } = await testDatabase(t);
   await seedTasks(records);
   await saveConfig({ promptStart: "Original" });
@@ -150,13 +166,33 @@ test("failed area and settings changes are rolled back together and can be retri
 
   io.failing = 1;
   await assert.rejects(saveSettings(values), /disk/);
-  assert.deepEqual(await storedConfig(), { promptStart: "Original" });
+  assert.deepEqual(await storedConfig(), { promptStart: "Original", dishTypes: DISH_TYPES });
   assert.deepEqual(await storedTasks(), records);
   assert.equal(settingsStore.areaMap.base, "Sanctuary");
 
   assert.deepEqual(await saveSettings(values), { moved: 1 });
-  assert.equal((await storedTasks()).t1.area, "home");
+  assert.equal((await storedTasks())[1].area, "home");
   assert.equal(settingsStore.areaMap.home, "Sanctuary");
+});
+
+test("recipe tabs keep their IDs and extra fields after reordering, removal and reactivation", async t => {
+  await testDatabase(t);
+  const tea = { key: "tea", name: "Tea", imported: { icon: "cup" } };
+  const cake = { key: "cake", name: "Cake" };
+  await saveConfig({ dishTypes: [tea, cake] });
+  const types = () => Collection.read(({ orm }) => orm.select().from(dish_types).all());
+  const get = (rows, key) => rows.find(row => row.key === key);
+  const initial = await types();
+  await saveConfig({ dishTypes: [cake, { key: "tea", name: "Hot tea" }] });
+  assert.deepEqual((await storedConfig()).dishTypes, [cake, { ...tea, name: "Hot tea" }]);
+  await saveConfig({ dishTypes: [] });
+  assert.deepEqual(settingsStore.dishTypes, []);
+  const removed = get(await types(), "tea");
+  assert.equal(removed.id, get(initial, "tea").id);
+  assert.equal(removed.position, null);
+  await saveConfig({ dishTypes: [{ key: "tea", name: "Drinks" }] });
+  assert.equal(get(await types(), "tea").id, removed.id);
+  assert.deepEqual((await storedConfig()).dishTypes, [{ ...tea, name: "Drinks" }]);
 });
 
 test("dish type edits are independent, normalized, validated and saved in display order", () => {
