@@ -3,6 +3,8 @@ export { useSettingsStore, applyConfig } from "./store/settings.js";
 
 export { saveConfig, patchConfig } from "./operation/settings.js";
 
+export { DishType } from "./dishType.js";
+
 export { Setting } from "./setting.js";
 
 export { THEMES } from "./constants/settings.js";

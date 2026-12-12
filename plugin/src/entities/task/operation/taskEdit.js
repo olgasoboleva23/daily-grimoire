@@ -1,9 +1,10 @@
 // One task edit tracks the definitions and occurrences needed to undo that transaction.
+import { TaskSubtask } from "../model/taskSubtask.js";
 import isEqual from "lodash/isEqual.js";
 import { eq, gt, isNull, sql } from "drizzle-orm";
 import {
   tasks, task_occurrences as occurrences, task_subtasks as subtasks,
-} from "#/shared/db/tables.js";
+} from "#/shared/db/index.js";
 
 import { TaskDefinition } from "../model/taskDefinition.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
@@ -79,7 +80,7 @@ export class TaskEdit {
   }
 
   referencedBy(child) {
-    return TaskDefinition.select({ task_id: subtasks.task_id }).from(subtasks)
+    return TaskSubtask.select({ task_id: subtasks.task_id }).from(subtasks)
       .where(eq(subtasks.child_id, child)).all().map(row => row.task_id);
   }
 

@@ -1,8 +1,11 @@
 // Merge task records, reorder siblings and move the areas changed by Settings.
+import { TaskStep } from "../model/taskStep.js";
+import { TaskSubtask } from "../model/taskSubtask.js";
+import { Goal } from "#/entities/goal/@x/task.js";
 import { and, eq, getTableColumns, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
 import {
   goals, tasks, task_steps as steps, task_subtasks as subtasks,
-} from "#/shared/db/tables.js";
+} from "#/shared/db/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { TaskDefinition } from "../model/taskDefinition.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
@@ -17,10 +20,10 @@ const fields = [
 export class TaskOperations extends RecordOperations {
   static goalIdFor(key) {
     if (key == null) return null;
-    const row = TaskDefinition.select({ id: goals.id }).from(goals).where(eq(goals.key, key)).get();
+    const row = Goal.select({ id: goals.id }).from(goals).where(eq(goals.key, key)).get();
 
     // A task may retain its permanent key after the dashboard goal has been removed.
-    return row?.id ?? TaskDefinition.insert(goals)
+    return row?.id ?? Goal.insert(goals)
       .values({ key, name: key, position: 0, is_deleted: true })
       .returning({ id: goals.id }).get().id;
   }
@@ -60,14 +63,14 @@ export class TaskOperations extends RecordOperations {
       results.set(row.id, record);
     }
 
-    const children = TaskDefinition.select().from(subtasks).where(byTask(subtasks.task_id))
+    const children = TaskSubtask.select().from(subtasks).where(byTask(subtasks.task_id))
       .orderBy(subtasks.task_id, subtasks.position).all();
 
     for (const row of children)
       (results.get(row.task_id).subtasks ??= []).push(row.child_id);
 
     if ([...results.values()].some(record => record.composition_mode === "steps")) {
-      const ordered = TaskDefinition.select().from(steps).where(byTask(steps.task_id))
+      const ordered = TaskStep.select().from(steps).where(byTask(steps.task_id))
         .orderBy(steps.task_id, steps.position).all();
 
       for (const { id, task_id, name, sticker } of ordered)
@@ -88,8 +91,9 @@ export class TaskOperations extends RecordOperations {
   }
 
   // Free moved positions before assigning the new order: SQLite checks their uniqueness per row.
-  static saveOrder(table, taskId, entries) {
-    const current = TaskDefinition.select().from(table).where(eq(table.task_id, taskId))
+  static saveOrder(model, taskId, entries) {
+    const { table } = model;
+    const current = model.select().from(table).where(eq(table.task_id, taskId))
       .orderBy(table.position).all();
     const key = table === subtasks ? "child_id" : "id";
     const existing = new Map(current.map(row => [row[key], row]));
@@ -105,20 +109,20 @@ export class TaskOperations extends RecordOperations {
 
     const removed = current.filter(row => !retained.has(row.id)).map(row => row.id);
 
-    if (removed.length) TaskDefinition.delete(table).where(inArray(table.id, removed)).run();
+    if (removed.length) model.delete(table).where(inArray(table.id, removed)).run();
     const offset = Math.max(current.at(-1)?.position ?? -1, entries.length) + 1;
 
     const moved = rows.flatMap(({ before }, position) =>
       before && before.position !== position ? [before.id] : []);
 
     if (moved.length) {
-      TaskDefinition.updateTable(table).set({ position: sql`${table.position} + ${offset}` })
+      model.updateTable(table).set({ position: sql`${table.position} + ${offset}` })
         .where(inArray(table.id, moved)).run();
     }
 
     for (const [position, { fields, before }] of rows.entries()) {
       if (!before) {
-        TaskDefinition.insert(table).values({ ...fields, task_id: taskId, position }).run();
+        model.insert(table).values({ ...fields, task_id: taskId, position }).run();
         continue;
       }
 
@@ -127,7 +131,7 @@ export class TaskOperations extends RecordOperations {
           sql`${steps.sticker} IS NOT ${fields.sticker}`)
         : ne(subtasks.position, position);
 
-      TaskDefinition.updateTable(table).set({ ...fields, position })
+      model.updateTable(table).set({ ...fields, position })
         .where(and(eq(table.id, before.id), changed)).run();
     }
   }
@@ -147,16 +151,16 @@ export class TaskOperations extends RecordOperations {
     const children = record.subtasks ?? [], orderedSteps = record.steps ?? [];
 
     if (before?.subtasks?.length && !children.length)
-      TaskDefinition.delete(subtasks).where(eq(subtasks.task_id, id)).run();
+      TaskSubtask.delete(subtasks).where(eq(subtasks.task_id, id)).run();
     if (before?.steps?.length && !orderedSteps.length)
-      TaskDefinition.delete(steps).where(eq(steps.task_id, id)).run();
+      TaskStep.delete(steps).where(eq(steps.task_id, id)).run();
     TaskDefinition.insert(tasks).values({ id, ...row })
       .onConflictDoUpdate({ target: tasks.id, set: row }).run();
 
     if (children.length && children !== before?.subtasks)
-      this.saveOrder(subtasks, id, children.map(child_id => ({ child_id })));
+      this.saveOrder(TaskSubtask, id, children.map(child_id => ({ child_id })));
     if (orderedSteps.length && orderedSteps !== before?.steps)
-      this.saveOrder(steps, id, orderedSteps.map(({ id, name, sticker }) =>
+      this.saveOrder(TaskStep, id, orderedSteps.map(({ id, name, sticker }) =>
         ({ id, name, sticker: sticker ?? null })));
 
     return true;
@@ -225,7 +229,7 @@ export class TaskOperations extends RecordOperations {
   moveAreas = moves => {
     if (!moves.size) return 0;
     const cases = [...moves].map(([from, to]) => sql`when ${from} then ${to}`);
-    const children = TaskDefinition.select({ id: subtasks.child_id }).from(subtasks)
+    const children = TaskSubtask.select({ id: subtasks.child_id }).from(subtasks)
       .where(eq(subtasks.task_id, tasks.id));
 
     TaskDefinition.updateTable(tasks)

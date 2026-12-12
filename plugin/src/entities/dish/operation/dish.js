@@ -1,11 +1,14 @@
 // Read and write a dish together with its type, ingredients and alternatives.
+import { DishIngredient } from "../model/dishIngredient.js";
+import { DishIngredientAlternative } from "../model/dishIngredientAlternative.js";
+import { DishType } from "#/shared/config/index.js";
 import { and, eq, inArray, notExists } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import {
   dish_ingredients as ingredientTable,
   dishes as recipeTable, dish_types as types,
   dish_ingredient_alternatives as replacementTable,
-} from "#/shared/db/tables.js";
+} from "#/shared/db/index.js";
 import { fail } from "#/shared/lib/check.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import * as contract from "../contract/dish.js";
@@ -24,11 +27,12 @@ export class DishOperations extends RecordOperations {
   changedRecordMessage = changed;
 
   static index() {
-    return Dish.read(() => DishOperations.#rows());
+    return Dish.read(() => DishOperations.#recipes());
   }
 
-  static #rows(condition = undefined) {
-    const replacementUse = Dish.select({ id: replacementTable.id }).from(replacementTable)
+  static #recipes(condition = undefined) {
+    const replacementUse = DishIngredientAlternative.select({ id: replacementTable.id })
+      .from(replacementTable)
       .where(eq(replacementTable.alternative_id, ingredientTable.id));
     const rows = Dish.select({
       recipe: recipeTable, type: types.key, main: ingredientTable, alternative,
@@ -75,7 +79,7 @@ export class DishOperations extends RecordOperations {
   }
 
   static #writeIngredients(id, ingredients) {
-    const rows = Dish.select({
+    const rows = DishIngredient.select({
       ingredient: ingredientTable, parent: replacementTable.ingredient_id,
     })
       .from(ingredientTable).leftJoin(replacementTable,
@@ -88,14 +92,18 @@ export class DishOperations extends RecordOperations {
         amount_text: amount?.text ?? null,
         is_approximate: amount?.approximate ?? null };
 
-      if (rowId == null) return Dish.insert(ingredientTable).values({ dish_id: id, ...fields })
-        .returning({ id: ingredientTable.id }).get().id;
+      if (rowId == null) {
+        return DishIngredient.insert(ingredientTable).values({ dish_id: id, ...fields })
+          .returning({ id: ingredientTable.id }).get().id;
+      }
+
       const old = existing.get(rowId);
 
       if (!old || old.parent !== parent) throw new Error(changedIngredient);
       existing.delete(rowId);
       if (Object.entries(fields).some(([key, value]) => old.ingredient[key] !== value))
-        Dish.updateTable(ingredientTable).set(fields).where(eq(ingredientTable.id, rowId)).run();
+        DishIngredient.updateTable(ingredientTable).set(fields)
+          .where(eq(ingredientTable.id, rowId)).run();
       return rowId;
     };
 
@@ -107,12 +115,14 @@ export class DishOperations extends RecordOperations {
           const alternative_id = save(choice, ingredient_id);
 
           if (choice.id == null)
-            Dish.insert(replacementTable).values({ ingredient_id, alternative_id }).run();
+            DishIngredientAlternative.insert(replacementTable)
+              .values({ ingredient_id, alternative_id }).run();
         }
       }
 
       if (existing.size)
-        Dish.delete(ingredientTable).where(inArray(ingredientTable.id, [...existing.keys()])).run();
+        DishIngredient.delete(ingredientTable)
+          .where(inArray(ingredientTable.id, [...existing.keys()])).run();
     } catch (error) {
       const cause = error.cause ?? error;
 
@@ -127,8 +137,9 @@ export class DishOperations extends RecordOperations {
     let dish_type_id = null;
 
     if (type != null) {
-      const existing = Dish.select({ id: types.id }).from(types).where(eq(types.key, type)).get();
-      dish_type_id = existing?.id ?? Dish.insert(types).values({ key: type })
+      const existing = DishType.select({ id: types.id }).from(types)
+        .where(eq(types.key, type)).get();
+      dish_type_id = existing?.id ?? DishType.insert(types).values({ key: type })
         .returning({ id: types.id }).get().id;
     }
 
@@ -144,7 +155,7 @@ export class DishOperations extends RecordOperations {
 
   static find(id) {
     return Dish.read(() => {
-      const [dish] = this.#rows(and(eq(recipeTable.id, id), Dish.available));
+      const [dish] = this.#recipes(and(eq(recipeTable.id, id), Dish.available));
 
       return dish?.record ?? null;
     });
@@ -175,7 +186,7 @@ export class DishOperations extends RecordOperations {
 
     return this.#save(async () => {
       const saved = await Dish.transaction(() => {
-        const [dish] = DishOperations.#rows(eq(recipeTable.id, id));
+        const [dish] = DishOperations.#recipes(eq(recipeTable.id, id));
         const current = dish?.record;
         const result = this.checkRecord(current, check, before ? { before } : {});
 

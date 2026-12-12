@@ -1,10 +1,13 @@
 // A course editor owns its schedule. Dose marks and daily notes each change their own row.
+import { CourseMedicine } from "../model/courseMedicine.js";
+import { CourseMark } from "../model/courseMark.js";
+import { CourseDayNote } from "../model/courseDayNote.js";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import {
   medication_courses, course_medicines, course_marks, course_day_notes,
-} from "#/shared/db/tables.js";
+} from "#/shared/db/index.js";
 import * as contract from "../contract/course.js";
 import { Course } from "../model/course.js";
 
@@ -16,7 +19,8 @@ export class CourseOperations extends RecordOperations {
       const row = Course.find(id);
 
       if (!row) return null;
-      const meds = Course.select().from(course_medicines).where(eq(course_medicines.course_id, id))
+      const meds = CourseMedicine.select().from(course_medicines)
+        .where(eq(course_medicines.course_id, id))
         .orderBy(course_medicines.position).all();
 
       return new Course({ ...row, meds }, row.id);
@@ -28,17 +32,17 @@ export class CourseOperations extends RecordOperations {
       const courses = new Map(Course.all().map(row =>
         [row.id, { ...row, meds: [], marks: {}, dayNotes: {} }]));
 
-      const medicines = Course.select().from(course_medicines)
+      const medicines = CourseMedicine.select().from(course_medicines)
         .orderBy(course_medicines.position).all();
 
       for (const row of medicines)
         courses.get(row.course_id).meds.push(row);
-      for (const row of Course.select().from(course_marks).all()) {
+      for (const row of CourseMark.select().from(course_marks).all()) {
         const history = courses.get(row.course_id).marks;
         (history[row.date] ??= {})[row.dose_key] = { id: row.id, mark: row.mark };
       }
 
-      for (const row of Course.select().from(course_day_notes).all())
+      for (const row of CourseDayNote.select().from(course_day_notes).all())
         courses.get(row.course_id).dayNotes[row.date] = { id: row.id, note: row.note };
       return [...courses.values()].map(row => new Course(row, row.id));
     });
@@ -52,7 +56,8 @@ export class CourseOperations extends RecordOperations {
         .returning({ id: medication_courses.id }).get();
 
       for (const [position, { id: _id, ...medicine }] of meds.entries())
-        Course.insert(course_medicines).values({ ...medicine, course_id: id, position }).run();
+        CourseMedicine.insert(course_medicines)
+          .values({ ...medicine, course_id: id, position }).run();
       return id;
     });
   });
@@ -88,17 +93,18 @@ export class CourseOperations extends RecordOperations {
     const moved = meds.filter((m, i) => m.id != null && existing.get(m.id).position !== i);
 
     if (removed.length)
-      Course.delete(course_medicines).where(inArray(course_medicines.id, removed)).run();
+      CourseMedicine.delete(course_medicines).where(inArray(course_medicines.id, removed)).run();
     // Free their old positions before assigning the final order (including a swap).
-    if (moved.length) Course.updateTable(course_medicines)
+    if (moved.length) CourseMedicine.updateTable(course_medicines)
       .set({ position: sql`-1 - ${course_medicines.position}` })
       .where(inArray(course_medicines.id, moved.map(m => m.id))).run();
     for (const [position, { id: key, ...medicine }] of meds.entries()) {
       const fields = { ...medicine, position, course_id: id };
 
-      if (key == null) Course.insert(course_medicines).values(fields).run();
+      if (key == null) CourseMedicine.insert(course_medicines).values(fields).run();
       else if (!RecordOperations.matches(existing.get(key), { id: key, ...fields }))
-        Course.updateTable(course_medicines).set(fields).where(eq(course_medicines.id, key)).run();
+        CourseMedicine.updateTable(course_medicines).set(fields)
+          .where(eq(course_medicines.id, key)).run();
     }
 
     Course.updateTable(medication_courses).set({ start, notes })
@@ -122,14 +128,14 @@ export class CourseOperations extends RecordOperations {
 
       if (previous.id == null) {
         if (mark !== "☐") {
-          const inserted = Course.insert(course_marks)
+          const inserted = CourseMark.insert(course_marks)
             .values({ course_id: courseId, date, dose_key: key, mark })
             .onConflictDoNothing().returning(columns).get();
 
           if (inserted) return inserted;
         }
 
-        unchanged = Course.select(columns).from(course_marks).where(and(
+        unchanged = CourseMark.select(columns).from(course_marks).where(and(
           eq(course_marks.course_id, courseId), eq(course_marks.date, date),
           eq(course_marks.dose_key, key),
         )).get() ?? empty;
@@ -139,9 +145,9 @@ export class CourseOperations extends RecordOperations {
       const row = and(eq(course_marks.id, previous.id), eq(course_marks.mark, previous.mark));
 
       if (mark === "☐") {
-        if (Course.delete(course_marks).where(row).returning(columns).get()) return empty;
+        if (CourseMark.delete(course_marks).where(row).returning(columns).get()) return empty;
       } else {
-        const updated = Course.updateTable(course_marks).set({ mark })
+        const updated = CourseMark.updateTable(course_marks).set({ mark })
           .where(row).returning(columns).get();
 
         if (updated) return updated;
@@ -165,13 +171,13 @@ export class CourseOperations extends RecordOperations {
 
       if (noteId == null) {
         if (!note) return true;
-        return Course.insert(course_day_notes).values({ course_id: courseId, date, note })
+        return CourseDayNote.insert(course_day_notes).values({ course_id: courseId, date, note })
           .onConflictDoNothing().returning(columns).get()
           || this.say("that day note changed meanwhile");
       }
 
-      const query = note ? Course.updateTable(course_day_notes).set({ note })
-        : Course.delete(course_day_notes);
+      const query = note ? CourseDayNote.updateTable(course_day_notes).set({ note })
+        : CourseDayNote.delete(course_day_notes);
 
       return query.where(eq(course_day_notes.id, noteId)).returning(columns).get()
         || this.say("that day note changed meanwhile");

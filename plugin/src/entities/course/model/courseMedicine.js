@@ -1,5 +1,6 @@
 // One medicine prescribed in a course, with its dose, schedule and stored mark code.
 import { RecordModel } from "#/shared/lib/recordModel.js";
+import { course_medicines } from "#/shared/db/index.js";
 import { rangesOf } from "#/shared/lib/ranges.js";
 
 export const WHEN = { morning: ["☀️"], day: ["🌤"], evening: ["🌙"] };
@@ -9,6 +10,8 @@ export const TIME_KEYS = ["morning", "day", "evening"];
 export const MEAL_TEXT = { before: "перед едой", after: "после еды", sleep: "перед сном" };
 
 export class CourseMedicine extends RecordModel {
+  static scope = "courses";
+  static table = course_medicines;
 
   static parse(typed) {
     const words = typed.trim().split(/\s+/), at = words.findIndex(w => /^\d/.test(w));

@@ -2,8 +2,7 @@
 import { eq, sql } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ok } from "#/shared/lib/check.js";
-import { goals } from "#/shared/db/tables.js";
-import { nextPosition } from "#/shared/db/query.js";
+import { nextPosition, goals } from "#/shared/db/index.js";
 import * as contract from "../contract/goal.js";
 import { Goal } from "../model/goal.js";
 
@@ -25,7 +24,7 @@ class GoalOperations extends RecordOperations {
 
       if (id == null) {
         const inserted = Goal.insert(goals)
-          .values({ ...values, key: value.key, position: nextPosition(goals) })
+          .values({ ...values, key: value.key, position: nextPosition(Goal) })
           .onConflictDoUpdate({ target: goals.key, setWhere: eq(goals.is_deleted, true),
             set: { ...values, position: sql`excluded.position`, is_deleted: false } })
           .returning({ id: goals.id }).get();

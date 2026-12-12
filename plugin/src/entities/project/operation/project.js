@@ -1,14 +1,17 @@
 // Apply project, stage and link changes to current records and manage project covers.
+import { ProjectLink } from "../model/projectLink.js";
+import { ProjectStageTask } from "../model/projectStageTask.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { app as vaultApp } from "#/shared/host/index.js";
 import { importCover } from "#/shared/vault/index.js";
 import * as contract from "../contract/project.js";
 import { Project } from "../model/project.js";
 import { and, eq } from "drizzle-orm";
-import { nextPosition } from "#/shared/db/query.js";
 import { ok } from "#/shared/lib/check.js";
-import { projects, project_links as links, project_stages as stages,
-  project_stage_tasks as members } from "#/shared/db/tables.js";
+import {
+  nextPosition, projects, project_links as links, project_stages as stages,
+  project_stage_tasks as members,
+} from "#/shared/db/index.js";
 import { Stage } from "../model/stage.js";
 
 export class ProjectOperations extends RecordOperations {
@@ -36,11 +39,11 @@ export class ProjectOperations extends RecordOperations {
     const records = new Map(rows.map(row =>
       [row.id, { id: row.id, ...ProjectOperations.#projectFields(row), stages: [] }]));
 
-    for (const { id: linkId, project_id, title, url } of Project.select().from(links)
+    for (const { id: linkId, project_id, title, url } of ProjectLink.select().from(links)
       .where(byProject(links.project_id)).orderBy(links.project_id, links.position).all())
       (records.get(project_id).links ??= []).push({ id: linkId, title, url });
 
-    const stageTasks = Project.select({
+    const stageTasks = Stage.select({
       stageId: stages.id, projectId: stages.project_id, name: stages.name,
       taskId: members.task_id,
     }).from(stages).leftJoin(members, eq(members.stage_id, stages.id))
@@ -79,13 +82,13 @@ export class ProjectOperations extends RecordOperations {
         .where(Stage.matches(project, expected)).get();
 
       if (!stage) return null;
-      const tasks = Stage.select({ task: members.task_id }).from(members)
+      const tasks = ProjectStageTask.select({ task: members.task_id }).from(members)
         .where(eq(members.stage_id, stage.id)).orderBy(members.position).all();
 
       return { ...stage, tasks: tasks.map(row => row.task) };
     });
 
-  isProjectTask = id => !!Stage.select({ stage: members.stage_id }).from(members)
+  isProjectTask = id => !!ProjectStageTask.select({ stage: members.stage_id }).from(members)
     .where(eq(members.task_id, id)).limit(1).get();
 
   createProject = async values => this.apply(contract.project(values),
@@ -93,7 +96,7 @@ export class ProjectOperations extends RecordOperations {
 
   addRecord(values) {
     return Project.transaction(() => Project.insert(projects)
-      .values({ ...values, result: "", notes: "", position: nextPosition(projects) })
+      .values({ ...values, result: "", notes: "", position: nextPosition(Project) })
       .returning({ id: projects.id }).get().id);
   }
 
@@ -145,35 +148,37 @@ export class ProjectOperations extends RecordOperations {
       || this.say("project changed, try again"));
   };
 
-  append(project, table, values) {
+  append(project, model, values) {
+    const { table } = model;
+
     return Project.transaction(() => {
       if (!Project.select({ id: projects.id }).from(projects)
         .where(eq(projects.id, project)).get())
         return false;
-      Project.insert(table).values({ ...values, project_id: project,
-        position: nextPosition(table, eq(table.project_id, project)) }).run();
+      model.insert(table).values({ ...values, project_id: project,
+        position: nextPosition(model, eq(table.project_id, project)) }).run();
       return true;
     });
   }
 
   addLink = (project, input) => this.apply(contract.link(input), async ({ title, url }) =>
-    await this.append(project, links, { title: title || url, url }) || this.changedProject());
+    await this.append(project, ProjectLink, { title: title || url, url }) || this.changedProject());
 
-  removeLink = (project, link) => Project.transaction(() => !!Project.delete(links)
+  removeLink = (project, link) => Project.transaction(() => !!ProjectLink.delete(links)
     .where(and(eq(links.id, link.id), eq(links.project_id, project), eq(links.url, link.url)))
     .returning({ id: links.id }).get());
 
   addStage = (project, input) => this.apply(contract.stageName(input),
-    name => this.append(project, stages, { name }));
+    name => this.append(project, Stage, { name }));
 
   insertMembership(stage, task, id = undefined) {
     const owner = eq(members.stage_id, stage);
     const link = and(owner, eq(members.task_id, task));
 
-    if (Project.select({ id: members.id }).from(members).where(link).limit(1).get())
+    if (ProjectStageTask.select({ id: members.id }).from(members).where(link).limit(1).get())
       return null;
-    return Project.insert(members).values({ id, stage_id: stage, task_id: task,
-      position: nextPosition(members, owner) }).returning({ id: members.id }).get();
+    return ProjectStageTask.insert(members).values({ id, stage_id: stage, task_id: task,
+      position: nextPosition(ProjectStageTask, owner) }).returning({ id: members.id }).get();
   }
 
   addTaskToStage = async (project, stage, task, onLinked) => {
@@ -192,7 +197,7 @@ export class ProjectOperations extends RecordOperations {
       onLinked(present => Stage.transaction(() => {
         if (present) return !!Stage.find(stage.id)
           && !!this.insertMembership(stage.id, task, id);
-        return !!Stage.delete(members).where(and(eq(members.id, id),
+        return !!ProjectStageTask.delete(members).where(and(eq(members.id, id),
           eq(members.stage_id, stage.id), eq(members.task_id, task)))
           .returning({ id: members.id }).get();
       }));

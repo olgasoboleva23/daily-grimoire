@@ -1,22 +1,25 @@
+import { JournalEntry } from "../model/journalEntry.js";
+import { JournalReason } from "../model/journalReason.js";
+import { JournalReasonOption } from "../model/journalReasonOption.js";
+import { JournalEntryReason } from "../model/journalEntryReason.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/journal.js";
 import { Journal } from "../model/journal.js";
-import { writeOrderedLinks } from "#/shared/db/orderedLinks.js";
 import { and, between, eq, inArray, sql } from "drizzle-orm";
 import {
-  journals, journal_entries as entries, journal_reasons as reasons,
+  writeOrderedLinks, journals, journal_entries as entries, journal_reasons as reasons,
   journal_reason_options as options, journal_entry_reasons as selections,
-} from "#/shared/db/tables.js";
+} from "#/shared/db/index.js";
 
-/** @typedef {{ id: number, date: string, level: number, reasons: string[] }} JournalEntry */
+/** @typedef {{ id: number, date: string, level: number, reasons: string[] }} JournalEntryData */
 /** @typedef {{ id: number, name: string, lag: number, reasons: string[],
- * entries: Map<string, JournalEntry> }} JournalData */
+ * entries: Map<string, JournalEntryData> }} JournalData */
 
 const active = sql`${journals.is_deleted} IS NOT 1`;
 
 function entriesFor(id, from, to) {
-  const rows = Journal.select({ id: entries.id, date: entries.date, level: entries.level,
+  const rows = JournalEntry.select({ id: entries.id, date: entries.date, level: entries.level,
     label: reasons.label })
     .from(entries).leftJoin(selections, eq(selections.entry_id, entries.id))
     .leftJoin(reasons, eq(reasons.id, selections.reason_id))
@@ -44,7 +47,7 @@ export function readJournalRange({ from, to, day, food = false } = {}) {
       const start = from && food ? addDays(from, lag) : from;
       const end = to && food ? addDays(to, lag) : to;
       const rows = entriesFor(id, start ?? day, end ?? day);
-      const labels = Journal.select({ label: reasons.label }).from(options)
+      const labels = JournalReasonOption.select({ label: reasons.label }).from(options)
         .innerJoin(reasons, eq(reasons.id, options.reason_id)).where(eq(options.journal_id, id))
         .orderBy(options.position).all();
 
@@ -55,18 +58,18 @@ export function readJournalRange({ from, to, day, food = false } = {}) {
     }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function saveReasons(table, owner, id, labels) {
+function saveReasons(model, owner, id, labels) {
   const wanted = [...new Set(labels)];
-  const stored = Journal.select().from(reasons).where(inArray(reasons.label, wanted)).all();
+  const stored = JournalReason.select().from(reasons).where(inArray(reasons.label, wanted)).all();
   const byLabel = new Map(stored.map(row => [row.label, row.id]));
 
   for (const label of wanted) {
     if (!byLabel.has(label))
-      byLabel.set(label, Journal.insert(reasons).values({ label }).returning().get().id);
+      byLabel.set(label, JournalReason.insert(reasons).values({ label }).returning().get().id);
   }
 
   const ids = labels.map(label => byLabel.get(label));
-  writeOrderedLinks(table, owner, id, table.reason_id, ids);
+  writeOrderedLinks(model, owner, id, model.table.reason_id, ids);
 }
 
 export function createJournal(values) {
@@ -78,7 +81,7 @@ export function createJournal(values) {
   return Journal.transaction(() => {
     const { id } = Journal.insert(journals).values({ name, lag })
       .returning({ id: journals.id }).get();
-    saveReasons(options, options.journal_id, id, labels);
+    saveReasons(JournalReasonOption, options.journal_id, id, labels);
     return id;
   });
 }
@@ -95,16 +98,16 @@ export async function logBody(id, level, selectedReasons, date = todayYmd(), ent
 
     if (!journal) return false;
     const owner = and(eq(entries.journal_id, id), eq(entries.date, date));
-    const existing = Journal.select().from(entries)
+    const existing = JournalEntry.select().from(entries)
       .where(and(owner, entryId != null ? eq(entries.id, entryId) : undefined)).get();
 
     if (entryId != null && !existing) return false;
-    const row = existing ?? Journal.insert(entries).values({ journal_id: id, date, level })
+    const row = existing ?? JournalEntry.insert(entries).values({ journal_id: id, date, level })
       .returning({ id: entries.id }).get();
 
     if (existing && existing.level !== level)
-      Journal.updateTable(entries).set({ level }).where(eq(entries.id, row.id)).run();
-    saveReasons(selections, selections.entry_id, row.id, labels);
+      JournalEntry.updateTable(entries).set({ level }).where(eq(entries.id, row.id)).run();
+    saveReasons(JournalEntryReason, selections.entry_id, row.id, labels);
     return true;
   }) || say("that journal is gone");
 }

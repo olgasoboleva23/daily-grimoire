@@ -1,7 +1,9 @@
 // Read shopping entries with their recipe needs and maintain the open list.
+import { ShoppingNeed } from "../model/shoppingNeed.js";
 import { and, eq, isNull } from "drizzle-orm";
-import { nextPosition } from "#/shared/db/query.js";
-import { products, shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
+import {
+  nextPosition, products, shopping_list as entries, shopping_needs as needs,
+} from "#/shared/db/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import * as contract from "../contract/product.js";
@@ -46,7 +48,7 @@ export class MarketItemOperations extends RecordOperations {
         let id = opened.get(item);
 
         if (id === undefined) {
-          const product = MarketItem.select({ openEntry: entries.id })
+          const product = Product.select({ openEntry: entries.id })
             .from(products).leftJoin(entries,
             and(eq(entries.product_id, products.id), isNull(entries.purchased_on)))
             .where(and(eq(products.id, item), Product.available))
@@ -69,8 +71,8 @@ export class MarketItemOperations extends RecordOperations {
         }
 
         if (!id || !dish) continue;
-        const position = nextPosition(needs, eq(needs.list_id, id));
-        const inserted = MarketItem.insert(needs)
+        const position = nextPosition(ShoppingNeed, eq(needs.list_id, id));
+        const inserted = ShoppingNeed.insert(needs)
           .values({ list_id: id, position, dish, amount })
           .onConflictDoNothing({ target: [needs.list_id, needs.dish, needs.amount] })
           .returning({ position: needs.position }).get();

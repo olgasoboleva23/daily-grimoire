@@ -1,9 +1,9 @@
 // Read and write catalog products together with their ordered marks.
+import { ProductMark } from "../model/productMark.js";
 import { and, eq, sql } from "drizzle-orm";
-import { products, product_marks as marksTable } from "#/shared/db/tables.js";
+import { writeOrderedLinks, products, product_marks as marksTable } from "#/shared/db/index.js";
 import isEqual from "lodash/isEqual.js";
 import { Notice } from "obsidian";
-import { writeOrderedLinks } from "#/shared/db/orderedLinks.js";
 import { serial } from "#/shared/vault/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import * as contract from "../contract/product.js";
@@ -43,7 +43,7 @@ export class ProductOperations extends RecordOperations {
       .returning({ id: products.id }).get().id;
 
     if (!isEqual(current?.marks, marks))
-      writeOrderedLinks(marksTable, marksTable.product_id, id, marksTable.mark_id,
+      writeOrderedLinks(ProductMark, marksTable.product_id, id, marksTable.mark_id,
         marks ?? []);
     return id;
   }
