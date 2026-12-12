@@ -7,7 +7,7 @@ import { database } from "#/shared/db/connection.js";
 import { Collection } from "#/shared/db/collection.js";
 import { writePreferences } from "#/shared/db/preferences.js";
 import { pomodoro } from "#/shared/db/tables.js";
-import { readPomodoro } from "#/widgets/pomodoro/model/repository/pomodoro.js";
+import { Pomodoro } from "#/widgets/pomodoro/model/pomodoro.js";
 
 let mount, nextTick, PomodoroTimer;
 const NOW = 1_800_000_000_000;
@@ -24,7 +24,7 @@ beforeEach(async t => { fixture = await testDatabase(t); });
 
 // Start with the settings provided by the loader and read saved values from SQLite.
 const draw = (saved = { settings: { focusMin: 25, breakMin: 5 } }) => {
-  const json = readPomodoro;
+  const json = () => Pomodoro.all();
   return { w: mount(PomodoroTimer, { props: { state: { data: { saved, current: null } } } }), json };
 };
 // a save done: the queue's turn, the read, the write (setImmediate isn't mocked: every microtask runs)
@@ -56,7 +56,7 @@ test("sync restores the changed timer and layout, while a replacement with the s
   try {
     await w.find(".ui-pomodoro__btn--play").trigger("click"); await saved();
     await Collection.write("pomodoro", reader => writePreferences(reader, pomodoro, { mini: true }));
-    const current = (await readPomodoro()).current;
+    const current = (await Pomodoro.all()).current;
     await Collection.write("fixture", reader => writePreferences(reader, pomodoro, {
       current: Object.fromEntries(Object.entries(current).reverse()),
     }));
@@ -75,7 +75,7 @@ test("sync restores the changed timer and layout, while a replacement with the s
   } finally { w.unmount(); }
 });
 
-test("the small row opens into the ring (kept in the json); a finished focus counts its minutes", async () => {
+test("the small row opens into the ring (saved in SQLite); a finished focus counts its minutes", async () => {
   const { w, json } = draw();
   await nextTick();
   assert.ok(w.classes().includes("ui-pomodoro--mini"));

@@ -3,8 +3,7 @@ import isEqual from "lodash/isEqual.js";
 import { Notice } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
 import { app, keepAwake } from "#/shared/host/index.js";
-import { Collection } from "#/shared/db/collection.js";
-import { readTimer } from "../repository/pomodoro.js";
+import { Pomodoro } from "../pomodoro.js";
 import { currentSession } from "../../lib/pomodoro.js";
 import { Timer } from "../timer.js";
 import { save } from "../../operation/pomodoro.js";
@@ -27,31 +26,23 @@ class PomodoroStore extends Store {
     super({ state: { display: null, player: false, playerOn: false, muted: false, status: "idle",
       syncedLayout: null, videoOwner: null, retryVideo: 0, volume: 60,
       preferences: playerDefaults } });
-    Collection.watch({
-      scope: "pomodoro",
-      onChange: (reader, scope) => {
-        const saved = readTimer(reader);
-        const mini = saved.mini ?? true;
-
-        if (!scope) {
-          if (this.#views && mini !== (this.#saved?.mini ?? true)) {
-            this.state.syncedLayout = { mini };
-          }
-
-          if (!isEqual(saved.settings, this.#saved?.settings)
-            || !isEqual(saved.current, this.#saved?.current)) {
-            if (this.#views) {
-              this.#timer = new Timer(saved.settings, currentSession(saved));
-              this.#restorePlayer();
-              this.#schedule();
-            } else this.#timer = null;
-          }
+    Pomodoro.watch((saved, event) => {
+      const mini = saved.mini ?? true;
+      if (event.kind === "fileReplaced") {
+        if (this.#views && mini !== (this.#saved?.mini ?? true)) {
+          this.state.syncedLayout = { mini };
         }
-
-        this.#saved = saved;
-      },
-      onClose: () => { this.#sessionApp = null; this.#saved = undefined; },
-    });
+        if (!isEqual(saved.settings, this.#saved?.settings)
+          || !isEqual(saved.current, this.#saved?.current)) {
+          if (this.#views) {
+            this.#timer = new Timer(saved.settings, currentSession(saved));
+            this.#restorePlayer();
+            this.#schedule();
+          } else this.#timer = null;
+        }
+      }
+      this.#saved = saved;
+    }, () => { this.#sessionApp = null; this.#saved = undefined; });
   }
 
   get mode() {

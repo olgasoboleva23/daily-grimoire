@@ -1,7 +1,7 @@
 // @ts-check
 // Save timer state and finished sessions in order, retaining minutes after a failed write.
 import { todayYmd } from "#/shared/lib/dates.js";
-import { editPomodoro } from "../model/repository/pomodoro.js";
+import { Pomodoro } from "../model/pomodoro.js";
 
 /** @typedef {import("../model/timer.js").PomodoroData} PomodoroData */
 
@@ -39,7 +39,8 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
     const sessions = unsaved.splice(0);
 
     try {
-      await editPomodoro(data => {
+      await Pomodoro.transaction(transaction => {
+        const data = Pomodoro.readAll(transaction);
         const today = todayYmd();
         addStats(data, 0, today);
         for (const s of sessions) addStats(data, s.min, today, s.kind);
@@ -49,7 +50,7 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
         if (settings !== undefined) patch.settings = settings;
         if (current !== undefined) patch.current = current;
         if (mini !== undefined) patch.mini = mini;
-        return patch;
+        return Pomodoro.patch(transaction, patch);
       });
     } catch (e) {
       unsaved.unshift(...sessions);
