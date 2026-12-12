@@ -15,20 +15,25 @@ function insertBoundary(transaction, boundary) {
 
 export async function markDay(kind, date) {
   const result = contract.day(kind, date);
+
   if (!result.valid) return say(result.problem);
-  const added = await CycleBoundary.transaction(transaction => insertBoundary(transaction, result.value));
+  const added = await CycleBoundary.transaction(transaction =>
+    insertBoundary(transaction, result.value));
+
   return added || say("Такая отметка уже есть на эту дату");
 }
 
 export async function saveCycleDate(boundary, date) {
   const result = contract.day(boundary.kind, date);
+
   if (!result.valid) return say(result.problem);
   const saved = await CycleBoundary.transaction(transaction => {
     const limits = cycleDateLimits(CycleBoundary.readAll(transaction), boundary, todayYmd());
 
     if (!limits || (limits.min && date < limits.min) || date > limits.max) return false;
     if (!boundary.date) return insertBoundary(transaction, result.value);
-    transaction.update(cycle_boundaries).set({ date }).where(eq(cycle_boundaries.id, boundary.id)).run();
+    transaction.update(cycle_boundaries).set({ date })
+      .where(eq(cycle_boundaries.id, boundary.id)).run();
     return true;
   });
 

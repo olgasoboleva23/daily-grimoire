@@ -19,6 +19,7 @@ export class Setting extends Preference {
     storedSettings(merged);
     if (Array.isArray(changes.dishTypes)) {
       const { dishTypes, ...preferences } = changes;
+
       if (!isEqual(current.dishTypes, dishTypes)) DishType.replace(transaction, dishTypes);
       // A previously stored non-list override is superseded by the editor's list.
       transaction.delete(settings).where(eq(settings.key, "dishTypes")).run();
