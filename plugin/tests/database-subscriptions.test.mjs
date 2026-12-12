@@ -9,11 +9,43 @@ import { useProductCatalogStore, useShoppingListStore } from "#/entities/product
 import { taskDatabase, taskStore } from "#/entities/task/index.js";
 import { journalRevision, weightRevision } from "#/entities/weight/index.js";
 import { DATABASE } from "#/shared/config/paths.js";
+import { Collection } from "#/shared/db/collection.js";
 import { database } from "#/shared/db/connection.js";
 import { testDatabase } from "./stubs/database.mjs";
 
 const revisions = () => [dishRevision, foodLogRevision, journalRevision, weightRevision]
   .map(revision => revision.value);
+
+test("reads, writes and notifications share one ORM until SQLite replaces the connection", async t => {
+  const { files, image, io } = await testDatabase(t);
+  const empty = image();
+  const current = () => Collection.read(({ orm }) => orm);
+  const opened = await current();
+  let notified;
+  t.after(Collection.watch({ onChange: ({ orm }) => { notified = orm; } }));
+
+  await Collection.write("food", ({ orm }) => {
+    assert.equal(orm, opened);
+    return true;
+  });
+  assert.equal(notified, opened);
+  await setFoodNote("2026-12-11", "first");
+  assert.equal(await current(), opened);
+
+  files[DATABASE] = empty;
+  await database.refresh();
+  const synced = await current();
+  assert.notEqual(synced, opened);
+  assert.equal(notified, synced);
+
+  io.failing = 1;
+  await assert.rejects(setFoodNote("2026-12-11", "retry"), /disk/);
+  const restored = await current();
+  assert.notEqual(restored, synced);
+  await setFoodNote("2026-12-11", "retry");
+  assert.equal(notified, restored);
+  assert.equal(await current(), restored);
+});
 
 test("a food save refreshes only Food; replacing the file and reopening refresh all stores once", async t => {
   let connectedWhenReady;

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/sql-js";
 
 export class Collection {
   static #watchers = new Set();
+  static #readers = new WeakMap();
 
   static watch({ scope, onChange, onClose }) {
     const connection = database;
@@ -35,7 +36,11 @@ export class Collection {
     for (const watcher of Collection.#watchers) watcher.onClose?.();
   }
 
-  static reader(db) { return { orm: drizzle(db) }; }
+  /** @returns {{ orm: ReturnType<typeof drizzle> }} */
+  static reader(db) {
+    if (!Collection.#readers.has(db)) Collection.#readers.set(db, { orm: drizzle(db) });
+    return Collection.#readers.get(db);
+  }
 
   static read(read) {
     return database.read(db => read(Collection.reader(db)));
