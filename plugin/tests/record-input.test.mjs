@@ -40,6 +40,8 @@ test("cycle buttons use the latest start and record each boundary only once", as
   assert.deepEqual(await Promise.all([
     markDay("start", day), saveCycleDate(boundary, day), saveCycleDate(boundary, day),
   ]), [true, true, false]);
+  assert.equal(await markDay("start", day), false);
+  assert.match(Notice.last, /уже есть/);
   assert.deepEqual(await cycles.all(), {
     1: { kind: "start", date: day }, 2: { kind: "end", date: day },
   });

@@ -6,8 +6,8 @@ import { cycleDateLimits } from "../model/cycleLog.js";
 import { cycles } from "../model/repository/cycle.js";
 
 class CycleOperations extends RecordOperations {
-  markDay = (kind, date) => this.apply(contract.day(kind, date), value =>
-    this.repository.mark(value));
+  markDay = (kind, date) => this.apply(contract.day(kind, date), async value =>
+    await this.repository.mark(value) || this.say("Такая отметка уже есть на эту дату"));
 
   saveCycleDate = (boundary, date) => this.apply(contract.day(boundary.kind, date), async value => {
     const saved = await this.repository.saveDate(boundary, value, log => {

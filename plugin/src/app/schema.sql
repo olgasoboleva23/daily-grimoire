@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 7.
+-- Daily Grimoire SQLite schema, version 8.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE tasks (
@@ -266,6 +266,7 @@ CREATE TABLE cycle_boundaries (
   date TEXT NOT NULL CHECK(date(date, '+0 days') IS date)
 );
 CREATE INDEX cycle_boundaries_date ON cycle_boundaries(date);
+CREATE UNIQUE INDEX cycle_boundaries_kind_date ON cycle_boundaries(kind, date);
 CREATE TABLE rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, cost REAL NOT NULL
 );
@@ -299,4 +300,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 7;
+PRAGMA user_version = 8;
