@@ -1,11 +1,9 @@
 // Manage reward offers and record purchases at the price paid.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ok } from "#/shared/lib/check.js";
-import { nextId } from "#/shared/lib/ids.js";
 import * as contract from "../contract/shop.js";
-import { Purchase } from "../model/purchase.js";
 import { rewards } from "../model/repository/rewards.js";
-import { purchases } from "../model/repository/purchases.js";
+import { recordPurchase } from "../model/repository/purchases.js";
 
 const editorFields = record => [record.name, record.cost];
 
@@ -14,10 +12,7 @@ class ShopOperations extends RecordOperations {
   missingRecordMessage = "that reward is gone";
 
   buy = (name, price, date, availableGold = () => Infinity) =>
-    this.apply(contract.purchase(name, price, date), purchase => purchases.edit(all => {
-      if (Purchase.balance(availableGold(), Object.values(all)) < purchase.price) return null;
-      return { ...all, [nextId("p", Object.keys(all))]: purchase };
-    }));
+    this.apply(contract.purchase(name, price, date), purchase => recordPurchase(purchase, availableGold));
 
   addReward = values => this.add(contract.reward(values), "r");
 

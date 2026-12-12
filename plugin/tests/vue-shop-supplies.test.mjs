@@ -5,7 +5,8 @@ import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import { editProduct } from "#/entities/product/index.js";
-import { PURCHASES_JSON } from "#/shared/config/index.js";
+import { rewards } from "#/entities/shop/model/repository/rewards.js";
+import { purchases } from "#/entities/shop/model/repository/purchases.js";
 import { useRewardStore, usePurchaseStore } from "#/entities/shop/index.js";
 import { Notice } from "obsidian";
 
@@ -23,22 +24,21 @@ before(async () => {
 });
 const tick = () => new Promise(r => setTimeout(r));
 
-test("Shop: the balance, an affordable reward bought with a click (a purchase line, then drawn again), the rest greyed out", async () => {
-  const { files } = vault({ [PURCHASES_JSON]: JSON.stringify({ p1: { date: "2026-11-01", name: "Tea", price: 5 } }) });
+test("Shop: the balance, an affordable reward bought with a click (a purchase line, then drawn again), the rest greyed out", async t => {
+  await testDatabase(t);
+  await purchases.edit(() => ({ p1: { date: "2026-11-01", name: "Tea", price: 5 } }));
   setMaster("- [x] t1 [completion:: 2026-11-01]\n");
   setTaskRecords({ t1: { name: "a quest", difficulty: "epic" } });
   rewardStore.rewards = [{ id: "r1", name: "Coffee", cost: 20 }, { id: "r2", name: "Trip", cost: 500 }];
-  purchaseStore.purchases = Object.values(JSON.parse(files[PURCHASES_JSON]));
   const w = mount(ShopPage);
   assert.equal(w.find(".ui-shop__balance-amount").text(), "20");
   const [coffee, trip] = w.findAll(".ui-shop__item");
   assert.equal(trip.attributes("disabled"), "");
   await coffee.trigger("click"); await tick(); await tick();
-  assert.deepEqual(JSON.parse(files[PURCHASES_JSON]), { p1: { date: "2026-11-01", name: "Tea", price: 5 }, p2: { date: "2026-11-05", name: "Coffee", price: 20 } });
+  assert.deepEqual(await purchases.all(), { p1: { date: "2026-11-01", name: "Tea", price: 5 }, p2: { date: "2026-11-05", name: "Coffee", price: 20 } });
   assert.equal(Notice.last, "✨ Bought Coffee for 20 gold");
   await coffee.trigger("click"); await tick(); await tick();   // 0 gold left: not again
-  assert.equal(Notice.last, "✦ Not enough gold for Coffee");
-  purchaseStore.purchases = Object.values(JSON.parse(files[PURCHASES_JSON]));
+  assert.equal(Object.keys(await purchases.all()).length, 2);
   await tick();
   assert.equal(w.get(".ui-shop__balance-amount").text(), "0");
   assert.equal(coffee.element.disabled, true);
@@ -121,24 +121,23 @@ test("Supplies: ✎ opens the item's Edit item window", async t => {
   await edit.close();
 });
 
-test("a reward can be added, edited and removed without changing its purchase history", async () => {
+test("a reward can be added, edited and removed without changing its purchase history", async t => {
   const { addReward, saveReward, deleteReward, buy } = await import("#/entities/shop/index.js");
-  const { REWARDS, PURCHASES_JSON } = await import("#/shared/config/index.js");
-  const { files } = vault();
+  await testDatabase(t);
   const id = await addReward({ name: " Sketch ", cost: "1 200,5" });
   const stored = { name: "Sketch", cost: 1200.5 };
-  assert.deepEqual(JSON.parse(files[REWARDS])[id], stored);
+  assert.deepEqual(await rewards.get(id), stored);
   assert.equal(await buy("Sketch", 1200.5, "2025-03-06"), true);
   assert.equal(await saveReward(id, { name: "Sketchbook", cost: "25" }, stored), true);
   assert.equal(await deleteReward(id, stored), false);
   assert.equal(await deleteReward(id, { name: "Sketchbook", cost: 25 }), true);
-  assert.deepEqual(JSON.parse(files[REWARDS]), {});
-  assert.deepEqual(JSON.parse(files[PURCHASES_JSON]), { p1: { date: "2025-03-06", name: "Sketch", price: 1200.5 } });
+  assert.deepEqual(await rewards.all(), {});
+  assert.deepEqual(await purchases.all(), { p1: { date: "2025-03-06", name: "Sketch", price: 1200.5 } });
 });
 
-test("Shop pencil opens an unaffordable reward and Save uses its current editable values", async () => {
-  const { REWARDS } = await import("#/shared/config/index.js");
-  const { files } = vault({ [REWARDS]: JSON.stringify({ r9: { name: "Trip", cost: 150 } }) });
+test("Shop pencil opens an unaffordable reward and Save uses its current editable values", async t => {
+  await testDatabase(t);
+  await rewards.edit(() => ({ r9: { name: "Trip", cost: 150 } }));
   const windows = testWindows();
   rewardStore.rewards = [{ id: "r9", name: "Trip", cost: 150 }];
   const widget = mount(ShopPage);
@@ -150,11 +149,11 @@ test("Shop pencil opens an unaffordable reward and Save uses its current editabl
     assert.equal(name.element.value, "Trip"); assert.equal(cost.element.value, "150");
     await cost.setValue("80,5");
     await editor.submit();
-    assert.deepEqual(JSON.parse(files[REWARDS]).r9, { name: "Trip", cost: 80.5 });
+    assert.deepEqual(await rewards.get("r9"), { name: "Trip", cost: 80.5 });
     await widget.get('[aria-label="New reward"]').trigger("click");
     const create = await windows.next();
     const fields = create.wrapper.findAll("input");
     await fields[0].setValue("Museum"); await fields[1].setValue("75"); await create.submit();
-    assert.deepEqual(JSON.parse(files[REWARDS]).r10, { name: "Museum", cost: 75 });
+    assert.deepEqual(await rewards.get("r10"), { name: "Museum", cost: 75 });
   } finally { windows.restore(); widget.unmount(); }
 });

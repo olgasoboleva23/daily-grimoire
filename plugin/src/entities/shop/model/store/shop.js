@@ -1,17 +1,13 @@
-// Reward offers and completed purchases each follow their own vault file.
+// Reward offers and completed purchases follow their own database writes.
 import { Store } from "#/shared/lib/store.js";
-import { vaultSync } from "#/shared/vault/index.js";
 import { rewards } from "../repository/rewards.js";
 import { purchases } from "../repository/purchases.js";
 
 class RewardStore extends Store {
   constructor({ repository }) {
     super({ state: { rewards: null } });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: json => {
-        this.state.rewards = repository.rewardsFrom(json);
-      },
+    repository.watch(records => {
+      this.state.rewards = records === null ? null : Object.entries(records).map(([id, record]) => ({ id, ...record }));
     });
   }
 }
@@ -23,11 +19,8 @@ export const useRewardStore = () => rewardStore.state;
 class PurchaseStore extends Store {
   constructor({ repository }) {
     super({ state: { purchases: null } });
-    vaultSync.watchFile({
-      path: repository.path,
-      onChange: json => {
-        this.state.purchases = repository.purchasesFrom(json);
-      },
+    repository.watch(records => {
+      this.state.purchases = records === null ? null : Object.values(records);
     });
   }
 }
