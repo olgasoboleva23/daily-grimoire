@@ -4,9 +4,8 @@ import assert from "node:assert/strict";
 import { drizzle } from "drizzle-orm/sql-js";
 import initSqlJs from "sql.js";
 import { settingsStore, saveConfig, DATABASE } from "#/shared/config/index.js";
-import { writePreferences } from "#/shared/db/preferences.js";
+import { writeRawSettings } from "./stubs/preferences.mjs";
 import { settings } from "#/shared/db/tables.js";
-import { Collection } from "#/shared/db/collection.js";
 import { database } from "#/shared/db/connection.js";
 import { CycleLog } from "#/entities/cycle/model/cycleLog.js";
 import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
@@ -101,7 +100,7 @@ test("a broken stored configuration keeps active settings until a valid replacem
   const previous = settingsStore.cycle;
   const db = new (await initSqlJs()).Database(new Uint8Array(image()));
   try {
-    writePreferences({ orm: drizzle(db) }, settings, {
+    writeRawSettings(drizzle(db), {
       theme: "da2", cycle: { period: 9 }, areas: [null],
     });
     files[DATABASE] = db.export().buffer;

@@ -6,6 +6,7 @@ definitions:
     type: object
     additionalProperties: false
     properties:
+      id: { type: integer, minimum: 1 }
       key: { default: '', transform: [trim, toLowerCase] }
       name: { type: [string, 'null'], default: '', transform: [trim] }
   dishInputs:

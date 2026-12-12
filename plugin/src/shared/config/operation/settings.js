@@ -1,5 +1,3 @@
-import { Collection } from "../../db/collection.js";
-import { patchSettings } from "../repository/settings.js";
+import { Setting } from "../setting.js";
 
-export const saveConfig = patch =>
-  Collection.write("settings", reader => patchSettings(reader, patch));
+export const saveConfig = patch => Setting.transaction(transaction => Setting.patch(transaction, patch));

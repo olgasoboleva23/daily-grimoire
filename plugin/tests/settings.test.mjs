@@ -2,18 +2,17 @@ import { seedTasks } from "./stubs/task-data.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig } from "./stubs/preferences.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { Collection } from "#/shared/db/collection.js";
 import { settings, dish_types } from "#/shared/db/tables.js";
-import { writePreferences } from "#/shared/db/preferences.js";
-import { taskDatabase } from "#/entities/task/index.js";
+import { writeRawSettings } from "./stubs/preferences.mjs";
+import { TaskEdit } from "#/entities/task/index.js";
 // Settings validation, configuration writes and area moves against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
+import { Setting, settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
 import { saveSettings, settingsValues, settingsProblem, toConfig, areaMoves } from "#/features/save-settings/index.js";
 import { levelInfo } from "#/widgets/xp/lib/xp.js";
-const storedTasks = () => taskDatabase.read(tables => tables.allRecords());
+const storedTasks = () => TaskEdit.read(tables => tables.allRecords());
 
 test("level settings reject invalid costs and allow a constant positive cost", () => {
   applyConfig();
@@ -109,7 +108,7 @@ test("saveSettings writes and applies config, moves checked areas and reports th
     const next = { ...values, base: 75, step: 0, areas };
 
     assert.deepEqual(await saveSettings(next), { moved: 2 });
-    assert.deepEqual(await storedConfig(), { ...original, ...toConfig(next) });
+    assert.deepEqual(await Setting.all(), { ...original, ...toConfig(next) });
     assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
     assert.equal(settingsStore.areaMap.home, "Sanctuary");
     assert.deepEqual(await storedTasks(), {
@@ -148,7 +147,7 @@ test("saveSettings reports zero moves when only a setting changes", async t => {
 test("invalid stored settings prevent an edit from changing the active model or saved values", async t => {
   const original = { areas: [null], theme: "gothic" };
   await testDatabase(t);
-  await Collection.write("fixture", reader => writePreferences(reader, settings, original));
+  await Setting.transaction(orm => writeRawSettings(orm, original), "fixture");
   applyConfig({ theme: "da2" });
 
   await assert.rejects(saveConfig({ promptStart: "new template" }));
@@ -180,7 +179,7 @@ test("recipe tabs keep their IDs and extra fields after reordering, removal and 
   const tea = { key: "tea", name: "Tea", imported: { icon: "cup" } };
   const cake = { key: "cake", name: "Cake" };
   await saveConfig({ dishTypes: [tea, cake] });
-  const types = () => Collection.read(({ orm }) => orm.select().from(dish_types).all());
+  const types = () => Setting.read(orm => orm.select().from(dish_types).all());
   const get = (rows, key) => rows.find(row => row.key === key);
   const initial = await types();
   await saveConfig({ dishTypes: [cake, { key: "tea", name: "Hot tea" }] });

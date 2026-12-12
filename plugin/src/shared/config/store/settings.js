@@ -1,21 +1,28 @@
-// Open windows share the same settings object across saves and synced database changes.
+// Open windows share the same reactive configuration across saves and file replacements.
 import { Store } from "#/shared/lib/store.js";
-import { Collection } from "../../db/collection.js";
-import { readSettings } from "../repository/settings.js";
 import { storedSettings } from "../contract.js";
-import { Settings } from "../settings.js";
+import { Setting } from "../setting.js";
+import { MARKET_CATEGORIES, THEME_LABELS, UI_LABELS } from "../constants/settings.js";
+import { ProjectPrompt } from "../projectPrompt.js";
 
-class SettingsStore extends Store {
-  constructor() {
-    super({ state: new Settings(storedSettings()) });
-    Collection.watch({
-      scope: "settings",
-      onChange: reader => this.apply(readSettings(reader)),
-      onClose: () => this.apply(),
-    });
-  }
-
-  apply = values => { Object.assign(this.state, new Settings(storedSettings(values))); };
+function configuration(values) {
+  const { difficulties, areas, theme, dishTypes, period, promptStart, promptFinal,
+    levels, levelCost } = storedSettings(values);
+  const labels = THEME_LABELS[theme] ?? UI_LABELS;
+  const startPrompt = new ProjectPrompt(promptStart), finalPrompt = new ProjectPrompt(promptFinal);
+  return {
+    difficulties, areas, theme, dishTypes, levelCost, labels, startPrompt, finalPrompt,
+    promptStart: startPrompt.text, promptFinal: finalPrompt.text, cycle: { period },
+    marketCategories: MARKET_CATEGORIES,
+    levels: [0, levels.spark, levels.glow, levels.aura, Infinity]
+      .map((max, i) => ({ name: labels.xp[i], max, cls: `v${i}` })),
+    xpMap: Object.fromEntries(difficulties.map(d => [d.key, d.xp])),
+    areaMap: Object.fromEntries(areas.map(a => [a.key, a.name])),
+    areaIcons: Object.fromEntries(areas.map(a => [a.key, a.icon])),
+    areaColors: Object.fromEntries(areas.map(a => [a.key, a.color])),
+  };
 }
 
-export const { state: settingsStore, apply: applyConfig } = new SettingsStore();
+export const { state: settingsStore } = new Store({ state: configuration() });
+export const applyConfig = values => { Object.assign(settingsStore, configuration(values)); };
+Setting.watch(applyConfig, () => applyConfig());

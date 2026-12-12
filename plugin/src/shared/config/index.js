@@ -3,7 +3,7 @@ export { settingsStore, applyConfig } from "./store/settings.js";
 
 export { saveConfig } from "./operation/settings.js";
 
-export { patchSettings } from "./repository/settings.js";
+export { Setting } from "./setting.js";
 
 export { THEMES } from "./constants/settings.js";
 

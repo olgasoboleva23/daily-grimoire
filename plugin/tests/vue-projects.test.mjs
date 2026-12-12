@@ -3,15 +3,12 @@ import { seedTasks } from "./stubs/task-data.mjs";
 import { seedProjects } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 import { taskStore } from "#/entities/task/index.js";
-import { readPreferences, writePreferences } from "#/shared/db/preferences.js";
-import { settings } from "#/shared/db/tables.js";
-import { Collection } from "#/shared/db/collection.js";
 import { projectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Menu, Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { applyConfig } from "#/shared/config/index.js";
+import { saveConfig, Setting, applyConfig } from "#/shared/config/index.js";
 
 // The Projects tab: its list of project cards (cover, status, description, progress, the next task)
 // and a project's page (header, stages, task rows, Result and Notes), and the windows their
@@ -529,7 +526,7 @@ test("+ link: ✦ New link, Add greyed until a URL; not a web address or a faile
     assert.equal(windows.all.length, 1);
 
     await w.submit();
-    assert.deepEqual(saved().links, [{ title: "Seeds", url: "https://example.com/seeds" }]);
+    assert.deepEqual(saved().links, [{ id: 1, title: "Seeds", url: "https://example.com/seeds" }]);
     assert.equal(windows.all.length, 0);
   } finally { windows.restore(); }
 });
@@ -538,8 +535,7 @@ test("Промпты: tabs Start and Final, a text and its variables each; Со�
   const windows = testWindows();
   const { promptStart, promptFinal } = settingsStore;
   t.after(() => { applyConfig({ promptStart, promptFinal }); windows.restore(); });
-  await Collection.write("settings", rows => writePreferences(rows, settings,
-    { promptStart: "Start {Project_Name}", promptFinal: "Final" }));
+  await saveConfig({ promptStart: "Start {Project_Name}", promptFinal: "Final" });
   const { el } = mount();
   button(el, "Промпты").click();
   const w = await windows.next();
@@ -557,7 +553,8 @@ test("Промпты: tabs Start and Final, a text and its variables each; Со�
   assert.equal(submitButton(w).element.disabled, true);
   await final.find("textarea").setValue(" Wrap up ");
   await w.submit();
-  assert.deepEqual(await Collection.read(rows => readPreferences(rows, settings)),
+  const { promptStart: startText, promptFinal: finalText } = await Setting.all();
+  assert.deepEqual({ promptStart: startText, promptFinal: finalText },
     { promptStart: "Start {Project_Name}", promptFinal: "Wrap up" });
   assert.equal(windows.all.length, 0);
 });
