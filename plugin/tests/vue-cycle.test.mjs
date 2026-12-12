@@ -2,7 +2,8 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { CYCLE_JSON } from "#/shared/config/index.js";
+import { cycles } from "#/entities/cycle/model/repository/cycle.js";
+import { testDatabase } from "./stubs/database.mjs";
 import { testWindows } from "./stubs/windows.mjs";
 import { ref } from "vue";
 
@@ -27,7 +28,8 @@ test("Cycle: folded shows the head and the buttons; a click on the head unfolds 
   const { useCycleStore } = await import("#/entities/cycle/index.js");
   const cycleStore = useCycleStore();
   cycleStore.log = Object.values(records);
-  const { files, local } = vault({ [CYCLE_JSON]: JSON.stringify(records) });
+  const { local } = await testDatabase(t);
+  await cycles.edit(() => records);
   const w = mount(CycleWidget, { props: { state: { data } } });
   assert.ok(w.classes().includes("ui-cycle--folded"));
   assert.equal(w.find(".ui-cycle__day").text(), "day 3 · period");
@@ -42,10 +44,10 @@ test("Cycle: folded shows the head and the buttons; a click on the head unfolds 
   const modal = await windows.next();
   const date = modal.wrapper.get('input[type="date"]');
   assert.equal(date.element.value, "2026-11-02");
-  assert.deepEqual(JSON.parse(files[CYCLE_JSON]), records);
+  assert.deepEqual(await cycles.all(), records);
   await date.setValue("2026-11-03");
   await modal.submit();
-  assert.deepEqual(JSON.parse(files[CYCLE_JSON]), { ...records, c2: { kind: "end", date: "2026-11-03" } });
+  assert.deepEqual(await cycles.all(), { ...records, c2: { kind: "end", date: "2026-11-03" } });
 });
 
 test("Cycle shows the missing file or the empty journal when its data changes", async () => {
@@ -55,7 +57,7 @@ test("Cycle shows the missing file or the empty journal when its data changes", 
   cycleStore.log = null;
   const none = { day: "2026-11-04", info: false, mark: { kind: "start", text: "started today" }, rows: [] };
   const w = mount(CycleWidget, { props: { state: { data: none } } });
-  assert.match(w.text(), /Create 00 System\/Data\/cycle\.json/);
+  assert.match(w.text(), /Create 00 System\/Data\/daily-grimoire\.sqlite/);
   cycleStore.log = [];
   await nextTick();
   assert.match(w.text(), /No data yet/);
@@ -68,13 +70,15 @@ test("an end date cannot be applied to another period after the date field opens
   const { useCycleStore } = await import("#/entities/cycle/index.js");
   const old = { c1: { kind: "start", date: "2026-11-02" } };
   useCycleStore().log = Object.values(old);
-  const { files } = vault({ [CYCLE_JSON]: JSON.stringify(old) });
+  await testDatabase(t);
+  await cycles.edit(() => old);
   const widget = mount(CycleWidget, { props: { state: { data } } });
   await widget.get(".ui-cycle__btns button").trigger("click");
   const modal = await windows.next();
-  const changed = files[CYCLE_JSON] = JSON.stringify({ ...old, c2: { kind: "start", date: data.day } });
+  const changed = { ...old, c2: { kind: "start", date: data.day } };
+  await cycles.edit(() => changed);
   await modal.submit();
-  assert.equal(files[CYCLE_JSON], changed);
+  assert.deepEqual(await cycles.all(), changed);
   assert.ok(windows.all.includes(modal));
   widget.unmount();
 });
@@ -85,7 +89,8 @@ test("history edits saved start and end dates in place, including a one-day peri
   const { useCycleStore } = await import("#/entities/cycle/index.js");
   const { loadCycle } = await import("#/widgets/cycle/lib/cycle.js");
   const records = { c1: { kind: "start", date: "2026-11-01" }, c2: { kind: "end", date: "2026-11-03" } };
-  const { files } = vault({ [CYCLE_JSON]: JSON.stringify(records) });
+  await testDatabase(t);
+  await cycles.edit(() => records);
   const store = useCycleStore();
   store.log = Object.values(records);
   const state = { data: await loadCycle({ day: data.day }) };
@@ -103,7 +108,7 @@ test("history edits saved start and end dates in place, including a one-day peri
     await input.setValue(date);
     await modal.submit();
     records[key].date = date;
-    assert.deepEqual(JSON.parse(files[CYCLE_JSON]), records);
+    assert.deepEqual(await cycles.all(), records);
     store.log = Object.values(records);
     await widget.setProps({ state: { data: await loadCycle({ day: data.day }) } });
   }

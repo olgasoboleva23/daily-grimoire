@@ -2,13 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { vault } from "./stubs/vault.mjs";
 import { markDay, saveCycleDate } from "#/entities/cycle/index.js";
 import { createDoc, KINDS } from "#/entities/doc/index.js";
 import { buy } from "#/entities/shop/index.js";
 import { logBody, logWeight, removeJournal } from "#/entities/weight/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
-import { CYCLE_JSON } from "#/shared/config/index.js";
+import { cycles } from "#/entities/cycle/model/repository/cycle.js";
 
 globalThis.window ??= {};
 window.moment = () => ({ format: () => "2026-11-08" });
@@ -34,14 +33,14 @@ for (const [name, change] of [
   });
 }
 
-test("cycle buttons use the latest start and record each boundary only once", async () => {
-  const { files } = vault({});
+test("cycle buttons use the latest start and record each boundary only once", async t => {
+  await testDatabase(t);
   const day = "2026-11-08";
   const boundary = { kind: "end", start: day, day };
   assert.deepEqual(await Promise.all([
     markDay("start", day), saveCycleDate(boundary, day), saveCycleDate(boundary, day),
   ]), [true, true, false]);
-  assert.deepEqual(JSON.parse(files[CYCLE_JSON]), {
+  assert.deepEqual(await cycles.all(), {
     c1: { kind: "start", date: day }, c2: { kind: "end", date: day },
   });
 });

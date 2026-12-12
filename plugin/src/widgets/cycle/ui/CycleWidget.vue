@@ -9,7 +9,7 @@ import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiMissing from "#/shared/ui/UiMissing.vue";
 import CycleDateWindow from "./CycleDateWindow.vue";
 import { openWindow, openHistory } from "#/shared/ui/Window/index.ts";
-import { CYCLE_JSON } from "#/shared/config/index.js";
+import { DATABASE } from "#/shared/config/index.js";
 import { markDay, useCycleStore } from "#/entities/cycle/index.js";
 import CycleHead from "./CycleHead.vue";
 import CycleRows from "./CycleRows.vue";
@@ -43,7 +43,7 @@ async function history() {
 
 <template>
   <div :class="['ui-cycle', { 'ui-cycle--folded': folded }]">
-    <UiMissing v-if="cycleStore.log === null" :path="CYCLE_JSON" />
+    <UiMissing v-if="cycleStore.log === null" :path="DATABASE" />
     <UiEmpty v-else-if="!d.info" text="No data yet" />
     <CycleHead
       v-else

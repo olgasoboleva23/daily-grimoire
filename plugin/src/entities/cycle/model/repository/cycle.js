@@ -1,14 +1,9 @@
-// Read cycle.json as a journal in file order. Writes keep records keyed by ID.
-import { CYCLE_JSON } from "#/shared/config/index.js";
-import { Collection } from "#/shared/vault/index.js";
-import * as contract from "../../contract/cycle.js";
+// The order of cycle boundaries is preserved when a date changes.
+import { Records } from "#/shared/db/records.js";
+import { cycle_boundaries as table } from "#/shared/db/tables.js";
 
-class CycleRepository extends Collection {
-  logFrom(json) {
-    if (json === null) return null;
-    contract.validateRecords(json);
-    return Object.values(json);
-  }
+class CycleRepository extends Records {
+  logFrom(records) { return records === null ? null : Object.values(records); }
 }
 
-export const cycles = new CycleRepository(CYCLE_JSON);
+export const cycles = new CycleRepository(table, "cycle");
