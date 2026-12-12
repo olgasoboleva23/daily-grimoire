@@ -118,7 +118,7 @@ test("openNote outside an app tab: an app page's note opens as a note", () => {
 });
 
 test("Recipes follows the currently linked notes on indexing, rename and deletion", async () => {
-  const { default: recipes } = await import("#/pages/recipes/index.js");
+  const { recipes } = await import("#/pages/food/ui/panels.js");
   const c = component(), dish = { link: "Menu/A.md" };
   let draws = 0;
   const linked = path => recipes.watchesNote({ dishes: [dish] }, path);

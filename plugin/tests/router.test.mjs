@@ -43,7 +43,19 @@ test("isStep: a page or an open project is a step; a calendar week is not", () =
 });
 
 test("readState: the Recipes page's tab is a tag (⚙ Settings has the list), else all", () => {
-  assert.equal(readState({ recipes: { course: "breakfast" } }).recipes.course, "breakfast");
-  assert.equal(readState({ recipes: { course: 5 } }).recipes.course, "all");
-  assert.equal(readState(null).recipes.course, "all");
+  assert.equal(readState({ food: { course: "breakfast" } }).food.course, "breakfast");
+  assert.equal(readState({ food: { course: 5 } }).food.course, "all");
+  assert.equal(readState(null).food.course, "all");
+});
+
+test("existing Food and Recipes leaves reopen on their matching Food tab", () => {
+  const recipes = readState({ page: "recipes", recipes: { course: "breakfast" } });
+
+  assert.equal(recipes.page, "food");
+  assert.deepEqual(recipes.food, { tab: "recipes", course: "breakfast" });
+  const food = withParams(recipes, "food");
+  assert.deepEqual(food.food, { tab: "diary", course: "breakfast" });
+  assert.deepEqual(readState({ page: "food" }).food, { tab: "diary", course: "all" });
+  assert.deepEqual(readState(saved(recipes)), recipes);
+  assert.deepEqual(readState(withParams(food, "recipes")), recipes);
 });

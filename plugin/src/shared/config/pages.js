@@ -11,8 +11,7 @@ export const pages = {
   shop: { title: "Shop", icon: "🛍" },
   supplies: { title: "Supplies", icon: "📦", note: `${SUPPLIES}.md` },
   meds: { title: "Medication", icon: "💊" },
-  food: { title: "Food", icon: "🍽", widget: "food", card: true },
-  recipes: { title: "Recipes", icon: "📖", widget: "recipes", card: true },
+  food: { title: "Еда", icon: "🍽" },
 };
 
 // Existing links to the old page notes still select their Vue page.

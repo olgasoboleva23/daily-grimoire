@@ -10,7 +10,7 @@ import { addDish, Dish, DishOperations, editDish, removeDish } from "#/entities/
 import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
 import { productsToList } from "#/features/add-to-list/scenario/productsToList.js";
 import { addToMarket } from "#/features/add-to-list/scenario/addItem.js";
-import { loadFood } from "#/pages/food/ui/index.vue";
+import { loadFood } from "#/pages/food/ui/Diary.vue";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { pickRecipeNote } from "#/features/edit-dish/ui/pickRecipeNote.js";
 import { Notice } from "obsidian";

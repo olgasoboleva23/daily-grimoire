@@ -217,7 +217,7 @@ test("rapid clicks through the chip and grid keep and then clear the inserted ma
 test("Medication and Food share one course read when a dose changes", async t => {
   const { w } = await page(t);
   const { Course } = await import("#/entities/course/index.js");
-  const { default: Food, loadFood } = await import("#/pages/food/ui/index.vue");
+  const { default: Food, loadFood } = await import("#/pages/food/ui/Diary.vue");
   const read = t.mock.method(Course, "all");
   const food = mount(Food, { props: { state: { data: await loadFood() } } });
   t.after(() => food.unmount());

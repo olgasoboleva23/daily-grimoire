@@ -21,7 +21,7 @@ before(async () => {
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
   ({ mount } = await import("@vue/test-utils"));
   ({ reactive } = await import("vue"));
-  RecipesPage = (await import("#/pages/recipes/ui/index.vue")).default;
+  RecipesPage = (await import("#/pages/food/ui/RecipeBook/index.vue")).default;
   ({ MarketCard } = await import("#/widgets/market/index.js"));
   ({ openDish } = await import("#/widgets/dish-window/index.js"));
   foodCatalogStore = (await import("#/features/food-catalog/index.js")).useFoodCatalogStore();
@@ -58,7 +58,7 @@ async function fixture(t, market = {}) {
 }
 const storedList = async () => (await readMarketRows()).list;
 const storedDishes = async () => (await readMarketRows()).dishes;
-// the page in the app's tab: its saved state (the tab picked) is the tab's ui.state.recipes;
+// the page in the app's tab: its saved state (the tab picked) is the tab's ui.state.food;
 // types: the displayed type of each dish by id
 const TABS = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" },
   { key: "dessert", name: "Desserts" }];
@@ -68,7 +68,7 @@ const page = async (types = {}, recipes = { course: "all" }, tabs = TABS) => {
 
   data.dishes = data.dishes.map(d => ({ ...d, type: types[d.id] ?? "" }));
   return mount(RecipesPage, {
-    props: { state: { data } }, global: { provide: { ui: { state: { recipes: reactive(recipes) } } } },
+    props: { state: { data } }, global: { provide: { ui: { state: { food: reactive(recipes) } } } },
   });
 };
 

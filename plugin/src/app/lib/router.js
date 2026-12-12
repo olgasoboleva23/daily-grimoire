@@ -3,7 +3,7 @@
 
 import { readState as readCalendar, SAVED as CALENDAR_SAVED } from "#/pages/calendar/index.js";
 import { readState as readProjects } from "#/pages/projects/index.js";
-import { readState as readRecipes } from "#/pages/recipes/index.js";
+import { readState as readFood } from "#/pages/food/index.js";
 import { pages } from "#/shared/config/index.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -12,13 +12,18 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function readState(saved) {
   const s = saved && typeof saved === "object" ? saved : {};
   const date = s.dashboard?.date;
+  // Older layouts stored the Recipes page and dish type separately.
+  const food = readFood(s.food ?? s.recipes);
+  const page = s.page === "recipes" ? "food" : s.page;
+
+  if (s.page === "recipes") food.tab = "recipes";
 
   return {
-    page: Object.keys(pages).includes(s.page) ? s.page : "dashboard",
+    page: Object.keys(pages).includes(page) ? page : "dashboard",
     dashboard: { date: typeof date === "string" && DATE.test(date) ? date : null },
     calendar: readCalendar(s.calendar),
     projects: readProjects(s.projects),
-    recipes: readRecipes(s.recipes),
+    food,
   };
 }
 
@@ -33,8 +38,13 @@ export function saved(state) {
 export function withParams(state, page, params = {}) {
   const next = saved(state);
 
-  next.page = page;
-  if (next[page]) Object.assign(next[page], params);
+  if (page === "recipes" || page === "food") {
+    next.page = "food";
+    Object.assign(next.food, { tab: page === "recipes" ? "recipes" : "diary" }, params);
+  } else {
+    next.page = page;
+    if (next[page]) Object.assign(next[page], params);
+  }
 
   return next;
 }

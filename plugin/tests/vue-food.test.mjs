@@ -20,7 +20,7 @@ before(async () => {
   const utils = await import("@vue/test-utils");
   mount = utils.mount;
   utils.enableAutoUnmount(afterEach);
-  ({ default: FoodPage, loadFood } = await import("#/pages/food/ui/index.vue"));
+  ({ default: FoodPage, loadFood } = await import("#/pages/food/ui/Diary.vue"));
   ({ DEFAULT_MARKS } = await import("#/entities/food-log/index.js"));
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
@@ -322,4 +322,31 @@ test("two Food tabs keep their chosen weeks after edits, including across New Ye
   assert.equal(notes(b)[0], "next Monday");
   await b.find(".ui-food__prev").trigger("click"); await tick();
   assert.deepEqual(notes(b), notes(a));
+});
+
+test("Food tabs keep the selected week and recipe search when switching back", async t => {
+  const { app } = await testDatabase(t);
+  app.workspace.on = app.metadataCache.on = () => ({ off() {} });
+  HTMLElement.prototype.isShown = () => true;
+  await seedJournal();
+  const { default: Food } = await import("#/pages/food/index.js");
+  const { reactive } = await import("vue");
+  const state = reactive({ tab: "diary", course: "all" });
+  const w = mount(Food, {
+    props: { state }, global: { provide: { ui: { state: { food: state } } } },
+    attachTo: document.body,
+  });
+  await tick();
+  await w.get(".ui-food__prev").trigger("click");
+  const week = w.get(".ui-food__week").text();
+
+  await w.get('[data-tab="recipes"]').trigger("click");
+  await tick();
+  await w.get(".ui-recipes__search").setValue("оладьи");
+  assert.equal(w.findAll(".ui-recipes__name").length, 1);
+
+  await w.get('[data-tab="diary"]').trigger("click");
+  assert.equal(w.get(".ui-food__week").text(), week);
+  await w.get('[data-tab="recipes"]').trigger("click");
+  assert.equal(w.get(".ui-recipes__search").element.value, "оладьи");
 });

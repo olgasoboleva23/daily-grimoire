@@ -1,7 +1,7 @@
 <!-- The recipe book (block ui-recipes; dishes.json): a search (a dish's name
      or an ingredient) and ＋ Dish, the tabs (All, the dish types from ⚙ Settings, Other;
      the counts follow the search; the tab picked: the app tab's
-     saved ui.state.recipes), then a row a dish by name: 🍲 its name (📄: it has a recipe
+     saved ui.state.food), then a row a dish by name: 🍲 its name (📄: it has a recipe
      note; a click opens its window), its ingredients, its marks' icons, 🛒 its products onto the
      shopping list (asked first), ✏️ the dish form. A cooked dish and an ordered one look alike -->
 <script setup>
@@ -23,7 +23,7 @@ const settingsStore = useSettingsStore();
 const props = defineProps({ state: { type: Object, required: true } });
 const d = computed(() => props.state.data);
 const query = ref("");
-const saved = inject("ui").state.recipes;
+const saved = inject("ui").state.food;
 const courses = computed(() => [
   { key: "all", text: "All" }, ...settingsStore.dishTypes.map(t => ({ key: t.key, text: t.name })),
   { key: "other", text: "Other" },
