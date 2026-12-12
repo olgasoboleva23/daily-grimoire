@@ -1,6 +1,6 @@
 // Check input and editor snapshots against current records before a model write.
 import isEqual from "lodash/isEqual.js";
-import { fail, ok } from "./check.js";
+import { fail } from "./check.js";
 import { say } from "#/shared/ui/notice.js";
 
 const wholeRecord = record => record;
@@ -34,10 +34,6 @@ export class RecordOperations {
     return rejected;
   }
 
-  add(result, rejected = false) {
-    return this.apply(result, value => this.model.add(value), rejected);
-  }
-
   checkRecord(record, check, options = {}) {
     if (!record) return fail(this.missingRecordMessage);
     if ("before" in options) {
@@ -49,40 +45,4 @@ export class RecordOperations {
 
     return check(record);
   }
-
-  change = async (id, check, edit, options = {}) => {
-    let prepared;
-
-    if (options.prepare) {
-      const record = await this.model.get(id);
-      const result = this.checkRecord(record, check, options);
-
-      if (!result.valid) return this.say(result.problem);
-      prepared = await options.prepare(result.value);
-      if (prepared === false) return false;
-    }
-
-    let problem = this.missingRecordMessage;
-    const saved = await this.model.update(id, record => {
-      const result = this.checkRecord(record, check, options);
-
-      if (result.valid) return edit(record, result.value, prepared);
-      problem = result.problem;
-      return null;
-    });
-
-    return saved || this.say(problem);
-  };
-
-  remove = async (id, check = ok, options = {}) => {
-    let problem;
-    const saved = await this.model.remove(id, record => {
-      const result = this.checkRecord(record, check, options);
-
-      if (!result.valid) problem = result.problem;
-      return result.valid;
-    });
-
-    return saved || this.say(problem ?? this.missingRecordMessage);
-  };
 }

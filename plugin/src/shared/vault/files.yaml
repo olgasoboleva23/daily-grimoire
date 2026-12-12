@@ -1,8 +1,0 @@
-definitions:
-  jsonObject:
-    type: object
-    errorMessage: expected a JSON object
-  storedRecords:
-    type: object
-    errorMessage: expected a JSON object
-    additionalProperties: { $ref: '#/definitions/jsonObject' }

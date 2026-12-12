@@ -1,7 +1,7 @@
 // Shared contract outcomes preserve the accepted value or the rejection reason.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import common from "#/shared/vault/files.yaml";
+import journal from "#/entities/weight/contract/journal.yaml";
 import cycle from "#/entities/cycle/contract/cycle.yaml";
 import food from "#/entities/food-log/contract/food.yaml";
 import project from "#/entities/project/contract/project.yaml";
@@ -50,6 +50,7 @@ test("check reports the path and the first validation error", () => {
 });
 
 test("check preserves the message declared in YAML for the failing field", () => {
-  assert.deepEqual(check(common.jsonObject, []), fail("expected a JSON object"));
-  assert.deepEqual(check(common.storedRecords, { "a/b": null }), fail("a/b: expected a JSON object"));
+  assert.deepEqual(check(project.name, " "), fail("enter a name"));
+  const invalid = { "a/b": { name: "", lag: 0, reasons: [], entries: {} } };
+  assert.deepEqual(check(journal.records, invalid), fail("a/b.name: enter a journal title"));
 });
