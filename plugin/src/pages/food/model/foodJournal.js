@@ -10,26 +10,29 @@ export class FoodJournal {
 
   menu(includeDeleted = false) {
     const data = this.data;
-    const icons = new Map(data.marks.map(m => [m.tag, m.icon]));
+    const icons = new Map(data.marks.map(m => [m.id, m.icon]));
     const items = includeDeleted ? data.items : data.items.filter(i => !i.deleted);
     const dishes = includeDeleted ? data.dishes : data.dishes.filter(d => !d.record.deleted);
     const entries = [...items, ...Dish.list({ items, dishes })];
 
-    return new Map(entries.map(f => [f.id, {
-      id: f.id, kind: f.ingredients ? "dish" : "item",
-      name: f.deleted ? `${f.name} (deleted)` : f.name,
-      ingredients: f.ingredients?.map(Dish.ingredientText) ?? [],
-      marks: f.marks,
-      icons: f.marks.map(tag => icons.get(tag) ?? "").join(""),
-    }]));
+    return new Map(entries.map(f => {
+      const item = { id: f.id, kind: f.ingredients ? "dish" : "product" };
+
+      return [FoodDay.itemKey(item), { ...item,
+        name: f.deleted ? `${f.name} (deleted)` : f.name,
+        ingredients: f.ingredients?.map(Dish.ingredientText) ?? [],
+        marks: f.marks,
+        icons: f.marks.map(id => icons.get(id) ?? "").join(""),
+      }];
+    }));
   }
 
   choices(frequency) {
-    return [...this.menu().values()].sort((a, b) =>
-      (frequency.get(b.id)?.last ?? "").localeCompare(frequency.get(a.id)?.last ?? "")
-        || (frequency.get(b.id)?.count ?? 0) - (frequency.get(a.id)?.count ?? 0) || byName(a, b))
-      .map(({ id, kind, name, ingredients, icons }) =>
-        ({ id, kind, name, ingredients, icons, recent: !!frequency.get(id)?.last }));
+    return [...this.menu()].map(([key, item]) => ({ ...item, frequency: frequency.get(key) }))
+      .sort((a, b) => (b.frequency?.last ?? "").localeCompare(a.frequency?.last ?? "")
+        || (b.frequency?.count ?? 0) - (a.frequency?.count ?? 0) || byName(a, b))
+      .map(({ id, kind, name, ingredients, icons, frequency: seen }) =>
+        ({ id, kind, name, ingredients, icons, recent: !!seen?.last }));
   }
 
   week(days) {
@@ -38,8 +41,8 @@ export class FoodJournal {
 
     return days.map(date => {
       const day = new FoodDay(log[date], date);
-      const foods = day.eaten.map(id => byId.get(id) ?? {
-        id, kind: id.startsWith("d") ? "dish" : "item", name: id, marks: [], icons: "",
+      const foods = day.eaten.map(item => byId.get(FoodDay.itemKey(item)) ?? {
+        ...item, name: String(item.id), marks: [], icons: "",
       });
       const all = foods.flatMap(f => f.marks);
       const items = foods.map(({ id, kind, name, icons }) => ({ id, kind, name, icons }));
@@ -48,7 +51,7 @@ export class FoodJournal {
 
       return {
         date, items, note: day.note, ...(task && { trained: task.days.has(date) }),
-        counts: Object.fromEntries(marks.map(m => [m.tag, all.filter(t => t === m.tag).length])),
+        counts: Object.fromEntries(marks.map(m => [m.id, all.filter(t => t === m.id).length])),
         journals: journals.map(j => {
           const on = addDays(date, j.lag), e = j.entries.get(on);
 

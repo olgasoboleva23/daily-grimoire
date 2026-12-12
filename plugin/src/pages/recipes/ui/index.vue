@@ -30,7 +30,7 @@ const courses = computed(() => [
 const course = computed(() =>
   courses.value.some(c => c.key === saved.course) ? saved.course : "all");
 
-const icons = computed(() => new Map(d.value.marks.map(m => [m.tag, m.icon])));
+const icons = computed(() => new Map(d.value.marks.map(m => [m.id, m.icon])));
 const rows = computed(() => d.value.dishes.map(x => ({
   ...x, ingredients: x.ingredients.map(Dish.ingredientText).join(", "),
   icons: x.marks.map(t => icons.value.get(t) ?? "").join(""),

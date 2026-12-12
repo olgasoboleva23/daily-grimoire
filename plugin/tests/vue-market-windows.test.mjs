@@ -8,7 +8,7 @@ import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 // The product and food mark windows: a product's window, new or
 // edit, the marks, and the flows that open them (＋ on the market, the product search), through
 // the test frame as their openers do; the searches stubbed. Made-up products only.
-const MARKS = [{ tag: "m1", icon: "🍫", name: "cocoa" }, { tag: "m2", icon: "🥛", name: "milk" }];
+const MARKS = [{ id: 1, icon: "🍫", name: "cocoa" }, { id: 2, icon: "🥛", name: "milk" }];
 let Search, testWindows, windows, product, addMarketItem, readMarks, MarketItemWindow, MarksWindow, openWindow;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-20" });
@@ -39,7 +39,7 @@ async function food(t, products = {}) {
 
 test("New product: Name prefilled, a check per mark (an empty description each); Add needs a name",
   async t => {
-    await food(t, { m4: { name: "Soap", type: "home" } });
+    await food(t, { 4: { name: "Soap", type: "home" } });
     const running = product.openNewProduct("Oat milk", readMarks);
     const w = await windows.next();
 
@@ -59,14 +59,14 @@ test("New product: Name prefilled, a check per mark (an empty description each);
     await checks(w)[1].setValue(true);
     await w.submit();
 
-    assert.equal(await running, "m5");
-    assert.deepEqual((await readMarketRows()).products.m5, { name: "Oat drink", type: "food", marks: ["m2"] });
+    assert.equal(await running, 5);
+    assert.deepEqual((await readMarketRows()).products[5], { name: "Oat drink", type: "food", marks: [2] });
   });
 
 test("Edit item (food): Name, Category lit, the marks checked; Save writes against `before`",
   async t => {
-    await food(t, { m1: { name: "Tea", type: "food", marks: ["m1"] } });
-    const running = product.openEditItem("m1", readMarks);
+    await food(t, { 1: { name: "Tea", type: "food", marks: [1] } });
+    const running = product.openEditItem(1, readMarks);
     const w = await windows.next();
 
     assert.equal(w.title, "Edit item");
@@ -84,17 +84,17 @@ test("Edit item (food): Name, Category lit, the marks checked; Save writes again
     await w.submit();
 
     assert.equal(await running, true);
-    assert.deepEqual((await readMarketRows()).products.m1, { name: "Green tea", type: "food", marks: ["m2"] });
+    assert.deepEqual((await readMarketRows()).products[1], { name: "Green tea", type: "food", marks: [2] });
   });
 
 test("Edit item (not food): no marks; changed meanwhile: a notice, it stays", async t => {
-  await food(t, { m3: { name: "Soap", type: "home" } });
-  const running = product.openEditItem("m3", readMarks);
+  await food(t, { 3: { name: "Soap", type: "home" } });
+  const running = product.openEditItem(3, readMarks);
   const w = await windows.next();
 
   assert.deepEqual(names(w), ["Name", "Category"]);
   assert.deepEqual(lit(w), ["🏰 Sanctuary"]);
-  await seedMarket({ products: { m3: { name: "Soap bar", type: "home" } } });
+  await seedMarket({ products: { 3: { name: "Soap bar", type: "home" } } });
   await w.submit();
   assert.equal(Notice.last, "Item changed. Open it again to edit.");
   assert.equal(windows.all.includes(w), true);
@@ -104,7 +104,7 @@ test("Edit item (not food): no marks; changed meanwhile: a notice, it stays", as
 
 test("Edit item: a gone item says so, no window", async t => {
   await food(t);
-  assert.equal(await product.openEditItem("m9", readMarks), undefined);
+  assert.equal(await product.openEditItem(9, readMarks), undefined);
   assert.equal(Notice.last, "Item no longer exists");
   assert.equal(windows.all.length, 0);
 });
@@ -133,7 +133,7 @@ test("✦ Marks: a table of Icon and Name; Save needs both in every line; new ta
 
     assert.equal(await running, true);
     assert.deepEqual(await readMarks(),
-      [...MARKS, { tag: "m3", icon: "🍓", name: "berries" }]);
+      [...MARKS, { id: 4, icon: "🍓", name: "berries" }]);
     assert.equal(MARKS.length, 2);   // the marks given are not changed
   });
 
@@ -154,15 +154,15 @@ test("＋ on the market: a new item asks its Category, then joins the list", asy
   await w.submit();
   await running;
   const { products, list } = await readMarketRows();
-  assert.deepEqual(products, { m1: { name: "Kite string", type: "home" } });
-  assert.deepEqual(list, { 1: { item: "m1", done: null } });
+  assert.deepEqual(products, { 1: { name: "Kite string", type: "home" } });
+  assert.deepEqual(list, { 1: { item: 1, done: null } });
 });
 
 test("＋ on the market: one bought before joins at once; one on the list: a notice", async t => {
   await testDatabase(t);
   await seedMarket({
-    products: { m1: { name: "Rice", type: "food" }, m2: { name: "Salt", type: "food" } },
-    list: { 1: { item: "m1", done: "2026-11-01" }, 2: { item: "m2", done: null } },
+    products: { 1: { name: "Rice", type: "food" }, 2: { name: "Salt", type: "food" } },
+    list: { 1: { item: 1, done: "2026-11-01" }, 2: { item: 2, done: null } },
   });
   const picks = ["Rice", "Salt"];
 
@@ -172,9 +172,9 @@ test("＋ on the market: one bought before joins at once; one on the list: a not
     return find("").find(c => c.name === name);
   });
   await addMarketItem();
-  assert.deepEqual((await readMarketRows()).list, { 1: {item: "m1", done: "2026-11-01"},
-    2: {item: "m2", done: null},
-    3: {item: "m1", done: null} });
+  assert.deepEqual((await readMarketRows()).list, { 1: {item: 1, done: "2026-11-01"},
+    2: {item: 2, done: null},
+    3: {item: 1, done: null} });
   await addMarketItem();
   assert.equal(Notice.last, "✦ Salt is on the list already");
   assert.equal(windows.all.length, 0);
@@ -183,8 +183,8 @@ test("＋ on the market: one bought before joins at once; one on the list: a not
 test("the product search: a product picked; + new opens New product with the typed name",
   async t => {
     await food(t, {
-      m1: { name: "Peas", type: "food" }, m2: { name: "Glue", type: "home" },
-      m0: { name: "Beans", type: "food", deleted: true },
+      1: { name: "Peas", type: "food" }, 2: { name: "Glue", type: "home" },
+      0: { name: "Beans", type: "food", deleted: true },
     });
     const shown = [];
     const search = query => async (_app, title, find, render) => {
@@ -196,7 +196,7 @@ test("the product search: a product picked; + new opens New product with the typ
     };
 
     t.mock.method(Search, "pick", search(""));
-    assert.equal(await product.pickOrAddProduct(readMarks), "m1");
+    assert.equal(await product.pickOrAddProduct(readMarks), 1);
     assert.deepEqual(shown.splice(0), ["Peas"]);   // the food products only
 
     t.mock.method(Search, "pick", search("Bean"));
@@ -206,19 +206,19 @@ test("the product search: a product picked; + new opens New product with the typ
     assert.deepEqual(shown, ["+ new product: Bean"]);
     assert.equal(w.title, "New product");
     await w.submit();
-    assert.equal(await running, "m3");
-    assert.deepEqual((await readMarketRows()).products.m3, { name: "Bean", type: "food" });
+    assert.equal(await running, 3);
+    assert.deepEqual((await readMarketRows()).products[3], { name: "Bean", type: "food" });
   });
 
 test("MarketItemWindow: the props it is given are not changed", async t => {
-  await food(t, { m1: { name: "Tea", type: "food", marks: ["m1"] } });
-  const before = { name: "Tea", type: "food", marks: ["m1"] };
-  const running = openWindow(MarketItemWindow, { id: "m1", before, marks: MARKS });
+  await food(t, { 1: { name: "Tea", type: "food", marks: [1] } });
+  const before = { name: "Tea", type: "food", marks: [1] };
+  const running = openWindow(MarketItemWindow, { id: 1, before, marks: MARKS });
   const w = await windows.next();
 
   await checks(w)[1].setValue(true);
   await w.wrapper.find("input.ui-field-text__input").setValue("Tea 2");
-  assert.deepEqual(before, { name: "Tea", type: "food", marks: ["m1"] });
+  assert.deepEqual(before, { name: "Tea", type: "food", marks: [1] });
   await w.close();
   await running;
 });

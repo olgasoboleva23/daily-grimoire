@@ -32,11 +32,11 @@ test("record readers and serialization work inside a Vue reactive view", () => {
 });
 
 for (const [label, wrap] of [
-  ["course", rec => new Course(rec, "c1")],
+  ["course", rec => new Course(rec, 1)],
   ["medicine", rec => new CourseMedicine(rec, "EX")],
-  ["dish", rec => new Dish(rec, "d1", new Map())],
-  ["task", rec => new Task("- [ ] t1", null, rec)],
-  ["market item", rec => new MarketItem(rec, "l1")],
+  ["dish", rec => new Dish(rec, 1, new Map())],
+  ["task", rec => new Task("- [ ] 1", { id: 1 }, rec)],
+  ["market item", rec => new MarketItem(rec, 1)],
 ]) {
   test(`${label} serializes the stored record, independently of its display fields`, () => {
     const stored = { name: "Example", ingredients: [], extra: { kept: true } };

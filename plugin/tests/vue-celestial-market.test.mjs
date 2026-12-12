@@ -13,9 +13,9 @@ const shoppingListStore = useShoppingListStore();
 
 let mount, MarketCard, Search, testWindows;
 const today = "2026-11-05";
-const LIST = { 1: { item: "m1", done: null }, 2: { item: "m2", done: null } };
+const LIST = { 1: { item: 1, done: null }, 2: { item: 2, done: null } };
 const PRODUCTS = {
-  m1: { name: "green tea", type: "food" }, m2: { name: "rice", type: "food" },
+  1: { name: "green tea", type: "food" }, 2: { name: "rice", type: "food" },
 };
 let fixture;
 before(async () => {
@@ -36,17 +36,16 @@ test("Celestial Market draws the current list, catalog names and purchases due t
   for (const s of ["🌿 Harvest", "green tea", "rice", "2 items left"]) assert.ok(card.text().includes(s));
 
 
-  productCatalogStore.products = { ...productCatalogStore.products, m3: { name: "salt", type: "food" } };
-  shoppingListStore.entries = { ...shoppingListStore.entries, 3: { item: "m3", done: "2026-10-10" },
-    4: { item: "m3", done: "2026-10-20" }, 5: { item: "m3", done: "2026-10-30" } };
+  productCatalogStore.products = { ...productCatalogStore.products, 3: { name: "salt", type: "food" } };
+  shoppingListStore.entries = { ...shoppingListStore.entries, 3: { item: 3, done: "2026-10-10" },
+    4: { item: 3, done: "2026-10-20" }, 5: { item: 3, done: "2026-10-30" } };
   await nextTick();
   assert.equal(card.find(".ui-market__soon").exists(), false);
   await card.setProps({ today: "2026-11-08" });
   assert.match(card.text(), /running low soon: salt/);
-  productCatalogStore.products = { ...productCatalogStore.products, m1: { name: "black tea", type: "food" } };
+  productCatalogStore.products = { ...productCatalogStore.products, 1: { name: "black tea", type: "food" } };
   await nextTick();
   assert.match(card.text(), /black tea/);
-  assert.ok(card.emitted("drawn").length);
   card.unmount();
 });
 
@@ -59,7 +58,7 @@ test("✓ sparkles the row at once and writes it as bought after the sparkle, on
   assert.ok(tea.classes().includes("ui-market__item--bought"));
   assert.deepEqual((await readMarketRows()).list, LIST);
   await new Promise(r => setTimeout(r, 700));
-  assert.deepEqual((await readMarketRows()).list, { 1: { item: "m1", done: "2026-11-05" }, 2: LIST["2"] });
+  assert.deepEqual((await readMarketRows()).list, { 1: { item: 1, done: "2026-11-05" }, 2: LIST["2"] });
 });
 
 test("Celestial Market shows its empty list after the last items are purchased", async t => {
@@ -78,8 +77,8 @@ test("a bought item back on the list can be bought again; a line that changed me
   await new Promise(r => setTimeout(r, 700));
   await seedMarket({ list: { 1: LIST["1"] } });
   const initial = image();
-  const replacement = { item: "m3", done: null };
-  await seedMarket({ list: { 1: replacement }, products: { m3: { name: "Rice", type: "food" } } });
+  const replacement = { item: 3, done: null };
+  await seedMarket({ list: { 1: replacement }, products: { 3: { name: "Rice", type: "food" } } });
   const updated = image();
   files[DATABASE] = initial;
   await database.refresh();
@@ -133,7 +132,7 @@ test("a row's amounts: one shows after the name, several show a ⚖ count with a
 test("the hover total adds compatible ranges and keeps separate units and literal amounts", async () => {
   const amounts = ["1 кг", "100–150 г", "50–100 г", "2 шт", "по вкусу", "1 банка по 400 г"];
   const needs = amounts.map((amount, index) => ({ amount, dish: `Recipe ${index}` }));
-  shoppingListStore.entries = { 1: { item: "m1", done: null, needs } };
+  shoppingListStore.entries = { 1: { item: 1, done: null, needs } };
   const w = mount(MarketCard, { props: { today }, attachTo: document.body });
   const badge = w.get(".ui-market__need");
   const hover = async () => {
@@ -144,13 +143,13 @@ test("the hover total adds compatible ranges and keeps separate units and litera
   assert.equal((await hover()).querySelector("strong").textContent,
     "Итого: 1,15–1,25 кг + 2 шт + по вкусу + 1 банка по 400 г");
   await badge.trigger("pointerleave");
-  shoppingListStore.entries = { 1: { item: "m1", done: null, needs: [
+  shoppingListStore.entries = { 1: { item: 1, done: null, needs: [
     { dish: "A", amount: "½ л" }, { dish: "B", amount: "250 мл" },
   ] } };
   await nextTick();
   assert.equal((await hover()).querySelector("strong").textContent, "Итого: ¾ л");
   await badge.trigger("pointerleave");
-  shoppingListStore.entries = { 1: { item: "m1", done: null, needs: [
+  shoppingListStore.entries = { 1: { item: 1, done: null, needs: [
     { dish: "A", amount: "200 г" }, { dish: "A", amount: "150 г" },
   ] } };
   await nextTick();
@@ -169,7 +168,7 @@ test("✎ opens the item's Edit item window; ＋ the search of items, a new one 
       const edit = await windows.next();
 
       assert.equal(edit.title, "Edit item");
-      assert.equal(edit.props.id, "m1");
+      assert.equal(edit.props.id, 1);
       await edit.close();
 
       t.mock.method(Search, "pickGrouped", async (_app, _title, find) => find("Kite").at(-1));
@@ -179,6 +178,6 @@ test("✎ opens the item's Edit item window; ＋ the search of items, a new one 
       assert.equal(category.title, "✦ Kite");
       await category.wrapper.findAll(".ui-field-choice")[0].trigger("click");
       await category.submit();
-      assert.equal((await readMarketRows()).products.m3.name, "Kite");
+      assert.equal((await readMarketRows()).products[3].name, "Kite");
     } finally { windows.restore(); }
   });

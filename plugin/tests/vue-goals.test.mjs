@@ -1,9 +1,11 @@
 import "./stubs/dom.mjs";
-import { setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
+import { Collection } from "#/shared/db/collection.js";
+import { tasks as taskTable, goals as goalTable } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { goals } from "#/entities/goal/model/repository/goals.js";
 import { taskDatabase } from "#/entities/task/model/repository/taskDatabase.js";
-import { useGoalStore } from "#/entities/goal/index.js";
+import { addGoal, saveGoal, useGoalStore } from "#/entities/goal/index.js";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 
@@ -17,8 +19,8 @@ before(async () => {
 
 test("Goals: a goal's count, its dots (the page's day ringed), its plan as the tooltip and its minimum line", () => {
   goalStore.goals = { stretch: { name: "Stretch", plan: "5 min", days: [1, 2, 3], min: "1 pose" } };
-  setTaskRecords({ t1: { goal: "stretch" } });
-  setMaster("- [x] t1 [completion:: 2026-11-02]");
+  setTaskRecords({ 1: { goal: "stretch" } });
+  setMaster("- [x] 1 [completion:: 2026-11-02]");
   const el = mount(GoalsWidget, { props: { day: "2026-11-03", today: "2026-11-04" } }).element;
   assert.equal(el.querySelector(".ui-goal").getAttribute("aria-label"), "5 min");   // the tooltip
   assert.equal(el.querySelector(".ui-goal__count").textContent, "1 of 3 this week");
@@ -41,7 +43,6 @@ test("an empty Goals widget opens the new goal window", async () => {
 });
 
 test("weekly goals keep their key on edit and reject duplicates and bad reminder times", async t => {
-  const { addGoal, saveGoal } = await import("#/entities/goal/index.js");
   await testDatabase(t);
   const values = { key: "read", name: "Read", days: null, perWeek: 3, min: "", plan: "", remind: "17:30" };
   assert.ok(await addGoal(values));
@@ -57,10 +58,10 @@ test("weekly goals keep their key on edit and reject duplicates and bad reminder
 test("deleting a linked goal asks first and preserves the task's stored key", async t => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const record = { name: "Swim", days: null, perWeek: 2, min: null, plan: null, remind: "18:00" };
-  const tasks = { t8: { goal: "swim", name: "Practice" } };
+  const tasks = { 8: { goal: "swim", name: "Practice" } };
   await testDatabase(t);
-  await goals.edit(() => ({ swim: record }));
-  await taskDatabase.write(tables => tables.editRecords(() => tasks));
+  await addGoal({ ...record, key: "swim" });
+  await seedTasks(tasks);
   window.moment = () => ({ format: () => "2026-10-01" });
   const widget = mount(GoalsWidget, { props: { day: "2026-10-01", today: "2026-10-01" } });
   const windows = testWindows();
@@ -77,6 +78,14 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     await (await windows.next()).submit();
     assert.deepEqual(await goals.all(), {});
     assert.deepEqual(await taskDatabase.read(tables => tables.allRecords()), tasks);
+    await addGoal({ key: "swim", ...record, name: "Swim again" });
+    const { goalId, linkedGoalId } = await Collection.read(({ orm }) => ({
+      goalId: orm.select({ id: goalTable.id }).from(goalTable).get().id,
+      linkedGoalId: orm.select({ id: taskTable.goal_id }).from(taskTable).get().id,
+    }));
+    assert.equal(typeof goalId, "number");
+    assert.equal(linkedGoalId, goalId);
+    assert.equal((await goals.get("swim")).name, "Swim again");
   } finally { windows.restore(); widget.unmount(); }
 });
 
@@ -86,11 +95,11 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   const { Goal } = await import("#/entities/goal/index.js");
   const { testWindows } = await import("./stubs/windows.mjs");
   const tasks = {
-    t1: { name: "Тренировка" }, t2: { name: "Растяжка", goal: "sport" },
+    1: { name: "Тренировка" }, 2: { name: "Растяжка", goal: "sport" },
   };
   await testDatabase(t);
-  await goals.edit(() => ({ sport: { name: "Спорт" } }));
-  await taskDatabase.write(tables => tables.editRecords(() => tasks));
+  await addGoal({ key: "sport", name: "Спорт", remind: "08:00" });
+  await seedTasks(tasks);
   const windows = testWindows();
   t.after(() => windows.restore());
   const original = Search.pick;
@@ -114,12 +123,12 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   await form.submit();
   assert.ok(await create);
   const linked = await taskDatabase.read(tables => tables.allRecords());
-  assert.deepEqual(linked, { ...tasks, t1: { ...tasks.t1, goal: "health" } });
+  assert.deepEqual(linked, { ...tasks, 1: { ...tasks[1], goal: "health" } });
   const record = await goals.get("health");
   const editing = openGoal(new Goal(record, "health"));
   const edit = await windows.next();
   await links(edit).get('[aria-label="Убрать связь · Тренировка"]').trigger("click");
-  await goals.update("health", current => ({ ...current, name: "Обновлено" }));
+  await saveGoal("health", { ...record, name: "Обновлено" }, record);
   await edit.submit();
   assert.deepEqual(await taskDatabase.read(tables => tables.allRecords()), linked);
   assert.equal(windows.all.length, 1);

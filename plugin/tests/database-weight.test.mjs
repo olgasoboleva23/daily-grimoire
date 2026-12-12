@@ -11,9 +11,9 @@ test("the chart reads its inclusive dates and the two measurements needed for a 
   assert.deepEqual(await window(), []);
 
   const input = [
-    ["w6", "2026-04-20", 75], ["w2", "2026-03-01", 72], ["w1", "2026-01-01", 77],
-    ["w3", "2026-03-31", 73], ["w4", "2026-04-12", 74], ["w8", "2026-04-12", 74.5],
-    ["w5", "2026-04-18", 76], ["w7", "2026-04-20", 73.5],
+    [6, "2026-04-20", 75], [2, "2026-03-01", 72], [1, "2026-01-01", 77],
+    [3, "2026-03-31", 73], [4, "2026-04-12", 74], [8, "2026-04-12", 74.5],
+    [5, "2026-04-18", 76], [7, "2026-04-20", 73.5],
   ];
   await database.write(db => {
     for (const row of input) db.run("INSERT INTO weight_measurements(id,date,kg) VALUES (?,?,?)", row);
@@ -38,7 +38,7 @@ test("a daily save updates the original ID and publishes only after writing the 
   t.after(() => { delete globalThis.window; });
   await database.write(db => {
     db.run(`INSERT INTO weight_measurements(id,date,kg) VALUES
-      ('w0004','2026-09-30',70),('custom','2026-09-30',72)`);
+      (4,'2026-09-30',70),(7,'2026-09-30',72)`);
     return true;
   }, "weight");
 
@@ -50,9 +50,9 @@ test("a daily save updates the original ID and publishes only after writing the 
   const rows = () => database.read(db => query(db, "SELECT id,date,kg FROM weight_measurements ORDER BY rowid"));
   const saved = await rows();
   assert.deepEqual(saved, [
-    { id: "w0004", date: "2026-09-30", kg: 71.5 },
-    { id: "custom", date: "2026-09-30", kg: 72 },
-    { id: "w5", date: "2026-10-01", kg: 68 },
+    { id: 4, date: "2026-09-30", kg: 71.5 },
+    { id: 7, date: "2026-09-30", kg: 72 },
+    { id: 8, date: "2026-10-01", kg: 68 },
   ]);
   assert.equal(weightRevision.value, revision + 3);
   const savedImage = image();

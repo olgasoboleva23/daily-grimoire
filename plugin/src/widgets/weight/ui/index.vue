@@ -27,14 +27,14 @@ const props = defineProps({
   day: { type: String, required: true },
   today: { type: String, required: true },
 });
-const emit = defineEmits(["drawn"]);
 const cycleStore = useCycleStore();
 const overview = computed(() =>
   new WeightOverview(props.records, props.journals, cycleStore.log, props.today, props.day));
-watch(overview, () => emit("drawn"), { flush: "post" });
 const w = computed(() => overview.value.weight), logs = computed(() => overview.value.logs);
 const mode = ref("weight");   // or "log"
-const picked = ref(app.loadLocalStorage("ui-journal"));
+const savedJournal = app.loadLocalStorage("ui-journal");
+// TODO: remove the old j-prefixed device selection after clients have upgraded to v7.
+const picked = ref(Number(String(savedJournal).replace(/^j/, "")));
 const log = computed(() => logs.value.find(l => l.id === picked.value) ?? logs.value[0]);
 const logging = computed(() => mode.value === "log" && !!log.value);
 
@@ -47,7 +47,7 @@ const save = async () => {
 };
 
 // a journal picked: shown, and remembered on this device
-/** @param {string} id */
+/** @param {number} id */
 const pick = id => {
   picked.value = id;
   app.saveLocalStorage("ui-journal", id);
@@ -55,17 +55,20 @@ const pick = id => {
 };
 
 /** @param {Event} event */
-const pickSelected = event => pick(/** @type {HTMLSelectElement} */ (event.currentTarget).value);
+const pickSelected = event => {
+  const select = /** @type {HTMLSelectElement} */ (event.currentTarget);
+  pick(Number(select.value));
+};
 
 // ＋ a new journal in its window: shown once the card loads it
 const newJournal = async () => {
   const id = await openWindow(NewJournalWindow);
 
-  if (typeof id === "string") pick(id);
+  if (typeof id === "number") pick(id);
 };
 
 // 🗑 a journal: ask before removing it from the list
-/** @param {{ id: string, name: string }} journal */
+/** @param {{ id: number, name: string }} journal */
 const deleteJournal = async ({ id, name }) => {
   if (await confirm(`✦ Delete the journal «${name}»?`)) await removeJournal(id);
 };

@@ -3,7 +3,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { products, product_marks as marksTable } from "#/shared/db/tables.js";
 import { Product } from "../product.js";
 import { Collection } from "#/shared/db/collection.js";
-import { nextRecordId } from "#/shared/db/query.js";
+import isEqual from "lodash/isEqual.js";
 
 const active = record => !record.deleted;
 
@@ -13,7 +13,7 @@ export const activeItems = records =>
 const available = sql`${products.is_archived} IS NOT 1`;
 
 export function readProductRecords({ orm }, condition) {
-  const rows = orm.select({ product: products, mark: marksTable.mark }).from(products)
+  const rows = orm.select({ product: products, mark: marksTable.mark_id }).from(products)
     .leftJoin(marksTable, eq(marksTable.product_id, products.id)).where(condition)
     .orderBy(sql`${products}.rowid`, marksTable.position).all();
   const records = new Map();
@@ -41,12 +41,13 @@ export function saveProduct({ orm }, id, record, current) {
   };
 
   if (current) orm.update(products).set(fields).where(eq(products.id, id)).run();
-  else orm.insert(products).values({ id, ...fields }).run();
+  else id = orm.insert(products).values({ id, ...fields }).returning({ id: products.id }).get().id;
 
-  if (JSON.stringify(current?.marks) === JSON.stringify(marks)) return;
+  if (isEqual(current?.marks, marks)) return id;
   if (current?.marks?.length) orm.delete(marksTable).where(eq(marksTable.product_id, id)).run();
   marks?.forEach((mark, position) =>
-    orm.insert(marksTable).values({ product_id: id, position, mark }).run());
+    orm.insert(marksTable).values({ product_id: id, position, mark_id: mark }).run());
+  return id;
 }
 
 class ProductCatalog {
@@ -62,8 +63,7 @@ class ProductCatalog {
         if (id) return false;
       }
 
-      id = nextRecordId(rows.orm, products, "m");
-      saveProduct(rows, id, record);
+      id = saveProduct(rows, undefined, record);
       return true;
     });
     return id;
@@ -91,6 +91,6 @@ export async function foodProducts({ includeDeleted = false } = {}) {
   const condition = and(eq(products.type, "food"), includeDeleted ? undefined : available);
   const items = await Collection.read(rows => readProductRecords(rows, condition));
 
-  return Object.entries(items).map(([id, raw]) => new Product(raw, id))
+  return Object.entries(items).map(([id, raw]) => new Product(raw, Number(id)))
     .map(p => ({ id: p.id, name: p.name, marks: p.marks, ...(p.deleted && { deleted: true }) }));
 }

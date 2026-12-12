@@ -15,7 +15,7 @@ before(async () => {
   ({ WeightCard } = await import("#/widgets/weight/index.js"));
 });
 
-const SKIN = "j1", GUT = "j2";
+const SKIN = 1, GUT = 2;
 const today = "2026-11-05";
 const journals = [
   { id: SKIN, lag: 0, name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], entries: new Map() },
@@ -39,14 +39,14 @@ function dashboardWeight(app, current = today) {
 
 test("Weight: the last value and the change; typing a weight and Save records it and clears the field", async t => {
   await testDatabase(t);
-  await seedMeasurements({ w1: records[1] });
+  await seedMeasurements({ 1: records[1] });
   const w = mountWeight();
   assert.equal(w.find(".ui-weight__now").text(), "59.7 kg");
   assert.equal(w.find(".ui-weight__delta").text(), "-0.5 vs week ago");
   await w.find("input").setValue("60.2");
   await w.find("form").trigger("submit");
   await flushPromises();
-  assert.deepEqual((await readMeasurements()).weights, { w1: records[1], w2: { date: today, kg: 60.2 } });
+  assert.deepEqual((await readMeasurements()).weights, { 1: records[1], 2: { date: today, kg: 60.2 } });
   assert.equal(w.find("input").element.value, "");
 });
 
@@ -75,7 +75,7 @@ test("Weight: the journal's pill shows it, a select under it picks another; a le
   const pill = w.find("select.ui-weight__journal");
 
   assert.deepEqual(pill.findAll("option").map(o => o.text()), ["Skin", "Gut"]);
-  await pill.setValue(GUT); await nextTick();
+  await pill.setValue(String(GUT)); await nextTick();
   assert.equal(local["ui-journal"], GUT);   // this device remembers it
   const [levels, reasons] = w.findAll(".ui-weight__log-row");
 
@@ -86,7 +86,7 @@ test("Weight: the journal's pill shows it, a select under it picks another; a le
   assert.deepEqual((await readMeasurements()).journals[GUT].entries[today], { level: 2, reasons: ["🥛 milk"] });
   assert.equal(w.find(".ui-weight__log > .ui-btn--pill").exists(), false);   // no Save today
   // a reason with no level yet: nothing written
-  await w.find("select.ui-weight__journal").setValue(SKIN); await nextTick();
+  await w.find("select.ui-weight__journal").setValue(String(SKIN)); await nextTick();
   await w.findAll(".ui-weight__log-row")[1].findAll("button")[0].trigger("click"); await nextTick();
   assert.deepEqual((await readMeasurements()).journals[SKIN].entries, {});
 });
@@ -107,7 +107,7 @@ test("switching dashboard days loads and edits a journal day outside the chart",
   try {
     await flushPromises();
     await card.findAll(".ui-weight__modes button")[1].trigger("click");
-    await card.get("select.ui-weight__journal").setValue(SKIN);
+    await card.get("select.ui-weight__journal").setValue(String(SKIN));
     const [levels, reasons] = card.findAll(".ui-weight__log-row").map(row => row.findAll("button"));
     const selectedLevel = () => levels.findIndex(button => button.classes().includes("ui-btn--on"));
     assert.equal(selectedLevel(), 3);
@@ -149,9 +149,9 @@ test("Weight: ＋ after the journal's pill makes a new journal in its window and
     await title.setValue("Живот");
     await reason.setValue("🥛 молоко");
     await again.submit();
-    assert.deepEqual((await readMeasurements()).journals.j1,
+    assert.deepEqual((await readMeasurements()).journals[1],
       { name: "Живот", reasons: ["🥛 молоко"], lag: 0, entries: {} });
-    assert.equal(local["ui-journal"], "j1");
+    assert.equal(local["ui-journal"], 1);
     await w.setProps({ journals: await readJournals() });
     assert.ok(w.get(".ui-weight__modes").text().includes("Живот"));
   } finally { windows.restore(); }
@@ -209,7 +209,7 @@ test("Weight: the list opens the full dated journal history", async t => {
 
   try {
     await w.findAll(".ui-weight__modes button")[1].trigger("click");
-    await w.get("select.ui-weight__journal").setValue(SKIN);
+    await w.get("select.ui-weight__journal").setValue(String(SKIN));
     await w.get(".ui-weight__list").trigger("click");
     await flushPromises();
     const [history] = windows.all;
@@ -240,5 +240,5 @@ test("Weight: what's typed while the save writes stays in the field", async t =>
   release();
   await flushPromises();
   assert.equal(w.find("input").element.value, "60.4");
-  assert.deepEqual((await readMeasurements()).weights, { w1: { date: today, kg: 60.2 } });
+  assert.deepEqual((await readMeasurements()).weights, { 1: { date: today, kg: 60.2 } });
 });

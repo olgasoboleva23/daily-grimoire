@@ -22,6 +22,6 @@ export async function openDishForm(dish = null) {
   const types = settingsStore.dishTypes.map(t => ({ label: t.name, value: t.key }));
 
   return openWindow(DishFormWindow, {
-    id, dish: current ?? {}, before: id ? JSON.stringify(current) : null, products, types,
+    id, dish: current ?? {}, before: current ?? null, products, types,
   });
 }

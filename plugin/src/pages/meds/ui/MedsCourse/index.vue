@@ -13,13 +13,15 @@ import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
-import { markDose, openEditCourse, setCourseArchived, setDayNote } from "#/entities/course/index.js";
+import {
+  markDose, openEditCourse, setCourseArchived, setDayNote,
+} from "#/entities/course/index.js";
 import * as meds from "../../lib/meds.js";
 import { MedsSheet } from "../../model/medsSheet.js";
 import { playMark } from "#/shared/lib/sounds.js";
 
 const props = defineProps({
-  id: { type: String, required: true },
+  id: { type: Number, required: true },
   course: { type: Object, required: true },
   today: { type: String, required: true },
 });

@@ -1,4 +1,4 @@
-import { seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
+import { productMeal, dishMeal, seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FoodJournal } from "#/pages/food/model/foodJournal.js";
@@ -11,18 +11,17 @@ import { forFood } from "#/pages/food/lib/food.js";
 
 import { testDatabase, seedFood, seedMarket } from "./stubs/database.mjs";
 
-const MARKS = [{ tag: "m1", icon: "🍫", name: "какао" }];
+const MARKS = [{ id: 1, icon: "🍫", name: "какао" }];
 const FOOD = {
-  marks: MARKS, task: "t5",
-
+  marks: MARKS, task: 5,
 };
 const LOG = {
-  "2026-11-02": { eaten: ["m1", "m2"], note: "сыпь на подбородке" },
-  "2026-11-03": { eaten: ["m1"], note: "" },
+  "2026-11-02": { eaten: [productMeal(1), productMeal(2)], note: "сыпь на подбородке" },
+  "2026-11-03": { eaten: [productMeal(1)], note: "" },
 };
 
-const items = [{ id: "m1", type: "food", name: "каша с 4 ч", marks: ["m1"] },
-  { id: "m2", type: "food", name: "кофе с бзм", marks: ["m3"] }];
+const items = [{ id: 1, type: "food", name: "каша с 4 ч", marks: [1] },
+  { id: 2, type: "food", name: "кофе с бзм", marks: [3] }];
 
 async function seedJournal() {
   await seedMarket({ products: Object.fromEntries(items.map(({ id, ...item }) => [id, item])) });
@@ -37,8 +36,8 @@ test("food settings keep the training task and use the default marks until edite
   assert.equal(new FoodSettings({}).marks, DEFAULT_MARKS);
   await saveMarks([]);
   assert.deepEqual(await readFoodSettings(), { ...FOOD, marks: [] });
-  await setTrainingTask("t9");
-  assert.deepEqual(await readFoodSettings(), { marks: [], task: "t9" });
+  await setTrainingTask(9);
+  assert.deepEqual(await readFoodSettings(), { marks: [], task: 9 });
 });
 
 test("journal edits preserve other dates and drop a day after its last meal and note", async t => {
@@ -46,25 +45,25 @@ test("journal edits preserve other dates and drop a day after its last meal and 
   const { image } = await testDatabase(t);
   await seedJournal();
   const read = () => readLog(first, third);
-  assert.deepEqual(new FoodDay(LOG[first], first).eaten, ["m1", "m2"]);
+  assert.deepEqual(new FoodDay(LOG[first], first).eaten, [productMeal(1), productMeal(2)]);
   assert.equal(new FoodDay(LOG[first], first).note, LOG[first].note);
   assert.deepEqual(new FoodDay(undefined, third).eaten, []);
   assert.equal(new FoodDay(LOG[second], second).note, "");
-  await logEaten(second, "m2");
-  assert.deepEqual((await read())[second], { eaten: ["m1", "m2"], note: "" });
-  await logEaten(third, "m2");
-  assert.deepEqual((await read())[third], { eaten: ["m2"], note: "" });
+  await logEaten(second, productMeal(2));
+  assert.deepEqual((await read())[second], { eaten: [productMeal(1), productMeal(2)], note: "" });
+  await logEaten(third, productMeal(2));
+  assert.deepEqual((await read())[third], { eaten: [productMeal(2)], note: "" });
   await removeEaten(first, 1);
-  assert.deepEqual((await read())[first], { eaten: ["m1"], note: LOG[first].note });
+  assert.deepEqual((await read())[first], { eaten: [productMeal(1)], note: LOG[first].note });
   const before = image();
   await removeEaten(first, 5);
   assert.equal(image(), before);
   await setFoodNote(first, " прошло ");
   assert.equal((await read())[first].note, "прошло");
   await setFoodNote(second, "ок");
-  assert.deepEqual((await read())[second], { eaten: ["m1","m2"], note: "ок" });
+  assert.deepEqual((await read())[second], { eaten: [productMeal(1),productMeal(2)], note: "ок" });
   await setFoodNote(first, "");
-  assert.deepEqual((await read())[first], { eaten: ["m1"], note: "" });
+  assert.deepEqual((await read())[first], { eaten: [productMeal(1)], note: "" });
   await removeEaten(third, 0);
   assert.deepEqual(Object.keys(await read()), [first, second]);
   await setFoodNote(third, "ок");
@@ -73,7 +72,7 @@ test("journal edits preserve other dates and drop a day after its last meal and 
 });
 
 for (const [name, call] of [
-  ["meal date", () => logEaten("not a date", "m1")],
+  ["meal date", () => logEaten("not a date", productMeal(1))],
   ["removal index", () => removeEaten("2026-11-02", -1)],
   ["note text", () => setFoodNote("2026-11-02", 0)],
   ["mark name", () => saveMarks([{ icon: "A", name: " " }])],
@@ -97,18 +96,18 @@ test("foodWeek: a row per day: what was eaten with its marks, the marks counted,
   const courses = [forFood(new Course({ start: "2026-11-02", meds: [
     { name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 10 }] },
     { name: "баксет", code: "БА", times: [], ranges: [{ from: 1, to: 1 }] }, { name: "аевит", code: "АЕ" },
-  ], marks: { "2026-11-02": { "МА☀️": "✅", "БА": "❌" } } }, "c1"))];
+  ], marks: { "2026-11-02": { "МА☀️": "✅", "БА": "❌" } } }, 1))];
   const days = ["2026-11-02", "2026-11-03"];
   const [mon, tue] =
     new FoodJournal({ items, dishes: [], marks, log: LOG, journals, courses }).week(days);
 
   assert.deepEqual(mon.items.map(i => [i.id, i.name, i.icons]),
-    [["m1", "каша с 4 ч", "🍫"], ["m2", "кофе с бзм", "🥛↓"]]);
-  assert.deepEqual(mon.counts, { m1: 1, m2: 0, m3: 1 });
+    [[1, "каша с 4 ч", "🍫"], [2, "кофе с бзм", "🥛↓"]]);
+  assert.deepEqual(mon.counts, { 1: 1, 2: 0, 3: 1 });
   // the next day's
   assert.deepEqual(mon.journals, [{ name: "Skin", level: 2, reasons: ["🍰"], on: "2026-11-03" }]);
   // the course's medicines on that day: a short code each, the full name for its tip
-  assert.deepEqual(mon.courses, [{ id: "c1", name: "мастодинон, баксет, аевит", meds: [
+  assert.deepEqual(mon.courses, [{ id: 1, name: "мастодинон, баксет, аевит", meds: [
     { code: "МА", name: "мастодинон", taken: true },
     { code: "БА", name: "баксет", taken: false },
     { code: "АЕ", name: "аевит", taken: false },
@@ -133,7 +132,7 @@ test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 he
   const courses = [forFood(new Course({ start: "2026-11-02", marks: {}, meds: [
     { name: "мастодинон", code: "МА", times: [], ranges: [{ from: 1, to: 2 }, { from: 5, to: 6 }] },
     { name: "аевит", code: "АЕ", times: [], ranges: [{ from: 1, to: 6 }] },
-  ] }, "c1"))];
+  ] }, 1))];
   const days = ["2026-11-01", "2026-11-02", "2026-11-04", "2026-11-06", "2026-11-07", "2026-11-08"];
   const rows = new FoodJournal({ items: [], dishes: [], marks: [...DEFAULT_MARKS], log: {}, journals: [], courses }).week(days);
 
@@ -143,19 +142,19 @@ test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 he
 
 test("food choices show the replacement set; day counts use only the main ingredient", () => {
   const date = "2026-11-20";
-  const data = { items, dishes: [{ id: "d1", record: { name: "Meal", ingredients: [
-    { item: "m1", amount: { value: 100, unit: "g" }, alt: [
-      { item: "m2", amount: { value: 50, unit: "g" } }, { item: "m9", amount: null },
+  const data = { items, dishes: [{ id: 1, record: { name: "Meal", ingredients: [
+    { item: 1, amount: { value: 100, unit: "g" }, alt: [
+      { item: 2, amount: { value: 50, unit: "g" } }, { item: 9, amount: null },
     ] },
-  ] } }], marks: DEFAULT_MARKS, log: { [date]: { eaten: ["d1"] } } };
-  const choice = new FoodJournal({ ...data, today: date }).choices(new Map()).find(c => c.id === "d1");
-  assert.deepEqual(choice.ingredients, [`${items[0].name} / ${items[1].name} + m9`]);
+  ] } }], marks: DEFAULT_MARKS, log: { [date]: { eaten: [dishMeal(1)] } } };
+  const choice = new FoodJournal({ ...data, today: date }).choices(new Map()).find(c => c.kind === "dish" && c.id === 1);
+  assert.deepEqual(choice.ingredients, [`${items[0].name} / ${items[1].name} + 9`]);
   const [day] = new FoodJournal({ ...data, journals: [], courses: [] }).week([date]);
-  assert.deepEqual(day.counts, { m1: 1, m2: 0, m3: 0 });
+  assert.deepEqual(day.counts, { 1: 1, 2: 0, 3: 0 });
   const [gone] = Dish.list(data);
   assert.equal(gone.missing, true);
   assert.deepEqual(gone.ingredients[0],
-    { item: "m1", name: items[0].name, amount: { value: 100, unit: "g" }, alt: [
-      { item: "m2", name: items[1].name, amount: { value: 50, unit: "g" } }, { item: "m9", name: "m9", amount: null },
+    { item: 1, name: items[0].name, amount: { value: 100, unit: "g" }, alt: [
+      { item: 2, name: items[1].name, amount: { value: 50, unit: "g" } }, { item: 9, name: "9", amount: null, missing: true },
     ] });
 });

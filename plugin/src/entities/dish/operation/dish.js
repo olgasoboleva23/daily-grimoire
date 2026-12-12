@@ -19,7 +19,7 @@ class DishOperations extends RecordOperations {
     }
   }
 
-  addDish = values => this.save(() => this.add(contract.dish(values), "d", null), null);
+  addDish = values => this.save(() => this.add(contract.dish(values), null), null);
 
   editDish = (id, values, { before, offeredTypes } = {}) => {
     const check = current => {

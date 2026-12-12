@@ -5,7 +5,7 @@ export const catLabel = type => marketCats.find(c => c.type === type)?.label ?? 
 
 export function marketChoices(history, open, records) {
   const by = Object.fromEntries(Object.entries(records ?? {}).map(([id, r]) => [id, {
-    id, name: r.name, type: r.type, buys: 0, last: "", onList: open.has(id),
+    id: Number(id), name: r.name, type: r.type, buys: 0, last: "", onList: open.has(Number(id)),
   }]));
 
   for (const [key, h] of history.byItem) {

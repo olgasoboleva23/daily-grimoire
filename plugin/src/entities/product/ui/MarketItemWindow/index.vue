@@ -16,7 +16,7 @@ import { addProduct, editProduct } from "../../operation/product.js";
 
 const props = defineProps({
   name: { type: String, default: "" },        // new: the name typed in the search
-  id: { type: String, default: null },        // edit: its id
+  id: { type: Number, default: null },        // edit: its id
   before: { type: Object, default: null },    // edit: the record read from disk
   marks: { type: Array, default: () => [] },  // the food marks ({ tag, icon, name })
 });
@@ -27,14 +27,14 @@ const editing = !!props.id;
 const was = props.before ?? {};
 const v = reactive({
   name: editing ? was.name : props.name, type: was.type ?? null,
-  checked: Object.fromEntries(props.marks.map(m => [m.tag, (was.marks ?? []).includes(m.tag)])),
+  checked: Object.fromEntries(props.marks.map(m => [m.id, (was.marks ?? []).includes(m.id)])),
 });
 const ready = computed(() => filled(v.name) && (!editing || filled(v.type)));
 const { busy, run } = useWrite(emit);
 const label = m => `${m.icon} ${m.name}`;
 
 const save = () => run(() => {
-  const marks = props.marks.filter(m => v.checked[m.tag]).map(m => m.tag);
+  const marks = props.marks.filter(m => v.checked[m.id]).map(m => m.id);
 
   return editing
     ? editProduct(props.id, {
@@ -60,12 +60,12 @@ const save = () => run(() => {
     </UiField>
     <UiField
       v-for="m in marks"
-      :key="m.tag"
+      :key="m.id"
       :name="label(m)"
       description=""
       toggle
     >
-      <input v-model="v.checked[m.tag]" type="checkbox" :aria-label="label(m)">
+      <input v-model="v.checked[m.id]" type="checkbox" :aria-label="label(m)">
     </UiField>
   </UiWindow>
 </template>

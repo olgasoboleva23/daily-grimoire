@@ -1,3 +1,4 @@
+import { productMeal, dishMeal } from "./stubs/health.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DATABASE } from "#/shared/config/paths.js";
@@ -11,59 +12,59 @@ import { seedFood, seedMarket, testDatabase } from "./stubs/database.mjs";
 test("food frequency counts dates across history and reports the last date inside the interval", async t => {
   await testDatabase(t);
   await seedMarket({
-    products: { m1: { name: "Rice", type: "food" }, m2: { name: "Tea", type: "food" } },
-    dishes: { d1: { name: "Porridge", ingredients: [{ item: "m1", amount: null }] } },
+    products: { 1: { name: "Rice", type: "food" }, 2: { name: "Tea", type: "food" } },
+    dishes: { 1: { name: "Porridge", ingredients: [{ item: 1, amount: null }] } },
   });
   await seedFood({
-    "2026-12-01": { eaten: ["m1", "m2"] },
-    "2026-12-07": { eaten: ["m1", "m1", "d1"] },
-    "2026-12-08": { eaten: ["d1"] },
-    "2026-12-12": { eaten: ["m1", "d1"] },
+    "2026-12-01": { eaten: [productMeal(1), productMeal(2)] },
+    "2026-12-07": { eaten: [productMeal(1), productMeal(1), dishMeal(1)] },
+    "2026-12-08": { eaten: [dishMeal(1)] },
+    "2026-12-12": { eaten: [productMeal(1), dishMeal(1)] },
   });
   const frequency = await readFoodFrequency("2026-12-07", "2026-12-08");
 
   assert.equal(frequency.size, 3);
-  assert.deepEqual(frequency.get("m1"), { item: "m1", count: 3, last: "2026-12-07" });
-  assert.deepEqual(frequency.get("m2"), { item: "m2", count: 1, last: null });
-  assert.deepEqual(frequency.get("d1"), { item: "d1", count: 3, last: "2026-12-08" });
+  assert.deepEqual(frequency.get("product:1"), { item: productMeal(1), count: 3, last: "2026-12-07" });
+  assert.deepEqual(frequency.get("product:2"), { item: productMeal(2), count: 1, last: null });
+  assert.deepEqual(frequency.get("dish:1"), { item: dishMeal(1), count: 3, last: "2026-12-08" });
 });
 
 test("food edits persist alongside the same task occurrence across reopening", async t => {
   const { plugin, image, app, files, dirs, local, io } = await testDatabase(t);
-  await seedMarket({ products: { m1: { name: "Tea", type: "food" } } });
+  await seedMarket({ products: { 1: { name: "Tea", type: "food" } } });
   await taskDatabase.write(tables => {
-    tables.setRecord("t1", { name: "Test" });
-    tables.insert("- [ ] t1 [due:: 2026-12-11]", null, 3, 42);
+    tables.setRecord(1, { name: "Test" });
+    tables.insert({ raw: "- [ ] 1 [due:: 2026-12-11]", task_id: 1 }, null, 3, 42);
     return true;
   });
-  assert.equal(taskStore.records.get("t1").name, "Test");
+  assert.equal(taskStore.records.get(1).name, "Test");
   const row = await taskDatabase.read(tables => tables.row(42));
   assert.equal(row.position, 3);
   assert.equal(row.date, "2026-12-11");
-  await logEaten(row.date, "m1");
+  await logEaten(row.date, productMeal(1));
   const saved = image();
   plugin.unload();
   await testDatabase(t, { app, files, dirs, local, io });
   assert.equal(image(), saved);
-  assert.deepEqual(await readLog(row.date, row.date), { [row.date]: { eaten: ["m1"], note: "" } });
+  assert.deepEqual(await readLog(row.date, row.date), { [row.date]: { eaten: [productMeal(1)], note: "" } });
   assert.deepEqual(await taskDatabase.read(tables => tables.row(42)), row);
 });
 
 test("food and tasks share a write queue; a failed save preserves the last published week", async t => {
   const { files, image, io } = await testDatabase(t);
-  await seedMarket({ products: { m1: { name: "Tea", type: "food" }, m2: { name: "Toast", type: "food" } } });
+  await seedMarket({ products: { 1: { name: "Tea", type: "food" }, 2: { name: "Toast", type: "food" } } });
   const date = "2026-12-11";
   await Promise.all([
-    logEaten(date, "m1"), taskDatabase.write(tables => { tables.setRecord("t1", { name: "First" }); return true; }),
-    logEaten(date, "m1"), setFoodNote(date, "kept"),
+    logEaten(date, productMeal(1)), taskDatabase.write(tables => { tables.setRecord(1, { name: "First" }); return true; }),
+    logEaten(date, productMeal(1)), setFoodNote(date, "kept"),
   ]);
-  assert.equal(taskStore.records.get("t1").name, "First");
+  assert.equal(taskStore.records.get(1).name, "First");
   const synced = image(), revision = foodLogRevision.value;
   io.failing = 1;
-  await assert.rejects(logEaten(date, "m2"), /disk/);
+  await assert.rejects(logEaten(date, productMeal(2)), /disk/);
   assert.equal(image(), synced);
   assert.equal(foodLogRevision.value, revision);
-  assert.deepEqual(await readLog(date, date), { [date]: { eaten: ["m1", "m1"], note: "kept" } });
+  assert.deepEqual(await readLog(date, date), { [date]: { eaten: [productMeal(1), productMeal(1)], note: "kept" } });
   await setFoodNote(date, "new");
   files[DATABASE] = synced;
   await database.refresh();

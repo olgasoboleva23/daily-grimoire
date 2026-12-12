@@ -31,10 +31,10 @@ test("a food save refreshes only Food; replacing the file and reopening refresh 
 
   const originalImage = image();
   await taskDatabase.write(tables => {
-    tables.setRecord("t1", { name: "Fresh task" });
+    tables.setRecord(1, { name: "Fresh task" });
     return true;
   });
-  assert.equal(taskStore.records.get("t1").name, "Fresh task");
+  assert.equal(taskStore.records.get(1).name, "Fresh task");
 
   const originalRevisions = revisions();
   const originalProducts = products.products, originalEntries = shopping.entries;

@@ -80,7 +80,9 @@ const training = computed(() => {
   if (!id) return null;
   const done = taskStore.tasks.filter(t => t.id === id && t.isDone);
 
-  return { name: taskStore.records.get(id)?.name ?? id, days: new Set(done.map(t => t.doneOn)) };
+  const name = taskStore.records.get(id)?.name ?? String(id);
+
+  return { name, days: new Set(done.map(t => t.doneOn)) };
 });
 const journal = computed(() => new FoodJournal({
   ...d.value, ...week.value, task: training.value,
@@ -92,8 +94,8 @@ const columns = computed(() => [
   { key: "label", label: "День", class: "ui-food__day" },
   { key: "items", label: "Еда", class: "ui-food__items" },
   ...d.value.marks.map(m => ({
-    key: `mark:${m.tag}`, label: m.icon, align: "center", tip: m.name,
-    mobileLabel: m.name, tag: m.tag,
+    key: `mark:${m.id}`, label: m.icon, align: "center", tip: m.name,
+    mobileLabel: m.name, markId: m.id,
   })),
   ...week.value.journals.map((j, i) => ({
     key: `journal:${i}`, label: j.lag ? `${j.name} +${j.lag}д` : j.name, align: "center", i,
@@ -176,7 +178,9 @@ const act = async (write) => {
             @click="act(() => addEaten(row.date))"
           >＋</UiButton>
         </div>
-        <span v-else-if="col.tag" class="ui-food__count">{{ row.counts[col.tag] || "" }}</span>
+        <span v-else-if="col.markId" class="ui-food__count">
+          {{ row.counts[col.markId] || "" }}
+        </span>
         <span
           v-else-if="col.key.startsWith('journal:') && row.journals[col.i].level !== null"
           v-tip="row.journals[col.i].reasons.join(', ')"

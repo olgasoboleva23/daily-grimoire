@@ -1,6 +1,6 @@
 <!-- ✦ Marks (the food page's ⚙): the food marks as a table, a line each (Icon, Name), + one
      more, × one off. Save greyed until there is one and every line has both. Resolves true once
-     saveMarks wrote (a mark keeps its tag, a new one gets the next) -->
+     saveMarks wrote (a mark keeps its ID, a new one gets the next) -->
 <script setup>
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
@@ -10,7 +10,7 @@ import { groupsFilled, useWrite } from "#/shared/ui/Window/index.ts";
 import { saveMarks } from "#/entities/food-log/index.js";
 
 const props = defineProps({
-  marks: { type: Array, required: true },   // [{ tag, icon, name }]
+  marks: { type: Array, required: true },   // [{ id, icon, name }]
 });
 const emit = defineEmits(["done"]);
 

@@ -11,14 +11,14 @@ import { cycles } from "#/entities/cycle/model/repository/cycle.js";
 
 globalThis.window ??= {};
 window.moment = () => ({ format: () => "2026-11-08" });
-const journal = "j1";
+const journal = 1;
 
 for (const [name, change] of [
   ["cycle boundary", () => markDay("other", "2026-11-08")],
   ["cycle date", () => markDay("start", "2026-02-30")],
   ["journal level", () => logBody(journal, 4, [])],
   ["journal reasons", () => logBody(journal, 1, [null])],
-  ["missing journal", () => removeJournal("j2")],
+  ["missing journal", () => removeJournal(2)],
   ["reward price", () => buy("Tea", NaN, "2026-11-08")],
   ["document title", () => createDoc(KINDS.recipe, { title: "" })],
 ]) {
@@ -36,17 +36,17 @@ for (const [name, change] of [
 test("cycle buttons use the latest start and record each boundary only once", async t => {
   await testDatabase(t);
   const day = "2026-11-08";
-  const boundary = { kind: "end", start: day, day };
+  const boundary = { kind: "end", start: day, startId: 1, day };
   assert.deepEqual(await Promise.all([
     markDay("start", day), saveCycleDate(boundary, day), saveCycleDate(boundary, day),
   ]), [true, true, false]);
   assert.deepEqual(await cycles.all(), {
-    c1: { kind: "start", date: day }, c2: { kind: "end", date: day },
+    1: { kind: "start", date: day }, 2: { kind: "end", date: day },
   });
 });
 
 test("zero weight leaves the existing measurement untouched", async t => {
-  const weights = { w1: { date: "2026-11-08", kg: 70 } };
+  const weights = { 1: { date: "2026-11-08", kg: 70 } };
   await testDatabase(t);
   await seedMeasurements(weights);
   Notice.last = "";
@@ -58,5 +58,5 @@ test("zero weight leaves the existing measurement untouched", async t => {
 test("two first measurements on the same date create one row and keep the last value", async t => {
   await testDatabase(t);
   assert.deepEqual(await Promise.all([logWeight(65), logWeight(66)]), [true, true]);
-  assert.deepEqual((await readMeasurements()).weights, { w1: { date: "2026-11-08", kg: 66 } });
+  assert.deepEqual((await readMeasurements()).weights, { 1: { date: "2026-11-08", kg: 66 } });
 });

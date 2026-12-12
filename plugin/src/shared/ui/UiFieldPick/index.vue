@@ -8,7 +8,7 @@
 import { computed, inject, ref } from "vue";
 
 const props = defineProps({
-  modelValue: { type: [String, Array, Object], default: null },
+  modelValue: { type: [String, Number, Array, Object], default: null },
   pick: { type: Function, required: true },
   show: { type: Function, default: null },
   clear: { type: Boolean, default: true },

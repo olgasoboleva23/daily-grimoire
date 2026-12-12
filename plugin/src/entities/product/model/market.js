@@ -7,7 +7,7 @@ export class Market {
   constructor(entries, products) {
     const catalog = products ?? {};
     const all = Object.entries(entries ?? {})
-      .map(([id, entry]) => new MarketItem(entry, id, catalog[entry.item]));
+      .map(([id, entry]) => new MarketItem(entry, Number(id), catalog[entry.item]));
 
     this.missing = entries === null;
     this.records = activeItems(catalog);

@@ -2,9 +2,9 @@
 import { RecordModel } from "#/shared/lib/recordModel.js";
 
 export const DEFAULT_MARKS = [
-  { tag: "m1", icon: "🍫", name: "какао" },
-  { tag: "m2", icon: "🥛", name: "молоко" },
-  { tag: "m3", icon: "🥛↓", name: "безлактозное молоко" },
+  { id: 1, icon: "🍫", name: "какао" },
+  { id: 2, icon: "🥛", name: "молоко" },
+  { id: 3, icon: "🥛↓", name: "безлактозное молоко" },
 ];
 
 export class FoodSettings extends RecordModel {

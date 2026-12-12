@@ -1,13 +1,14 @@
 title: FoodLog
 definitions:
   date: { type: string, format: date, errorMessage: { format: choose a date } }
-  id: { type: string, minLength: 1, errorMessage: { minLength: choose an item } }
+  id: { type: integer, minimum: 1 }
   eaten:
     type: object
     additionalProperties: false
-    required: [date, id]
+    required: [date, kind, id]
     properties:
       date: { $ref: '#/definitions/date' }
+      kind: { type: string, enum: [product, dish] }
       id: { $ref: '#/definitions/id' }
   removal:
     type: object
@@ -31,6 +32,6 @@ definitions:
       additionalProperties: false
       required: [icon, name]
       properties:
-        tag: { type: [string, 'null'] }
+        id: { type: [integer, 'null'], minimum: 1 }
         icon: { $ref: '#/definitions/markText' }
         name: { $ref: '#/definitions/markText' }

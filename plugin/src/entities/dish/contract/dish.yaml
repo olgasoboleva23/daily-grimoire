@@ -20,7 +20,7 @@ definitions:
           additionalProperties: false
           required: [item]
           properties:
-            item: { type: string, minLength: 1, errorMessage: { minLength: choose a product } }
+            item: { type: integer, minimum: 1, errorMessage: { type: choose a product, minimum: choose a product } }
             amount: &amount
               default: null
               anyOf:
@@ -44,5 +44,5 @@ definitions:
                 type: [object, 'null']
                 additionalProperties: false
                 properties:
-                  item: { type: [string, 'null'] }
+                  item: { type: [integer, 'null'], minimum: 1 }
                   amount: *amount

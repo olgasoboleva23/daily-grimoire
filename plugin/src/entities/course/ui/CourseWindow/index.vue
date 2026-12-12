@@ -5,6 +5,7 @@
      resolves the new course's id (createCourse); edit "saved", "changed" or "gone" (saveCourse,
      against `before`: the values as read when the window opened; the notices are the write's) -->
 <script setup>
+import cloneDeep from "lodash/cloneDeep.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../../contract/course.js";
 import { computed, reactive } from "vue";
@@ -17,9 +18,9 @@ import { groupsFilled, useWrite } from "#/shared/ui/Window/index.ts";
 import { createCourse, saveCourse } from "../../operation/course.js";
 
 const props = defineProps({
-  id: { type: String, default: null },          // edit: its id
+  id: { type: Number, default: null },          // edit: its id
   values: { type: Object, default: null },      // edit: formValues(record)
-  before: { type: String, default: null },      // edit: those values as read, JSON
+  before: { type: Object, default: null },      // edit: those values as read
 });
 const emit = defineEmits(["done"]);
 
@@ -31,7 +32,7 @@ const TIMES = [
 const MEALS = [["перед едой", "before"], ["после еды", "after"], ["перед сном", "sleep"],
   ["неважно", "any"]].map(([label, value]) => ({ label, value }));
 // a copy (the values are JSON data): the window never changes what it was given
-const v = reactive(props.values ? JSON.parse(JSON.stringify(props.values))
+const v = reactive(props.values ? cloneDeep(props.values)
   : { meds: [], start: "", notes: "" });
 const ready = computed(() => groupsFilled(v.meds, ["name"]));
 const { busy, run } = useWrite(emit);

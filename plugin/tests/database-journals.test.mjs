@@ -43,5 +43,5 @@ test("edits affect one journal day; soft deletion retains its history and reserv
   assert.deepEqual(await readJournals(), []);
   assert.equal(await logBody(id, 2, [], "2026-12-11"), false);
   assert.deepEqual(await readJournalHistory(id), history);
-  assert.equal(await createJournal({ name: "Next", lag: 0, reasons: [] }), "j2");
+  assert.equal(await createJournal({ name: "Next", lag: 0, reasons: [] }), 2);
 });

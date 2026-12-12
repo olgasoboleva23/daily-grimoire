@@ -73,7 +73,7 @@ test("New medication course: a medicine's rows stacked, Start, Notes; Create gre
   assert.equal(greyed(w), false);
   await w.submit();
 
-  assert.equal(await running, "c1");
+  assert.equal(await running, 1);
   const [c1] = Object.values((await readCourses()));
 
   assert.equal(c1.start, "2026-11-08");
@@ -98,8 +98,8 @@ test("New medication course: days that don't read: the notice, the window stays 
 
   await text(group(w), 2).setValue("1-3");
   await w.submit();
-  assert.equal(await running, "c1");
-  assert.deepEqual((await readCourses()).c1.meds[0].ranges, [{ from: 1, to: 3 }]);
+  assert.equal(await running, 1);
+  assert.deepEqual((await readCourses())[1].meds[0].ranges, [{ from: 1, to: 3 }]);
 });
 
 test("New medication course: closed, nothing saved, no page opened", async t => {
@@ -114,8 +114,8 @@ test("New medication course: closed, nothing saved, no page opened", async t => 
 
 test("Edit medication course: its values (times checked, days as text); Save keeps the marks and "
   + "day notes", async t => {
-  await fixture(t, { c1: REC });
-  const running = flows.openEditCourse("c1");
+  await fixture(t, { 1: REC });
+  const running = flows.openEditCourse(1);
   const w = await windows.next();
 
   assert.equal(w.title, "✦ Edit medication course");
@@ -134,7 +134,7 @@ test("Edit medication course: its values (times checked, days as text); Save kee
   await w.submit();
 
   assert.equal(await running, "saved");
-  const c1 = (await readCourses()).c1;
+  const c1 = (await readCourses())[1];
 
   assert.deepEqual(c1.meds.map(m => m.name), ["Аевит", "Магний"]);
   assert.equal(c1.notes, "утром и вечером");
@@ -142,24 +142,24 @@ test("Edit medication course: its values (times checked, days as text); Save kee
 });
 
 test("Edit medication course: changed meanwhile, the notice; gone, no window", async t => {
-  await fixture(t, { c1: REC });
-  const running = flows.openEditCourse("c1");
+  await fixture(t, { 1: REC });
+  const running = flows.openEditCourse(1);
   const w = await windows.next();
 
-  await seedCourses({ c1: { ...REC, notes: "новее" } });
+  await seedCourses({ 1: { ...REC, notes: "новее" } });
   await w.submit();
   assert.equal(await running, "changed");
   assert.equal(Notice.last, "✦ the course changed meanwhile: open its window again");
-  assert.equal((await readCourses()).c1.notes, "новее");
+  assert.equal((await readCourses())[1].notes, "новее");
 
-  assert.equal(await flows.openEditCourse("c9"), undefined);
+  assert.equal(await flows.openEditCourse(9), undefined);
   assert.equal(Notice.last, "✦ that course is gone");
   assert.equal(windows.all.length, 0);
 });
 
 test("the New / Edit medication course commands open the window", async t => {
   const list = {};
-  const { app } = await fixture(t, { c1: REC });
+  const { app } = await fixture(t, { 1: REC });
 
   registerCommands({
     app, loadData: async () => ({}), addCommand: c => { list[c.id] = c.callback; },
@@ -180,9 +180,9 @@ test("the New / Edit medication course commands open the window", async t => {
 });
 
 test("invalid days stay in the edit window on Save even when the course changed", async t => {
-  await fixture(t, { c1: REC });
-  const running = flows.openEditCourse("c1"), w = await windows.next();
-  const latest = { c1: { ...REC, notes: "updated" } };
+  await fixture(t, { 1: REC });
+  const running = flows.openEditCourse(1), w = await windows.next();
+  const latest = { 1: { ...REC, notes: "updated" } };
   await seedCourses(latest);
 
   Notice.last = "";

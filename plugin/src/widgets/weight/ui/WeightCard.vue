@@ -10,7 +10,6 @@ const props = defineProps({
   day: { type: String, required: true },
   today: { type: String, required: true },
 });
-defineEmits(["drawn"]);
 
 const changes = [weightRevision, journalRevision, () => props.today];
 
@@ -31,6 +30,6 @@ async function loadWeight() {
     :load="loadWeight"
     :stores="changes"
   >
-    <WeightForm v-bind="data" @drawn="$emit('drawn')" />
+    <WeightForm v-bind="data" />
   </UiWidget>
 </template>

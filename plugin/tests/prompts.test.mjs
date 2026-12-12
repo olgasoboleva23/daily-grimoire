@@ -9,6 +9,7 @@ import { PROMPT_VARIABLES } from "#/pages/projects/lib/projects.js";
 import { ProjectPrompt } from "#/shared/config/projectPrompt.js";
 import { settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
 import { testDatabase } from "./stubs/database.mjs";
+import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig } from "./stubs/preferences.mjs";
 
 test("literal project text and an empty journal in a Start prompt", () => {
@@ -34,7 +35,7 @@ test("savePrompts trims both templates, updates the config and keeps other keys"
   await savePrompts({ promptStart: "  Start {Project_Name}\n", promptFinal: " Final " });
 
   assert.deepEqual(await storedConfig(), {
-    theme: "gothic", promptStart: "Start {Project_Name}", promptFinal: "Final",
+    dishTypes: DISH_TYPES, theme: "gothic", promptStart: "Start {Project_Name}", promptFinal: "Final",
   });
   assert.equal(settingsStore.promptStart, "Start {Project_Name}");
   assert.equal(settingsStore.promptFinal, "Final");
@@ -47,7 +48,7 @@ test("copyStartPrompt copies the filled template with the supplied task", async 
   Object.defineProperty(navigator, "clipboard", {
     configurable: true, value: { writeText: async text => values.push(text) },
   });
-  projectStore.projects = new Map(Object.entries({ p1: { name: "Garden", result: "A plan" } }));
+  projectStore.projects = new Map([[1, { name: "Garden", result: "A plan" }]]);
   applyConfig({ promptStart: "{Project_Name}\n{Project_Result}\n{Current_Task_Or_Input}" });
   t.after(() => {
     applyConfig({ promptStart: start });
@@ -56,7 +57,7 @@ test("copyStartPrompt copies the filled template with the supplied task", async 
     else delete navigator.clipboard;
   });
 
-  await copyStartPrompt("p1", "Choose seeds");
+  await copyStartPrompt(1, "Choose seeds");
   assert.deepEqual(values, ["Garden\nA plan\nChoose seeds"]);
   assert.equal(Notice.last, "Промпт скопирован");
 });

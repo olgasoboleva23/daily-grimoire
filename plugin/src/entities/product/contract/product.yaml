@@ -10,7 +10,7 @@ definitions:
         type: string
         enum: [food, care, pet, home, health, other]
         errorMessage: { enum: choose a category }
-      marks: { type: array, items: { type: string } }
+      marks: { type: array, items: { type: integer, minimum: 1 } }
   requests:
     type: array
     items:
@@ -18,6 +18,6 @@ definitions:
       additionalProperties: false
       required: [item]
       properties:
-        item: { type: string, pattern: '^m\d+$' }
+        item: { type: integer, minimum: 1 }
         dish: &text { type: string, default: '', transform: [trim] }
         amount: *text

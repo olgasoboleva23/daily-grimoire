@@ -25,7 +25,6 @@ import { settingsStore, DATABASE } from "#/shared/config/index.js";
 import { MarketOverview } from "../model/marketOverview.js";
 
 const props = defineProps({ today: { type: String, required: true } });
-const emit = defineEmits(["drawn"]);
 const productCatalogStore = useProductCatalogStore();
 const shoppingListStore = useShoppingListStore();
 const overview = computed(() => {
@@ -62,7 +61,6 @@ watch(overview, ({ groups }) => {
   const shown = new Set(groups.flatMap(g => g.rows.map(key)));
 
   for (const k of bought) if (!shown.has(k)) bought.delete(k);
-  emit("drawn");
 }, { flush: "post" });
 </script>
 

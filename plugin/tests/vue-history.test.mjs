@@ -50,7 +50,7 @@ test("Cycle dates shows every recorded boundary, including older cycles, newest 
 test("Weight list includes measurements older than its chart", async t => {
   const recent = { date: "2026-10-10", kg: 61.5 };
   await testDatabase(t);
-  await seedMeasurements({ w1: recent, w2: { date: "2025-02-01", kg: 60 } });
+  await seedMeasurements({ 1: recent, 2: { date: "2025-02-01", kg: 60 } });
   await checkWindow(weight, { today: recent.date, day: recent.date, records: [recent], journals: [] }, "✦ list", "Weight history", [
     ["2026-10-10", "61.5 kg"], ["2025-02-01", "60 kg"],
   ]);
@@ -59,12 +59,12 @@ test("Weight list includes measurements older than its chart", async t => {
 test("Market history keeps repeated purchases and past purchases of archived items", async t => {
   await testDatabase(t);
   await seedMarket({
-    products: { m1: { name: "Tea", type: "food" }, m2: { name: "Pear", type: "food", deleted: true },
-      m3: { name: "Rice", type: "food" } },
-    list: { 1: { item: "m2", done: "2025-01-01" },
-      2: { item: "m1", done: "2026-02-01" },
-      3: { item: "m1", done: "2026-02-01" },
-      4: { item: "m3", done: null } },
+    products: { 1: { name: "Tea", type: "food" }, 2: { name: "Pear", type: "food", deleted: true },
+      3: { name: "Rice", type: "food" } },
+    list: { 1: { item: 2, done: "2025-01-01" },
+      2: { item: 1, done: "2026-02-01" },
+      3: { item: 1, done: "2026-02-01" },
+      4: { item: 3, done: null } },
   });
   await checkWindow(celestialMarket, { today: "2026-10-10" }, "✦ history", "Market history", [
     ["2026-02-01", "Tea"], ["2026-02-01", "Tea"], ["2025-01-01", "Pear"],
@@ -73,7 +73,7 @@ test("Market history keeps repeated purchases and past purchases of archived ite
 
 test("Market history can be opened before the first purchase", async t => {
   await testDatabase(t);
-  await seedMarket({ products: { m3: { name: "Rice", type: "food" } },
-    list: { 1: { item: "m3", done: null } } });
+  await seedMarket({ products: { 3: { name: "Rice", type: "food" } },
+    list: { 1: { item: 3, done: null } } });
   await checkWindow(celestialMarket, { today: "2026-10-10" }, "✦ history", "Market history", []);
 });

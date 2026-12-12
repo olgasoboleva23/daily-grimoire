@@ -25,9 +25,9 @@ import { addDish, editDish } from "#/entities/dish/index.js";
 import { noteName, pickRecipeNote } from "../pickRecipeNote.js";
 
 const props = defineProps({
-  id: { type: String, default: null },            // edit: its id
+  id: { type: Number, default: null },            // edit: its id
   dish: { type: Object, default: () => ({}) },     // the record, or { name } for a new one
-  before: { type: String, default: null },         // edit: the record as read, JSON
+  before: { type: Object, default: null },         // edit: the record as read
   products: { type: Map, required: true },         // the food products' names by id
   types: { type: Array, required: true },          // [{ label, value }]: ⚙ Settings' dish types
 });

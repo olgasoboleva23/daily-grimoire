@@ -123,7 +123,7 @@ test("opening a project is a history step; ← list too", async () => {
   await ready;
   await leaf.setViewState({ state: {} });
   await view.go("projects");
-  await view.go("projects", { open: "p1" });
+  await view.go("projects", { open: 1 });
   await view.go("projects", { open: null });
   assert.deepEqual(leaf.results.map(r => r.history), [undefined, true, true, true]);
   assert.equal(view.state.projects.open, null);
@@ -367,7 +367,7 @@ test("Medication route follows database replacement and marks, and stops reading
   const { app, files, image } = await testDatabase(t);
   const { database } = await import("#/shared/db/connection.js");
   const empty = image();
-  await seedCourses({ c1: {
+  await seedCourses({ 1: {
     start: "2026-11-13", meds: [{ name: "Тест", code: "ТЕ", times: ["morning", "evening"], ranges: [{ from: 1, to: 2 }] }],
     notes: "", marks: {}, dayNotes: {},
   } });
@@ -388,7 +388,7 @@ test("Medication route follows database replacement and marks, and stops reading
   assert.equal(view.contentEl.shadowRoot.querySelectorAll(".ui-meds__chip").length, 2);
   view.contentEl.shadowRoot.querySelector(".ui-meds__chip").click();
   await flushPromises();
-  assert.equal((await readCourses()).c1.marks["2026-11-13"]["ТЕ☀️"], "✅");
+  assert.equal((await readCourses())[1].marks["2026-11-13"]["ТЕ☀️"], "✅");
   assert.equal(view.contentEl.shadowRoot.querySelector(".ui-meds__chip").dataset.mark, "✅");
   await view.go("projects");
   const read = t.mock.method(courses, "all");

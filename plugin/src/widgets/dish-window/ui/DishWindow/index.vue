@@ -18,14 +18,14 @@ import { removeDish, portionIngredients } from "#/entities/dish/index.js";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
-  dish: { type: String, required: true },
+  dish: { type: Number, required: true },
 });
 const ctx = inject(WINDOW);
 
 const data = ref(null);
 const d = computed(() => data.value?.dishes.find(x => x.id === props.dish) ?? null);
 const marks = computed(() =>
-  (data.value?.marks ?? []).filter(m => d.value?.marks.includes(m.tag)));
+  (data.value?.marks ?? []).filter(m => d.value?.marks.includes(m.id)));
 const steps = ref(null);
 const factor = ref(1);
 const portions = [0.5, 1, 2, 3, 4];
@@ -85,7 +85,7 @@ const remove = () => act(async () => {
     <div v-if="data && !d" class="ui-dish__empty">This dish is gone</div>
     <div v-else-if="d" class="ui-dish">
       <div v-if="marks.length" class="ui-dish__marks">
-        <span v-for="m in marks" :key="m.tag" class="ui-dish__mark">{{ m.icon }} {{ m.name }}</span>
+        <span v-for="m in marks" :key="m.id" class="ui-dish__mark">{{ m.icon }} {{ m.name }}</span>
       </div>
       <UiField v-if="ingredients.some(i => i.amount || i.alt.some(a => a.amount))" name="Порции">
         <select v-model="factor" class="dropdown" aria-label="Порции">
@@ -96,14 +96,14 @@ const remove = () => act(async () => {
         <li
           v-for="(i, n) in ingredients"
           :key="n"
-          :class="['ui-dish__ingredient', { 'ui-dish__ingredient--gone': i.name === i.item }]"
+          :class="['ui-dish__ingredient', { 'ui-dish__ingredient--gone': i.missing }]"
         >
           <span class="ui-dish__product">{{ i.name }}</span>
           <span v-if="i.amount" class="ui-dish__amount">{{ i.amount }} <small v-if="i.original">· исходное количество</small></span>
           <div
             v-for="(a, k) in i.alt"
             :key="k"
-            :class="['ui-dish__alt', { 'ui-dish__alt--gone': a.name === a.item }]"
+            :class="['ui-dish__alt', { 'ui-dish__alt--gone': a.missing }]"
           >
             ↳ <span class="ui-dish__product">{{ a.name }}</span>
             <span v-if="a.amount" class="ui-dish__amount">{{ a.amount }} <small v-if="a.original">· исходное количество</small></span>

@@ -20,12 +20,14 @@ export class Dish extends RecordModel {
         const replacement = products.get(item);
 
         if (!replacement) missing = true;
-        return { item, amount, name: replacement?.name ?? item };
+        return { item, amount, ...(!replacement && { missing: true }),
+          name: replacement?.name ?? String(item) };
       });
 
       if (!product) missing = true;
       for (const tag of product?.marks ?? []) marks.add(tag);
-      return { item, amount, name: product?.name ?? item, alt: alternatives };
+      return { item, amount, ...(!product && { missing: true }),
+        name: product?.name ?? String(item), alt: alternatives };
     });
 
     this._ingredients = ingredients;

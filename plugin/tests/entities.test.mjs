@@ -122,37 +122,37 @@ test("WeightLog: entries by date, the last one, a day set", async t => {
   globalThis.window = { moment: () => ({ format: () => "2026-10-23" }) };
   const old = { date: "2026-10-21", kg: 70.1 };
   await testDatabase(t);
-  await seedMeasurements({ w8: old });
+  await seedMeasurements({ 8: old });
   await logWeight("70,5");
-  assert.deepEqual((await readMeasurements()).weights, { w8: old, w9: { date: "2026-10-23", kg: 70.5 } });
+  assert.deepEqual((await readMeasurements()).weights, { 8: old, 9: { date: "2026-10-23", kg: 70.5 } });
   await logWeight(71);
-  assert.deepEqual((await readMeasurements()).weights, { w8: old, w9: { date: "2026-10-23", kg: 71 } });
+  assert.deepEqual((await readMeasurements()).weights, { 8: old, 9: { date: "2026-10-23", kg: 71 } });
 });
 
 test("MarketItem: its name and category from its record; without one, its id", () => {
   const rec = { name: "green tea", type: "food" };
-  const i = new MarketItem({ item: "m1", done: "2026-11-09" }, "l3", rec);
-  assert.deepEqual([i.id, i.item, i.name, i.type, i.isDone, i.doneOn], ["l3", "m1", "green tea", "food", true, "2026-11-09"]);
-  const missing = new MarketItem({ item: "m3", done: null }, "l4");
-  assert.equal(missing.name, "m3"); assert.equal(missing.type, "other");
-  assert.equal(new MarketItem(i.record, "l3", { type: "gone" }).category, "other");
-  assert.equal(new MarketItem(i.record, "l3", { type: "pet" }).category, "pet");
+  const i = new MarketItem({ item: 1, done: "2026-11-09" }, 3, rec);
+  assert.deepEqual([i.id, i.item, i.name, i.type, i.isDone, i.doneOn], [3, 1, "green tea", "food", true, "2026-11-09"]);
+  const missing = new MarketItem({ item: 3, done: null }, 4);
+  assert.equal(missing.name, "3"); assert.equal(missing.type, "other");
+  assert.equal(new MarketItem(i.record, 3, { type: "gone" }).category, "other");
+  assert.equal(new MarketItem(i.record, 3, { type: "pet" }).category, "pet");
   assert.equal(catLabel("other"), "✦ Other"); assert.equal(catLabel("gone"), "gone");
 });
 
 test("Market: purchase history and open items from list records", () => {
   const items = [
-    new MarketItem({ item: "m1", done: "2026-10-02" }, "l1", { name: "tea", type: "food" }),
-    new MarketItem({ item: "m2", done: null }, "l2", { name: "soap", type: "care" }),
-    new MarketItem({ item: "m3", done: "2026-10-01" }, "l3", { name: "rice", type: "food" }),
+    new MarketItem({ item: 1, done: "2026-10-02" }, 1, { name: "tea", type: "food" }),
+    new MarketItem({ item: 2, done: null }, 2, { name: "soap", type: "care" }),
+    new MarketItem({ item: 3, done: "2026-10-01" }, 3, { name: "rice", type: "food" }),
   ];
   const market = new Market(Object.fromEntries(items.map(i => [i.id, i.record])),
     Object.fromEntries(items.map(i => [i.item, i.product])));
   assert.deepEqual(market.purchases, [
-    { id: "m1", name: "tea", type: "food", date: "2026-10-02" },
-    { id: "m3", name: "rice", type: "food", date: "2026-10-01" },
+    { id: 1, name: "tea", type: "food", date: "2026-10-02" },
+    { id: 3, name: "rice", type: "food", date: "2026-10-01" },
   ]);
-  assert.deepEqual([...market.open], ["m2"]);
+  assert.deepEqual([...market.open], [2]);
 });
 
 test("paydays: the 16th and the 30th (a short month's last day), a weekend one on the Friday before", () => {
@@ -191,25 +191,25 @@ test("CycleLog.last: the latest finished cycles, their length and period length"
 
 test("body journal saves an entry by date without changing other dates or journals", async t => {
   const filesOnDisk = {
-    j1: { name: "Skin", reasons: ["rain, sleep"], lag: 1, entries: {
+    1: { name: "Skin", reasons: ["rain, sleep"], lag: 1, entries: {
       "2026-10-30": { level: 2, reasons: ["rain, sleep"] },
       "2026-10-31": { level: 0, reasons: [] },
     } },
-    j2: { name: "Energy", reasons: [], lag: 0, entries: {} },
+    2: { name: "Energy", reasons: [], lag: 0, entries: {} },
   };
   await testDatabase(t);
   await seedMeasurements({}, filesOnDisk);
-  assert.equal(await logBody("j1", 1, ["rain, sleep"], "2026-10-31"), true);
-  assert.equal(await logBody("j2", 3, [], "2026-11-01"), true);
+  assert.equal(await logBody(1, 1, ["rain, sleep"], "2026-10-31"), true);
+  assert.equal(await logBody(2, 3, [], "2026-11-01"), true);
   assert.deepEqual((await readMeasurements()).journals, {
-    j1: { ...filesOnDisk.j1, entries: {
+    1: { ...filesOnDisk[1], entries: {
       "2026-10-30": { level: 2, reasons: ["rain, sleep"] },
       "2026-10-31": { level: 1, reasons: ["rain, sleep"] },
     } },
-    j2: { ...filesOnDisk.j2, entries: { "2026-11-01": { level: 3, reasons: [] } } },
+    2: { ...filesOnDisk[2], entries: { "2026-11-01": { level: 3, reasons: [] } } },
   });
   const [energy, skin] = await readJournals();
-  assert.equal(energy.id, "j2");
+  assert.equal(energy.id, 2);
   assert.deepEqual(skin.entries.get("2026-10-31"), {
     date: "2026-10-31", level: 1, reasons: ["rain, sleep"],
   });
@@ -233,7 +233,7 @@ test("the morning summary: today's open tasks and the overdue ones as the calend
 
 test("MarketItem shows recipe needs in the order they were added", () => {
   const needs = [{ dish: "Stew", amount: "900 g" }, { dish: "Soup", amount: "" }];
-  const item = new MarketItem({ item: "m1", done: "2026-11-24", needs }, "l7");
+  const item = new MarketItem({ item: 1, done: "2026-11-24", needs }, 7);
   assert.deepEqual(item.needs, needs);
   assert.equal(item.doneOn, "2026-11-24");
 });

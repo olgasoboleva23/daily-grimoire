@@ -7,7 +7,7 @@ import { vTip } from "#/shared/ui/tooltip.js";
 
 defineProps({
   tabs: { type: Array, required: true },
-  modelValue: { type: String, default: null },
+  modelValue: { type: [String, Number], default: null },
   onBackground: { type: Boolean, default: false },
   scroll: { type: Boolean, default: false },
 });

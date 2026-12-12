@@ -22,5 +22,5 @@ export async function openEditCourse(id) {
   if (!rec) return void say("that course is gone");
   const values = contract.formValues(rec);
 
-  return openWindow(CourseWindow, { id, values, before: JSON.stringify(values) });
+  return openWindow(CourseWindow, { id, values, before: values });
 }

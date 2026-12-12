@@ -9,7 +9,7 @@ export class MarketItem extends RecordModel {
   }
 
   get item() { return this.record.item; }
-  get name() { return this.product?.name ?? this.item; }
+  get name() { return this.product?.name ?? String(this.item); }
   get type() { return this.product?.type ?? "other"; }
   get category() { return catOf(this.type); }
   get doneOn() { return this.record.done; }

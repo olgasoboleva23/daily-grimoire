@@ -8,7 +8,6 @@ import { Search } from "#/shared/ui/Search/index.ts";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { readFoodCatalog } from "#/features/food-catalog/index.js";
 import { logEaten, readFoodFrequency, readMarks } from "#/entities/food-log/index.js";
-import { readDish } from "#/entities/dish/index.js";
 import { openEditItem, openNewProduct } from "#/entities/product/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 
@@ -37,12 +36,7 @@ export async function addEaten(date) {
 
   if (pick.create === "product") id = await openNewProduct(pick.name, readMarks);
   if (pick.create === "dish") id = await openDishForm({ name: pick.name });
-  if (id) await logEaten(date, id);
+  if (id) await logEaten(date, { kind: pick.create ?? pick.kind, id });
 }
 
-export async function editEaten(id) {
-  if (id.startsWith("m")) return openEditItem(id, readMarks);
-  const dish = await readDish(id);
-
-  if (dish) return openDishForm({ ...dish, id });
-}
+export const editEaten = id => openEditItem(id, readMarks);

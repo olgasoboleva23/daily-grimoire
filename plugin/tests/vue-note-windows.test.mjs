@@ -108,15 +108,15 @@ test("New journal: Title, a list of reasons, Days after a meal 0; Create greyed 
     await w.submit();
 
     const id = await running;
-    assert.equal(id, "j1");
+    assert.equal(id, 1);
     assert.deepEqual((await readMeasurements()).journals[id],
       { name: "Skin", reasons: ["🍰 sweets", "😴 sleep"], lag: 1, entries: {} });
   });
 
 test("Buy reward: Name and a number Cost required; not enough gold: a notice, false", async t => {
   await testDatabase(t);
-  setMaster("- [x] t1");
-  setTaskRecords({ t1: { difficulty: "epic" } });
+  setMaster("- [x] 1");
+  setTaskRecords({ 1: { difficulty: "epic" } });
   const poor = openWindow(win.buy);
   const w = await windows.next();
 
@@ -141,7 +141,7 @@ test("Buy reward: Name and a number Cost required; not enough gold: a notice, fa
   await inputs(again)[1].setValue("1");
   await again.submit();
   assert.equal(await rich, true);
-  assert.deepEqual(await purchases.get("p1"), { date: "2026-11-20", name: "Tea", price: 1 });
+  assert.deepEqual(await purchases.get(1), { date: "2026-11-20", name: "Tea", price: 1 });
   setMaster("");
   setTaskRecords({});
 });
@@ -339,7 +339,7 @@ test("the New … commands: their windows, then the new note opened in a tab", a
   await inputs(pick)[0].setValue("Energy");
   await pick.submit();
   await journal;
-  assert.equal((await readMeasurements()).journals.j1.name, "Energy");
+  assert.equal((await readMeasurements()).journals[1].name, "Energy");
   assert.deepEqual(opened, [`${KINDS.recipe.folder}/Plum pie.md`]);
 });
 

@@ -37,7 +37,7 @@ const C2 = {
 const tick = () => new Promise(r => setTimeout(r));
 
 // the page over the seeded courses, as its block draws it
-async function page(t, recs = { c2: C2, c1: C1 }) {
+async function page(t, recs = { 2: C2, 1: C1 }) {
   const stub = await testDatabase(t);
   await seedCourses(recs);
   const state = reactive({ data: await loadMeds() });
@@ -86,19 +86,19 @@ test("MedsCourse: a tick or a chip goes round at once and writes its key; a note
 
   await todayTicks[0].trigger("click"); await tick();
   assert.equal(todayTicks[0].attributes("data-mark"), "✅");
-  assert.equal((await readCourses()).c1.marks["2026-11-08"]["АЕ"], "✅");
+  assert.equal((await readCourses())[1].marks["2026-11-08"]["АЕ"], "✅");
   assert.equal(w.findAll(".ui-meds__chip")[2].attributes("data-mark"), "✅");   // the chip follows
   // a chip: ✅ → ❌, the grid's cell follows
   await w.findAll(".ui-meds__chip")[0].trigger("click");
   assert.equal(w.findAll(".ui-meds__chip")[0].attributes("data-mark"), "❌");
   await tick();
-  assert.equal((await readCourses()).c1.marks["2026-11-08"]["МГ☀️"], "❌");
+  assert.equal((await readCourses())[1].marks["2026-11-08"]["МГ☀️"], "❌");
   assert.equal(todayTicks[1].attributes("data-mark"), "❌");
   const input = w.find(".ui-meds__row--future .ui-meds__note-input");
 
   input.element.value = "забыла | поездка";
   await input.trigger("change"); await tick();
-  assert.equal((await readCourses()).c1.dayNotes["2026-11-09"], "забыла | поездка");
+  assert.equal((await readCourses())[1].dayNotes["2026-11-09"], "забыла | поездка");
 });
 
 test("MedsCourse: a write that fails puts the mark and the note back, and says so", async t => {
@@ -124,7 +124,7 @@ test("MedsCourse: a write that fails puts the mark and the note back, and says s
 test("MedsCourse: a course deleted meanwhile: the mark goes back, said", async t => {
   const { w } = await page(t);
 
-  await seedCourses({ c2: C2 });
+  await seedCourses({ 2: C2 });
   await w.find(".ui-meds__row--future .ui-meds__tick").trigger("click"); await tick(); await tick();
   assert.equal(w.find(".ui-meds__row--future .ui-meds__tick").attributes("data-mark"), "☐");
   assert.equal(Notice.last, "✦ that course is gone");
@@ -142,7 +142,7 @@ test("MedsCourse: ✎ in the Курс card edits the course shown", async t => {
     const edit = await windows.next();
 
     assert.equal(edit.title, "✦ Edit medication course");
-    assert.equal(edit.props.id, "c2");
+    assert.equal(edit.props.id, 2);
     await edit.close();
   } finally { windows.restore(); }
 });
@@ -154,7 +154,7 @@ test("MedsPage: no courses yet says how to make one", async t => {
 });
 
 test("archive and restore a course through its card, including the last active course", async t => {
-  const { w, state } = await page(t, { c1: C1, c2: { ...C2, archived: true } });
+  const { w, state } = await page(t, { 1: C1, 2: { ...C2, archived: true } });
   const refresh = async () => {
     await tick();
     state.data = await loadMeds();
@@ -165,23 +165,23 @@ test("archive and restore a course through its card, including the last active c
   assert.equal(archive.text(), "🗃️");
   await archive.trigger("click");
   await refresh();
-  assert.deepEqual((await readCourses()).c1, { ...C1, archived: true });
+  assert.deepEqual((await readCourses())[1], { ...C1, archived: true });
   assert.equal(w.get('.ui-tabs__tab--on').text(), "Архив");
-  await w.get('[data-tab="c2"]').trigger("click");
+  await w.get('[data-tab="2"]').trigger("click");
   assert.equal(w.get(".ui-meds__tick").attributes("data-mark"), "✅");
   const restore = w.get('.ui-card__title [aria-label="Вернуть из архива"]');
   assert.equal(restore.text(), "↩️");
   await restore.trigger("click");
   await refresh();
-  await w.get('[data-tab="c2"]').trigger("click");
+  await w.get('[data-tab="2"]').trigger("click");
   assert.equal(w.get('.ui-card__title [aria-label="В архив"]').text(), "🗃️");
-  assert.deepEqual((await readCourses()).c2, { ...C2, archived: false });
+  assert.deepEqual((await readCourses())[2], { ...C2, archived: false });
 });
 
 test("MedsCourse checks a stale dose against the saved course and restores its cell", async t => {
   const { w } = await page(t);
   const narrowed = { ...C1, meds: [C1.meds[1]] };
-  const latest = { c1: narrowed, c2: C2 };
+  const latest = { 1: narrowed, 2: C2 };
   await seedCourses(latest);
   const cell = w.find(".ui-meds__row--today .ui-meds__tick");
 

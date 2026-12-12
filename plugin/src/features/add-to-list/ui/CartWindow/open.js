@@ -6,7 +6,7 @@ import CartWindow from "./index.vue";
 
 export async function openCart(dish, ingredients = portionIngredients(dish.ingredients, 1)) {
   const records = await readItems({ includeDeleted: true });
-  const archived = new Set(Object.keys(records).filter(id => records[id].deleted));
+  const archived = new Set(Object.keys(records).filter(id => records[id].deleted).map(Number));
 
   return openWindow(CartWindow, { dish: { name: dish.name, ingredients }, archived });
 }

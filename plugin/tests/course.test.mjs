@@ -3,7 +3,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Course, contract } from "#/entities/course/index.js";
 import { dayLabel } from "#/shared/lib/dates.js";
-import { markDose, setDayNote } from "#/entities/course/index.js";
+import { database } from "#/shared/db/connection.js";
+import { query } from "#/shared/db/query.js";
+import { markDose, setCourseArchived, setDayNote } from "#/entities/course/index.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedCourses, readCourses } from "./stubs/health.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
@@ -52,20 +54,27 @@ test("a record's course: a column per medicine and time, a row per day, today's 
 
 test("course operations clear an empty mark, day or note and preserve other entries", async t => {
   await testDatabase(t);
-  await seedCourses({ c1: REC });
-  const course = async () => new Course((await readCourses()).c1);
+  await seedCourses({ 1: REC });
+  const course = async () => new Course((await readCourses())[1]);
   const copy = structuredClone(REC);
+  const untouched = () => database.read(db => ({
+    medicines: query(db, "SELECT * FROM course_medicines WHERE course_id=1 ORDER BY position"),
+    marks: query(db, "SELECT * FROM course_marks WHERE date='2026-11-07' ORDER BY id"),
+  }));
+  const savedRows = await untouched();
 
-  await markDose("c1", "2026-11-08", "МГ☀️", "☐");
+  await markDose(1, "2026-11-08", "МГ☀️", "☐");
   assert.deepEqual((await course()).marks["2026-11-08"], { "ХХ": "✅" });
-  await markDose("c1", "2026-11-09", "МГ☀️", "✅");
+  await markDose(1, "2026-11-09", "МГ☀️", "✅");
   assert.deepEqual((await course()).marks["2026-11-09"], { "МГ☀️": "✅" });
-  await markDose("c1", "2026-11-09", "МГ☀️", "☐");
+  await markDose(1, "2026-11-09", "МГ☀️", "☐");
   assert.equal("2026-11-09" in (await course()).marks, false);
-  await setDayNote("c1", "2026-11-08", "  ");
+  await setDayNote(1, "2026-11-08", "  ");
   assert.equal("2026-11-08" in (await course()).dayNotes, false);
-  await setDayNote("c1", "2026-11-09", " тошнило ");
+  await setDayNote(1, "2026-11-09", " тошнило ");
   assert.equal((await course()).dayNotes["2026-11-09"], "тошнило");
+  await setCourseArchived(1, true);
+  assert.deepEqual(await untouched(), savedRows);
   assert.deepEqual(REC, copy);
 });
 
@@ -115,7 +124,7 @@ test("course times reopen as checkboxes and keep the existing mark keys after sa
   const after = new MedsSheet(new Course(saved), "2026-11-08");
   for (const field of ["columns", "rows", "today", "day", "days", "taken", "due", "intake"])
     assert.deepEqual(after[field], before[field], field);
-  const foodBefore = forFood(new Course(REC, "c1")), foodAfter = forFood(new Course(saved, "c1"));
+  const foodBefore = forFood(new Course(REC, 1)), foodAfter = forFood(new Course(saved, 1));
   for (const field of ["name", "meds", "taken"]) assert.deepEqual(foodAfter[field], foodBefore[field]);
   assert.deepEqual([foodAfter.course.start, foodAfter.course.days],
     [foodBefore.course.start, foodBefore.course.days]);
@@ -152,22 +161,22 @@ test("courseOf / edited: a code per medicine, unique, kept through a rename", ()
 });
 
 test("forFood: the codes taken by day; courseList: running first, then the newest", () => {
-  const food = forFood(new Course(REC, "c1"));
+  const food = forFood(new Course(REC, 1));
 
   assert.deepEqual(food.taken.get("2026-11-07"), new Set(["АЕ", "МА"]));
-  assert.deepEqual([food.course.id, food.name, food.course.days], ["c1", "Аевит, Магний", 3]);
+  assert.deepEqual([food.course.id, food.name, food.course.days], [1, "Аевит, Магний", 3]);
   const list = courseList({
-    c1: new Course(REC), c2: new Course({ ...REC, start: "2026-11-09" }),
-    c3: new Course({ ...REC, start: "2026-10-01" }),
+    1: new Course(REC), 2: new Course({ ...REC, start: "2026-11-09" }),
+    3: new Course({ ...REC, start: "2026-10-01" }),
   }, "2026-11-08");
 
-  assert.deepEqual(list.map(c => c.id), ["c1", "c2", "c3"]);
+  assert.deepEqual(list.map(c => c.id), [1, 2, 3]);
   assert.deepEqual(list.map(c => c.running), [true, false, false]);
   assert.deepEqual(list.map(c => c.label), ["7 ноя", "9 ноя", "1 окт"]);
   assert.equal(list[0].title, "Аевит, Магний · 7 ноя");
   // two courses that start one day: the name tells them apart
   const twin = courseList({
-    c1: new Course(REC), c2: new Course({ ...REC, meds: [REC.meds[0]] }),
+    1: new Course(REC), 2: new Course({ ...REC, meds: [REC.meds[0]] }),
   }, "2026-11-08");
 
   assert.deepEqual(twin.map(c => c.label).sort(), ["7 ноя · Аевит", "7 ноя · Аевит, Магний"]);
@@ -189,13 +198,13 @@ test("renaming a medicine updates its labels while table and Food retain its mar
   assert.deepEqual(data.columns.map(c => [c.key, c.code]), [["НО🌙", "ВА"], ["ВА🌙", "ВЛ"]]);
   assert.deepEqual(data.rows[0].marks, ["✅", "❌"]);
   assert.deepEqual(renamed.marks, original.marks);
-  const food = forFood(new Course(renamed, "c1"));
+  const food = forFood(new Course(renamed, 1));
   assert.deepEqual(food.meds.map(m => m.code), ["ВА", "ВЛ"]);
   assert.deepEqual(food.taken.get("2026-11-13"), new Set(["ВА"]));
   await testDatabase(t);
-  await seedCourses({ c1: renamed });
-  await markDose("c1", "2026-11-14", data.columns[0].key, "✅");
-  const toggled = (await readCourses()).c1;
+  await seedCourses({ 1: renamed });
+  await markDose(1, "2026-11-14", data.columns[0].key, "✅");
+  const toggled = (await readCourses())[1];
   assert.equal(toggled.marks["2026-11-14"]["НО🌙"], "✅");
 });
 
@@ -232,7 +241,7 @@ test("ranges: the grid is blank on the days a medicine is not taken; the course 
   assert.deepEqual(rec.meds[0].ranges, [{ from: 1, to: 2 }, { from: 4, to: 5 }]);
   assert.equal(contract.formValues(rec).meds[0].ranges, "1-2, 4-5");
   assert.equal(data.due, 1);
-  const food = forFood(new Course(rec, "c1"));
+  const food = forFood(new Course(rec, 1));
 
   assert.deepEqual([food.course.days, food.meds[0].days, food.meds[0].ranges.length], [5, 5, 2]);
 });

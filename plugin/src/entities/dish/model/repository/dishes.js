@@ -2,10 +2,9 @@
 import { and, eq, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { Collection } from "#/shared/db/collection.js";
-import { nextRecordId } from "#/shared/db/query.js";
 import {
   dish_ingredients as ingredientTable,
-  dishes as recipeTable,
+  dishes as recipeTable, dish_types as types,
   dish_ingredient_alternatives as replacementTable,
 } from "#/shared/db/tables.js";
 
@@ -14,11 +13,8 @@ const alternative = alias(ingredientTable, "replacement");
 
 export const missingDishProduct = "An ingredient or alternative product no longer exists";
 
-const dishFields = ({ name, type = null, link = null, deleted = null }) =>
-  ({ name, type, link, is_archived: deleted === null ? null : Number(deleted) });
-
 function readIngredient({ product_id: item, amount_value: value, amount_to: to, amount_unit: unit,
-  amount_text: text, amount_approximate: approximate }) {
+  amount_text: text, is_approximate: approximate }) {
   if (text !== null) return { item, amount: { text } };
   if (value === null) return { item, amount: null };
   const fields = Object.entries({ value, to, unit,
@@ -28,33 +24,23 @@ function readIngredient({ product_id: item, amount_value: value, amount_to: to, 
 }
 
 export function readDishRecords({ orm }, condition) {
-  const replacementUse = orm.select({ position: replacementTable.alternative_position })
-    .from(replacementTable).where(and(
-      eq(replacementTable.dish_id, ingredientTable.dish_id),
-      eq(replacementTable.alternative_position, ingredientTable.position),
-    ));
-  const rows = orm.select({ recipe: recipeTable, main: ingredientTable, alternative })
-    .from(recipeTable)
+  const replacementUse = orm.select({ id: replacementTable.id }).from(replacementTable)
+    .where(eq(replacementTable.alternative_id, ingredientTable.id));
+  const rows = orm.select({
+    recipe: recipeTable, type: types.key, main: ingredientTable, alternative,
+  })
+    .from(recipeTable).leftJoin(types, eq(types.id, recipeTable.dish_type_id))
     .leftJoin(ingredientTable, and(
       eq(ingredientTable.dish_id, recipeTable.id), notExists(replacementUse),
     ))
-    .leftJoin(replacementTable, and(
-      eq(replacementTable.dish_id, ingredientTable.dish_id),
-      eq(replacementTable.ingredient_position, ingredientTable.position),
-    ))
-    .leftJoin(alternative, and(
-      eq(alternative.dish_id, replacementTable.dish_id),
-      eq(alternative.position, replacementTable.alternative_position),
-    ))
-    .where(condition)
-    .orderBy(
-      sql`${recipeTable}.rowid`, ingredientTable.position, replacementTable.alternative_position,
-    )
-    .all();
+    .leftJoin(replacementTable, eq(replacementTable.ingredient_id, ingredientTable.id))
+    .leftJoin(alternative, eq(alternative.id, replacementTable.alternative_id))
+    .where(condition).orderBy(recipeTable.id, ingredientTable.id, alternative.id).all();
   const recipes = new Map();
+  let previousId, ingredient;
 
-  for (const { recipe, main, alternative: replacement } of rows) {
-    const { id, name, type, link, is_archived } = recipe;
+  for (const { recipe, type, main, alternative: replacement } of rows) {
+    const { id, name, link, is_archived } = recipe;
 
     if (!recipes.has(id)) recipes.set(id, {
       name, ...(type !== null && { type }), ...(link !== null && { link }),
@@ -62,8 +48,11 @@ export function readDishRecords({ orm }, condition) {
     });
     if (!main) continue;
 
-    const ingredients = recipes.get(id).ingredients;
-    const ingredient = ingredients[main.position] ??= readIngredient(main);
+    if (previousId !== main.id) {
+      ingredient = readIngredient(main);
+      recipes.get(id).ingredients.push(ingredient);
+      previousId = main.id;
+    }
 
     if (replacement) (ingredient.alt ??= []).push(readIngredient(replacement));
   }
@@ -73,45 +62,54 @@ export function readDishRecords({ orm }, condition) {
 
 function writeIngredients(orm, id, ingredients) {
   orm.delete(ingredientTable).where(eq(ingredientTable.dish_id, id)).run();
-  const add = (product_id, amount, position) => {
+  const add = (product_id, amount) => {
     const { value, to, unit, text, approximate } = amount ?? {};
 
-    orm.insert(ingredientTable).values({
-      dish_id: id, position, product_id, amount_value: value, amount_to: to, amount_unit: unit,
+    return orm.insert(ingredientTable).values({
+      dish_id: id, product_id, amount_value: value, amount_to: to, amount_unit: unit,
       amount_text: text,
-      amount_approximate: approximate == null ? approximate : Number(approximate),
-    }).run();
+      is_approximate: approximate == null ? approximate : Number(approximate),
+    }).returning({ id: ingredientTable.id }).get().id;
   };
 
-  let nextAlternative = ingredients.length;
-
   try {
-    for (const [position, { item, amount, alt }] of ingredients.entries()) {
-      add(item, amount, position);
+    for (const { item, amount, alt } of ingredients) {
+      const ingredient_id = add(item, amount);
+
       for (const choice of alt ?? []) {
         if (!choice?.item) continue;
-        const alternativePosition = nextAlternative++;
+        const alternative_id = add(choice.item, choice.amount);
 
-        add(choice.item, choice.amount, alternativePosition);
-        orm.insert(replacementTable).values({
-          dish_id: id, ingredient_position: position, alternative_position: alternativePosition,
-        }).run();
+        orm.insert(replacementTable).values({ ingredient_id, alternative_id }).run();
       }
     }
   } catch (error) {
     const code = error.cause?.code ?? error.code;
 
-    if (code !== "SQLITE_CONSTRAINT_FOREIGNKEY") throw error;
+    if (code !== "SQLITE_CONSTRAINT_FOREIGNKEY" &&
+      !(error.cause ?? error).message?.includes("FOREIGN KEY constraint failed")) throw error;
     throw new Error(missingDishProduct, { cause: error });
   }
 }
 
 export function writeDish({ orm }, id, record, ingredientsChanged = true) {
-  const fields = dishFields(record);
+  const { name, type, link = null, deleted = null } = record;
+  let dish_type_id = null;
 
-  orm.insert(recipeTable).values({ id, ...fields })
-    .onConflictDoUpdate({ target: recipeTable.id, set: fields }).run();
-  if (ingredientsChanged) writeIngredients(orm, id, record.ingredients);
+  if (type != null) {
+    const existing = orm.select({ id: types.id }).from(types).where(eq(types.key, type)).get();
+    dish_type_id = existing?.id ?? orm.insert(types).values({ key: type })
+      .returning({ id: types.id }).get().id;
+  }
+
+  const fields = { name, dish_type_id, link,
+    is_archived: deleted === null ? null : Number(deleted) };
+  const row = orm.insert(recipeTable).values({ id, ...fields })
+    .onConflictDoUpdate({ target: recipeTable.id, set: fields })
+    .returning({ id: recipeTable.id }).get();
+
+  if (ingredientsChanged) writeIngredients(orm, row.id, record.ingredients);
+  return row.id;
 }
 
 const findDish = (rows, id) => readDishRecords(rows, eq(recipeTable.id, id))[0]?.record ?? null;
@@ -119,12 +117,7 @@ const findDish = (rows, id) => readDishRecords(rows, eq(recipeTable.id, id))[0]?
 class DishCatalog {
   get = id => Collection.read(rows => findDish(rows, id));
 
-  add = (record, prefix) => Collection.write(scope, rows => {
-    const id = nextRecordId(rows.orm, recipeTable, prefix);
-
-    writeDish(rows, id, record);
-    return id;
-  });
+  add = record => Collection.write(scope, rows => writeDish(rows, undefined, record));
 
   update = (id, edit) => Collection.write(scope, rows => {
     const current = findDish(rows, id);

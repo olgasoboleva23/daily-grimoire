@@ -10,38 +10,39 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
   await testDatabase(t);
   const recipe = {
     name: "Soup", deleted: false, ingredients: [
-      { item: "m2", amount: { value: 1, to: 2, unit: "tsp", approximate: false }, alt: [
-        { item: "m1", amount: { value: 0, unit: "g" } },
-        { item: "m3", amount: { text: "to taste" } },
+      { item: 2, amount: { value: 1, to: 2, unit: "tsp", approximate: false }, alt: [
+        { item: 1, amount: { value: 0, unit: "g" } },
+        { item: 3, amount: { text: "to taste" } },
       ] },
-      { item: "m1", amount: null },
-      { item: "m2", amount: null },
+      { item: 1, amount: null },
+      { item: 2, amount: null },
     ],
   };
   await Collection.write("dishes", rows => {
     rows.orm.insert(products).values([
-      { id: "m1", name: "Salt", type: "food", is_archived: 1 },
-      { id: "m2", name: "Pepper", type: "food" },
-      { id: "m3", name: "Paprika", type: "food" },
+      { id: 1, name: "Salt", type: "food", is_archived: 1 },
+      { id: 2, name: "Pepper", type: "food" },
+      { id: 3, name: "Paprika", type: "food" },
     ]).run();
-    writeDish(rows, "d1", recipe);
+    writeDish(rows, 1, recipe);
     return true;
   });
 
-  assert.deepEqual(await readDish("d1"), recipe);
+  assert.deepEqual(await readDish(1), recipe);
   await Collection.read(({ orm }) => {
-    const ingredients = orm.select().from(dish_ingredients).orderBy(dish_ingredients.position).all();
-    const alternatives = orm.select().from(links).orderBy(links.ingredient_position, links.alternative_position).all();
+    const ingredients = orm.select().from(dish_ingredients).orderBy(dish_ingredients.id).all();
+    const alternatives = orm.select().from(links).orderBy(links.id).all();
 
-    assert.deepEqual(ingredients.map(row => row.product_id), ["m2", "m1", "m2", "m1", "m3"]);
-    assert.deepEqual(alternatives.map(row => [row.ingredient_position, row.alternative_position]),
-      [[0, 3], [0, 4]]);
+    assert.deepEqual(ingredients.map(row => row.product_id), [2, 1, 3, 1, 2]);
+    const [pepper, salt, paprika] = ingredients;
+    assert.deepEqual(alternatives.map(row => [row.ingredient_id, row.alternative_id]),
+      [[pepper.id, salt.id], [pepper.id, paprika.id]]);
   });
   await assert.rejects(Collection.write("dishes", ({ orm }) =>
     orm.update(dish_ingredients).set({ amount_unit: "scoop" }).where(and(
-      eq(dish_ingredients.dish_id, "d1"), eq(dish_ingredients.position, 3),
+      eq(dish_ingredients.dish_id, 1), eq(dish_ingredients.product_id, 1),
     )).run()), /CHECK constraint failed/);
   await assert.rejects(Collection.write("products", ({ orm }) =>
-    orm.update(products).set({ type: "unknown" }).where(eq(products.id, "m1")).run()),
+    orm.update(products).set({ type: "unknown" }).where(eq(products.id, 1)).run()),
   /CHECK constraint failed/);
 });

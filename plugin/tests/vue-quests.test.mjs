@@ -18,12 +18,12 @@ before(async () => {
 });
 
 const NOTE = [
-  "- [ ] t3 [due:: 2026-11-09]", "- [ ] t2 [due:: 2026-11-09]", "- [ ] t1 [due:: 2026-11-10]",
-  "- [x] t4 [due:: 2026-11-09] [completion:: 2026-11-09]",
+  "- [ ] 3 [due:: 2026-11-09]", "- [ ] 2 [due:: 2026-11-09]", "- [ ] 1 [due:: 2026-11-10]",
+  "- [x] 4 [due:: 2026-11-09] [completion:: 2026-11-09]",
 ].join("\n");
 const seed = () => seedTasks({
-    t1: { name: "later" }, t2: { name: "Walk", area: "body" },
-    t3: { name: "Read", area: "mind" }, t4: { name: "Tea", area: "rest" },
+    1: { name: "later" }, 2: { name: "Walk", area: "body" },
+    3: { name: "Read", area: "mind" }, 4: { name: "Tea", area: "rest" },
 }, NOTE);
 
 test("loadQuests: the day's open tasks (by area, then name), then its done ones", async t => {
@@ -37,8 +37,8 @@ test("loadQuests: the day's open tasks (by area, then name), then its done ones"
 
 test("loadQuests: a task with a time carries its mark and goes after the untimed ones", async t => {
   await testDatabase(t);
-  await seedTasks({ t1: { name: "Eve", daytime: "evening" }, t2: { name: "Dawn", daytime: "morning" }, t3: { name: "Any" } },
-    "- [ ] t1 [due:: 2026-11-09]\n- [ ] t2 [due:: 2026-11-09]\n- [ ] t3 [due:: 2026-11-09]");
+  await seedTasks({ 1: { name: "Eve", daytime: "evening" }, 2: { name: "Dawn", daytime: "morning" }, 3: { name: "Any" } },
+    "- [ ] 1 [due:: 2026-11-09]\n- [ ] 2 [due:: 2026-11-09]\n- [ ] 3 [due:: 2026-11-09]");
   const q = await loadQuests({ dv: dv("2026-11-09") });
   assert.deepEqual(q.open.map(r => r.label), ["🌅 Dawn", "Any", "🌙 Eve"]);
 });
@@ -57,7 +57,7 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   await w.find(".ui-quests__row .ui-check").trigger("click");
   assert.match(w.text(), /5 с.*Отменить/);
   t.mock.timers.tick(5000); await tick(); await tick();
-  assert.equal((await activeLines())[1], "- [x] t2 [due:: 2026-11-09]");
+  assert.equal((await activeLines())[1], "- [x] 2 [due:: 2026-11-09]");
   const empty = mountCard(QuestsCard, { day: "x", open: [], done: [] });
   assert.ok(empty.find(".ui-empty").exists());
 });
@@ -67,11 +67,11 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
   const { deferTick } = await import("#/features/complete-task/index.js");
   const { taskStore, pendingTasks, taskLine } = await import("#/entities/task/index.js");
   const day = "2026-11-09", next = "2026-11-10";
-  const daily = `- [ ] t1 [repeat:: every day] [due:: ${day}]`;
-  const parent = daily.replace("t1", "t2"), child = `    - [ ] t3 [due:: ${day}]`;
-  const other = `- [ ] t4 [due:: ${day}]`;
+  const daily = `- [ ] 1 [repeat:: every day] [due:: ${day}]`;
+  const parent = daily.replace(1, 2), child = `    - [ ] 3 [due:: ${day}]`;
+  const other = `- [ ] 4 [due:: ${day}]`;
   const text = [daily, parent, child, other, child].join("\n");
-  const records = { t2: { subtasks: ["t3"] }, t3: { name: "Walk" } };
+  const records = { 2: { subtasks: [3] }, 3: { name: "Walk" } };
   const { app } = await testDatabase(t);
   await seedTasks(records, text);
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { executeToggleTaskDoneCommand(line) {
@@ -84,7 +84,7 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
   deferTick(second);
   t.mock.timers.tick(4000);
   await tick();
-  const shifted = taskStore.tasks.find(task => task.id === "t3");
+  const shifted = taskStore.tasks.find(task => task.id === 3);
   const canCancel = pendingTasks.has(shifted.sourceKey);
   t.mock.timers.tick(1000);
   await tick();
@@ -100,9 +100,9 @@ test("two sibling checkboxes queued together close their parent once", async t =
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { deferTick } = await import("#/features/complete-task/index.js");
   const { taskStore, taskLine } = await import("#/entities/task/index.js");
-  const lines = ["- [ ] t1", "    - [ ] t2", "    - [ ] t3"];
+  const lines = ["- [ ] 1", "    - [ ] 2", "    - [ ] 3"];
   const text = lines.join("\n"), day = "2026-11-09";
-  const records = { t1: { subtasks: ["t2", "t3"] }, t2: {}, t3: {} };
+  const records = { 1: { subtasks: [2, 3] }, 2: {}, 3: {} };
   const { app } = await testDatabase(t);
   await seedTasks(records, text);
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
@@ -117,12 +117,12 @@ test("two sibling checkboxes queued together close their parent once", async t =
 test("a pending completion protects edited, reparented and replaced occurrences", async t => {
   const { tickTask } = await import("#/features/complete-task/index.js");
   const { taskStore } = await import("#/entities/task/index.js");
-  const parent = "- [ ] t1", child = "    - [ ] t2";
+  const parent = "- [ ] 1", child = "    - [ ] 2";
   for (const change of ["edit", "reparent", "replace by two identical copies", "remove second identical copy"]) {
     await t.test(change, async t => {
       const { app } = await testDatabase(t);
       const original = change === "remove second identical copy" ? [parent, child, child] : [parent, child];
-      await seedTasks({ t1: {}, t2: {}, t3: {} }, original.join("\n"));
+      await seedTasks({ 1: {}, 2: {}, 3: {} }, original.join("\n"));
       const target = taskStore.tasks.at(-1);
       let toggled = 0;
       app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
@@ -132,13 +132,13 @@ test("a pending completion protects edited, reparented and replaced occurrences"
         const row = tables.row(target.src.dbId);
         if (change === "edit") tables.updateOccurrence(row, { raw: child + " [start:: 2026-11-10]", parent: row.parent, archived: false });
         else if (change === "reparent") {
-          const newParent = tables.insert("- [ ] t3", null, 3);
+          const newParent = tables.insert({ raw: "- [ ] 3", task_id: 3 }, null, 3);
           tables.updateOccurrence(row, { raw: child, parent: newParent, archived: false });
         } else {
           tables.replace([row], []);
           if (change === "replace by two identical copies") {
-            tables.insert(child, row.parent, 3);
-            tables.insert(child, row.parent, 4);
+            tables.insert({ raw: child, task_id: 2 }, row.parent, 3);
+            tables.insert({ raw: child, task_id: 2 }, row.parent, 4);
           }
         }
         return true;
