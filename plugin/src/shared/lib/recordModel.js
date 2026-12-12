@@ -1,23 +1,10 @@
 // Stored values keep their ID. SQLite models use the active vault connection.
-import { markRaw } from "vue";
+import { Model } from "./model.js";
 import { and, eq, sql } from "drizzle-orm";
 import { database, observe } from "../db/connection.js";
 import { drizzle } from "drizzle-orm/sql-js";
 
-export class RecordModel {
-  #record;
-  #id;
-
-  constructor(record, id) {
-    markRaw(this);
-    this.#record = record;
-    this.#id = id;
-  }
-
-  get id() { return this.#id; }
-  get record() { return this.#record; }
-  toJSON() { return this.record; }
-
+export class RecordModel extends Model {
   static table;
   static scope;
 

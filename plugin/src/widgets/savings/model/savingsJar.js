@@ -1,7 +1,7 @@
 // A savings jar: one note per goal with "- YYYY-MM-DD 12000" deposit lines; per_payday and price
 // (optional) are the note's properties. Paydays: the 16th and the 30th (a short month's last day),
 // a Saturday or Sunday one on the Friday before (tested by tests/entities.test.mjs).
-import { RecordModel } from "#/shared/lib/recordModel.js";
+import { Model } from "#/shared/lib/model.js";
 import { addDays, addMonths, dm, weekday } from "#/shared/lib/dates.js";
 import { AMOUNT, amount, money } from "#/shared/lib/format.js";
 
@@ -9,7 +9,7 @@ const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const DEPOSIT = new RegExp(`^- (\\d{4}-\\d{2}-\\d{2}) (${AMOUNT.source})$`);
 
 // the paydays from `from` to `to`, both "YYYY-MM-DD"
-export class SavingsJar extends RecordModel {
+export class SavingsJar extends Model {
   constructor(record, id, props = {}) {
     super(record, id);
     this.perPayday = props.per_payday ?? null;
