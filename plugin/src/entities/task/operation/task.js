@@ -1,4 +1,6 @@
 // Merge task records, reorder siblings and move the areas changed by Settings.
+import { and, eq, isNull } from "drizzle-orm";
+import { tasks } from "#/shared/db/tables.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { Task } from "../model/task.js";
 import { TaskTables } from "../model/repository/taskTables.js";
@@ -45,23 +47,19 @@ class TaskOperations extends RecordOperations {
     });
   };
 
-  // Compare just the link. Concurrent edits to a task's other fields survive a save or rollback.
-  changeGoalLinks = (changes, restore = false) => this.repository.edit(all => {
+  // The goal and its changed links share a transaction. Leave every other task field alone.
+  changeGoalLinks = ({ orm }, changes) => {
     for (const { id, from, to } of changes) {
-      const record = all[id];
-      const expected = restore ? to : from;
+      const updated = orm.update(tasks).set({ goal: to }).where(and(eq(tasks.id, id),
+        from == null ? isNull(tasks.goal) : eq(tasks.goal, from),
+        to ? eq(tasks.is_archived, 0) : undefined,
+      )).returning({ id: tasks.id }).get();
 
-      if (!record || (record.goal ?? null) !== (expected ?? null)
-        || (!restore && to && (record.archived || (record.goal && record.goal !== to)))) {
-        this.say("Связь задачи изменилась. Откройте цель заново.");
-        return null;
-      }
-
-      record.goal = restore ? from : to;
+      if (!updated || (to && from && from !== to))
+        return this.say("Связь задачи изменилась. Откройте цель заново.");
     }
-
-    return all;
-  });
+    return true;
+  };
 
   moveAreas = (reader, moves) => {
     if (!moves.size) return 0;

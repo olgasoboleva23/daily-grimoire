@@ -1,4 +1,5 @@
 // Add, edit and remove goals while keeping their external keys stable.
+import { Collection } from "#/shared/db/collection.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ok } from "#/shared/lib/check.js";
 import * as contract from "../contract/goal.js";
@@ -8,16 +9,25 @@ class GoalOperations extends RecordOperations {
   changedRecordMessage = "the goal changed meanwhile: open its window again";
   missingRecordMessage = "that goal is gone";
 
-  addGoal = values => this.repository.edit(all => this.apply(contract.goal(values, all),
-    value => ({ ...all, [value.key]: contract.goalRecord(value) }), null));
+  persist(values, before, linkTasks) {
+    return this.apply(contract.goal(values), value =>
+      Collection.write(linkTasks ? ["goals", "tasks"] : "goals", reader => {
+        const current = this.repository.read(reader.orm, value.key)[value.key];
 
-  saveGoal = (id, values, before) => this.change(id,
-    () => contract.goal({ ...values, key: id }),
-    (record, value) => {
-      const { perWeek, ...rest } = record;
+        if (before === undefined && current) return this.say("that goal key is taken");
+        if (before !== undefined) {
+          const check = this.checkRecord(current, ok, { before });
 
-      return { ...rest, ...contract.goalRecord(value) };
-    }, { before });
+          if (!check.valid) return this.say(check.problem);
+        }
+        if (linkTasks && !linkTasks(reader)) return false;
+        this.repository.save(reader.orm, value.key, contract.goalRecord(value));
+        return true;
+      }));
+  }
+
+  addGoal = (values, linkTasks) => this.persist(values, undefined, linkTasks);
+  saveGoal = (id, values, before, linkTasks) => this.persist({ ...values, key: id }, before, linkTasks);
 
   deleteGoal = (id, before) => this.remove(id, ok, { before });
 }
