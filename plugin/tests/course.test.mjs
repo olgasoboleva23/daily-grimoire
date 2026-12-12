@@ -4,8 +4,8 @@ import assert from "node:assert/strict";
 import { Course, contract } from "#/entities/course/index.js";
 import { dayLabel } from "#/shared/lib/dates.js";
 import { markDose, setDayNote } from "#/entities/course/index.js";
-import { COURSES } from "#/shared/config/index.js";
-import { vault } from "./stubs/vault.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { seedCourses, readCourses } from "./stubs/health.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
 import { MedsSheet } from "#/pages/meds/model/medsSheet.js";
 import { courseList, next } from "#/pages/meds/lib/meds.js";
@@ -16,7 +16,7 @@ test("a mark goes round ☐ → ✅ → ❌ → ☐; a day's label in Russian", 
   assert.equal(dayLabel("2027-02-04"), "4 фев, чт");
 });
 
-// a course as a record (courses.json): made-up medicines, two days ticked, a stray key
+// a course record: made-up medicines, two days ticked, a stray key
 const REC = {
   start: "2026-11-07",
   meds: [
@@ -50,21 +50,22 @@ test("a record's course: a column per medicine and time, a row per day, today's 
   assert.deepEqual([new MedsSheet(new Course(REC), "2026-11-20").day, new MedsSheet(new Course(REC), "2026-11-20").today], [4, null]);
 });
 
-test("course operations clear an empty mark, day or note and preserve other entries", async () => {
-  const { files } = vault({ [COURSES]: JSON.stringify({ c1: REC }) });
-  const course = () => new Course(JSON.parse(files[COURSES]).c1);
+test("course operations clear an empty mark, day or note and preserve other entries", async t => {
+  await testDatabase(t);
+  await seedCourses({ c1: REC });
+  const course = async () => new Course((await readCourses()).c1);
   const copy = structuredClone(REC);
 
   await markDose("c1", "2026-11-08", "МГ☀️", "☐");
-  assert.deepEqual(course().marks["2026-11-08"], { "ХХ": "✅" });
+  assert.deepEqual((await course()).marks["2026-11-08"], { "ХХ": "✅" });
   await markDose("c1", "2026-11-09", "МГ☀️", "✅");
-  assert.deepEqual(course().marks["2026-11-09"], { "МГ☀️": "✅" });
+  assert.deepEqual((await course()).marks["2026-11-09"], { "МГ☀️": "✅" });
   await markDose("c1", "2026-11-09", "МГ☀️", "☐");
-  assert.equal("2026-11-09" in course().marks, false);
+  assert.equal("2026-11-09" in (await course()).marks, false);
   await setDayNote("c1", "2026-11-08", "  ");
-  assert.equal("2026-11-08" in course().dayNotes, false);
+  assert.equal("2026-11-08" in (await course()).dayNotes, false);
   await setDayNote("c1", "2026-11-09", " тошнило ");
-  assert.equal(course().dayNotes["2026-11-09"], "тошнило");
+  assert.equal((await course()).dayNotes["2026-11-09"], "тошнило");
   assert.deepEqual(REC, copy);
 });
 
@@ -172,7 +173,7 @@ test("forFood: the codes taken by day; courseList: running first, then the newes
   assert.deepEqual(twin.map(c => c.label).sort(), ["7 ноя · Аевит", "7 ноя · Аевит, Магний"]);
 });
 
-test("renaming a medicine updates its labels while table and Food retain its marked history", async () => {
+test("renaming a medicine updates its labels while table and Food retain its marked history", async t => {
   const original = {
     start: "2026-11-13", notes: "", dayNotes: {},
     meds: [
@@ -191,9 +192,10 @@ test("renaming a medicine updates its labels while table and Food retain its mar
   const food = forFood(new Course(renamed, "c1"));
   assert.deepEqual(food.meds.map(m => m.code), ["ВА", "ВЛ"]);
   assert.deepEqual(food.taken.get("2026-11-13"), new Set(["ВА"]));
-  const { files } = vault({ [COURSES]: JSON.stringify({ c1: renamed }) });
+  await testDatabase(t);
+  await seedCourses({ c1: renamed });
   await markDose("c1", "2026-11-14", data.columns[0].key, "✅");
-  const toggled = JSON.parse(files[COURSES]).c1;
+  const toggled = (await readCourses()).c1;
   assert.equal(toggled.marks["2026-11-14"]["НО🌙"], "✅");
 });
 

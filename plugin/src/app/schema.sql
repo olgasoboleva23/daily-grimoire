@@ -197,7 +197,8 @@ CREATE TABLE project_notes (
 
 CREATE TABLE food_settings (
   id INTEGER PRIMARY KEY CHECK(id = 1),
-  training_task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL
+  -- The Food journal keeps showing the selected ID after the task leaves the catalog.
+  training_task_id TEXT
 );
 CREATE TABLE food_marks (
   position INTEGER PRIMARY KEY,

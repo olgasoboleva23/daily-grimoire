@@ -2,8 +2,8 @@ import "./stubs/dom.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { vault } from "./stubs/vault.mjs";
-import { COURSES } from "#/shared/config/index.js";
+import { testDatabase } from "./stubs/database.mjs";
+import { seedCourses, readCourses } from "./stubs/health.mjs";
 
 // A medication course's window (entities/course/ui/CourseWindow), new and edit, through the
 // test frame as its openers do (the commands, the course's ✎): its stacked medicines, days that
@@ -26,15 +26,15 @@ before(async () => {
 after(() => windows.restore());
 
 // a vault whose workspace records the tabs opened
-const files = (recs = null) => {
+const fixture = async (t, recs = {}) => {
   const opened = [];
-  const v = vault(recs ? { [COURSES]: JSON.stringify(recs) } : {});
+  const v = await testDatabase(t);
+  await seedCourses(recs);
 
   v.app.workspace.getLeaf = () => ({ setViewState: async s => { opened.push(s); } });
   v.app.workspace.revealLeaf = async () => {};
   return { ...v, opened };
 };
-const read = written => JSON.parse(written[COURSES]);
 const names = w => w.wrapper.findAll(".setting-item-name").map(n => n.text());
 const greyed = w => w.wrapper.find(".ui-window__submit").element.disabled;
 const group = (w, n = 0) => w.wrapper.findAll(".ui-field-list__group")[n];
@@ -43,8 +43,8 @@ const checks = el => el.findAll("input[type=checkbox]");
 const meals = el => el.findAll(".ui-field-choice");
 
 test("New medication course: a medicine's rows stacked, Start, Notes; Create greyed until a name; "
-  + "saved, then the Medication page opens", async () => {
-  const { files: written, opened } = files();
+  + "saved, then the Medication page opens", async t => {
+  const { opened } = await fixture(t);
   const running = flows.openNewCourse();
   const w = await windows.next();
 
@@ -74,7 +74,7 @@ test("New medication course: a medicine's rows stacked, Start, Notes; Create gre
   await w.submit();
 
   assert.equal(await running, "c1");
-  const [c1] = Object.values(read(written));
+  const [c1] = Object.values((await readCourses()));
 
   assert.equal(c1.start, "2026-11-08");
   assert.deepEqual([c1.meds[0].times, c1.meds[0].meal], [["morning", "day"], "after"]);
@@ -83,8 +83,8 @@ test("New medication course: a medicine's rows stacked, Start, Notes; Create gre
 });
 
 test("New medication course: days that don't read: the notice, the window stays with what was "
-  + "typed; fixed, saved", async () => {
-  const { files: written } = files();
+  + "typed; fixed, saved", async t => {
+  await fixture(t);
   const running = flows.openNewCourse();
   const w = await windows.next();
 
@@ -93,28 +93,28 @@ test("New medication course: days that don't read: the notice, the window stays 
   await w.submit();
   assert.equal(Notice.last.startsWith("✦ days of «Аевит»: can't read «1-3O»"), true);
   assert.equal(windows.all.includes(w), true);
-  assert.equal(COURSES in written, false);
+  assert.deepEqual(await readCourses(), {});
   assert.equal(text(group(w), 0).element.value, "Аевит");
 
   await text(group(w), 2).setValue("1-3");
   await w.submit();
   assert.equal(await running, "c1");
-  assert.deepEqual(read(written).c1.meds[0].ranges, [{ from: 1, to: 3 }]);
+  assert.deepEqual((await readCourses()).c1.meds[0].ranges, [{ from: 1, to: 3 }]);
 });
 
-test("New medication course: closed, nothing saved, no page opened", async () => {
-  const { files: written, opened } = files();
+test("New medication course: closed, nothing saved, no page opened", async t => {
+  const { opened } = await fixture(t);
   const running = flows.openNewCourse();
 
   await (await windows.next()).close();
   assert.equal(await running, null);
-  assert.equal(COURSES in written, false);
+  assert.deepEqual(await readCourses(), {});
   assert.deepEqual(opened, []);
 });
 
 test("Edit medication course: its values (times checked, days as text); Save keeps the marks and "
-  + "day notes", async () => {
-  const { files: written } = files({ c1: REC });
+  + "day notes", async t => {
+  await fixture(t, { c1: REC });
   const running = flows.openEditCourse("c1");
   const w = await windows.next();
 
@@ -134,32 +134,32 @@ test("Edit medication course: its values (times checked, days as text); Save kee
   await w.submit();
 
   assert.equal(await running, "saved");
-  const c1 = read(written).c1;
+  const c1 = (await readCourses()).c1;
 
   assert.deepEqual(c1.meds.map(m => m.name), ["Аевит", "Магний"]);
   assert.equal(c1.notes, "утром и вечером");
   assert.deepEqual([c1.marks, c1.dayNotes], [REC.marks, REC.dayNotes]);
 });
 
-test("Edit medication course: changed meanwhile, the notice; gone, no window", async () => {
-  const { files: written } = files({ c1: REC });
+test("Edit medication course: changed meanwhile, the notice; gone, no window", async t => {
+  await fixture(t, { c1: REC });
   const running = flows.openEditCourse("c1");
   const w = await windows.next();
 
-  written[COURSES] = JSON.stringify({ c1: { ...REC, notes: "новее" } });
+  await seedCourses({ c1: { ...REC, notes: "новее" } });
   await w.submit();
   assert.equal(await running, "changed");
   assert.equal(Notice.last, "✦ the course changed meanwhile: open its window again");
-  assert.equal(read(written).c1.notes, "новее");
+  assert.equal((await readCourses()).c1.notes, "новее");
 
   assert.equal(await flows.openEditCourse("c9"), undefined);
   assert.equal(Notice.last, "✦ that course is gone");
   assert.equal(windows.all.length, 0);
 });
 
-test("the New / Edit medication course commands open the window", async () => {
+test("the New / Edit medication course commands open the window", async t => {
   const list = {};
-  const { app } = files({ c1: REC });
+  const { app } = await fixture(t, { c1: REC });
 
   registerCommands({
     app, loadData: async () => ({}), addCommand: c => { list[c.id] = c.callback; },
@@ -179,10 +179,11 @@ test("the New / Edit medication course commands open the window", async () => {
   await edit;
 });
 
-test("invalid days stay in the edit window on Save even when the course changed", async () => {
-  const { files: written } = files({ c1: REC });
+test("invalid days stay in the edit window on Save even when the course changed", async t => {
+  await fixture(t, { c1: REC });
   const running = flows.openEditCourse("c1"), w = await windows.next();
-  const latest = written[COURSES] = JSON.stringify({ c1: { ...REC, notes: "updated" } });
+  const latest = { c1: { ...REC, notes: "updated" } };
+  await seedCourses(latest);
 
   Notice.last = "";
   await text(group(w), 2).setValue("1-x");
@@ -191,9 +192,9 @@ test("invalid days stay in the edit window on Save even when the course changed"
   assert.match(Notice.last, /can't read «1-x»/);
   assert.ok(windows.all.includes(w));
   assert.equal(text(group(w), 2).element.value, "1-x");
-  assert.equal(written[COURSES], latest);
+  assert.deepEqual(await readCourses(), latest);
   await text(group(w), 2).setValue("1-3");
   await w.submit();
   assert.equal(await running, "changed");
-  assert.equal(written[COURSES], latest);
+  assert.deepEqual(await readCourses(), latest);
 });

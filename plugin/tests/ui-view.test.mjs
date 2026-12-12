@@ -357,48 +357,45 @@ test("a standalone Finance widget opens its Vue page, Cmd-click in another tab",
 });
 
 
-test("Medication route: empty state, JSON updates and marks, subscriptions released on leaving", async () => {
-  const { vault } = await import("./stubs/vault.mjs");
-  const { COURSES } = await import("#/shared/config/index.js");
+test("Medication route follows database replacement and marks, and stops reading after leaving", async t => {
+  const { testDatabase } = await import("./stubs/database.mjs");
+  const { seedCourses, readCourses } = await import("./stubs/health.mjs");
+  const { courses } = await import("#/entities/course/model/repository/courses.js");
+  const { DATABASE } = await import("#/shared/config/index.js");
   const { flushPromises } = await import("@vue/test-utils");
   window.moment = () => ({ format: () => "2026-11-13" });
-  const { app, files } = vault();
-  const listeners = new Set();
-  const on = (name, fn) => {
-    const entry = { name, fn };
-    listeners.add(entry);
-    return { off: () => listeners.delete(entry) };
-  };
-  const fire = name => {
-    for (const e of [...listeners]) if (e.name === name) e.fn({ path: COURSES });
-  };
-  Object.assign(app.vault, { on });
-  Object.assign(app.metadataCache, { on });
+  const { app, files, image } = await testDatabase(t);
+  const { database } = await import("#/shared/db/connection.js");
+  const empty = image();
+  await seedCourses({ c1: {
+    start: "2026-11-13", meds: [{ name: "Тест", code: "ТЕ", times: ["morning", "evening"], ranges: [{ from: 1, to: 2 }] }],
+    notes: "", marks: {}, dayNotes: {},
+  } });
+  const populated = image();
+  files[DATABASE] = empty;
+  await database.refresh();
   const { view, leaf, ready } = open();
   app.workspace = leaf.app.workspace;
-  app.workspace.on = on;
   document.body.append(view.contentEl);
   await ready;
   await leaf.setViewState({ state: { page: "meds" } });
   await flushPromises();
   assert.equal(view.contentEl.shadowRoot.querySelector("h2").textContent, "Medication");
   assert.match(view.contentEl.shadowRoot.textContent, /No courses yet/);
-  files[COURSES] = JSON.stringify({ c1: {
-    start: "2026-11-13", meds: [{ name: "Тест", code: "ТЕ", times: ["morning", "evening"], ranges: [{ from: 1, to: 2 }] }],
-    notes: "", marks: {}, dayNotes: {},
-  } });
-  fire("create");
+  files[DATABASE] = populated;
+  await database.refresh();
   await flushPromises();
   assert.equal(view.contentEl.shadowRoot.querySelectorAll(".ui-meds__chip").length, 2);
   view.contentEl.shadowRoot.querySelector(".ui-meds__chip").click();
   await flushPromises();
-  assert.equal(JSON.parse(files[COURSES]).c1.marks["2026-11-13"]["ТЕ☀️"], "✅");
-  fire("modify");
-  await flushPromises();
+  assert.equal((await readCourses()).c1.marks["2026-11-13"]["ТЕ☀️"], "✅");
   assert.equal(view.contentEl.shadowRoot.querySelector(".ui-meds__chip").dataset.mark, "✅");
-  assert.ok(listeners.size > 0);
   await view.go("projects");
-  assert.equal(listeners.size, 0);
+  const read = t.mock.method(courses, "all");
+  files[DATABASE] = empty;
+  await database.refresh();
+  await flushPromises();
+  assert.equal(read.mock.callCount(), 0);
   await view.onClose();
   view.contentEl.remove();
 });

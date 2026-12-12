@@ -1,11 +1,10 @@
 import "./stubs/dom.mjs";
+import { seedFoodSettings, readFoodSettings, seedCourses } from "./stubs/health.mjs";
 import { setMaster } from "./stubs/task-data.mjs";
 import { test, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { testDatabase, seedFood, seedMarket, seedMeasurements } from "./stubs/database.mjs";
 import { readLog } from "#/entities/food-log/index.js";
-import { vault } from "./stubs/vault.mjs";
-import { COURSES, FOOD_DATA } from "#/shared/config/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
@@ -23,7 +22,7 @@ before(async () => {
 });
 const tick = () => new Promise(r => setTimeout(r));
 const LOG = { "2026-11-02": { eaten: ["m1", "m2", "d1"], note: "сыпь" } };
-// a course as courses.json keeps it (made-up)
+// a stored course (made-up)
 const REC = {
   start: "2026-11-02", meds: [{ name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 2 }] }],
   notes: "", marks: { "2026-11-03": { "МА🌙": "✅" } }, dayNotes: {},
@@ -103,10 +102,11 @@ test("the food page: ‹ › step a week; × takes an eaten one off; a note type
 });
 
 test("loadFood: the foods, marks and medication courses", async t => {
-  await testDatabase(t, vault({
-    [FOOD_DATA]: JSON.stringify({ marks: [{ tag: "m1", icon: "🍫", name: "какао" }] }),
-    [COURSES]: JSON.stringify({ c1: { ...REC, marks: { "2026-11-02": { "МА🌙": "✅" }, "2026-11-03": { "МА🌙": "❌" } } } }),
-  }));
+  await testDatabase(t);
+  await seedFoodSettings({ marks: [{ tag: "m1", icon: "🍫", name: "какао" }] });
+  await seedCourses({ c1: { ...REC, marks: {
+    "2026-11-02": { "МА🌙": "✅" }, "2026-11-03": { "МА🌙": "❌" },
+  } } });
   await seedMarket({
     products: { m1: { name: "чай", type: "food" }, m2: { name: "мыло", type: "care" } },
     dishes: { d1: { name: "чай с мёдом", ingredients: [{ item: "m1", amount: null }], link: "" } },
@@ -160,13 +160,14 @@ test("setFoodNote, removeEaten: one day of the food journal changed", async t =>
   assert.deepEqual((await readLog("2026-11-02", "2026-11-02"))["2026-11-02"].eaten, ["m1", "d1"]);
 });
 
-test("saveMarks trims the values, assigns a tag and preserves the training task", async () => {
+test("saveMarks trims the values, assigns a tag and preserves the training task", async t => {
   const FOOD = { marks: [{ tag: "m2", icon: "🥛", name: "молоко" }], task: "t5" };
-  const { files } = vault({ [FOOD_DATA]: JSON.stringify(FOOD) });
+  await testDatabase(t);
+  await seedFoodSettings(FOOD);
   const { saveMarks } = await import("#/entities/food-log/index.js");
 
   await saveMarks([...FOOD.marks, { icon: " 🍓 ", name: " ягоды " }]);
-  assert.deepEqual(JSON.parse(files[FOOD_DATA]), {
+  assert.deepEqual(await readFoodSettings(), {
     ...FOOD, marks: [...FOOD.marks, { tag: "m3", icon: "🍓", name: "ягоды" }],
   });
 });
@@ -209,12 +210,12 @@ test("the food page: a dish eaten opens its window, a product its Edit item wind
   } finally { windows.restore(); }
 });
 
-test("the food page: ⚙ opens ✦ Marks with the marks of food.json", async t => {
+test("the food page: ⚙ opens ✦ Marks with the saved marks", async t => {
   await testDatabase(t);
   const marks = [{ tag: "m1", icon: "🍫", name: "какао" }];
   const windows = testWindows();
 
-  vault({ [FOOD_DATA]: JSON.stringify({ marks }) });
+  await seedFoodSettings({ marks });
   try {
     const w = mount(FoodPage, { props: { state: { data: data() } } });
 

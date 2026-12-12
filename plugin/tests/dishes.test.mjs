@@ -1,3 +1,4 @@
+import { seedFoodSettings } from "./stubs/health.mjs";
 import { testDatabase, seedFood, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import { readFoodFrequency, removeEaten, logEaten } from "#/entities/food-log/index.js";
 // Recipe writes, product lookup and shopping-list writes against an in-memory vault.
@@ -14,9 +15,7 @@ import { Search } from "#/shared/ui/Search/index.ts";
 import { pickRecipeNote } from "#/features/edit-dish/ui/pickRecipeNote.js";
 import { Notice } from "obsidian";
 import { FoodJournal } from "#/pages/food/model/foodJournal.js";
-import { FOOD_DATA } from "#/shared/config/index.js";
 import { KINDS } from "#/entities/doc/index.js";
-import { vault } from "./stubs/vault.mjs";
 import { currentMarket } from "./stubs/market.mjs";
 
 globalThis.window = { moment: () => ({ format: () => "2026-11-20" }) };
@@ -26,9 +25,8 @@ const dish = { name: "Soup", ingredients, link: "" };
 const products = { m1: { name: "Peas", type: "food", marks: ["a"] },
   m2: { name: "Beans", type: "food", marks: ["a", "b"] }, m3: { name: "Glue", type: "home" } };
 async function fixture(t, market = {}) {
-  const result = await testDatabase(t, vault({
-    [FOOD_DATA]: JSON.stringify({ marks: [{ tag: "a", icon: "A" }, { tag: "b", icon: "B" }] }),
-  }));
+  const result = await testDatabase(t);
+  await seedFoodSettings({ marks: [{ tag: "a", icon: "A", name: "A" }, { tag: "b", icon: "B", name: "B" }] });
   await seedMarket({ products, dishes: { d1: dish }, ...market });
   return result;
 }

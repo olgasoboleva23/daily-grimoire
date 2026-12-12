@@ -1,14 +1,15 @@
 // Medication course writes and the course picker against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { vault } from "./stubs/vault.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { seedCourses, readCourses } from "./stubs/health.mjs";
 import { loadMeds } from "#/pages/meds/ui/index.vue";
 import {
   createCourse, contract, markDose, readCourse, saveCourse, setDayNote,
 } from "#/entities/course/index.js";
 import { pickCourse } from "#/pages/meds/index.js";
 import { Search } from "#/shared/ui/Search/index.ts";
-import { COURSES } from "#/shared/config/index.js";
+import { DATABASE } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
 
 globalThis.window ??= {};
@@ -30,67 +31,73 @@ const REC = {
   },
   dayNotes: { "2026-11-08": "сегодня" },
 };
-const stored = recs => vault({ [COURSES]: JSON.stringify(recs, null, 2) });
-const read = files => JSON.parse(files[COURSES]);
+async function stored(t, records) {
+  const db = await testDatabase(t);
+  await seedCourses(records);
+  return db;
+}
 
-test("markDose and setDayNote save the day's data and keep the medicines", async () => {
-  const { files } = stored({ c1: REC });
+test("markDose and setDayNote save the day's data and keep the medicines", async t => {
+  await stored(t, { c1: REC });
 
   assert.equal(await markDose("c1", "2026-11-08", "АЕ", "✅"), true);
-  assert.equal(read(files).c1.marks["2026-11-08"].АЕ, "✅");
-  assert.deepEqual(read(files).c1.meds, REC.meds);
+  assert.equal((await readCourses()).c1.marks["2026-11-08"].АЕ, "✅");
+  assert.deepEqual((await readCourses()).c1.meds, REC.meds);
   await setDayNote("c1", "2026-11-08", "");
-  assert.equal("2026-11-08" in read(files).c1.dayNotes, false);
+  assert.equal("2026-11-08" in (await readCourses()).c1.dayNotes, false);
 });
 
-test("markDose: a courses.json that isn't JSON rejects, its text untouched", async () => {
-  const { files } = vault({ [COURSES]: "{ broken" });
+test("markDose: a corrupt replacement database rejects a write and leaves its bytes untouched", async t => {
+  const { files } = await stored(t, { c1: REC });
+  const broken = new Uint8Array([1, 2, 3]).buffer;
+  files[DATABASE] = broken;
 
   await assert.rejects(markDose("c1", "2026-11-08", "АЕ", "✅"));
-  assert.equal(files[COURSES], "{ broken");
+  assert.equal(files[DATABASE], broken);
 });
 
-test("saveCourse updates the dose and keeps the recorded marks and day notes", async () => {
-  const { files } = stored({ c1: REC });
+test("saveCourse updates the dose and keeps the recorded marks and day notes", async t => {
+  await stored(t, { c1: REC });
   const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
   const meds = values.meds.map(m => m.code === "МГ" ? { ...m, dose: "1 таблетка" } : m);
 
   assert.equal(await saveCourse("c1", { ...values, meds }, before), "saved");
-  const c1 = read(files).c1;
+  const c1 = (await readCourses()).c1;
 
   assert.equal(c1.meds[1].dose, "1 таблетка");
   assert.deepEqual([c1.marks, c1.dayNotes], [REC.marks, REC.dayNotes]);
 });
 
-test("saveCourse reports a deleted course and leaves the file unchanged", async () => {
-  const { files } = stored({ c1: REC, c2: REC });
+test("saveCourse reports a deleted course and leaves the file unchanged", async t => {
+  await stored(t, { c1: REC, c2: REC });
   Notice.last = "";
   const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
-  const remaining = files[COURSES] = JSON.stringify({ c2: REC });
+  const remaining = { c2: REC };
+  await seedCourses(remaining);
 
   assert.equal(await readCourse("c1"), null);
   assert.equal(await saveCourse("c1", values, before), "gone");
-  assert.equal(files[COURSES], remaining);
+  assert.deepEqual(await readCourses(), remaining);
   assert.equal(Notice.last, "✦ that course is gone");
 });
 
-test("saveCourse rejects a stale edit and keeps the newer dose", async () => {
-  const { files } = stored({ c1: REC });
+test("saveCourse rejects a stale edit and keeps the newer dose", async t => {
+  await stored(t, { c1: REC });
   const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
   const newer = structuredClone(REC);
   newer.meds[1].dose = "новая доза";
-  files[COURSES] = JSON.stringify({ c1: newer });
+  await seedCourses({ c1: newer });
 
   assert.equal(await saveCourse("c1", { ...values, notes: "из старого окна" }, before), "changed");
-  assert.deepEqual(read(files).c1, newer);
+  assert.deepEqual((await readCourses()).c1, newer);
   assert.match(Notice.last, /course changed meanwhile/);
 });
 
-test("saveCourse preserves marks and day notes added since reading the course", async () => {
-  const { files } = stored({ c1: REC });
+test("saveCourse preserves marks and day notes added since reading the course", async t => {
+  await stored(t, { c1: REC });
   const values = contract.formValues(await readCourse("c1"));
   const before = JSON.stringify(values);
 
@@ -98,15 +105,15 @@ test("saveCourse preserves marks and day notes added since reading the course", 
   await setDayNote("c1", "2026-11-08", "новая заметка дня");
   const next = { ...values, notes: "новая заметка курса" };
   assert.equal(await saveCourse("c1", next, before), "saved");
-  const saved = read(files).c1;
+  const saved = (await readCourses()).c1;
 
   assert.equal(saved.notes, "новая заметка курса");
   assert.equal(saved.marks["2026-11-08"]["МГ🌙"], "✅");
   assert.equal(saved.dayNotes["2026-11-08"], "новая заметка дня");
 });
 
-test("createCourse returns a new ID and writes the course with today's default start", async () => {
-  const { files } = stored({ c1: REC });
+test("createCourse returns a new ID and writes the course with today's default start", async t => {
+  await stored(t, { c1: REC });
   const values = { meds: [{ name: "Чай", morning: true, ranges: "1-3" }], notes: " Test " };
   const id = await createCourse(values);
 
@@ -116,11 +123,11 @@ test("createCourse returns a new ID and writes the course with today's default s
   assert.equal(saved.notes, "Test");
   assert.deepEqual(saved.meds[0].times, ["morning"]);
   assert.deepEqual(saved.meds[0].ranges, [{ from: 1, to: 3 }]);
-  assert.deepEqual(read(files).c1, REC);
+  assert.deepEqual((await readCourses()).c1, REC);
 });
 
 test("pickCourse opens the search only when there are several courses", async t => {
-  vault();
+  await testDatabase(t);
   assert.equal(await pickCourse(), null);
   assert.equal(Notice.last, "✦ no medication course yet");
   let calls = 0;
@@ -130,16 +137,16 @@ test("pickCourse opens the search only when there are several courses", async t 
     return choices("")[1];
   });
 
-  stored({ c1: REC });
+  await seedCourses({ c1: REC });
   assert.equal(await pickCourse(), "c1");
   assert.equal(calls, 0);
-  stored({ c1: REC, c2: { ...REC, start: "2026-10-01" } });
+  await seedCourses({ c1: REC, c2: { ...REC, start: "2026-10-01" } });
   assert.equal(await pickCourse(), "c2");
   assert.equal(calls, 1);
 });
 
-test("loadMeds: no courses.json: nothing", async () => {
-  vault();
+test("loadMeds: no stored courses", async t => {
+  await testDatabase(t);
   assert.deepEqual(await loadMeds(), { list: [], courses: {}, today: "2026-11-08" });
 });
 
@@ -153,12 +160,12 @@ for (const [label, action] of [
   ["invalid course edit", () => saveCourse("c1", { meds: [{ name: "Test", ranges: "x" }] },
     JSON.stringify(contract.formValues(REC)))],
 ]) {
-  test(`course operation refuses ${label} and preserves the file`, async () => {
-    const { files } = stored({ c1: REC });
-    const before = files[COURSES];
+  test(`course operation refuses ${label} and preserves the database`, async t => {
+    const { image } = await stored(t, { c1: REC });
+    const before = image();
     Notice.last = "";
     assert.ok(!await action());
-    assert.equal(files[COURSES], before);
+    assert.equal(image(), before);
     assert.ok(Notice.last);
   });
 }

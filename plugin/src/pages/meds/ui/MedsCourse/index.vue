@@ -1,4 +1,4 @@
-<!-- A medication course (block ui-meds), a record of courses.json, in three cards: Приём (the
+<!-- A medication course (block ui-meds), a stored course, in three cards: Приём (the
      doses by time of day and meal), Заметки (the course's notes as Markdown, when it has some),
      Курс: the counts and the course's progress, today's doses by anchor as chips, the course's
      grid (a mark per day and medicine, a note per day typed into the last column), the legend

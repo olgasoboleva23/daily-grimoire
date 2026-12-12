@@ -1,11 +1,13 @@
 import "./stubs/dom.mjs";
+import { seedFoodSettings } from "./stubs/health.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { MarkdownRenderer, Notice } from "obsidian";
+import { storedConfig } from "./stubs/preferences.mjs";
 import { vault } from "./stubs/vault.mjs";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import {
-  settingsStore, CONFIG, FOOD_DATA, applyConfig,
+  settingsStore, applyConfig,
 } from "#/shared/config/index.js";
 
 // The recipe book: the page (the dishes, a search, + Dish, 🛒, ✏️) and a dish's window (its
@@ -45,9 +47,9 @@ const DISH = {
 const NOTE = "---\ntype: recipe\n---\n\n## Steps\n- boil the milk\n";
 async function fixture(t, market = {}) {
   const result = await testDatabase(t, vault({
-    [FOOD_DATA]: JSON.stringify({ marks: MARKS }),
     "Recipes/Porridge.md": NOTE,
   }));
+  await seedFoodSettings({ marks: MARKS });
   await seedMarket({ products: ITEMS, dishes: DISH, ...market });
   return result;
 }
@@ -345,7 +347,7 @@ test("the recipes page: the tabs are ⚙ Settings' (their names and order); a go
 
 test("⚙ Settings saves recipe tabs by key and name, including an empty list", async t => {
   const { openSettings } = await import("#/features/save-settings/index.js");
-  const { files: written } = vault();
+  await testDatabase(t);
   applyConfig({ dishTypes: [{ key: "main", name: "Mains" }] });
   t.after(() => applyConfig());
   const windows = testWindows();
@@ -359,11 +361,11 @@ test("⚙ Settings saves recipe tabs by key and name, including an empty list", 
     await pane.get('textarea[placeholder="Soups"]').setValue("");
     await w.submit();
     assert.match(Notice.last, /each dish type needs a key and a name/);
-    assert.equal(written[CONFIG], undefined);
+    assert.deepEqual(await storedConfig(), {});
     await pane.get('textarea[placeholder="Soups"]').setValue("Main dishes");
     await w.submit();
     assert.deepEqual(await saving, { moved: 0 });
-    assert.deepEqual(JSON.parse(written[CONFIG]).dishTypes, [
+    assert.deepEqual((await storedConfig()).dishTypes, [
       { key: "main", name: "Main dishes" },
     ]);
     const savingEmpty = openSettings();
@@ -373,7 +375,7 @@ test("⚙ Settings saves recipe tabs by key and name, including an empty list", 
       .trigger("click");
     await empty.submit();
     assert.deepEqual(await savingEmpty, { moved: 0 });
-    assert.deepEqual(JSON.parse(written[CONFIG]).dishTypes, []);
+    assert.deepEqual((await storedConfig()).dishTypes, []);
   } finally { windows.restore(); }
 });
 

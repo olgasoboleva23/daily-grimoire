@@ -1,10 +1,9 @@
 import "./stubs/dom.mjs";
+import { seedFoodSettings } from "./stubs/health.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { vault } from "./stubs/vault.mjs";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
-import { FOOD_DATA } from "#/shared/config/index.js";
 
 // The product and food mark windows: a product's window, new or
 // edit, the marks, and the flows that open them (＋ on the market, the product search), through
@@ -32,7 +31,8 @@ const checks = w => w.wrapper.findAll("input[type=checkbox]");
 const choices = w => w.wrapper.findAll(".ui-field-choice");
 const lit = w => choices(w).filter(c => c.classes("mod-cta")).map(c => c.text());
 async function food(t, products = {}) {
-  const fixture = await testDatabase(t, vault({ [FOOD_DATA]: JSON.stringify({ marks: MARKS }) }));
+  const fixture = await testDatabase(t);
+  await seedFoodSettings({ marks: MARKS });
   await seedMarket({ products });
   return fixture;
 }
@@ -111,7 +111,7 @@ test("Edit item: a gone item says so, no window", async t => {
 
 test("✦ Marks: a table of Icon and Name; Save needs both in every line; new tags numbered",
   async t => {
-    const { files } = await food(t);
+    await food(t);
     const running = openWindow(MarksWindow, { marks: MARKS });
     const w = await windows.next();
 
@@ -132,7 +132,7 @@ test("✦ Marks: a table of Icon and Name; Save needs both in every line; new ta
     await w.submit();
 
     assert.equal(await running, true);
-    assert.deepEqual(JSON.parse(files[FOOD_DATA]).marks,
+    assert.deepEqual(await readMarks(),
       [...MARKS, { tag: "m3", icon: "🍓", name: "berries" }]);
     assert.equal(MARKS.length, 2);   // the marks given are not changed
   });

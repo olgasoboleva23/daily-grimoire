@@ -1,4 +1,4 @@
-<!-- The Medication Vue page: a tab per course of courses.json
+<!-- The Medication Vue page: a tab per saved course
      (running first, then the newest start), the picked one below it (MedsCourse); no course yet:
      how to make one -->
 <script>

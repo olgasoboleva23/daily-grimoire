@@ -1,9 +1,9 @@
 import "./stubs/dom.mjs";
+import { seedFoodSettings } from "./stubs/health.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { vault } from "./stubs/vault.mjs";
-import { settingsStore, FOOD_DATA } from "#/shared/config/index.js";
+import { settingsStore } from "#/shared/config/index.js";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 
 // The recipe book's windows: the dish form (its ingredients, an
@@ -18,8 +18,10 @@ const DISH = { name: "Porridge", type: "main", link: "",
   ingredients: [{ item: "m1", amount: { value: 1, unit: "cup" }, alt: [{ item: "m3", amount: { value: 2, unit: "tsp" } }] },
     { item: "m2", amount: null }] };
 async function fixture(t, dishes = { d1: DISH }, products = ITEMS) {
-  await testDatabase(t, vault({ [FOOD_DATA]: JSON.stringify({ marks: [] }) }));
+  await testDatabase(t);
+  await seedFoodSettings({ marks: [] });
   await seedMarket({ products, dishes });
+  settingsStore.dishTypes = TYPES;
 }
 const TYPES = [{ key: "soup", name: "Soups" }, { key: "main", name: "Mains" }];
 let Search, testWindows, windows, openDishForm, openCart, readRecipes;
@@ -30,7 +32,6 @@ before(async () => {
   ({ openDishForm } = await import("#/features/edit-dish/index.js"));
   ({ readRecipes } = await import("#/features/food-catalog/index.js"));
   ({ openCart } = await import("#/features/add-to-list/index.js"));
-  settingsStore.dishTypes = TYPES;
   windows = testWindows();
 });
 after(() => windows.restore());

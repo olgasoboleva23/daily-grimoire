@@ -49,7 +49,7 @@ export function registerCommands(plugin: Plugin) {
   // a project: name, description, status, an optional cover; then the Projects tab opens on it
   add("new-project", "New project", async () => void await openNewProject());
 
-  // a medication course (courses.json), then the Medication page opens; edited: the only one, or
+  // a medication course, then the Medication page opens; edited: the only one, or
   // the one picked (the ✎ on its card does the same)
   add("new-meds", "New medication course", async () => void await openNewCourse());
   add("edit-meds", "Edit medication course", async () => {
@@ -68,7 +68,7 @@ export function registerCommands(plugin: Plugin) {
   // (then restart)
   if (Platform.isMobile) add("update-mobile-config", "Update mobile config", mirrorMobileConfig);
 
-  // ⚙ the numbers and areas (config.json); the app tab's drawer opens it too
+  // ⚙ the numbers and areas; the app tab's drawer opens it too
   add("settings", "Settings", async () => void await openSettings());
 
   // every Daily Grimoire command in one list to pick from (Alt+T in this vault's hotkeys.json)

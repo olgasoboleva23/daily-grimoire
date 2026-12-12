@@ -1,3 +1,4 @@
+import { seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FoodJournal } from "#/pages/food/model/foodJournal.js";
@@ -8,9 +9,7 @@ import {
 import { Course } from "#/entities/course/index.js";
 import { forFood } from "#/pages/food/lib/food.js";
 
-import { FOOD_DATA } from "#/shared/config/index.js";
 import { testDatabase, seedFood, seedMarket } from "./stubs/database.mjs";
-import { vault } from "./stubs/vault.mjs";
 
 const MARKS = [{ tag: "m1", icon: "🍫", name: "какао" }];
 const FOOD = {
@@ -30,15 +29,16 @@ async function seedJournal() {
   await seedFood(LOG);
 }
 
-test("food settings keep the training task and use the default marks until edited", async () => {
-  const { files } = vault({ [FOOD_DATA]: JSON.stringify(FOOD) });
+test("food settings keep the training task and use the default marks until edited", async t => {
+  await testDatabase(t);
+  await seedFoodSettings(FOOD);
   assert.deepEqual(new FoodSettings(FOOD).marks, MARKS);
   assert.deepEqual(DEFAULT_MARKS.map(m => m.icon), ["🍫", "🥛", "🥛↓"]);
   assert.equal(new FoodSettings({}).marks, DEFAULT_MARKS);
   await saveMarks([]);
-  assert.deepEqual(JSON.parse(files[FOOD_DATA]), { ...FOOD, marks: [] });
+  assert.deepEqual(await readFoodSettings(), { ...FOOD, marks: [] });
   await setTrainingTask("t9");
-  assert.deepEqual(JSON.parse(files[FOOD_DATA]), { marks: [], task: "t9" });
+  assert.deepEqual(await readFoodSettings(), { marks: [], task: "t9" });
 });
 
 test("journal edits preserve other dates and drop a day after its last meal and note", async t => {
@@ -79,12 +79,13 @@ for (const [name, call] of [
   ["mark name", () => saveMarks([{ icon: "A", name: " " }])],
   ["training task", () => setTrainingTask("")],
 ]) test("invalid " + name + " leaves the journal and its settings intact", async t => {
-  const { image, files } = await testDatabase(t, vault({ [FOOD_DATA]: JSON.stringify(FOOD) }));
+  const { image } = await testDatabase(t);
+  await seedFoodSettings(FOOD);
   await seedJournal();
   const before = image();
   assert.equal(await call(), false);
   assert.equal(image(), before);
-  assert.deepEqual(JSON.parse(files[FOOD_DATA]), FOOD);
+  assert.deepEqual(await readFoodSettings(), FOOD);
 });
 
 test("foodWeek: a row per day: what was eaten with its marks, the marks counted, each "
@@ -92,7 +93,7 @@ test("foodWeek: a row per day: what was eaten with its marks, the marks counted,
   const marks = [...DEFAULT_MARKS];
   const entries = new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]);
   const journals = [{ path: "J/Skin.md", name: "Skin", lag: 1, entries }];
-  // a course as courses.json keeps it; АЕ has no ranges: 1-90, as the course's grid shows it
+  // a stored course; АЕ has no ranges: 1-90, as the course's grid shows it
   const courses = [forFood(new Course({ start: "2026-11-02", meds: [
     { name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 10 }] },
     { name: "баксет", code: "БА", times: [], ranges: [{ from: 1, to: 1 }] }, { name: "аевит", code: "АЕ" },
