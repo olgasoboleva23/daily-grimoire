@@ -18,6 +18,8 @@ export const missingDishProduct = "An ingredient or alternative product no longe
 export class Dish extends DbModel {
   static scope = "dishes";
   static table = recipeTable;
+  static #foreignKeyErrorCode = "SQLITE_CONSTRAINT_FOREIGNKEY";
+  static #foreignKeyErrorText = "FOREIGN KEY constraint failed";
 
   static readAll(orm, condition) {
     const replacementUse = orm.select({ id: replacementTable.id }).from(replacementTable)
@@ -106,8 +108,8 @@ export class Dish extends DbModel {
     } catch (error) {
       const cause = error.cause ?? error;
 
-      if (cause.code !== "SQLITE_CONSTRAINT_FOREIGNKEY" &&
-        !cause.message?.includes("FOREIGN KEY constraint failed")) throw error;
+      if (cause.code !== this.#foreignKeyErrorCode &&
+        !cause.message?.includes(this.#foreignKeyErrorText)) throw error;
       throw new Error(missingDishProduct, { cause: error });
     }
   }
