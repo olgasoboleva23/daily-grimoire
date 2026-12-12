@@ -1,6 +1,6 @@
 <!-- Each card keeps its own mini/ring toggle. -->
 <script setup>
-import { onBeforeMount, onBeforeUnmount, ref } from "vue";
+import { onBeforeMount, onBeforeUnmount, ref, watch } from "vue";
 import YoutubeVideo from "./YoutubeVideo.vue";
 import MusicRow from "./MusicRow.vue";
 import { openWindow } from "#/shared/ui/Window/index.ts";
@@ -15,6 +15,11 @@ const mini = ref(saved.mini ?? true);
 const card = ref(null), youtube = ref(null);
 
 const emit = defineEmits(["size"]);
+
+watch(() => pomodoroStore.state.syncedLayout, layout => {
+  mini.value = layout.mini;
+  emit("size", mini.value);
+});
 
 function toggle() {
   mini.value = !mini.value;

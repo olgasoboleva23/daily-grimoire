@@ -81,7 +81,7 @@ export function settingsValues(config) {
   };
 }
 
-// the values as config.json
+// Prepare the editable settings for storage.
 export const toConfig = v => ({
   theme: v.theme,
   dishTypes: v.dishTypes.map(dishType),
@@ -110,7 +110,7 @@ export function settingsProblem(v, records, config) {
   return configProblem(v, config);
 }
 
-// Read the overrides supported by older config files, falling back per field.
+// Read the overrides supported by older settings, falling back per field.
 const read = (validator, value, fallback) => {
   const result = check(validator, value);
 

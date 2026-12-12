@@ -1,7 +1,7 @@
 // Monthly transaction notes in the vault.
 import { LEDGER } from "#/shared/config/index.js";
 import { parseLedger } from "../../contract/ledger.js";
-import { readRules } from "./rules.js";
+import { rulesStore } from "../store/rules.js";
 
 // Finance and its dashboard card share parsed notes from the same vault.
 const ledgerCache = new WeakMap();
@@ -33,11 +33,11 @@ async function readLedger(app) {
 
 // Start on this month when it has transactions, otherwise on the latest month.
 export async function loadLedger(app) {
-  const [ledger, rules] = await Promise.all([readLedger(app), readRules()]);
+  const ledger = await readLedger(app);
   const months = Object.keys(ledger).sort();
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const start = months.includes(thisMonth) ? thisMonth : months.at(-1);
 
-  return { ledger, budgets: rules.budgets ?? {}, months, start };
+  return { ledger, budgets: rulesStore.budgets, months, start };
 }

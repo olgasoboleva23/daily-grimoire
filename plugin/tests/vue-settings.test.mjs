@@ -1,11 +1,13 @@
 import "./stubs/dom.mjs";
-import { setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks } from "./stubs/task-data.mjs";
+import { storedConfig } from "./stubs/preferences.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { taskDatabase } from "#/entities/task/index.js";
 // Settings entry points, fields and saving through the window test frame.
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { settingsStore, CONFIG, TASK_RECORDS, applyConfig } from "#/shared/config/index.js";
-import { vault } from "./stubs/vault.mjs";
+import { settingsStore, saveConfig, applyConfig } from "#/shared/config/index.js";
 
 let mount, testWindows, registerCommands, PageNavigation;
 before(async () => {
@@ -18,10 +20,8 @@ before(async () => {
 test("Settings command shows five tabs, requires numbers and keeps invalid values for editing",
   async t => {
     const records = { t1: { name: "Sweep", area: "base" }, t2: { name: "Walk", area: "body" } };
-    const { files, app } = vault({ [TASK_RECORDS]: JSON.stringify(records) });
-    applyConfig();
-    setTaskRecords(records);
-    t.after(() => { applyConfig(); setTaskRecords({}); });
+    const { app } = await testDatabase(t);
+    await seedTasks(records);
     const commands = new Map();
     registerCommands({ app, addCommand: x => commands.set(x.id, x) });
     const windows = testWindows();
@@ -38,7 +38,7 @@ test("Settings command shows five tabs, requires numbers and keeps invalid value
       const save = w.wrapper.get(".ui-window__submit");
       assert.equal(save.text(), "Save");
       assert.equal(pane().get("button.mod-cta").text(), "Winx");
-      assert.equal(files[CONFIG], undefined);
+      assert.deepEqual(await storedConfig(), {});
 
       await tabs[1].trigger("click");
       const difficulty = pane().findAll(".ui-field-list__line").at(-1);
@@ -67,19 +67,19 @@ test("Settings command shows five tabs, requires numbers and keeps invalid value
       assert.match(Notice.last, /first level must cost/);
       assert.deepEqual(windows.all, [w]);
       assert.equal(first.element.value, "0");
-      assert.equal(files[CONFIG], undefined);
+      assert.deepEqual(await storedConfig(), {});
 
       await first.setValue("75");
       await w.submit();
       await saving;
       assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
-      assert.equal(JSON.parse(files[TASK_RECORDS]).t1.area, "home");
+      assert.equal((await taskDatabase.read(tables => tables.record("t1"))).area, "home");
       assert.equal(Notice.last, "✦ Settings saved · 1 tasks moved");
     } finally { windows.restore(); }
   });
 
-test("Other → Settings opens the window and closes the drawer", async () => {
-  const { files } = vault();
+test("Other → Settings opens the window and closes the drawer", async t => {
+  await testDatabase(t);
   const windows = testWindows();
   const nav = mount(PageNavigation, {
     global: { provide: { ui: { state: { page: "dashboard" }, go: async () => {} } } },
@@ -93,14 +93,14 @@ test("Other → Settings opens the window and closes the drawer", async () => {
     const [w] = windows.all;
     assert.equal(w.title, "✦ Settings");
     await w.close();
-    assert.equal(files[CONFIG], undefined);
+    assert.deepEqual(await storedConfig(), {});
   } finally { windows.restore(); nav.unmount(); }
 });
 
 test("a saved empty Recipes list allows saving the theme", async t => {
   const initial = { dishTypes: [] };
-  const { app, files } = vault({ [CONFIG]: JSON.stringify(initial) });
-  applyConfig(initial);
+  const { app } = await testDatabase(t);
+  await saveConfig(initial);
   t.after(() => applyConfig());
   const commands = new Map();
   registerCommands({ app, addCommand: x => commands.set(x.id, x) });
@@ -111,7 +111,7 @@ test("a saved empty Recipes list allows saving the theme", async t => {
 
   await w.wrapper.get('button[title="Gothic"]').trigger("click");
   await w.submit();
-  const saved = JSON.parse(files[CONFIG]);
+  const saved = await storedConfig();
 
   assert.deepEqual(saved.dishTypes, []);
   assert.equal(saved.theme, "gothic");

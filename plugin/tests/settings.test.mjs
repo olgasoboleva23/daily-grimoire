@@ -1,12 +1,18 @@
-import { setTaskRecords } from "./stubs/task-data.mjs";
+import { seedTasks } from "./stubs/task-data.mjs";
+import { storedConfig } from "./stubs/preferences.mjs";
+import { testDatabase } from "./stubs/database.mjs";
+import { Collection } from "#/shared/db/collection.js";
+import { settings } from "#/shared/db/tables.js";
+import { writePreferences } from "#/shared/db/preferences.js";
+import { taskDatabase } from "#/entities/task/index.js";
 // Settings validation, configuration writes and area moves against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { settingsStore, applyConfig, CONFIG, TASK_RECORDS } from "#/shared/config/index.js";
+import { settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
 import { saveSettings, settingsValues, settingsProblem, toConfig, areaMoves } from "#/features/save-settings/index.js";
 import { levelInfo } from "#/widgets/xp/lib/xp.js";
-import { vault } from "./stubs/vault.mjs";
+const storedTasks = () => taskDatabase.read(tables => tables.allRecords());
 
 test("level settings reject invalid costs and allow a constant positive cost", () => {
   applyConfig();
@@ -90,12 +96,9 @@ test("saveSettings writes and applies config, moves checked areas and reports th
       t2: { name: "Clean", area: "base" },
       t3: { name: "Walk", area: "body" },
     };
-    const { files } = vault({
-      [CONFIG]: JSON.stringify(original), [TASK_RECORDS]: JSON.stringify(records),
-    });
-    applyConfig(original);
-    setTaskRecords(records);
-    t.after(() => { applyConfig(); setTaskRecords({}); });
+    await testDatabase(t);
+    await saveConfig(original);
+    await seedTasks(records);
     const values = settingsValues(settingsStore);
     const areas = values.areas.map(area => {
       if (area.key === "base") return { ...area, key: "home", apply: true };
@@ -105,96 +108,55 @@ test("saveSettings writes and applies config, moves checked areas and reports th
     const next = { ...values, base: 75, step: 0, areas };
 
     assert.deepEqual(await saveSettings(next), { moved: 2 });
-    assert.deepEqual(JSON.parse(files[CONFIG]), { ...original, ...toConfig(next) });
+    assert.deepEqual(await storedConfig(), { ...original, ...toConfig(next) });
     assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
     assert.equal(settingsStore.areaMap.home, "Sanctuary");
-    assert.deepEqual(JSON.parse(files[TASK_RECORDS]), {
+    assert.deepEqual(await storedTasks(), {
       t1: { ...records.t1, area: "home" }, t2: { ...records.t2, area: "home" }, t3: records.t3,
     });
     assert.equal(Notice.last, "✦ Settings saved · 2 tasks moved");
   });
 
 test("saveSettings reports zero moves when only a setting changes", async t => {
-  const { files } = vault();
-  applyConfig();
-  setTaskRecords({});
+  await testDatabase(t);
   t.after(() => applyConfig());
 
   assert.deepEqual(await saveSettings({ ...settingsValues(settingsStore), theme: "gothic" }), {
     moved: 0,
   });
-  assert.equal(JSON.parse(files[CONFIG]).theme, "gothic");
+  assert.equal((await storedConfig()).theme, "gothic");
   assert.equal(settingsStore.theme, "gothic");
   assert.equal(Notice.last, "✦ Settings saved");
 });
 
-test("saving a settings edit against a malformed current file preserves the file and active settings", async t => {
-  const original = '{"areas":[null],"theme":"gothic"}';
-  const { files } = vault({ [CONFIG]: original });
+test("invalid stored settings prevent an edit from changing the active model or saved values", async t => {
+  const original = { areas: [null], theme: "gothic" };
+  await testDatabase(t);
+  await Collection.write("fixture", reader => writePreferences(reader, settings, original));
   applyConfig({ theme: "da2" });
-  t.after(() => applyConfig());
-  const { saveConfig } = await import("#/shared/config/index.js");
 
   await assert.rejects(saveConfig({ promptStart: "new template" }));
-  assert.equal(files[CONFIG], original);
+  assert.deepEqual(await storedConfig(), original);
   assert.equal(settingsStore.theme, "da2");
 });
 
-test("a failed task move leaves settings and task areas intact, then can be retried", async t => {
-  applyConfig();
+test("failed area and settings changes are rolled back together and can be retried", async t => {
   const records = { t1: { name: "Sweep", area: "base" }, t2: { name: "Walk", area: "body" } };
-  const original = { promptStart: "Original" };
-  const { app, files } = vault({
-    [CONFIG]: JSON.stringify(original), [TASK_RECORDS]: JSON.stringify(records),
-  });
-  setTaskRecords(records);
-  t.after(() => { applyConfig(); setTaskRecords({}); });
-  const process = app.vault.process;
-  let fail = true;
-  app.vault.process = async (file, fn) => {
-    if (fail && file.path === TASK_RECORDS) throw new Error("task write failed");
-    return process(file, fn);
-  };
+  const { io } = await testDatabase(t);
+  await seedTasks(records);
+  await saveConfig({ promptStart: "Original" });
   const values = settingsValues(settingsStore);
   values.areas.find(area => area.was === "base").key = "home";
 
-  await assert.rejects(saveSettings(values), /task write failed/);
-  assert.deepEqual(JSON.parse(files[CONFIG]), original);
-  assert.deepEqual(JSON.parse(files[TASK_RECORDS]), records);
+  io.failing = 1;
+  await assert.rejects(saveSettings(values), /disk/);
+  assert.deepEqual(await storedConfig(), { promptStart: "Original" });
+  assert.deepEqual(await storedTasks(), records);
   assert.equal(settingsStore.areaMap.base, "Sanctuary");
 
-  fail = false;
   assert.deepEqual(await saveSettings(values), { moved: 1 });
-  assert.equal(JSON.parse(files[TASK_RECORDS]).t1.area, "home");
+  assert.equal((await storedTasks()).t1.area, "home");
   assert.equal(settingsStore.areaMap.home, "Sanctuary");
-});
-
-test("a failed config write restores moved areas and preserves task edits", async t => {
-  applyConfig();
-  const records = { t1: { name: "Sweep", area: "base" } };
-  const { app, files } = vault({
-    [CONFIG]: "{}", [TASK_RECORDS]: JSON.stringify(records),
-  });
-  setTaskRecords(records);
-  t.after(() => { applyConfig(); setTaskRecords({}); });
-  const process = app.vault.process;
-  let pendingArea;
-  app.vault.process = async (file, fn) => {
-    if (file.path !== CONFIG) return process(file, fn);
-    const tasks = JSON.parse(files[TASK_RECORDS]);
-    pendingArea = tasks.t1.area;
-    tasks.t1.name = "Dust";
-    files[TASK_RECORDS] = JSON.stringify(tasks);
-    throw new Error("config write failed");
-  };
-  const values = settingsValues(settingsStore);
-  values.areas.find(area => area.was === "base").key = "home";
-
-  await assert.rejects(saveSettings(values), /config write failed/);
-  assert.equal(pendingArea, "home");
-  assert.equal(files[CONFIG], "{}");
-  assert.deepEqual(JSON.parse(files[TASK_RECORDS]).t1, { name: "Dust", area: "base" });
-  assert.equal(settingsStore.areaMap.base, "Sanctuary");
 });
 
 test("dish type edits are independent, normalized, validated and saved in display order", () => {

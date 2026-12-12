@@ -35,14 +35,17 @@ export function useNewDay(c, fn) {
 export function useBusy(c, watched, el, cls) {
   let timer = 0;
   c.register(() => window.clearTimeout(timer));
-  c.registerEvent(c.app.vault.on("modify", f => {
-    const target = watched(f.path) && el();
+  const busy = () => {
+    const target = el();
 
     if (!target) return;
     target.classList.add(cls);
     window.clearTimeout(timer);
     timer = window.setTimeout(() => target.classList.remove(cls), 5000);
-  }));
+  };
+
+  c.registerEvent(c.app.vault.on("modify", file => { if (watched(file.path)) busy(); }));
+  return busy;
 }
 
 // fn() after Dataview re-indexes a file this widget reads through it.

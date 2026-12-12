@@ -1,5 +1,4 @@
-// Spending limits read from the finance rules file.
-import { RULES } from "#/shared/config/index.js";
-import { readJson } from "#/shared/vault/index.js";
+import { readPreferences } from "#/shared/db/preferences.js";
+import { finance_rules } from "#/shared/db/tables.js";
 
-export const readRules = () => readJson(RULES, { budgets: {} });
+export const readRules = reader => readPreferences(reader, finance_rules);

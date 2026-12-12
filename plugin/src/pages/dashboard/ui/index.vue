@@ -1,7 +1,8 @@
 <script setup>
 import { computed, provide, ref } from "vue";
 import { Platform } from "obsidian";
-import { DATA, POMODORO } from "#/shared/config/index.js";
+import { DATA, DATABASE } from "#/shared/config/index.js";
+import { Collection } from "#/shared/db/collection.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
 import { useBusy, useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -27,8 +28,11 @@ const go = day => { state.date = day === today.value ? null : day; };
 
 useNewDay(owner, day => { today.value = day; });
 provide("dashboardDate", date);
-useBusy(owner, path => path !== POMODORO && path.startsWith(`${DATA}/`),
+const busy = useBusy(owner, path => path !== DATABASE && path.startsWith(`${DATA}/`),
   () => root.value, "ui-dash--busy");
+owner.register(Collection.watch({
+  onChange: (_reader, scope) => { if (scope !== "pomodoro") busy(); },
+}));
 const drawn = () => root.value.classList.remove("ui-dash--busy");
 </script>
 

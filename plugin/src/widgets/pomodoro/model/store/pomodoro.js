@@ -2,6 +2,9 @@
 import { Notice } from "obsidian";
 import { Store } from "#/shared/lib/store.js";
 import { app, keepAwake } from "#/shared/host/index.js";
+import { Collection } from "#/shared/db/collection.js";
+import { readTimer } from "../repository/pomodoro.js";
+import { currentSession } from "../../lib/pomodoro.js";
 import { Timer } from "../timer.js";
 import { save } from "../../operation/pomodoro.js";
 import { bell, ding } from "../../lib/sound.js";
@@ -12,6 +15,8 @@ import { Radio, playerDefaults, playerSettings, sources } from "../../lib/player
 class PomodoroStore extends Store {
   #timer;
   #sessionApp;
+  #savedSession;
+  #savedMini;
   #views = 0;
   #interval;
   #alarm;
@@ -20,7 +25,31 @@ class PomodoroStore extends Store {
 
   constructor() {
     super({ state: { display: null, player: false, playerOn: false, muted: false, status: "idle",
-      videoOwner: null, retryVideo: 0, volume: 60, preferences: playerDefaults } });
+      syncedLayout: null, videoOwner: null, retryVideo: 0, volume: 60,
+      preferences: playerDefaults } });
+    Collection.watch({
+      scope: "pomodoro",
+      onChange: (reader, scope) => {
+        const saved = readTimer(reader);
+        const session = JSON.stringify([saved.settings, saved.current]);
+        const mini = saved.mini ?? true;
+
+        if (!scope) {
+          if (this.#views && mini !== this.#savedMini) this.state.syncedLayout = { mini };
+          if (session !== this.#savedSession) {
+            if (this.#views) {
+              this.#timer = new Timer(saved.settings, currentSession(saved));
+              this.#restorePlayer();
+              this.#schedule();
+            } else this.#timer = null;
+          }
+        }
+
+        this.#savedSession = session;
+        this.#savedMini = mini;
+      },
+      onClose: () => { this.#sessionApp = null; this.#savedSession = undefined; },
+    });
   }
 
   get mode() {
@@ -100,17 +129,21 @@ class PomodoroStore extends Store {
       this.#timer = new Timer(saved.settings, current);
     }
 
+    this.#restorePlayer();
+    this.#sessionApp = app;
+    this.#schedule();
+    this.#interval = window.setInterval(this.#tick, 1000);
+    document.addEventListener("visibilitychange", this.#onVisibilityChange);
+    window.addEventListener("focus", this.#tick);
+  }
+
+  #restorePlayer() {
     const settings = this.#timer.settings;
     const player = playerSettings(settings.player);
 
     this.state.preferences = player;
     if (settings.player) settings.player = player;
     this.state.player = this.state.playerOn = false;
-    this.#sessionApp = app;
-    this.#schedule();
-    this.#interval = window.setInterval(this.#tick, 1000);
-    document.addEventListener("visibilitychange", this.#onVisibilityChange);
-    window.addEventListener("focus", this.#tick);
   }
 
   unmountSession() {

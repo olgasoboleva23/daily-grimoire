@@ -1,8 +1,13 @@
 import "./stubs/dom.mjs";
-import { test, before, after, mock } from "node:test";
+import { test, before, beforeEach, after, mock } from "node:test";
 import assert from "node:assert/strict";
-import { vault } from "./stubs/vault.mjs";
-import { POMODORO } from "#/shared/config/index.js";
+import { testDatabase } from "./stubs/database.mjs";
+import { DATABASE } from "#/shared/config/paths.js";
+import { database } from "#/shared/db/connection.js";
+import { Collection } from "#/shared/db/collection.js";
+import { writePreferences } from "#/shared/db/preferences.js";
+import { pomodoro } from "#/shared/db/tables.js";
+import { readPomodoro } from "#/widgets/pomodoro/model/repository/pomodoro.js";
 
 let mount, nextTick, PomodoroTimer;
 const NOW = 1_800_000_000_000;
@@ -14,12 +19,13 @@ before(async () => {
   PomodoroTimer = (await import("#/widgets/pomodoro/index.js")).PomodoroTimer;
 });
 after(() => mock.timers.reset());
+let fixture;
+beforeEach(async t => { fixture = await testDatabase(t); });
 
-// a 25/5 pomodoro on a pomodoro.json in memory: json() is what the saves wrote
+// Start with the settings provided by the loader and read saved values from SQLite.
 const draw = (saved = { settings: { focusMin: 25, breakMin: 5 } }) => {
-  const { files, io } = vault({ [POMODORO]: "{}" });
-  const json = () => JSON.parse(files[POMODORO]);
-  return { w: mount(PomodoroTimer, { props: { state: { data: { saved, current: null } } } }), json, io };
+  const json = readPomodoro;
+  return { w: mount(PomodoroTimer, { props: { state: { data: { saved, current: null } } } }), json };
 };
 // a save done: the queue's turn, the read, the write (setImmediate isn't mocked: every microtask runs)
 const saved = () => new Promise(r => setImmediate(r));
@@ -32,13 +38,37 @@ test("▶ runs the clock, a second later the time moves; ⏸ stops it; ↺ start
   mock.timers.tick(61_000); await nextTick();
   assert.equal(w.find(".ui-pomodoro__time").text(), "23:59");
   await w.find(".ui-pomodoro__btn--play").trigger("click"); await saved();   // pause
-  assert.equal(json().current.elapsed, 61_000);
+  assert.equal((await json()).current.elapsed, 61_000);
   mock.timers.tick(10_000); await nextTick();
   assert.equal(w.find(".ui-pomodoro__time").text(), "23:59");
   await w.find(".ui-pomodoro__btn--reset").trigger("click"); await nextTick(); await saved();
   assert.equal(w.find(".ui-pomodoro__time").text(), "25:00");
-  assert.equal(json().current.elapsed, 0);
+  assert.equal((await json()).current.elapsed, 0);
   w.unmount();
+});
+
+test("sync restores the changed timer and layout, while a replacement with the same timer keeps it running", async () => {
+  const remote = { settings: { focusMin: 34 }, mini: false,
+    current: { date: "2027-01-15", sessionType: "focus", elapsed: 60000, sessions: 2 } };
+  await Collection.write("pomodoro", reader => writePreferences(reader, pomodoro, remote));
+  const remoteImage = fixture.image();
+  const { w } = draw();
+  try {
+    await w.find(".ui-pomodoro__btn--play").trigger("click"); await saved();
+    await Collection.write("pomodoro", reader => writePreferences(reader, pomodoro, { mini: true }));
+    const running = fixture.image();
+    await Collection.write("fixture", reader => writePreferences(reader, pomodoro, { other: 1 }));
+    fixture.files[DATABASE] = running;
+    await database.refresh();
+    mock.timers.tick(2000); await nextTick();
+    assert.equal(w.find(".ui-pomodoro__time").text(), "24:58");
+
+    fixture.files[DATABASE] = remoteImage;
+    await database.refresh(); await nextTick();
+    assert.equal(w.find(".ui-pomodoro__time").text(), "33:00");
+    assert.equal(w.find(".ui-pomodoro__session").text(), "Session 3");
+    assert.equal(w.classes("ui-pomodoro--mini"), false);
+  } finally { w.unmount(); }
 });
 
 test("the small row opens into the ring (kept in the json); a finished focus counts its minutes", async () => {
@@ -47,11 +77,11 @@ test("the small row opens into the ring (kept in the json); a finished focus cou
   assert.ok(w.classes().includes("ui-pomodoro--mini"));
   await w.find(".ui-pomodoro__mini-time").trigger("click"); await nextTick();
   assert.ok(!w.classes().includes("ui-pomodoro--mini")); await saved();
-  assert.equal(json().mini, false);
+  assert.equal((await json()).mini, false);
   await w.find(".ui-pomodoro__mini-play").trigger("click");
   mock.timers.tick(25 * 60_000); await nextTick(); await nextTick(); await saved();
   assert.equal(w.find(".ui-pomodoro__mode-text").text(), "Break");
-  assert.deepEqual([json().stats.sessions, json().stats.minutes], [1, 25]);
+  assert.deepEqual([(await json()).stats.sessions, (await json()).stats.minutes], [1, 25]);
   w.unmount();
 });
 
@@ -88,13 +118,13 @@ test("🧘 switches to meditation: its own clock, no stars; at its end a bell, t
   assert.deepEqual([w.find(".ui-pomodoro__time").text(), w.find(".ui-pomodoro__mode-text").text()], ["10:00", "Meditation"]);
   assert.equal(w.find(".ui-pomodoro__settings-info").text(), "10m");
   assert.ok(!w.find(".ui-pomodoro__stars").exists());
-  assert.equal(json().current.sessionType, "meditation");
+  assert.equal((await json()).current.sessionType, "meditation");
   await w.find(".ui-pomodoro__btn--play").trigger("click");
   mock.timers.tick(10 * 60_000); await nextTick(); await nextTick(); await saved();
   assert.equal(w.find(".ui-pomodoro__time").text(), "10:00");
   assert.equal(w.find(".ui-pomodoro__btn--play").html().includes("M8 5v14"), true);   // ▶: stopped
-  assert.deepEqual(json().stats.meditation, { sessions: 1, minutes: 10 });
-  assert.equal(json().stats.sessions, 0);
+  assert.deepEqual((await json()).stats.meditation, { sessions: 1, minutes: 10 });
+  assert.equal((await json()).stats.sessions, 0);
   // back to the pomodoro
   await w.find('button[aria-label="Помодоро"]').trigger("click"); await nextTick();
   assert.deepEqual([w.find(".ui-pomodoro__time").text(), w.find(".ui-pomodoro__mode-text").text()], ["25:00", "Focus"]);
@@ -124,13 +154,14 @@ test("unmounted: the clock stops ticking (no more timers)", async () => {
   w.unmount();
   assert.equal(spy.mock.callCount(), 1);
   spy.mock.restore();
+  await saved();
 });
 
 test("a save that fails: a finished session says its minutes weren't saved; a click's goes to the app", async () => {
   const { Notice } = await import("obsidian");
   const quiet = mock.method(console, "error", () => {});
   const errors = [];
-  const { io } = vault({ [POMODORO]: "{}" });
+  const { io } = fixture;
   const w = mount(PomodoroTimer, {
     props: { state: { data: { saved: { settings: { focusMin: 25, breakMin: 5 } }, current: null } } },
     global: { config: { errorHandler: e => errors.push(e) } },
@@ -151,19 +182,19 @@ test("two pomodoros at once (two tabs): a finished focus counts once; one closed
   const { w, json } = draw();
   await w.find(".ui-pomodoro__mini-play").trigger("click"); await saved();
   // counted from here (a test before left minutes unsaved: this first save wrote them)
-  const { sessions, minutes } = json().stats, counted = () => {
-    const { stats } = json();
+  const { sessions, minutes } = (await json()).stats, counted = async () => {
+    const { stats } = (await json());
     return [stats.sessions - sessions, stats.minutes - minutes];
   };
-  const props = { state: { data: { saved: json(), current: json().current } } };
+  const props = { state: { data: { saved: (await json()), current: (await json()).current } } };
   const other = mount(PomodoroTimer, { props });   // the second tab: picks up the running focus
   mock.timers.tick(25 * 60_000); await nextTick(); await nextTick(); await saved();
-  assert.deepEqual(counted(), [1, 25]);
+  assert.deepEqual(await counted(), [1, 25]);
   assert.equal(other.find(".ui-pomodoro__mode-text").text(), "Break");   // follows the first
   w.unmount();
   mock.timers.tick(5 * 60_000); await saved();   // the break ends: the next focus
   mock.timers.tick(25 * 60_000); await saved();
-  assert.deepEqual(counted(), [2, 50]);
+  assert.deepEqual(await counted(), [2, 50]);
   other.unmount();
 });
 
@@ -173,11 +204,11 @@ test("two pomodoros at once: ⏸, ↺, ⏭ and ▶ in one show in the other at o
   const other = mount(PomodoroTimer, { props });
   await w.find(".ui-pomodoro__mini-time").trigger("click"); await saved();
   assert.deepEqual([w, other].map(card => card.classes("ui-pomodoro--mini")), [false, true]);
-  assert.equal(json().mini, false);
+  assert.equal((await json()).mini, false);
   const time = x => x.find(".ui-pomodoro__time").text();
   const paused = x => x.find(".ui-pomodoro__btn--play").html().includes("M8 5v14");   // ▶ shown
   await w.find(".ui-pomodoro__btn--play").trigger("click"); await nextTick(); await saved();
-  const { sessions, minutes } = json().stats;
+  const { sessions, minutes } = (await json()).stats;
   assert.equal(paused(other), false);   // ▶ in one: the other runs
   mock.timers.tick(61_000); await nextTick();
   assert.equal(time(other), "23:59");
@@ -194,7 +225,7 @@ test("two pomodoros at once: ⏸, ↺, ⏭ and ▶ in one show in the other at o
   await other.find(".ui-pomodoro__btn--play").trigger("click"); await nextTick(); await saved();
   assert.equal(paused(w), false);
   mock.timers.tick(25 * 60_000); await nextTick(); await nextTick(); await saved();
-  assert.deepEqual([json().stats.sessions - sessions, json().stats.minutes - minutes], [1, 25]);
+  assert.deepEqual([(await json()).stats.sessions - sessions, (await json()).stats.minutes - minutes], [1, 25]);
   assert.deepEqual([w, other].map(x => x.find(".ui-pomodoro__session").text()), ["Session 2", "Session 2"]);
   w.unmount(); other.unmount();
 });
@@ -206,7 +237,7 @@ test("reopening the last closed view resumes the same live session", async () =>
   w.unmount();
   mock.timers.tick(60_000);
   const other = mount(PomodoroTimer,
-    { props: { state: { data: { saved: json(), current: json().current } } } });
+    { props: { state: { data: { saved: (await json()), current: (await json()).current } } } });
   await nextTick();
   assert.equal(other.find(".ui-pomodoro__time").text(), "24:00");
   other.unmount();
@@ -227,7 +258,7 @@ test("⚙ opens Pomodoro & Meditation with the settings; Save resets the clock t
 
       assert.deepEqual(no.props, { settings: { focusMin: 25, breakMin: 5, meditationMin: 10 } });
       void no.close(); await saved();   // closed: nothing (close's own wait is a mocked timer)
-      assert.deepEqual(json().settings, undefined);
+      assert.deepEqual((await json()).settings, undefined);
       await gear().trigger("click");
       const lengths = await windows.next();
       const [focus, , meditation] = lengths.wrapper.findAll("input");
@@ -239,7 +270,7 @@ test("⚙ opens Pomodoro & Meditation with the settings; Save resets the clock t
       await meditation.setValue("12");
       await lengths.wrapper.findAll(".ui-field-choice").at(-1).trigger("click");   // Harp
       await submit.trigger("click"); await saved(); await nextTick(); await saved();
-      assert.deepEqual(json().settings,
+      assert.deepEqual((await json()).settings,
         { focusMin: 30, breakMin: 5, meditationMin: 12, music: "harp",
           player: (await import("#/widgets/pomodoro/lib/player.js")).playerDefaults });
       assert.equal(w.find(".ui-pomodoro__time").text(), "30:00");
@@ -272,7 +303,7 @@ test("desktop player and focus share the same station across tabs; break stops t
   assert.equal(streams[0].volume, 0.6);
   await w.find('button[aria-label="Следующая запись"]').trigger("click");
   await saved();
-  assert.deepEqual(json().settings.player.stations[4], custom);
+  assert.deepEqual((await json()).settings.player.stations[4], custom);
   assert.equal(other.find(".ui-pomodoro__mini-time").text(), "Groove Salad");
   await w.find('button[aria-label="Заглушить звук"]').trigger("click");
   assert.equal(streams[1].volume, 0);
@@ -327,6 +358,7 @@ test("YouTube follows the timer only in a visible card and hands off at the same
   await nextTick();
   assert.equal(w.find("iframe").exists(), false);
   assert.equal(new URL(other.get("iframe").element.src).searchParams.get("start"), "155");
+  await saved();
 });
 
 test("Mac Pomodoro Play opens YouTube and minimizes once the video is playing", async t => {

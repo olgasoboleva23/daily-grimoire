@@ -21,7 +21,7 @@ export async function loadFinanceLine({ app }) {
 
 <script setup>
 import UiWidget from "#/shared/ui/UiWidget.vue";
-import { LEDGER, RULES } from "#/shared/config/index.js";
+import { LEDGER } from "#/shared/config/index.js";
 import { inject } from "vue";
 import { Keymap } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -36,7 +36,7 @@ const open = e => ui ? ui.go("finance", {}, e)
   <UiWidget
     v-slot="{ data }"
     :load="loadFinanceLine"
-    :watches="[`${LEDGER}/`, RULES]"
+    :watches="[`${LEDGER}/`]"
   >
     <div class="ui-fin__month">
       <div v-if="!data.empty">{{ data.month }}: spent

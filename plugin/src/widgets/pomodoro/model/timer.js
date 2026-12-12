@@ -11,7 +11,7 @@ import { todayYmd } from "#/shared/lib/dates.js";
  *  savedAt: number }} PomodoroCurrent */
 /** @typedef {{ sessions: number, minutes: number }} PomodoroTally */
 /** @typedef {PomodoroTally & { date: string, meditation?: PomodoroTally }} PomodoroStats */
-/** The shape of `00 System/Data/pomodoro.json` (every key may be missing).
+/** The saved timer preferences and session (every key may be missing).
  *  @typedef {{ settings?: Partial<PomodoroSettings>, current?: PomodoroCurrent | null,
  *  mini?: boolean, stats?: PomodoroStats }} PomodoroData */
 

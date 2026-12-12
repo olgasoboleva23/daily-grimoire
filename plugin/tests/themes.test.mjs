@@ -3,64 +3,59 @@ import { after, test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
-import { Component } from "obsidian";
+import { testDatabase } from "./stubs/database.mjs";
+import { database } from "#/shared/db/connection.js";
 import * as sass from "sass";
 import postcss from "postcss";
-import { settingsStore, applyConfig, THEMES, CONFIG, THEME_IMAGES } from "#/shared/config/index.js";
+import { settingsStore, applyConfig, THEMES, DATABASE, saveConfig, THEME_IMAGES } from "#/shared/config/index.js";
 import { settingsValues, toConfig } from "#/features/save-settings/index.js";
 import { useTheme } from "#/app/theme.js";
-import { vaultSync } from "#/shared/vault/index.js";
-import { setApp } from "#/shared/host/index.js";
 import { chartColor } from "#/shared/lib/chart.js";
 
 after(() => { applyConfig(); GlobalRegistrator.unregister(); });
-const settle = () => new Promise(r => setTimeout(r, 5));
 
-test("theme follows loaded/synced settings, late images, reset and plugin unload", async () => {
-  const files = { [CONFIG]: JSON.stringify({ theme: "gothic" }) };
-  const events = new Map(), draws = [], plugin = new Component();
+test("theme follows loaded/synced settings, late images, reset and plugin unload", async t => {
+  const { files, plugin, app, image } = await testDatabase(t);
+  const events = new Map(), draws = [];
   const on = (name, fn) => {
     const listeners = events.get(name) ?? new Set();
     events.set(name, listeners); listeners.add(fn);
     return { off: () => listeners.delete(fn) };
   };
   const fire = (name, ...args) => events.get(name)?.forEach(fn => fn(...args));
-  plugin.app = {
-    metadataCache: { on },
-    vault: {
-      on, getFileByPath: path => path in files ? { path } : null,
-      cachedRead: async f => files[f.path], getResourcePath: f => `app://vault/${f.path}`,
-    },
-    workspace: { layoutReady: true, trigger: event => draws.push(event) },
-  };
-  setApp(plugin.app);
-  applyConfig();
-  vaultSync.start(plugin); useTheme(plugin); await settle();
+  app.metadataCache.on = app.vault.on = on;
+  app.vault.getResourcePath = f => `app://vault/${f.path}`;
+  app.workspace.trigger = event => draws.push(event);
+  await saveConfig({ theme: "gothic" });
+  const gothic = image();
+  useTheme(plugin);
   assert.equal(settingsStore.theme, "gothic");
   assert.ok(document.body.classList.contains("ui-theme-gothic"));
   assert.equal(document.body.style.getPropertyValue("--ui-theme-image"), "none");
-  const image = `${THEME_IMAGES}/gothic.avif`;
-  files[image] = "image"; fire("create", { path: image });
+  const asset = `${THEME_IMAGES}/gothic.avif`;
+  files[asset] = "image"; fire("create", { path: asset });
   assert.match(document.body.style.getPropertyValue("--ui-theme-image"), /gothic\.avif/);
 
   for (const { value } of THEMES) {
     const json = toConfig({ ...settingsValues(settingsStore), theme: value });
     assert.equal(json.theme, value);
     assert.equal(json.levelCost.base, 100);
-    files[CONFIG] = JSON.stringify(json); fire("modify", { path: CONFIG }); await settle();
+    await saveConfig(json);
     assert.equal(settingsStore.theme, value);
     assert.equal(document.body.classList.contains(`ui-theme-${value}`), value !== "winx");
   }
-  files[CONFIG] = '{"theme":"missing"}'; fire("modify", { path: CONFIG }); await settle();
+  await saveConfig({ theme: "missing" });
   assert.equal(settingsStore.theme, "winx");
   assert.equal(document.body.style.getPropertyValue("--ui-theme-image"), "");
-  files[CONFIG] = '{"theme":"winx-dark"}'; fire("modify", { path: CONFIG }); await settle();
+  files[DATABASE] = gothic;
+  await database.refresh();
+  assert.equal(settingsStore.theme, "gothic");
   assert.ok(draws.includes("ui:theme"));
   plugin.unload();
   assert.equal(document.body.className, "");
   assert.equal(document.body.style.getPropertyValue("--ui-theme-image"), "");
   const count = draws.length;
-  fire("create", { path: image });
+  fire("create", { path: asset });
   assert.equal(draws.length, count);
 });
 

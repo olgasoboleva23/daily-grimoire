@@ -1,0 +1,81 @@
+--- a/00 System/Scripts/finance/import_statement.py
++++ b/00 System/Scripts/finance/import_statement.py
+@@ -14,7 +14,7 @@
+     "00 System/Scripts/finance/import.sh" --dry-run       # report only, write nothing
+     "00 System/Scripts/finance/import.sh"                 # all PDFs in 00 System/Data/Finance/Statements
+     "00 System/Scripts/finance/import.sh" path/to.pdf     # one specific file
+-    "00 System/Scripts/finance/import.sh" --recategorize  # re-apply rules.json to existing rows
++    "00 System/Scripts/finance/import.sh" --recategorize  # re-apply the saved finance rules to existing rows
+
+ Layout of a statement (each operation is 2-3 physical lines):
+
+@@ -29,8 +29,10 @@
+ import argparse
+ import json
+ import re
++import sqlite3
+ import sys
+ from collections import OrderedDict
++from contextlib import closing
+ from decimal import Decimal
+ from pathlib import Path
+
+@@ -43,7 +45,8 @@
+     """Walk up from this script until we find the folder holding .obsidian.
+
+     The script lives in 00 System/Scripts/finance, while the data it reads and
+-    writes lives in 00 System/Data/Finance (Statements, Ledger, rules.json). Resolving through the vault root keeps those two
++    writes lives in 00 System/Data (Finance/Statements, Finance/Ledger and
++    daily-grimoire.sqlite). Resolving through the vault root keeps those two
+     independent, so moving the scripts around does not break the paths.
+     """
+     for folder in [Path(__file__).resolve(), *Path(__file__).resolve().parents]:
+@@ -53,10 +56,10 @@
+
+
+ VAULT = vault_root()
+-FINANCE = VAULT / "00 System" / "Data" / "Finance"   # Winx reads Ledger and rules.json (core/paths.js)
++FINANCE = VAULT / "00 System" / "Data" / "Finance"
+ STATEMENTS = FINANCE / "Statements"
+ LEDGER = FINANCE / "Ledger"
+-RULES = FINANCE / "rules.json"
++DATABASE = FINANCE.parent / "daily-grimoire.sqlite"
+
+ # ── PDF grammar ──────────────────────────────────────────────────────────────
+ # Sber pads thousands with NBSP; keep both it and the plain space in number
+@@ -266,10 +269,13 @@
+
+ # ── categorisation ───────────────────────────────────────────────────────────
+ def load_rules():
+-    if not RULES.exists():
+-        raise SystemExit(f"missing rules file: {RULES}")
+-    with RULES.open(encoding="utf-8") as fh:
+-        rules = json.load(fh)
++    try:
++        with closing(sqlite3.connect(DATABASE.as_uri() + "?mode=ro", uri=True)) as db:
++            rules = {key: json.loads(value) for key, value in db.execute(
++                "SELECT key, value FROM finance_rules"
++            )}
++    except (sqlite3.Error, ValueError) as error:
++        raise SystemExit(f"could not read finance rules in {DATABASE}: {error}") from error
+     compiled = [(re.compile(r["match"], re.I), r["category"]) for r in rules.get("rules", [])]
+     return rules, compiled
+
+@@ -395,7 +401,7 @@
+
+
+ def recategorize(dry_run):
+-    """Re-apply rules.json to every row already in the ledger."""
++    """Re-apply the saved finance rules to every row already in the ledger."""
+     rules, compiled = load_rules()
+     total = changed = 0
+     for path in sorted(LEDGER.glob("*.md")):
+@@ -428,7 +434,7 @@
+                         help="statement PDFs (default: every PDF in ../Statements)")
+     parser.add_argument("--dry-run", action="store_true", help="report only, write nothing")
+     parser.add_argument("--recategorize", action="store_true",
+-                        help="re-apply rules.json to rows already in the ledger and exit")
++                        help="re-apply the saved finance rules to rows already in the ledger and exit")
+     args = parser.parse_args()
+
+     if args.recategorize:

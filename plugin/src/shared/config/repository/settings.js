@@ -1,7 +1,13 @@
-// Merge settings into the latest file, preserving fields owned by other editors.
-import { CONFIG } from "../paths.js";
-import { editJson, serial } from "#/shared/vault/index.js";
+import { readPreferences, writePreferences } from "../../db/preferences.js";
+import { settings } from "../../db/tables.js";
+import { storedSettings } from "../contract.js";
 
-export const writeSettings = serial();
+export const readSettings = reader => readPreferences(reader, settings);
 
-export const editSettings = change => editJson(CONFIG, change);
+export function patchSettings(reader, patch) {
+  const merged = { ...readSettings(reader), ...patch };
+
+  storedSettings(merged);
+  writePreferences(reader, settings, patch);
+  return merged;
+}

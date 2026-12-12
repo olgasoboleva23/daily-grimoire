@@ -7,8 +7,9 @@ import { copyStartPrompt } from "#/pages/projects/ui/prompt.js";
 import { savePrompts } from "#/pages/projects/scenario/savePrompts.js";
 import { PROMPT_VARIABLES } from "#/pages/projects/lib/projects.js";
 import { ProjectPrompt } from "#/shared/config/projectPrompt.js";
-import { settingsStore, applyConfig, CONFIG } from "#/shared/config/index.js";
-import { vault } from "./stubs/vault.mjs";
+import { settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
+import { testDatabase } from "./stubs/database.mjs";
+import { storedConfig } from "./stubs/preferences.mjs";
 
 test("literal project text and an empty journal in a Start prompt", () => {
   assert.equal(new ProjectPrompt("{Project_Name}\n{Last_3_Journal_Entries}\n{Current_Task_Or_Input}").fill(
@@ -25,13 +26,14 @@ test("the Start prompt's label describes each supported variable", () => {
 });
 
 test("savePrompts trims both templates, updates the config and keeps other keys", async t => {
-  const { files } = vault({ [CONFIG]: '{"theme":"gothic"}' });
+  await testDatabase(t);
+  await saveConfig({ theme: "gothic" });
   const { promptStart, promptFinal } = settingsStore;
   t.after(() => applyConfig({ promptStart, promptFinal }));
 
   await savePrompts({ promptStart: "  Start {Project_Name}\n", promptFinal: " Final " });
 
-  assert.deepEqual(JSON.parse(files[CONFIG]), {
+  assert.deepEqual(await storedConfig(), {
     theme: "gothic", promptStart: "Start {Project_Name}", promptFinal: "Final",
   });
   assert.equal(settingsStore.promptStart, "Start {Project_Name}");

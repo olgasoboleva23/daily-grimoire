@@ -1,14 +1,13 @@
-// @ts-check
-// Read and write the single JSON file that stores the timer.
-import { POMODORO } from "#/shared/config/index.js";
-import { app } from "#/shared/host/index.js";
-import { readJson } from "#/shared/vault/index.js";
+import { Collection } from "#/shared/db/collection.js";
+import { readPreferences, writePreferences } from "#/shared/db/preferences.js";
+import { pomodoro } from "#/shared/db/tables.js";
 
 /** @typedef {import("../timer.js").PomodoroData} PomodoroData */
 
-/** @returns {Promise<PomodoroData>} */
-export const readPomodoro = () => readJson(POMODORO, {});
+export const readTimer = reader => readPreferences(reader, pomodoro);
 
-/** @param {PomodoroData} data */
-export const writePomodoro = data =>
-  app.vault.adapter.write(POMODORO, JSON.stringify(data, null, 2));
+export const readPomodoro = () => Collection.read(readTimer);
+
+/** @param {(data: PomodoroData) => PomodoroData} change */
+export const editPomodoro = change => Collection.write("pomodoro", reader =>
+  writePreferences(reader, pomodoro, change(readTimer(reader))));

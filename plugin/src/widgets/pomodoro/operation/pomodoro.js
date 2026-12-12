@@ -1,11 +1,11 @@
 // @ts-check
 // Save timer state and finished sessions in order, retaining minutes after a failed write.
 import { todayYmd } from "#/shared/lib/dates.js";
-import { readPomodoro, writePomodoro } from "../model/repository/pomodoro.js";
+import { editPomodoro } from "../model/repository/pomodoro.js";
 
 /** @typedef {import("../model/timer.js").PomodoroData} PomodoroData */
 
-// today's stats in the saved json: a new day starts them over; a finished focus adds its minutes,
+// today's saved stats: a new day starts them over; a finished focus adds its minutes,
 // a finished meditation its own (stats.meditation)
 /**
  * @param {PomodoroData} data
@@ -39,11 +39,18 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
     const sessions = unsaved.splice(0);
 
     try {
-      const data = addStats(await readPomodoro(), 0, todayYmd());
-      Object.assign(data, { settings, current });
-      if (mini !== undefined) data.mini = mini;
-      for (const s of sessions) addStats(data, s.min, todayYmd(), s.kind);
-      await writePomodoro(data);
+      await editPomodoro(data => {
+        const today = todayYmd();
+        addStats(data, 0, today);
+        for (const s of sessions) addStats(data, s.min, today, s.kind);
+        /** @type {PomodoroData} */
+        const patch = { stats: data.stats };
+
+        if (settings !== undefined) patch.settings = settings;
+        if (current !== undefined) patch.current = current;
+        if (mini !== undefined) patch.mini = mini;
+        return patch;
+      });
     } catch (e) {
       unsaved.unshift(...sessions);
       throw e;

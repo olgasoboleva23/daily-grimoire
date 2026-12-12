@@ -1,10 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { testDatabase } from "./stubs/database.mjs";
+import { database } from "#/shared/db/connection.js";
+import { finance_rules } from "#/shared/db/tables.js";
+import { Collection } from "#/shared/db/collection.js";
+import { writePreferences } from "#/shared/db/preferences.js";
 import { vault } from "./stubs/vault.mjs";
 import { Ledger } from "#/entities/ledger/index.js";
 import { loadFinance } from "#/pages/finance/lib/finance.js";
 import { loadFinanceLine } from "#/widgets/finance/ui/index.vue";
-import { LEDGER } from "#/shared/config/index.js";
+import { DATABASE, LEDGER } from "#/shared/config/index.js";
 
 const row = (d, sum) => `| ${d} | 10:00 | ${sum} | Food | shop |`;
 const head = "| date | time | amount | category | description |\n| --- | --- | --- | --- | --- |\n";
@@ -57,4 +62,23 @@ test("Finance: two vaults with the same file path and modification time read the
   const line = await loadFinanceLine({ app: second.app });
 
   assert.match(line.spent, /800/);
+});
+
+
+test("Finance reads the synced budget for the same category as the ledger entry", async t => {
+  const month = "2026-09";
+  const fixture = ledgerVault({ [`${LEDGER}/${month}.md`]: head + row("2026-09-02", "-300") });
+  const { image, files, app } = await testDatabase(t, fixture);
+  const budget = value => Collection.write("finance-rules", reader =>
+    writePreferences(reader, finance_rules, { budgets: { Food: value } }));
+
+  await budget(200);
+  const synced = image();
+  await budget(600);
+  assert.equal((await loadFinance({ app })).byMonth[month].categories[0].over, false);
+  files[DATABASE] = synced;
+  await database.refresh();
+  const [category] = (await loadFinance({ app })).byMonth[month].categories;
+  assert.equal(category.over, true);
+  assert.match(category.amount, /150%/);
 });

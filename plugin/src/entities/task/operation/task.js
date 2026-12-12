@@ -1,12 +1,14 @@
-// Merge task records, reorder siblings and move or restore the areas changed by Settings.
+// Merge task records, reorder siblings and move the areas changed by Settings.
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { Task } from "../model/task.js";
+import { TaskTables } from "../model/repository/taskTables.js";
 import { areaOf } from "../contract/task.js";
 import { records } from "../model/repository/tasks.js";
 
 class TaskOperations extends RecordOperations {
   saveRecords = (patch, expected = null, tables = null) => {
     const edit = tables ? change => tables.editRecords(change) : this.repository.edit;
+
     return edit(all => {
       if (expected && Object.entries(expected).some(([id, rec]) =>
         !RecordOperations.matches(all[id], rec))) {
@@ -61,37 +63,20 @@ class TaskOperations extends RecordOperations {
     return all;
   });
 
-  moveAreas = async moves => {
-    const moved = new Map();
+  moveAreas = (reader, moves) => {
+    if (!moves.size) return 0;
+    const tables = new TaskTables(reader);
+    let count = 0;
 
-    if (!moves.size) return moved;
-    await this.repository.edit(tasks => {
-      for (const [id, task] of Object.entries(tasks)) {
-        const from = areaOf(task), to = moves.get(from);
+    for (const [id, record] of Object.entries(tables.allRecords())) {
+      const to = moves.get(areaOf(record));
 
-        if (!to) continue;
-        moved.set(id, { from, to });
-        task.area = to;
-      }
+      if (!to) continue;
+      tables.setRecord(id, { ...record, area: to });
+      count++;
+    }
 
-      return moved.size ? tasks : null;
-    });
-    return moved;
-  };
-
-  // Revert only the area changes this save made, keeping other edits to the tasks.
-  restoreAreas = moved => {
-    return this.repository.edit(tasks => {
-      let restored = false;
-
-      for (const [id, { from, to }] of moved) {
-        if (areaOf(tasks[id]) !== to) continue;
-        tasks[id].area = from;
-        restored = true;
-      }
-
-      return restored ? tasks : null;
-    });
+    return count;
   };
 
   reorderTasks = (siblings, t, to, after) => {
@@ -106,5 +91,5 @@ class TaskOperations extends RecordOperations {
 }
 
 export const {
-  changeGoalLinks, moveAreas, restoreAreas, reorderTasks, saveRecords,
+  changeGoalLinks, moveAreas, reorderTasks, saveRecords,
 } = new TaskOperations(records);
