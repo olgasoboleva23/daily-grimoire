@@ -12,7 +12,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export function readState(saved) {
   const s = saved && typeof saved === "object" ? saved : {};
   const date = s.dashboard?.date;
-  // Older layouts stored the Recipes page and dish type separately.
+  // TODO: once desktop and phone layouts saved before the Food tabs are retired,
+  // remove the old Recipes page and filter fallbacks and their layout migration test.
   const food = readFood(s.food ?? s.recipes);
   const page = s.page === "recipes" ? "food" : s.page;
 
@@ -38,13 +39,8 @@ export function saved(state) {
 export function withParams(state, page, params = {}) {
   const next = saved(state);
 
-  if (page === "recipes" || page === "food") {
-    next.page = "food";
-    Object.assign(next.food, { tab: page === "recipes" ? "recipes" : "diary" }, params);
-  } else {
-    next.page = page;
-    if (next[page]) Object.assign(next[page], params);
-  }
+  next.page = page;
+  if (next[page]) Object.assign(next[page], params);
 
   return next;
 }

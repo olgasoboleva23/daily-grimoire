@@ -26,7 +26,7 @@ const items = [
 
 function go(key, event) {
   other.value = key === "other" && !other.value;
-  if (key !== "other") void ui.go(key, {}, event);
+  if (key !== "other") void ui.go(key, key === "food" ? { tab: "diary" } : {}, event);
 }
 
 // ↗: the page in a new, unpinned app tab

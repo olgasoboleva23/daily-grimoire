@@ -53,9 +53,9 @@ test("existing Food and Recipes leaves reopen on their matching Food tab", () =>
 
   assert.equal(recipes.page, "food");
   assert.deepEqual(recipes.food, { tab: "recipes", course: "breakfast" });
-  const food = withParams(recipes, "food");
+  const food = withParams(recipes, "food", { tab: "diary" });
   assert.deepEqual(food.food, { tab: "diary", course: "breakfast" });
   assert.deepEqual(readState({ page: "food" }).food, { tab: "diary", course: "all" });
   assert.deepEqual(readState(saved(recipes)), recipes);
-  assert.deepEqual(readState(withParams(food, "recipes")), recipes);
+  assert.deepEqual(withParams(food, "food", { tab: "recipes" }), recipes);
 });
