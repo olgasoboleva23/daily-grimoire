@@ -1,4 +1,4 @@
-export { rulesStore } from "./model/store/rules.js";
+export { useRulesStore } from "./model/store/rules.js";
 
 // Monthly ledger reports and their shared file cache.
 export { Ledger, MONTHS } from "./model/ledger.js";

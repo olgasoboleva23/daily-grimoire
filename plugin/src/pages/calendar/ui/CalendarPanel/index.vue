@@ -6,9 +6,12 @@ import GroupCard from "./GroupCard.vue";
 import PanelTask from "./PanelTask.vue";
 import AheadTab from "./AheadTab.vue";
 import ProjectsTab from "./ProjectsTab.vue";
-import { taskStore } from "#/entities/task/index.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { SHOWN, panelProjects } from "../../lib/calendar.js";
+
+const taskStore = useTaskStore();
+const projectStore = useProjectStore();
 
 const view = inject("calendar"), state = view.state;
 const model = computed(() => view.ctx.everything ?? view.ctx.model);

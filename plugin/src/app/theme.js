@@ -1,7 +1,9 @@
 // One synced choice; only Winx containers inherit its palette (shared/styles/_themes.scss).
 import { watch } from "vue";
-import { settingsStore, THEMES, THEME_IMAGES } from "#/shared/config/index.js";
+import { useSettingsStore, THEMES, THEME_IMAGES } from "#/shared/config/index.js";
 import { useFileChanges } from "#/shared/lib/use.js";
+
+const settingsStore = useSettingsStore();
 
 export function useTheme(plugin) {
   const { app } = plugin, body = document.body;

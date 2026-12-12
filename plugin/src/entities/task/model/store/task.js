@@ -50,4 +50,4 @@ export class TaskStore extends Store {
 const store = new TaskStore();
 store.watch();
 
-export const taskStore = store.state;
+export const useTaskStore = () => store.state;

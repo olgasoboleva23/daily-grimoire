@@ -12,4 +12,4 @@ class FinanceRuleStore extends Store {
 const rules = new FinanceRuleStore();
 rules.watch();
 
-export const rulesStore = rules.state;
+export const useRulesStore = () => rules.state;

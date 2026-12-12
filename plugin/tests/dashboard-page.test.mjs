@@ -66,7 +66,8 @@ test("Goals follows the selected date and XP catches up with a changed task on r
   const { Goal, useGoalStore } = await import("#/entities/goal/index.js");
   const goalStore = useGoalStore();
   const { setMaster, setTaskRecords } = await import("./stubs/task-data.mjs");
-  const { settingsStore, applyConfig } = await import("#/shared/config/index.js");
+  const { useSettingsStore, applyConfig } = await import("#/shared/config/index.js");
+  const settingsStore = useSettingsStore();
   goalStore.goals = [new Goal({ key: "g1", name: "Practice", days: [1] }, 1)];
   setTaskRecords({ 1: { name: "Practice", difficulty: "easy", goal: "g1" } });
   setMaster("- [ ] 1");

@@ -3,4 +3,4 @@ export { default } from "./ui/index.vue";
 
 export { readState } from "./lib/tabState.js";
 
-export { noteStore } from "./model/store/journal.js";
+export { useNoteStore } from "./model/store/journal.js";

@@ -1,5 +1,5 @@
 // Public entry for project.
-export { projectStore } from "./model/store/project.js";
+export { useProjectStore } from "./model/store/project.js";
 
 export { Project } from "./model/project.js";
 

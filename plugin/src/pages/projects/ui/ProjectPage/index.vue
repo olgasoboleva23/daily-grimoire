@@ -4,7 +4,7 @@
      each with Edit (a one-field window). One column on the phone -->
 <script setup>
 import {
-  projectStore, Stage, openEditProject, addStage, saveProject, removeLink,
+  useProjectStore, Stage, openEditProject, addStage, saveProject, removeLink,
 } from "#/entities/project/index.js";
 import { computed, inject, ref } from "vue";
 import { Menu } from "obsidian";
@@ -21,6 +21,8 @@ import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
 import ProjectJournal from "./ProjectJournal.vue";
 import ProjectStage from "./ProjectStage.vue";
+
+const projectStore = useProjectStore();
 
 const props = defineProps({ stageEntries: { type: Map, required: true } });
 const projects = inject("projects");

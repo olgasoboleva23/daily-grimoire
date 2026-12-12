@@ -1,5 +1,7 @@
 <script setup>
-import { pomodoroStore as store } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
+
+const store = usePomodoroStore();
 </script>
 
 <template>

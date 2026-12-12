@@ -9,13 +9,15 @@
 // Task.of(item) wraps a parsed item; new Task(line, null, rec) reads a raw line.
 // A pool item is a record with pool: true, no line; its copies on the days are ordinary tasks with
 // its id.
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import groupBy from "lodash/groupBy.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
 import { RepeatRule } from "./repeatRule.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import { LineItem, lineOf } from "#/shared/lib/lineItem.js";
+
+const settingsStore = useSettingsStore();
 
 export class Task extends LineItem {
   // a pool item: its id, no checkbox

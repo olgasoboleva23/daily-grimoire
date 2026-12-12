@@ -1,1 +1,1 @@
-export { foodCatalogStore } from "./model/store/foodCatalog.js";
+export { useFoodCatalogStore } from "./model/store/foodCatalog.js";

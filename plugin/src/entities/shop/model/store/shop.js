@@ -14,4 +14,4 @@ class ShopStore extends Store {
 const shop = new ShopStore();
 shop.watch();
 
-export const shopStore = shop.state;
+export const useShopStore = () => shop.state;

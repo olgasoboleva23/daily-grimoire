@@ -2,8 +2,10 @@
 <script setup>
 import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { XpToday } from "../../model/xpToday.js";
+
+const taskStore = useTaskStore();
 
 const props = defineProps({ day: { type: String, required: true } });
 const data = computed(() => new XpToday(taskStore.tasks, props.day));

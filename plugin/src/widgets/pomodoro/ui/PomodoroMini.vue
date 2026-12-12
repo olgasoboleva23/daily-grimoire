@@ -2,11 +2,13 @@
      the full ring -->
 <script setup>
 import { computed } from "vue";
-import { pomodoroStore as store } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import PlayerLevel from "./PlayerLevel.vue";
 import { ICON } from "./icon.js";
 import PomodoroStars from "./PomodoroStars.vue";
+
+const store = usePomodoroStore();
 
 const player = computed(() => store.state.player);
 defineProps({ shown: { type: Object, required: true } });

@@ -6,11 +6,13 @@ import { startDatabase } from "#/app/database.js";
 import { Dish } from "#/entities/dish/index.js";
 import { FoodDay, setFoodNote } from "#/entities/food-log/index.js";
 import { useProductCatalogStore, useShoppingListStore } from "#/entities/product/index.js";
-import { TaskEdit, taskStore } from "#/entities/task/index.js";
+import { TaskEdit, useTaskStore } from "#/entities/task/index.js";
 import { Journal, Measurement } from "#/entities/weight/index.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
 import { testDatabase } from "./stubs/database.mjs";
+
+const taskStore = useTaskStore();
 
 function observeModels(t) {
   const changes = [0, 0, 0, 0];

@@ -1,10 +1,12 @@
 import "./stubs/dom.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveTask, restoreTask, TaskEdit, taskStore } from "#/entities/task/index.js";
+import { archiveTask, restoreTask, TaskEdit, useTaskStore } from "#/entities/task/index.js";
 import { readTaskEdit } from "#/features/edit-task/index.js";
 import { fixtureTaskRows } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
+
+const taskStore = useTaskStore();
 
 test("archive and restore keep both occurrence IDs, subtask links and closed history", async t => {
   const { io } = await testDatabase(t);

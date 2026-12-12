@@ -9,7 +9,7 @@ import { Purchase } from "#/entities/shop/model/purchase.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
 import {
-  TaskEdit, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, taskStore,
+  TaskEdit, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, useTaskStore,
 } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
@@ -18,6 +18,8 @@ import { deleteTaskLine } from "#/features/edit-task/scenario/deleteTask.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
 import { app } from "#/shared/host/index.js";
 import { Stage } from "#/entities/project/index.js";
+
+const taskStore = useTaskStore();
 
 const lines = () => taskStore.masterItems.map(item => item.raw).join("\n");
 const definitions = () => Object.fromEntries(taskStore.records);

@@ -3,7 +3,9 @@ import { MASTER } from "#/shared/config/index.js";
 import { TaskEdit } from "#/entities/task/operation/taskEdit.js";
 import { Task } from "#/entities/task/model/task.js";
 import { TaskStore } from "#/entities/task/model/store/task.js";
-import { taskStore } from "#/entities/task/model/store/task.js";
+import { useTaskStore } from "#/entities/task/model/store/task.js";
+
+const taskStore = useTaskStore();
 
 // Fixture shorthand: the leading decimal description names the seeded definition.
 export const fixtureTaskId = raw => {

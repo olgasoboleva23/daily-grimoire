@@ -1,9 +1,12 @@
 <script setup>
-import { taskStore } from "#/entities/task/index.js";
-import { projectStore, Stage } from "#/entities/project/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+import { useProjectStore, Stage } from "#/entities/project/index.js";
 import { computed, inject, provide } from "vue";
 import ProjectList from "./ProjectList/index.vue";
 import ProjectPage from "./ProjectPage/index.vue";
+
+const taskStore = useTaskStore();
+const projectStore = useProjectStore();
 
 const props = defineProps({ state: { type: Object, required: true } });
 const ui = inject("ui");

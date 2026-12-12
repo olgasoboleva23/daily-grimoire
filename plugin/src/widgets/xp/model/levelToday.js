@@ -1,7 +1,9 @@
 // Total XP through the selected date and health and mana for today.
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { CycleLog, Mana } from "#/entities/cycle/index.js";
 import { levelInfo, vitals } from "../lib/xp.js";
+
+const settingsStore = useSettingsStore();
 
 export class LevelToday {
   constructor(all, day, today, log, period) {

@@ -1,6 +1,8 @@
 // Recipes page view, data loader and changes that refresh it.
-import { foodCatalogStore } from "#/features/food-catalog/index.js";
+import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
 import View from "./ui/index.vue";
+
+const foodCatalogStore = useFoodCatalogStore();
 
 export default {
   view: View, load: () => foodCatalogStore.recipes, stores: [() => foodCatalogStore.recipes],

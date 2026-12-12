@@ -13,8 +13,10 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
-import { foodCatalogStore } from "#/features/food-catalog/index.js";
+import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
 import { removeDish, portionIngredients } from "#/entities/dish/index.js";
+
+const foodCatalogStore = useFoodCatalogStore();
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({

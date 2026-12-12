@@ -3,16 +3,20 @@
      interviewer, with the project's context and the task asked for first) and 📝 Final (the
      archivist's summary) -->
 <script setup>
-import { noteStore } from "../../model/store/journal.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useNoteStore } from "../../model/store/journal.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { computed } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { askValue } from "#/shared/ui/Window/index.ts";
 import { copyFinalPrompt, copyStartPrompt } from "../prompt.js";
 import { journalOf } from "../../lib/projects.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { openJournal } from "../JournalWindow/open.js";
+
+const noteStore = useNoteStore();
+const projectStore = useProjectStore();
+const taskStore = useTaskStore();
 
 const props = defineProps({ project: { type: Number, required: true } });
 const entries = computed(() => journalOf(props.project, {

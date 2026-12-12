@@ -1,7 +1,10 @@
 // The selected day’s open and completed tasks, in the order shown on the Quests card.
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { pageDay, ymd } from "#/shared/lib/dates.js";
-import { Task, taskStore } from "#/entities/task/index.js";
+import { Task, useTaskStore } from "#/entities/task/index.js";
+
+const settingsStore = useSettingsStore();
+const taskStore = useTaskStore();
 
 export async function loadQuests({ dv }) {
   const day = ymd(pageDay(dv)), order = settingsStore.areas.map(a => a.key);

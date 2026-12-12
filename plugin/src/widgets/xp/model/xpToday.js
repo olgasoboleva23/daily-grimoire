@@ -1,7 +1,9 @@
 // Daily XP, its seven-day trend and the selected month's heatmap.
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { addDays, addMonths, diffDays } from "#/shared/lib/dates.js";
 import { xpLegend } from "../lib/xp.js";
+
+const settingsStore = useSettingsStore();
 
 export class XpToday {
   constructor(tasks, day) {

@@ -1,12 +1,15 @@
 // "New task", first step: search every task done or planned before (by area, the most done first)
 // or type a new one.
 import { Search } from "#/shared/ui/Search/index.ts";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { dm } from "#/shared/lib/dates.js";
 import { byName, findChoices } from "#/shared/lib/find.js";
 import { taskChoices } from "./taskChoices.js";
-import { taskStore } from "../model/store/task.js";
+import { useTaskStore } from "../model/store/task.js";
 import { app } from "#/shared/host/index.js";
+
+const settingsStore = useSettingsStore();
+const taskStore = useTaskStore();
 
 export const taskName = id => taskStore.records.get(id)?.name || String(id);
 

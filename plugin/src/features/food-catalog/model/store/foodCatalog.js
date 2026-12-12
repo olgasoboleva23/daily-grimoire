@@ -1,9 +1,11 @@
 // Recipes, viewers and Food tabs share the catalog projections of the same saved rows.
 import { Store } from "#/shared/lib/store.js";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { useProductCatalogStore } from "#/entities/product/index.js";
 import { useFoodSettingsStore } from "#/entities/food-log/index.js";
 import { Dish, useDishStore } from "#/entities/dish/index.js";
+
+const settingsStore = useSettingsStore();
 
 class FoodCatalogStore extends Store {
   constructor() {
@@ -38,4 +40,6 @@ class FoodCatalogStore extends Store {
   }
 }
 
-export const foodCatalogStore = new FoodCatalogStore().state;
+const store = new FoodCatalogStore();
+
+export const useFoodCatalogStore = () => store.state;

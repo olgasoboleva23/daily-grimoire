@@ -3,12 +3,14 @@ import { seedTasks } from "./stubs/task-data.mjs";
 import { seedProjectNotes, seedProjects } from "./stubs/project-data.mjs";
 import { editNote, readNotes } from "#/pages/projects/operation/journal.js";
 import { testDatabase } from "./stubs/database.mjs";
-import { projectStore } from "#/entities/project/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
 import { applyConfig } from "#/shared/config/index.js";
+
+const projectStore = useProjectStore();
 
 // A project's journal: the card on its page (the count, the last entry, the two prompts) and the
 // window with the timeline (newest first, a filter by what an entry is about, + Entry, ✏️, ×)
@@ -19,11 +21,11 @@ before(async () => {
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
   window.moment = at => ({ format: f => (f === "YYYY-MM-DDTHH:mm" ? "2026-11-20T10:00" : `~${at}`) });
   vue = await import("vue");
-  ({ noteStore } = await import("#/pages/projects/index.js"));
+  noteStore = (await import("#/pages/projects/index.js")).useNoteStore();
   ({ openJournal } = await import("#/pages/projects/ui/JournalWindow/open.js"));
   Card = (await import("#/pages/projects/ui/ProjectPage/ProjectJournal.vue")).default;
   ({ testWindows } = await import("./stubs/windows.mjs"));
-  ({ settingsStore } = await import("#/shared/config/index.js"));
+  settingsStore = (await import("#/shared/config/index.js")).useSettingsStore();
 });
 
 // made-up: Garden with a stage of two tasks, its three notes and one of another project

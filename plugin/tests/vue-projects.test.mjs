@@ -2,13 +2,16 @@ import "./stubs/dom.mjs";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { seedProjects } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { taskStore } from "#/entities/task/index.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { test, before, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { Menu, Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
 import { saveConfig, Setting, applyConfig } from "#/shared/config/index.js";
+
+const taskStore = useTaskStore();
+const projectStore = useProjectStore();
 
 // The Projects tab: its list of project cards (cover, status, description, progress, the next task)
 // and a project's page (header, stages, task rows, Result and Notes), and the windows their
@@ -18,7 +21,7 @@ before(async () => {
   window.moment = () => ({ format: () => "2026-11-12" });
   vue = await import("vue");
   ({ testWindows } = await import("./stubs/windows.mjs"));
-  ({ settingsStore } = await import("#/shared/config/index.js"));
+  settingsStore = (await import("#/shared/config/index.js")).useSettingsStore();
   ({ PROMPT_VARIABLES } = await import("#/pages/projects/lib/projects.js"));
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   Projects = (await import("#/pages/projects/ui/index.vue")).default;

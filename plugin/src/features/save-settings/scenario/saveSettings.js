@@ -1,9 +1,12 @@
 // Convert and validate settings form values, save them and move tasks for checked area changes.
 import { say } from "#/shared/ui/notice.js";
-import { moveAreas, taskStore } from "#/entities/task/index.js";
+import { moveAreas, useTaskStore } from "#/entities/task/index.js";
 import {
-  settingsStore, Setting, patchConfig, settingsAreas, settingsProblem, toConfig,
+  useSettingsStore, Setting, patchConfig, settingsAreas, settingsProblem, toConfig,
 } from "#/shared/config/index.js";
+
+const taskStore = useTaskStore();
+const settingsStore = useSettingsStore();
 
 // Area keys that changed with ☑ Apply, from their old keys to the new ones.
 export const areaMoves = (v, areas = settingsAreas(v.areas)) => {

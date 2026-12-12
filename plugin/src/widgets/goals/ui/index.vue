@@ -5,10 +5,12 @@ import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import { GoalWeek } from "../model/goalWeek.js";
 import { useGoalStore } from "#/entities/goal/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { openGoal } from "./openGoal.js";
+
+const taskStore = useTaskStore();
 
 const props = defineProps({
   day: { type: String, required: true },

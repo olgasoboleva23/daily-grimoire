@@ -12,11 +12,13 @@ import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 import { openCart } from "#/features/add-to-list/index.js";
 import { Dish } from "#/entities/dish/index.js";
 import { openDish } from "#/widgets/dish-window/index.js";
+
+const settingsStore = useSettingsStore();
 
 const props = defineProps({ state: { type: Object, required: true } });
 const d = computed(() => props.state.data);

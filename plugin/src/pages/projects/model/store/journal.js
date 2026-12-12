@@ -17,4 +17,4 @@ class ProjectJournalStore extends Store {
 const store = new ProjectJournalStore();
 store.watch();
 
-export const noteStore = store.state;
+export const useNoteStore = () => store.state;

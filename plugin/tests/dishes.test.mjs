@@ -4,7 +4,7 @@ import { readFoodFrequency, removeEaten, logEaten } from "#/entities/food-log/in
 // Recipe writes, product lookup and shopping-list writes against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { foodCatalogStore } from "#/features/food-catalog/index.js";
+import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
 import { editProduct, ProductOperations, useProductCatalogStore } from "#/entities/product/index.js";
 import { addDish, Dish, DishOperations, editDish, removeDish } from "#/entities/dish/index.js";
 import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
@@ -17,6 +17,8 @@ import { Notice } from "obsidian";
 import { FoodJournal } from "#/pages/food/model/foodJournal.js";
 import { KINDS } from "#/entities/doc/index.js";
 import { currentMarket } from "./stubs/market.mjs";
+
+const foodCatalogStore = useFoodCatalogStore();
 
 globalThis.window = { moment: () => ({ format: () => "2026-11-20" }) };
 

@@ -1,5 +1,5 @@
 // Filling and saving the shared project prompts with made-up data.
-import { projectStore } from "#/entities/project/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
@@ -7,10 +7,13 @@ import { copyStartPrompt } from "#/pages/projects/ui/prompt.js";
 import { savePrompts } from "#/pages/projects/scenario/savePrompts.js";
 import { PROMPT_VARIABLES } from "#/pages/projects/lib/projects.js";
 import { ProjectPrompt } from "#/shared/config/projectPrompt.js";
-import { settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
+import { useSettingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig } from "./stubs/preferences.mjs";
+
+const projectStore = useProjectStore();
+const settingsStore = useSettingsStore();
 
 test("literal project text and an empty journal in a Start prompt", () => {
   assert.equal(new ProjectPrompt("{Project_Name}\n{Last_3_Journal_Entries}\n{Current_Task_Or_Input}").fill(

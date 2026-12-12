@@ -4,13 +4,16 @@ import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { seedTasks, setMaster } from "./stubs/task-data.mjs";
-import { Task, TaskEdit, taskStore } from "#/entities/task/index.js";
-import { projectStore, Stage } from "#/entities/project/index.js";
+import { Task, TaskEdit, useTaskStore } from "#/entities/task/index.js";
+import { useProjectStore, Stage } from "#/entities/project/index.js";
 import { test } from "node:test";
 import { Component } from "obsidian";
 import assert from "node:assert/strict";
 import { parseNote } from "#/shared/lib/noteLines.js";
 import { startDatabase } from "#/app/database.js";
+
+const taskStore = useTaskStore();
+const projectStore = useProjectStore();
 
 const P = "00 System/Data/Tasks/Master.md";
 
@@ -215,7 +218,8 @@ test("a rejected definition change keeps occurrences and Pool on the same saved 
 });
 
 test("a journal edit refreshes its store alone, preserving the last valid entries on error", async t => {
-  const { noteStore } = await import("#/pages/projects/index.js");
+  const { useNoteStore } = await import("#/pages/projects/index.js");
+  const noteStore = useNoteStore();
   const { plugin } = await testDatabase(t);
   const entry = { title: "Seeds", owner: null, target: { kind: "project", id: 1 } };
   const tasks = taskStore.tasks, projects = projectStore.projects;
@@ -251,7 +255,8 @@ test("cycle follows boundary writes and period changes independently", async t =
 test("Shop follows offers and purchase history independently", async t => {
   const { Purchase } = await import("#/entities/shop/model/purchase.js");
   const { Reward } = await import("#/entities/shop/model/reward.js");
-  const { shopStore } = await import("#/entities/shop/index.js");
+  const { useShopStore } = await import("#/entities/shop/index.js");
+  const shopStore = useShopStore();
   const { plugin } = await testDatabase(t);
   await seedRecords(Reward, { 7: { name: "Coffee", cost: 20 } });
   assert.deepEqual(shopStore.rewards, [{ id: 7, name: "Coffee", cost: 20 }]);

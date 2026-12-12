@@ -10,10 +10,12 @@ import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import { TaskText, setDue } from "#/entities/task/index.js";
 import { app, tasksApi } from "#/shared/host/index.js";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { editTask } from "#/features/edit-task/index.js";
 import { deferTick } from "#/features/complete-task/index.js";
+
+const settingsStore = useSettingsStore();
 
 const props = defineProps({
   entry: { type: Object, required: true },   // stageTasks': { id, t, done }

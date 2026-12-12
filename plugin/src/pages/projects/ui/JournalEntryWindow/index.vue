@@ -6,7 +6,7 @@
 <script setup>
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../../contract/journal.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -15,7 +15,10 @@ import UiFieldPick from "#/shared/ui/UiFieldPick/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
 import { pickNotePath } from "../pickNotePath.js";
 import { addNote, editNote } from "../../operation/journal.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+
+const projectStore = useProjectStore();
+const taskStore = useTaskStore();
 
 const props = defineProps({
   project: { type: Number, required: true },

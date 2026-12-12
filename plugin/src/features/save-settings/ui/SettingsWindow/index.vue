@@ -8,8 +8,10 @@ import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { filled, groupsFilled, useWrite } from "#/shared/ui/Window/index.ts";
-import { settingsStore, THEMES } from "#/shared/config/index.js";
+import { useSettingsStore, THEMES } from "#/shared/config/index.js";
 import { saveSettings } from "../../scenario/saveSettings.js";
+
+const settingsStore = useSettingsStore();
 
 const props = defineProps({ values: { type: Object, required: true } });
 const emit = defineEmits(["done"]);

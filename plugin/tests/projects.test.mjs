@@ -7,13 +7,15 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { TaskEdit, taskStore, setDue } from "#/entities/task/index.js";
+import { TaskEdit, useTaskStore, setDue } from "#/entities/task/index.js";
 import {
   createProject, saveProject, addStage, addTaskToStage, newProject, editProject, addLink,
   removeLink, readProject, readStage, renameStage,
 } from "#/entities/project/index.js";
 import { deleteStage } from "#/pages/projects/scenario/deleteStage.js";
 import { deleteProject } from "#/pages/projects/scenario/deleteProject.js";
+
+const taskStore = useTaskStore();
 
 test("createProject: IDs 1 then 2, the full shape, status active by default", async t => {
   await testDatabase(t);

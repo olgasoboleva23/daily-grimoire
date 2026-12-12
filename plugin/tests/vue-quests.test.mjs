@@ -65,7 +65,8 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
 test("two pending checkboxes finish the selected copies after a repeat shifts their family", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { deferTick } = await import("#/features/complete-task/index.js");
-  const { taskStore, pendingTasks, taskLine } = await import("#/entities/task/index.js");
+  const { useTaskStore, pendingTasks, taskLine } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   const day = "2026-11-09", next = "2026-11-10";
   const daily = `- [ ] 1 [repeat:: every day] [due:: ${day}]`;
   const parent = daily.replace(1, 2), child = `    - [ ] 3 [due:: ${day}]`;
@@ -99,7 +100,8 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
 test("two sibling checkboxes queued together close their parent once", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { deferTick } = await import("#/features/complete-task/index.js");
-  const { taskStore, taskLine } = await import("#/entities/task/index.js");
+  const { useTaskStore, taskLine } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   const lines = ["- [ ] 1", "    - [ ] 2", "    - [ ] 3"];
   const text = lines.join("\n"), day = "2026-11-09";
   const records = { 1: { subtasks: [2, 3] }, 2: {}, 3: {} };
@@ -116,7 +118,8 @@ test("two sibling checkboxes queued together close their parent once", async t =
 
 test("a pending completion protects edited, reparented and replaced occurrences", async t => {
   const { tickTask } = await import("#/features/complete-task/index.js");
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   const parent = "- [ ] 1", child = "    - [ ] 2";
   for (const change of ["edit", "reparent", "replace by two identical copies", "remove second identical copy"]) {
     await t.test(change, async t => {

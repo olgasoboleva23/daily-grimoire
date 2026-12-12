@@ -1,7 +1,9 @@
 // XP earned in each life area in the four weeks through the selected date.
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { addDays } from "#/shared/lib/dates.js";
 import { chartColor, chartScale } from "#/shared/lib/chart.js";
+
+const settingsStore = useSettingsStore();
 
 export class LifeAreaReport {
   constructor(tasks, day) {

@@ -1,7 +1,9 @@
 <script setup>
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { pomodoroStore as store } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
 import PlayerLevel from "./PlayerLevel.vue";
+
+const store = usePomodoroStore();
 </script>
 
 <template>

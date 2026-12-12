@@ -4,10 +4,12 @@ import initSqlJs from "sql.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
 import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { TaskDefinition } from "#/entities/task/model/taskDefinition.js";
 import { cycle_boundaries, tasks, task_occurrences } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
+
+const taskStore = useTaskStore();
 
 const first = { kind: "start", date: "2026-12-01" };
 const second = { kind: "end", date: "2026-12-05" };

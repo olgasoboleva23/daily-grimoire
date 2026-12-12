@@ -1,11 +1,14 @@
 <script setup>
 import { computed } from "vue";
 import { pages } from "#/shared/config/index.js";
-import { Task, taskStore } from "#/entities/task/index.js";
-import { Purchase, RewardWindow, shopStore } from "#/entities/shop/index.js";
+import { Task, useTaskStore } from "#/entities/task/index.js";
+import { Purchase, RewardWindow, useShopStore } from "#/entities/shop/index.js";
 import { buy } from "#/features/buy-reward/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import { openWindow } from "#/shared/ui/Window/index.ts";
+
+const taskStore = useTaskStore();
+const shopStore = useShopStore();
 
 const earnedGold = computed(() => Task.earned(taskStore.tasks));
 const balance = computed(() => Purchase.balance(earnedGold.value, shopStore.purchases ?? []));

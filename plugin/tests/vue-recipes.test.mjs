@@ -8,8 +8,10 @@ import { storedConfig } from "./stubs/preferences.mjs";
 import { vault } from "./stubs/vault.mjs";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import {
-  settingsStore, applyConfig,
+  useSettingsStore, applyConfig,
 } from "#/shared/config/index.js";
+
+const settingsStore = useSettingsStore();
 
 // The recipe book: the page (the dishes, a search, + Dish, 🛒, ✏️) and a dish's window (its
 // ingredients with amounts, the marks, the recipe note's steps drawn below, 🛒 ✏️ 📄 🗑)
@@ -22,7 +24,7 @@ before(async () => {
   RecipesPage = (await import("#/pages/recipes/ui/index.vue")).default;
   ({ MarketCard } = await import("#/widgets/market/index.js"));
   ({ openDish } = await import("#/widgets/dish-window/index.js"));
-  ({ foodCatalogStore } = await import("#/features/food-catalog/index.js"));
+  foodCatalogStore = (await import("#/features/food-catalog/index.js")).useFoodCatalogStore();
   ({ testWindows } = await import("./stubs/windows.mjs"));
 });
 const tick = () => new Promise(r => setTimeout(r));

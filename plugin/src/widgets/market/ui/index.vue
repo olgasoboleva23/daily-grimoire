@@ -21,8 +21,10 @@ import {
 } from "#/entities/product/index.js";
 import { readMarks } from "#/entities/food-log/index.js";
 import { addMarketItem } from "#/features/add-to-list/index.js";
-import { settingsStore, DATABASE } from "#/shared/config/index.js";
+import { useSettingsStore, DATABASE } from "#/shared/config/index.js";
 import { MarketOverview } from "../model/marketOverview.js";
+
+const settingsStore = useSettingsStore();
 
 const props = defineProps({ today: { type: String, required: true } });
 const productCatalogStore = useProductCatalogStore();

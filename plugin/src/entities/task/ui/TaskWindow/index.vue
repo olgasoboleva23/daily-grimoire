@@ -5,14 +5,17 @@ import { Notice, Platform } from "obsidian";
 import UiFieldLinks from "#/shared/ui/UiFieldLinks.vue";
 import { openTaskWindow } from "./open.js";
 import { pickExistingTask, taskName } from "../pickTask.js";
-import { taskStore } from "../../model/store/task.js";
+import { useTaskStore } from "../../model/store/task.js";
 import { Task } from "../../model/task.js";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import * as contract from "../../contract/task.js";
+
+const taskStore = useTaskStore();
+const settingsStore = useSettingsStore();
 
 const props = defineProps({
   taskId: { type: Number, default: null },

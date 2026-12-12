@@ -119,7 +119,8 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
   t.after(() => { window.moment = previousMoment; });
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   const { makeActions } = await import("#/pages/calendar/ui/actions.js");
   const line = "- [ ] 1 [due:: 2026-11-11]";
   const records = { 1: { name: "Walk", area: "body" } };
@@ -163,7 +164,8 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
   const { flushPromises } = await import("@vue/test-utils");
   const records = { 1: { name: "Water herbs", pool: true } };
   await testDatabase(t);
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   await seedTasks(records);
   const calendar = { task: () => taskStore.pool[0], ctx: { TASKS: null } };
   const windows = testWindows();
@@ -191,7 +193,8 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   const { makeActions } = await import("#/pages/calendar/ui/actions.js");
   const line = "- [ ] 1 [repeat:: every week] [due:: 2026-12-04]";
   const history = "- [x] 1 [completion:: 2026-11-27]";

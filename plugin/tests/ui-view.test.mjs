@@ -391,7 +391,7 @@ test("Medication route follows database replacement and marks through one store"
   assert.equal((await readCourses())[1].marks["2026-11-13"]["ТЕ☀️"], "✅");
   assert.equal(view.contentEl.shadowRoot.querySelector(".ui-meds__chip").dataset.mark, "✅");
   await view.go("projects");
-  const read = t.mock.method(Course, "readAll");
+  const read = t.mock.method(Course, "all");
   files[DATABASE] = empty;
   await database.refresh();
   await flushPromises();

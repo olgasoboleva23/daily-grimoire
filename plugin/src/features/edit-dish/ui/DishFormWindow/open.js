@@ -3,11 +3,13 @@
 // (so one changed meanwhile is not overwritten); a new one may bring its typed name ({ name }).
 // Resolves the dish's id once saved, null closed or gone (the notice).
 import { say } from "#/shared/ui/notice.js";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { useProductCatalogStore } from "#/entities/product/index.js";
 import { DishOperations } from "#/entities/dish/index.js";
 import DishFormWindow from "./index.vue";
+
+const settingsStore = useSettingsStore();
 
 export async function openDishForm(dish = null) {
   const id = dish?.id ?? null;

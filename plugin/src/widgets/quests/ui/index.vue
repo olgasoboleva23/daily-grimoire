@@ -4,11 +4,14 @@
 import { PendingTask } from "#/entities/task/index.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import { loadQuests } from "../lib/quests.js";
-import { settingsStore } from "#/shared/config/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import { deferTick } from "#/features/complete-task/index.js";
+
+const settingsStore = useSettingsStore();
+const taskStore = useTaskStore();
 </script>
 
 <template>

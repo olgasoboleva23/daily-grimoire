@@ -5,9 +5,11 @@
      day, the day's note. ⚙ edits the marks -->
 <script>
 import { todayYmd } from "#/shared/lib/dates.js";
-import { foodCatalogStore } from "#/features/food-catalog/index.js";
+import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
 import { useCourseStore } from "#/entities/course/index.js";
 import { forFood } from "../lib/food.js";
+
+const foodCatalogStore = useFoodCatalogStore();
 
 export function loadFood() {
   return { ...foodCatalogStore.history, today: todayYmd() };
@@ -27,7 +29,7 @@ import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
 import { useModelRange } from "#/shared/db/useModelRange.js";
 import { Journal, readJournalRange } from "#/entities/weight/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import {
@@ -38,6 +40,8 @@ import { openWindow } from "#/shared/ui/Window/index.ts";
 import { addEaten, editEaten } from "./eaten.js";
 import MarksWindow from "./MarksWindow/index.vue";
 import { openDish } from "#/widgets/dish-window/index.js";
+
+const taskStore = useTaskStore();
 
 const courseStore = useCourseStore();
 const courses = computed(() => courseStore.courses.map(forFood));

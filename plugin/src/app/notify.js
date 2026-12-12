@@ -4,7 +4,9 @@ import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { useGoalStore } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "./model/dailyNotificationSchedule.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+
+const taskStore = useTaskStore();
 
 // by name at run time, desktop only: a require("electron") in main.js would stop the phone loading
 // it

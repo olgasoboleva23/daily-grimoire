@@ -7,9 +7,11 @@ import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import { filled, useWrite } from "#/shared/ui/Window/index.ts";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { PROMPT_VARIABLES } from "../../lib/projects.js";
 import { savePrompts } from "../../scenario/savePrompts.js";
+
+const settingsStore = useSettingsStore();
 
 const emit = defineEmits(["done"]);
 

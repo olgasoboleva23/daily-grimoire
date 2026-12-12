@@ -244,5 +244,7 @@ class PomodoroStore extends Store {
   saveMini(mini) { return this.#save(0, "focus", mini); }
 }
 
-export const pomodoroStore = new PomodoroStore();
+const pomodoroStore = new PomodoroStore();
 pomodoroStore.watch();
+
+export const usePomodoroStore = () => pomodoroStore;

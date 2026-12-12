@@ -2,11 +2,14 @@
 <script setup>
 import { computed, onErrorCaptured, onMounted, ref, shallowRef, watch } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { LifeAreaReport } from "../../model/lifeAreaReport.js";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
+
+const taskStore = useTaskStore();
+const settingsStore = useSettingsStore();
 
 const props = defineProps({ day: { type: String, required: true } });
 const data = computed(() => new LifeAreaReport(taskStore.tasks, props.day));

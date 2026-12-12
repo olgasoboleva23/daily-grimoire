@@ -6,10 +6,12 @@ import { app } from "#/shared/host/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
-import { foodCatalogStore } from "#/features/food-catalog/index.js";
+import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
 import { logEaten, readFoodFrequency, readMarks } from "#/entities/food-log/index.js";
 import { openEditItem, openNewProduct } from "#/entities/product/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
+
+const foodCatalogStore = useFoodCatalogStore();
 
 export async function addEaten(date) {
   const today = todayYmd();

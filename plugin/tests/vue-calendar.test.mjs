@@ -3,13 +3,15 @@ import { fixtureTaskItems, setMaster, setTaskRecords } from "./stubs/task-data.m
 import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import { Task, cancelPendingTaskActions } from "#/entities/task/index.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { Platform } from "obsidian";
 import { test, before, mock } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { app, setApp } from "#/shared/host/index.js";
 import { idTask } from "./stubs/idTask.mjs";
+
+const projectStore = useProjectStore();
 
 // The calendar page on Vue: a tick's 2 s, the folds, the panel's tab
 const require = createRequire(import.meta.url);
@@ -197,7 +199,8 @@ test("the phone's week shows its picked day as the octagon with the medallion; i
 
 test("CalendarPage: cached while hidden, refreshed on return; subscriptions end on close", async () => {
   const Calendar = (await import("#/pages/calendar/ui/index.vue")).default;
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   const { mount } = await import("@vue/test-utils");
   const shown = vue.ref(true);
   const st = vue.reactive({ ...state.readState(undefined), area: null, picked: null });
@@ -792,7 +795,8 @@ test("desktop Missed starts folded and counts the same tasks it reveals", async 
 });
 
 test("Projects tab: a GroupCard per project with open tasks (a Done one too), a stage title over them, finished tasks hidden", async () => {
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   setMaster([
     "- [ ] 1 [due:: 2026-11-10]", "- [x] 2 [completion:: 2026-11-01]", "- [ ] 3", "- [ ] 4",
   ].join("\n"));
@@ -825,7 +829,8 @@ test("Projects tab: a GroupCard per project with open tasks (a Done one too), a 
 });
 
 test("Projects tab: no projects at first, then one with an open task shows its stage", async () => {
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   projectStore.projects = new Map();
   const { el } = mount({ tab: "projects" });
   assert.equal(el.querySelector(".ui-cal__stage"), null);
@@ -838,7 +843,8 @@ test("Projects tab: no projects at first, then one with an open task shows its s
 });
 
 test("Projects tab: two stages with one name both show", async () => {
-  const { taskStore } = await import("#/entities/task/index.js");
+  const { useTaskStore } = await import("#/entities/task/index.js");
+  const taskStore = useTaskStore();
   setMaster("- [ ] 1\n- [ ] 2");
   setTaskRecords({ 1: { name: "one" }, 2: { name: "two" } });
   projectStore.projects = new Map(Object.entries({ x: { name: "X", status: "active", stages: [{ name: "S", tasks: [1] }, { name: "S", tasks: [2] }] } }));

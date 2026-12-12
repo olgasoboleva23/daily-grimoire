@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
-import { TaskEdit, taskStore } from "#/entities/task/index.js";
+import { TaskEdit, useTaskStore } from "#/entities/task/index.js";
 import {
   FoodDay, logEaten, readFoodFrequency, readFoodRange, setFoodNote,
 } from "#/entities/food-log/index.js";
 import { seedFood, seedMarket, testDatabase } from "./stubs/database.mjs";
+
+const taskStore = useTaskStore();
 
 test("food frequency counts dates across history and reports the last date inside the interval", async t => {
   await testDatabase(t);

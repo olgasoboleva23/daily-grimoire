@@ -4,7 +4,7 @@
      complete), its box ticks it; a click elsewhere on the card opens the project -->
 <script setup>
 import { PendingTask } from "#/entities/task/index.js";
-import { projectStore, Stage, openNewProject } from "#/entities/project/index.js";
+import { useProjectStore, Stage, openNewProject } from "#/entities/project/index.js";
 import { computed, inject } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
@@ -19,6 +19,8 @@ import { deferTick } from "#/features/complete-task/index.js";
 import { FILTERS } from "../../lib/tabState.js";
 import { coverUrl } from "../../lib/projects.js";
 import ProjectStatus from "../ProjectStatus/index.vue";
+
+const projectStore = useProjectStore();
 
 const props = defineProps({ stageEntries: { type: Map, required: true } });
 const projects = inject("projects");

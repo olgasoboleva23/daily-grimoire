@@ -17,7 +17,7 @@ const next = `- [ ] 1 ${rule} [due:: 2026-11-13]`;
 const completed = `${next}\n${done}`;
 let taskStore, tick, readTaskEdit, saveTaskEdit, saveNewTask, makeActions;
 beforeTests(async () => {
-  ({ taskStore } = await import("#/entities/task/index.js"));
+  taskStore = (await import("#/entities/task/index.js")).useTaskStore();
   ({ tick } = await import("#/features/complete-task/index.js"));
   ({ readTaskEdit, saveTaskEdit } = await import("#/features/edit-task/index.js"));
   ({ saveNewTask } = await import("#/features/new-task/index.js"));

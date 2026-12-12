@@ -3,9 +3,9 @@
      each, all alike (a journal, not a progress list), its date and what it is about, the heading,
      the text, the linked note, ✏️ and × -->
 <script setup>
-import { noteStore } from "../../model/store/journal.js";
+import { useNoteStore } from "../../model/store/journal.js";
 import { removeNote } from "../../operation/journal.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { computed, inject, ref } from "vue";
 import { confirm, openWindow, WINDOW } from "#/shared/ui/Window/index.ts";
 import JournalEntryWindow from "../JournalEntryWindow/index.vue";
@@ -13,7 +13,11 @@ import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import { openNote } from "#/shared/host/index.js";
 import { journalOf } from "../../lib/projects.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+
+const noteStore = useNoteStore();
+const projectStore = useProjectStore();
+const taskStore = useTaskStore();
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ project: { type: Number, required: true } });

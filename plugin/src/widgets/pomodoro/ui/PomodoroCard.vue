@@ -3,9 +3,11 @@
 import { ref } from "vue";
 import { Menu } from "obsidian";
 import { modes } from "../lib/player.js";
-import { pomodoroStore as store } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import PomodoroTimer from "./index.vue";
+
+const store = usePomodoroStore();
 
 const mini = ref(true);
 const titles = { pomodoro: "Pomodoro", meditation: "Meditation", player: "Player" };

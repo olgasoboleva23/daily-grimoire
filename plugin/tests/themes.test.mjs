@@ -7,10 +7,12 @@ import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
 import * as sass from "sass";
 import postcss from "postcss";
-import { settingsStore, applyConfig, THEMES, DATABASE, saveConfig, THEME_IMAGES } from "#/shared/config/index.js";
+import { useSettingsStore, applyConfig, THEMES, DATABASE, saveConfig, THEME_IMAGES } from "#/shared/config/index.js";
 import { settingsValues, toConfig } from "#/features/save-settings/index.js";
 import { useTheme } from "#/app/theme.js";
 import { chartColor } from "#/shared/lib/chart.js";
+
+const settingsStore = useSettingsStore();
 
 after(() => { applyConfig(); GlobalRegistrator.unregister(); });
 

@@ -4,13 +4,15 @@
 import { computed } from "vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
-import { pomodoroStore as store } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
 import { modes } from "../lib/player.js";
 import MusicRow from "./MusicRow.vue";
 import PlayerLevel from "./PlayerLevel.vue";
 import { ICON } from "./icon.js";
 import PomodoroStars from "./PomodoroStars.vue";
 import { vTip } from "#/shared/ui/tooltip.js";
+
+const store = usePomodoroStore();
 
 const player = computed(() => store.state.player);
 defineProps({ shown: { type: Object, required: true } });

@@ -40,6 +40,6 @@ class SettingsStore extends Store {
 const store = new SettingsStore();
 store.watch();
 
-export const settingsStore = store.state;
+export const useSettingsStore = () => store.state;
 
 export const applyConfig = (values = undefined) => store.apply(values);

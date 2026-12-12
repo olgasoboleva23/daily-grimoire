@@ -3,10 +3,12 @@
 <script setup>
 import { computed } from "vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { LevelToday } from "../../model/levelToday.js";
 import { useCycleStore } from "#/entities/cycle/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
+
+const taskStore = useTaskStore();
 
 const props = defineProps({
   day: { type: String, required: true },

@@ -8,8 +8,10 @@ import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import { editProduct } from "#/entities/product/index.js";
 import { Reward } from "#/entities/shop/model/reward.js";
 import { Purchase } from "#/entities/shop/model/purchase.js";
-import { shopStore } from "#/entities/shop/index.js";
+import { useShopStore } from "#/entities/shop/index.js";
 import { Notice } from "obsidian";
+
+const shopStore = useShopStore();
 
 
 let mount, nextTick, ShopPage, SuppliesPage, testWindows;

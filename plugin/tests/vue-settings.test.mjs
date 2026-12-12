@@ -8,7 +8,9 @@ import { TaskEdit } from "#/entities/task/index.js";
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { settingsStore, saveConfig, applyConfig } from "#/shared/config/index.js";
+import { useSettingsStore, saveConfig, applyConfig } from "#/shared/config/index.js";
+
+const settingsStore = useSettingsStore();
 
 let mount, testWindows, registerCommands, PageNavigation;
 before(async () => {

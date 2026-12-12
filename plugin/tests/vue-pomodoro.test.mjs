@@ -28,8 +28,9 @@ const draw = (saved = { settings: { focusMin: 25, breakMin: 5 } }) => {
 const saved = () => new Promise(r => setImmediate(r));
 
 test("two timer cards start from the same saved session after a scoped write", async t => {
-  const { pomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
-  const reads = t.mock.method(Pomodoro, "readAll");
+  const { usePomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
+  const pomodoroStore = usePomodoroStore();
+  const reads = t.mock.method(Pomodoro, "all");
   await Pomodoro.transaction(orm => Pomodoro.patch(orm, { mini: false }));
   const [first, second] = await Promise.all([pomodoroStore.loadSession(), pomodoroStore.loadSession()]);
 
@@ -377,7 +378,8 @@ test("Mac Pomodoro Play opens YouTube and minimizes once the video is playing", 
   const { Platform } = await import("obsidian");
   const { playerDefaults } = await import("#/widgets/pomodoro/lib/player.js");
   const { panelOrigin } = await import("#/widgets/pomodoro/lib/youtubePanel.js");
-  const { pomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
+  const { usePomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
+  const pomodoroStore = usePomodoroStore();
   const original = { mac: Platform.isMacOS, desktop: Platform.isDesktopApp,
     require: window.require };
   let native;

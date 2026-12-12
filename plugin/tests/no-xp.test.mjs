@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { settingsStore, applyConfig } from "#/shared/config/index.js";
+import { useSettingsStore, applyConfig } from "#/shared/config/index.js";
 import { Task, taskContract } from "#/entities/task/index.js";
 import { vitals } from "#/widgets/xp/lib/xp.js";
 import { settingsValues, toConfig } from "#/features/save-settings/index.js";
+
+const settingsStore = useSettingsStore();
 
 test("No XP keeps experience at zero and allows configuring gold", () => {
   try {

@@ -4,8 +4,10 @@ import { computed, onActivated, onBeforeUnmount, onDeactivated, onMounted,
 import { Platform } from "obsidian";
 import { say } from "#/shared/ui/notice.js";
 import { panelOrigin, YoutubePanel } from "../lib/youtubePanel.js";
-import { pomodoroStore as store } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
 import { youtubeVideo } from "../lib/player.js";
+
+const store = usePomodoroStore();
 
 // Only one visible card owns the official embed, including when Obsidian shows split panes.
 const owner = Symbol("YouTube card"), slot = ref(null), frame = ref(null);

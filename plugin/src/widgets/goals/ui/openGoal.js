@@ -1,9 +1,11 @@
 // The goal form edits its own fields and just the task links changed in that form.
 import { addGoal, GoalWindow, saveGoal, useGoalStore } from "#/entities/goal/index.js";
 import {
-  changeGoalLinks, pickExistingTask, taskName, taskStore,
+  changeGoalLinks, pickExistingTask, taskName, useTaskStore,
 } from "#/entities/task/index.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
+
+const taskStore = useTaskStore();
 
 const isReferenced = key => [...taskStore.records.values()].some(task => task.goal === key);
 

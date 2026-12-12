@@ -4,10 +4,12 @@ import { onBeforeMount, onBeforeUnmount, ref, watch } from "vue";
 import YoutubeVideo from "./YoutubeVideo.vue";
 import MusicRow from "./MusicRow.vue";
 import { openWindow } from "#/shared/ui/Window/index.ts";
-import { pomodoroStore } from "../model/store/pomodoro.js";
+import { usePomodoroStore } from "../model/store/pomodoro.js";
 import PomodoroWindow from "./PomodoroWindow/index.vue";
 import PomodoroMini from "./PomodoroMini.vue";
 import PomodoroRing from "./PomodoroRing.vue";
+
+const pomodoroStore = usePomodoroStore();
 
 const props = defineProps({ state: { type: Object, required: true } });
 const { saved, current } = props.state.data;

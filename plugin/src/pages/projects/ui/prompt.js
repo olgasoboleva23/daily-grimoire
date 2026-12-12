@@ -1,10 +1,15 @@
 // Copy a project's filled session prompt or the final prompt to the clipboard.
 import { Notice } from "obsidian";
-import { settingsStore } from "#/shared/config/index.js";
-import { projectStore } from "#/entities/project/index.js";
-import { taskStore } from "#/entities/task/index.js";
-import { noteStore } from "../model/store/journal.js";
+import { useSettingsStore } from "#/shared/config/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
+import { useNoteStore } from "../model/store/journal.js";
 import { journalOf } from "../lib/projects.js";
+
+const settingsStore = useSettingsStore();
+const projectStore = useProjectStore();
+const taskStore = useTaskStore();
+const noteStore = useNoteStore();
 
 async function copy(text) {
   try {

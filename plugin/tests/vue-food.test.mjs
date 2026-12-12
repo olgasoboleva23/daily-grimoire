@@ -7,10 +7,12 @@ import assert from "node:assert/strict";
 import { testDatabase, seedFood, seedMarket, seedMeasurements } from "./stubs/database.mjs";
 import { readLog } from "./stubs/health.mjs";
 import { FoodDay } from "#/entities/food-log/index.js";
-import { taskStore } from "#/entities/task/index.js";
+import { useTaskStore } from "#/entities/task/index.js";
 import { useCourseStore } from "#/entities/course/index.js";
 import { seedCourses } from "./stubs/courses.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
+
+const taskStore = useTaskStore();
 
 let mount, FoodPage, loadFood, DEFAULT_MARKS, Search, testWindows;
 before(async () => {

@@ -1,7 +1,9 @@
 // Monthly transaction notes in the vault.
 import { LEDGER } from "#/shared/config/index.js";
 import { parseLedger } from "../../contract/ledger.js";
-import { rulesStore } from "../store/rules.js";
+import { useRulesStore } from "../store/rules.js";
+
+const rulesStore = useRulesStore();
 
 // Finance and its dashboard card share parsed notes from the same vault.
 const ledgerCache = new WeakMap();

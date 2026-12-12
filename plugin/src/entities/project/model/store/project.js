@@ -20,4 +20,4 @@ class ProjectStore extends Store {
 const store = new ProjectStore();
 store.watch();
 
-export const projectStore = store.state;
+export const useProjectStore = () => store.state;

@@ -11,9 +11,11 @@ import { TaskEdit } from "#/entities/task/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { Setting, settingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
+import { Setting, useSettingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
 import { saveSettings, settingsValues, settingsProblem, toConfig, areaMoves } from "#/features/save-settings/index.js";
 import { levelInfo } from "#/widgets/xp/lib/xp.js";
+
+const settingsStore = useSettingsStore();
 const storedTasks = () => TaskEdit.read(tables => tables.allRecords());
 
 test("level settings reject invalid costs and allow a constant positive cost", () => {

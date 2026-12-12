@@ -3,8 +3,10 @@ import { seedFoodSettings } from "./stubs/health.mjs";
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { settingsStore } from "#/shared/config/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
+
+const settingsStore = useSettingsStore();
 
 // The recipe book's windows: the dish form (its ingredients, an
 // ingredient's alternatives in their own window, a product picked or edited in the market's
@@ -30,7 +32,7 @@ before(async () => {
   ({ Search } = await import("#/shared/ui/Search/index.ts"));
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ openDishForm } = await import("#/features/edit-dish/index.js"));
-  ({ foodCatalogStore } = await import("#/features/food-catalog/index.js"));
+  foodCatalogStore = (await import("#/features/food-catalog/index.js")).useFoodCatalogStore();
   ({ openCart } = await import("#/features/add-to-list/index.js"));
   windows = testWindows();
 });

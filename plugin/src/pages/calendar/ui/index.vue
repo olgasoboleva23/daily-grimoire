@@ -1,12 +1,12 @@
 <script setup>
 import { say } from "#/shared/ui/notice.js";
-import { projectStore } from "#/entities/project/index.js";
+import { useProjectStore } from "#/entities/project/index.js";
 import { onActivated, provide, ref, shallowRef, watch } from "vue";
 import { useNewDay, useRedraw } from "#/shared/lib/use.js";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
-import { Task, taskStore } from "#/entities/task/index.js";
-import { settingsStore } from "#/shared/config/index.js";
+import { Task, useTaskStore } from "#/entities/task/index.js";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { calendarTaskInfo } from "../lib/calendar.js";
 import { CalendarAreaGrouping } from "../model/calendarAreaGrouping.js";
@@ -15,6 +15,10 @@ import { baseDate, shownDays } from "../lib/tabState.js";
 import { makeActions } from "./actions.js";
 import { dragState } from "./drag.js";
 import CalendarTab from "./CalendarTab/index.vue";
+
+const projectStore = useProjectStore();
+const taskStore = useTaskStore();
+const settingsStore = useSettingsStore();
 
 defineOptions({ name: "CalendarPage" });
 const props = defineProps({ state: { type: Object, required: true } });
