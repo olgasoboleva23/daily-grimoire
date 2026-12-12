@@ -1,19 +1,38 @@
 <!-- A titled history of dated values, newest first. -->
 <script setup>
-import { computed } from "vue";
+import { computed, ref } from "vue";
+import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
+import { useWrite } from "#/shared/ui/UiWindow/write.js";
 
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
   title: { type: String, required: true },
   editable: Boolean,
+  editor: { type: Object, default: null },
   entries: { type: Array, required: true },
 });
-defineEmits(["done"]);
+const emit = defineEmits(["done"]);
+const { busy, run } = useWrite(emit);
+const editing = ref(null);
+const draft = ref("");
 const rows = computed(() => [...props.entries].sort((a, b) => b.date.localeCompare(a.date)));
+
+function edit(row) {
+  if (!props.editor) return emit("done", row);
+  editing.value = row.id;
+  draft.value = row.inputValue;
+}
+
+function submitOnEnter(event) {
+  if (event.isComposing || event.target.tagName !== "INPUT") return;
+  event.preventDefault();
+  event.stopPropagation();
+  event.currentTarget.requestSubmit();
+}
 </script>
 
 <template>
@@ -21,16 +40,25 @@ const rows = computed(() => [...props.entries].sort((a, b) => b.date.localeCompa
     <UiEmpty v-if="!rows.length" text="No entries yet" />
     <UiField
       v-for="(row, i) in rows"
-      :key="i"
+      :key="row.id ?? i"
       :name="row.date"
-      :text="editable ? null : row.value"
+      :text="editable || editor ? null : row.value"
     >
-      <template v-if="editable">
+      <UiAddForm
+        v-if="editor && editing === row.id"
+        v-model="draft"
+        :input="editor.input"
+        submit="Сохранить"
+        @keydown.enter.exact="submitOnEnter"
+        @submit="value => run(() => editor.save(row, value))"
+      />
+      <template v-else-if="editable || editor">
         <span class="ui-field__label">{{ row.value }}</span>
         <UiButton
           kind="round"
-          :title="`Изменить дату · ${row.value} · ${row.date}`"
-          @click="$emit('done', row)"
+          :title="`${editor?.title ?? 'Изменить дату'} · ${row.value} · ${row.date}`"
+          :disabled="busy"
+          @click="edit(row)"
         >✎</UiButton>
       </template>
     </UiField>

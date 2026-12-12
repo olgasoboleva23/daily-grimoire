@@ -6,12 +6,12 @@ import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/weight.js";
 import { Measurement } from "../model/measurement.js";
 
-/** @param {string | number} typed @param {number} [id] */
-export function logWeight(typed, id) {
+/** @param {string | number} typed @param {number} [id] @param {string} [date] */
+export function logWeight(typed, id, date = todayYmd()) {
   const result = contract.weight(typed);
 
   if (!result.valid) return say(result.problem);
-  const date = todayYmd(), kg = result.value;
+  const kg = result.value;
 
   return Measurement.transaction(() => {
     // Imported history can have duplicates. Today's input edits the first measurement on that day.
@@ -19,7 +19,8 @@ export function logWeight(typed, id) {
       .where(eq(weights.date, date)).orderBy(weights.id).limit(1).get()?.id;
 
     if (existing != null) return Boolean(Measurement.updateTable().set({ kg })
-      .where(and(eq(weights.id, existing), eq(weights.date, date))).returning().get());
+      .where(and(eq(weights.id, existing), eq(weights.date, date))).returning().get())
+      || say("Измерение уже изменилось или удалено");
     Measurement.insert().values({ date, kg }).run();
     return true;
   });

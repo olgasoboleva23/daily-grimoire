@@ -9,6 +9,7 @@ import { testWindows } from "./stubs/windows.mjs";
 import cycleWidget from "#/widgets/cycle/ui/CycleWidget.vue";
 import { loadCycle } from "#/widgets/cycle/lib/cycle.js";
 import weight from "#/widgets/weight/ui/index.vue";
+import { Measurement } from "#/entities/weight/index.js";
 import celestialMarket from "#/widgets/market/ui/index.vue";
 
 async function checkWindow(card, props, button, title, expected) {
@@ -54,6 +55,29 @@ test("Weight list includes measurements older than its chart", async t => {
   await checkWindow(weight, { today: recent.date, day: recent.date, records: [recent], journals: [] }, "✦ list", "Weight history", [
     ["2026-10-10", "61.5 kg"], ["2025-02-01", "60 kg"],
   ]);
+});
+
+test("editing an old weight in history updates only the selected measurement on that date", async t => {
+  await testDatabase(t);
+  const date = "2025-02-01";
+  const records = [{ id: 3, date, kg: 50 }, { id: 8, date, kg: 51.1 }];
+  await seedMeasurements(Object.fromEntries(records.map(({ id, ...row }) => [id, row])));
+  const windows = testWindows();
+  const card = mount(weight, { props: { today: "2026-10-10", day: "2026-10-10", records, journals: [] } });
+  try {
+    await card.get(".ui-weight__list").trigger("click");
+    const modal = await windows.next();
+    const row = modal.wrapper.findAll(".ui-field")[1];
+    await row.get("button").trigger("click");
+    assert.equal(row.get("input").element.value, "51.1");
+    await row.get("input").setValue("51.2");
+    await row.get("input").trigger("keydown", { key: "Enter" });
+    await flushPromises();
+    assert.deepEqual(await Measurement.history(), [records[0], { ...records[1], kg: 51.2 }]);
+  } finally {
+    card.unmount();
+    windows.restore();
+  }
 });
 
 test("Market history keeps repeated purchases and past purchases of archived items", async t => {

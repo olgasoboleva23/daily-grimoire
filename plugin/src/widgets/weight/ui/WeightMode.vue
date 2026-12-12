@@ -5,7 +5,7 @@
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
-import { Measurement } from "#/entities/weight/index.js";
+import { logWeight, Measurement } from "#/entities/weight/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
 /** @typedef {import("../model/weightOverview.js").WeightOverview["weight"]} WeightSummary */
@@ -19,9 +19,17 @@ const kg = defineModel({
 
 async function history() {
   const records = await Measurement.history();
-  const entries = records.map(({ date, kg }) => ({ date, value: `${kg} kg` }));
+  const entries = records.map(({ id, date, kg }) =>
+    ({ id, date, inputValue: kg, value: `${kg} kg` }));
 
-  return openHistory("Weight history", entries);
+  return openHistory("Weight history", entries, {
+    editor: {
+      title: "Изменить вес",
+      input: { ...INPUT, placeholder: "кг", "aria-label": "Вес, кг" },
+      /** @param {{id: number, date: string}} row @param {string | number} value */
+      save(row, value) { return logWeight(value, row.id, row.date); },
+    },
+  });
 }
 
 const INPUT = {

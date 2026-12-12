@@ -65,3 +65,15 @@ test("a daily save updates the original ID and publishes only after writing the 
   assert.equal(changes, initial + 3);
   assert.deepEqual(await rows(), saved);
 });
+
+test("saving a removed measurement does not recreate it or update a different row", async t => {
+  await testDatabase(t);
+  const date = "2025-02-01";
+  await database.write(db => {
+    db.run("INSERT INTO weight_measurements(id,date,kg) VALUES (?,?,?)", [8, date, 61]);
+    return true;
+  }, "weight");
+
+  assert.equal(await logWeight(62, 3, date), false);
+  assert.deepEqual(await Measurement.history(), [{ id: 8, date, kg: 61 }]);
+});

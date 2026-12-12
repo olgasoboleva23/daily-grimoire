@@ -2,5 +2,5 @@
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import HistoryWindow from "./index.vue";
 
-export const openHistory = (title, entries, { editable = false } = {}) =>
-  openWindow(HistoryWindow, { title, entries, editable });
+export const openHistory = (title, entries, options = {}) =>
+  openWindow(HistoryWindow, { title, entries, ...options });
