@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { Journal, readJournalRange } from "#/entities/weight/index.js";
+import { Journal, readJournalHistory, readJournalRange } from "#/entities/weight/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
 
 let mount, flushPromises, nextTick, ref, WeightForm, WeightCard;
@@ -233,28 +233,47 @@ test("Weight: the log's picks follow the data: a new day starts empty", async ()
   assert.equal(on(), -1);
 });
 
-test("Weight: the list opens the full dated journal history", async t => {
+test("Weight: journal history edits an older entry by ID and keeps its historical reasons", async t => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const windows = testWindows();
   await testDatabase(t);
   await seedMeasurements({}, journalRecords({ [SKIN]: {
     [today]: { level: 2, reasons: ["🍰 sweets"] },
-    "2026-09-01": { level: 0, reasons: [] },
+    "2026-09-01": { level: 0, reasons: ["old reason"] },
   } }));
+  const before = await readJournalHistory(SKIN);
   const w = mountWeight();
 
   try {
     await w.findAll(".ui-weight__modes button")[1].trigger("click");
     await w.get("select.ui-weight__journal").setValue(String(SKIN));
     await w.get(".ui-weight__list").trigger("click");
-    await flushPromises();
-    const [history] = windows.all;
-    assert.equal(history?.props.title, "Skin");
-    assert.deepEqual(history.props.entries, [
-      { date: "2026-09-01", value: "0" },
-      { date: today, value: "2 · 🍰 sweets" },
+    const history = await windows.next();
+    assert.equal(history.title, "Skin");
+    const rows = history.wrapper.findAll(".ui-field");
+    assert.deepEqual(rows.map(row =>
+      [row.get(".setting-item-name").text(), row.get(".ui-field__label").text()]), [
+      ["05.11", "2 · 🍰 sweets"], ["01.09", "0 · old reason"],
     ]);
-    await history.close();
+
+    await rows[1].get("button").trigger("click");
+    const editor = await windows.next();
+    assert.equal(editor.title, "Skin · 01.09");
+    const [levels, reasons] = editor.wrapper.findAll(".ui-field");
+    const levelButtons = levels.findAll("button");
+    const reasonButtons = reasons.findAll("button");
+    assert.deepEqual(levelButtons.map(button => button.text()), ["0", "1", "2", "3"]);
+    assert.ok(levelButtons[0].classes().includes("ui-btn--on"));
+    assert.deepEqual(reasonButtons.map(button => button.text()), ["🍰 sweets", "😴 sleep", "old reason"]);
+    assert.ok(reasonButtons[2].classes().includes("ui-btn--on"));
+
+    await levelButtons[3].trigger("click");
+    await reasonButtons[0].trigger("click");
+    await editor.submit();
+    assert.deepEqual(await readJournalHistory(SKIN), [
+      { ...before[0], level: 3, reasons: ["old reason", "🍰 sweets"] },
+      before[1],
+    ]);
   } finally { windows.restore(); w.unmount(); }
 });
 

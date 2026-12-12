@@ -12,6 +12,7 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps({
   title: { type: String, required: true },
   editable: Boolean,
+  editTitle: { type: String, default: "Изменить дату" },
   editor: { type: Object, default: null },
   entries: { type: Array, required: true },
 });
@@ -19,6 +20,7 @@ const emit = defineEmits(["done"]);
 const { busy, run } = useWrite(emit);
 const editing = ref(null);
 const draft = ref("");
+const editTitle = computed(() => props.editor?.title ?? props.editTitle);
 const rows = computed(() => [...props.entries].sort((a, b) => b.date.localeCompare(a.date)));
 
 function edit(row) {
@@ -41,7 +43,7 @@ function submitOnEnter(event) {
     <UiField
       v-for="(row, i) in rows"
       :key="row.id ?? i"
-      :name="row.date"
+      :name="row.dateLabel ?? row.date"
       :text="editable || editor ? null : row.value"
     >
       <UiAddForm
@@ -56,7 +58,7 @@ function submitOnEnter(event) {
         <span class="ui-field__label">{{ row.value }}</span>
         <UiButton
           kind="round"
-          :title="`${editor?.title ?? 'Изменить дату'} · ${row.value} · ${row.date}`"
+          :title="`${editTitle} · ${row.value} · ${row.dateLabel ?? row.date}`"
           :disabled="busy"
           @click="edit(row)"
         >✎</UiButton>

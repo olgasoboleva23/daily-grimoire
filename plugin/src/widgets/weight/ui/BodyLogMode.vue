@@ -3,8 +3,10 @@
 <script setup>
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
-import { openHistory } from "#/shared/ui/Window/index.ts";
+import { openHistory, openWindow } from "#/shared/ui/Window/index.ts";
 import { readJournalHistory } from "#/entities/weight/index.js";
+import { dm } from "#/shared/lib/dates.js";
+import JournalEntryWindow from "./JournalEntryWindow.vue";
 
 const props = defineProps({ log: { type: Object, required: true } });
 const emit = defineEmits(["save", "delete"]);
@@ -12,11 +14,16 @@ const level = defineModel("level", { type: Number, default: null });
 const reasons = defineModel("reasons", { type: Array, default: () => [] });
 
 async function history() {
-  const { id, name } = props.log;
+  const { id, name, reasons } = props.log;
   const entries = await readJournalHistory(id);
+  const rows = entries.map(entry => ({ ...entry,
+    dateLabel: dm(entry.date), value: [entry.level, ...entry.reasons].join(" · "),
+  }));
+  const entry = await openHistory(name, rows, { editable: true, editTitle: "Изменить запись" });
 
-  return openHistory(name, entries.map(({ date, level, reasons }) =>
-    ({ date, value: [level, ...reasons].join(" · ") })));
+  if (entry) await openWindow(JournalEntryWindow, {
+    title: `${name} · ${entry.dateLabel}`, journalId: id, entry, reasons,
+  });
 }
 
 // A level or reason saves the selected day immediately.
