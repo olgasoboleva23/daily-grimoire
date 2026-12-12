@@ -18,6 +18,7 @@ export function loadFood() {
 
 <script setup>
 import UiIcon from "#/shared/ui/UiIcon.vue";
+import { d as formatDate, t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
 import { Keymap } from "obsidian";
@@ -26,7 +27,7 @@ import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
-import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
+import { addDays, weekOf } from "#/shared/lib/dates.js";
 import { useModelRange } from "#/shared/db/useModelRange.js";
 import { Journal, readJournalRange } from "#/entities/weight/index.js";
 import { useTaskStore } from "#/entities/task/index.js";
@@ -65,7 +66,7 @@ function retry() {
   if (journals.error.value) journals.retry();
 }
 
-const short = date => dayLabel(date).split(",")[0];
+const short = date => formatDate(date, { day: "numeric", month: "short", timeZone: "UTC" });
 const step = n => { monday.value = n ? addDays(monday.value, 7 * n) : weekOf(d.value.today)[0]; };
 
 const training = computed(() => {
@@ -83,32 +84,38 @@ const journal = computed(() => new FoodJournal({
   courses: courses.value, task: training.value,
 }));
 const rows = computed(() => journal.value.week(days.value).map(r => ({
-  ...r, label: dayLabel(r.date), when: r.date === d.value.today ? "today" : "",
+  ...r,
+  label: formatDate(r.date, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }),
+  when: r.date === d.value.today ? "today" : "",
 })));
 const columns = computed(() => [
-  { key: "label", label: "День", class: "ui-food__day" },
-  { key: "items", label: "Еда", class: "ui-food__items" },
+  { key: "label", label: t("food.journal.day"), class: "ui-food__day" },
+  { key: "items", label: t("food.title"), class: "ui-food__items" },
   ...d.value.marks.map(m => ({
     key: `mark:${m.id}`, label: m.icon, align: "center", tip: m.name,
     mobileLabel: m.name, markId: m.id,
   })),
   ...journals.data.value.map((j, i) => ({
-    key: `journal:${i}`, label: j.lag ? `${j.name} +${j.lag}д` : j.name, align: "center", i,
-    tip: j.lag ? `уровень через ${j.lag} дн. после еды` : "уровень в тот же день",
+    key: `journal:${i}`, align: "center", i,
+    label: j.lag ? t("food.journal.lagHeader", { name: j.name, days: j.lag }) : j.name,
+    tip: j.lag ? t("food.journal.lagHint", { days: j.lag }, j.lag) : t("food.journal.sameDay"),
   })),
   ...(training.value
     ? [{ key: "trained", label: "🏋", align: "center", mobileLabel: training.value.name,
       tip: training.value.name }] : []),
-  { key: "courses", label: "💊", align: "center", mobileLabel: "Лекарства",
-    tip: "курс лекарств в этот день" },
-  { key: "note", label: "Заметка", class: "ui-food__note" },
+  { key: "courses", label: "💊", align: "center", mobileLabel: t("food.journal.medicines"),
+    tip: t("food.journal.medicinesOnDay") },
+  { key: "note", label: t("food.journal.note"), class: "ui-food__note" },
 ]);
 
 const editMarks = async () => openWindow(MarksWindow, { marks: await readMarks() });
 
 // a write: a failure said (the page draws again from the files when one works)
 const act = async (write) => {
-  try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
+  try { await write(); } catch (e) {
+    console.error(e);
+    say(t("food.saveFailed", { error: e.message }));
+  }
 };
 </script>
 
@@ -117,7 +124,7 @@ const act = async (write) => {
     <div class="ui-food__head ui-row ui-gap-m">
       <UiButton
         kind="nav"
-        title="previous week"
+        :title="t('food.week.previous')"
         class="ui-food__prev"
         @click="step(-1)"
       >‹</UiButton>
@@ -125,16 +132,18 @@ const act = async (write) => {
       <UiButton
         kind="nav"
         mirrored
-        title="next week"
+        :title="t('food.week.next')"
         class="ui-food__next"
         @click="step(1)"
       >‹</UiButton>
-      <UiButton kind="chip" title="this week" @click="step(0)">today</UiButton>
+      <UiButton kind="chip" :title="t('food.week.current')" @click="step(0)">
+        {{ t("food.week.today") }}
+      </UiButton>
       <span class="ui-grow" />
-      <UiButton kind="text" title="the training task" @click="act(pickTrainingTask)">
+      <UiButton kind="text" :title="t('food.journal.trainingTask')" @click="act(pickTrainingTask)">
         🏋
       </UiButton>
-      <UiButton kind="text" title="the marks" @click="act(editMarks)">⚙</UiButton>
+      <UiButton kind="text" :title="t('food.journal.marks')" @click="act(editMarks)">⚙</UiButton>
     </div>
     <UiFailed v-if="error" :text="error" @retry="retry" />
     <UiTable
@@ -155,13 +164,13 @@ const act = async (write) => {
           <span v-for="f in row.items" :key="f.mealId" class="ui-food__item">
             <span
               v-if="f.kind === 'dish'"
-              v-tip="'open the dish'"
+              v-tip="t('food.journal.openDish')"
               class="ui-food__item-name"
               @click="openDish(f.id)"
             >🍲 {{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
             <span
               v-else
-              v-tip="'edit the product'"
+              v-tip="t('food.journal.editProduct')"
               class="ui-food__item-name"
               @click="act(() => editEaten(f.id))"
             >{{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
@@ -169,7 +178,7 @@ const act = async (write) => {
           </span>
           <UiButton
             kind="add"
-            title="add what was eaten"
+            :title="t('food.journal.addMeal')"
             @click="act(() => addEaten(row.date))"
           >＋</UiButton>
         </div>
@@ -188,14 +197,14 @@ const act = async (write) => {
           <span v-for="c in row.courses" :key="c.id" class="ui-row ui-gap-xs">
             <UiButton
               kind="text"
-              title="open medication"
+              :title="t('food.journal.openMedication')"
               class="ui-food__course"
               @click="openMeds"
             >💊</UiButton>
             <span
               v-for="m in c.meds"
               :key="m.code"
-              v-tip="m.taken ? m.name : `${m.name}: не принято`"
+              v-tip="m.taken ? m.name : t('food.journal.notTaken', { name: m.name })"
               :class="['ui-food__med', { 'ui-food__med--not': !m.taken }]"
             >{{ m.code }}</span>
           </span>

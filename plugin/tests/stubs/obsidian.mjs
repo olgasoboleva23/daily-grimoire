@@ -1,4 +1,6 @@
 // The few parts of Obsidian's API that modules under test import (npm test maps "obsidian" here: hooks.mjs)
+export const getLanguage = () => globalThis.document?.documentElement.lang || "en";
+
 // Component: its children and what's registered on it, all let go on unload (like Obsidian's)
 export class Component {
   _children = []; _cleanups = []; _loaded = false;

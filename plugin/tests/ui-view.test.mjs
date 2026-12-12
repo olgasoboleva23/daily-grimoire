@@ -264,7 +264,7 @@ test("the drawer: Projects, Finance, Shop, Supplies, Medication, Food, then ⚙ 
   const rows = shell.findAll(".ui-menu__row .ui-grow");
 
   assert.deepEqual(rows.map(r => r.findAll("span").at(-1).text()),
-    ["Projects", "Finance", "Shop", "Supplies", "Medication", "Еда", "Settings"]);
+    ["Projects", "Finance", "Shop", "Supplies", "Medication", "Food", "Settings"]);
   assert.match(rows.at(-1).text(), /⚙/);
   await shell.find(".ui-menu__open-tab").trigger("click");
   await new Promise(r => setTimeout(r));

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import * as sass from "sass";
 import { compileScript, parse } from "@vue/compiler-sfc";
+import { loadLocale, localeFile } from "../../scripts/load-locale.mjs";
 
 export const resolve = (spec, ctx, next) =>
   spec === "obsidian" ? { url: new URL("./obsidian.mjs", import.meta.url).href, shortCircuit: true } : next(spec, ctx);
@@ -18,6 +19,9 @@ export async function load(url, ctx, next) {
     source: `import { readFileSync } from "node:fs"; export default readFileSync(new URL(import.meta.url));`,
   };
   if (url.endsWith(".yaml")) {
+    if (localeFile.test(url)) return {
+      format: "module", source: `export default ${loadLocale(fileURLToPath(url))};`, shortCircuit: true,
+    };
     const { compileSchema } = await import("../../scripts/compile-schema.mjs");
     return { format: "commonjs", source: await compileSchema(fileURLToPath(url)), shortCircuit: true };
   }

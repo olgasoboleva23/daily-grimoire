@@ -1,0 +1,39 @@
+food:
+  title: Еда
+  diary: Дневник
+  recipes: Рецепты
+  saveFailed: "Не удалось сохранить ({error})"
+  week:
+    previous: Предыдущая неделя
+    next: Следующая неделя
+    current: Эта неделя
+    today: Сегодня
+  journal:
+    archivedItem: "{name} (в архиве)"
+    day: День
+    note: Заметка
+    medicines: Лекарства
+    medicinesOnDay: Курс лекарств в этот день
+    notTaken: "{name}: не принято"
+    lagHeader: "{name} +{days}д"
+    lagHint: "Уровень через {days} дн. после еды"
+    sameDay: Уровень в тот же день
+    trainingTask: Выбрать задачу тренировки
+    marks: Настроить метки
+    openDish: Открыть блюдо
+    editProduct: Редактировать продукт
+    addMeal: Добавить съеденное
+    openMedication: Открыть лекарства
+  book:
+    all: Все
+    other: Прочее
+    dish: Блюдо
+    ingredients: Ингредиенты
+    marks: Метки
+    search: Блюдо или ингредиент…
+    addDish: ＋ Блюдо
+    noDishes: Блюд пока нет
+    noResults: Ничего не найдено
+    emptyCategory: В этой категории пока нет блюд
+    addToList: В список покупок
+    editDish: Редактировать блюдо

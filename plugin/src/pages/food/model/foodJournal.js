@@ -1,5 +1,6 @@
 // Menu choices and weekly rows from the food journal and catalog.
 import { addDays, diffDays } from "#/shared/lib/dates.js";
+import { t } from "#/shared/i18n/index.js";
 import { byName } from "#/shared/lib/find.js";
 import { inRanges } from "#/shared/lib/ranges.js";
 import { Dish } from "#/entities/dish/index.js";
@@ -19,7 +20,7 @@ export class FoodJournal {
       const item = { id: f.id, kind: f.ingredients ? "dish" : "product" };
 
       return [FoodDay.itemKey(item), { ...item,
-        name: f.deleted ? `${f.name} (deleted)` : f.name,
+        name: f.deleted ? t("food.journal.archivedItem", { name: f.name }) : f.name,
         ingredients: f.ingredients?.map(Dish.ingredientText) ?? [],
         marks: f.marks,
         icons: f.marks.map(id => icons.get(id) ?? "").join(""),

@@ -66,21 +66,21 @@ test("the food page: the week, a row a day: what was eaten with its marks, the m
   const rows = w.findAll(".ui-table__row");
 
   assert.equal(rows.length, 7);
-  assert.match(w.find(".ui-food__week").text(), /2 ноя – 8 ноя/);
+  assert.match(w.find(".ui-food__week").text(), /Nov 2 – Nov 8/);
   const mon = rows[0];
 
   assert.deepEqual(mon.findAll(".ui-food__item-name").map(i => i.text()),
     ["каша с 4 ч 🍫", "кофе с бзм 🥛↓", "🍲 оладьи 🍫"]);
   assert.deepEqual(mon.findAll(".ui-food__count").map(c => c.text()), ["2", "", "1"]);
   assert.equal(mon.find(".ui-food__level").text(), "2");   // Высыпания on the 3rd
-  assert.ok(w.findAll(".ui-table__head").map(h => h.text()).includes("Высыпания +1д"));   // the next day's, said in its head
+  assert.ok(w.findAll(".ui-table__head").map(h => h.text()).includes("Высыпания +1d"));   // the next day's, said in its head
   assert.equal(mon.find(".ui-food__course").text(), "💊");
   await mon.find(".ui-food__course").trigger("click");
   await mon.find(".ui-food__course").trigger("click", { mod: true });
   assert.deepEqual(went.map(([page, params, e]) => [page, params, !!e.mod]),
     [["meds", {}, false], ["meds", {}, true]]);
   assert.equal(mon.find(".ui-food__med").text(), "МА");
-  assert.equal(mon.find(".ui-food__med").attributes("aria-label"), "мастодинон: не принято");
+  assert.equal(mon.find(".ui-food__med").attributes("aria-label"), "мастодинон: not taken");
   assert.ok(mon.find(".ui-food__med").classes().includes("ui-food__med--not"));   // no ✅ that day
   assert.ok(!rows[1].find(".ui-food__med").classes().includes("ui-food__med--not"));
   assert.equal(rows[2].find(".ui-food__course").exists(), false);   // the course is over
@@ -95,7 +95,7 @@ test("the food page: ‹ › step a week; × takes an eaten one off; a note type
   const w = mount(FoodPage, { props: { state: { data: data() } } });
 
   await w.find(".ui-food__prev").trigger("click");
-  assert.match(w.find(".ui-food__week").text(), /26 окт – 1 ноя/);
+  assert.match(w.find(".ui-food__week").text(), /Oct 26 – Nov 1/);
   await w.find(".ui-food__next").trigger("click"); await tick();
   await w.findAll(".ui-table__row")[0].findAll(".ui-food__off")[1].trigger("click"); await tick();
   assert.deepEqual(await day("2026-11-02"), { id: 1, eaten: [productMeal(1, 1), dishMeal(1, 3)], note: "сыпь" });

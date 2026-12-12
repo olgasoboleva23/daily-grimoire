@@ -5,6 +5,7 @@
      note; a click opens its window), its ingredients, its marks' icons, 🛒 its products onto the
      shopping list (asked first), ✏️ the dish form. A cooked dish and an ordered one look alike -->
 <script setup>
+import { t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -25,8 +26,9 @@ const d = computed(() => props.state.data);
 const query = ref("");
 const saved = inject("ui").state.food;
 const courses = computed(() => [
-  { key: "all", text: "All" }, ...settingsStore.dishTypes.map(t => ({ key: t.key, text: t.name })),
-  { key: "other", text: "Other" },
+  { key: "all", text: t("food.book.all") },
+  ...settingsStore.dishTypes.map(type => ({ key: type.key, text: type.name })),
+  { key: "other", text: t("food.book.other") },
 ]);
 // the tab shown: the saved one while ⚙ Settings has it, else all
 const course = computed(() =>
@@ -48,15 +50,18 @@ const tabs = computed(() => courses.value.map(({ key, text }) =>
   ({ key, text: `${text} ${found.value.filter(r => inCourse(r, key)).length}` })));
 const shown = computed(() => found.value.filter(r => inCourse(r, course.value)));
 const columns = [
-  { key: "name", label: "Dish", class: "ui-recipes__dish" },
-  { key: "ingredients", label: "Ingredients" },
-  { key: "icons", label: "Marks", align: "center" },
+  { key: "name", label: t("food.book.dish"), class: "ui-recipes__dish" },
+  { key: "ingredients", label: t("food.book.ingredients") },
+  { key: "icons", label: t("food.book.marks"), align: "center" },
   { key: "actions", label: "" },
 ];
 
 // a write: a failure said (the page draws again from the files when one works)
 const act = async write => {
-  try { await write(); } catch (e) { console.error(e); say(`Not saved (${e.message})`); }
+  try { await write(); } catch (e) {
+    console.error(e);
+    say(t("food.saveFailed", { error: e.message }));
+  }
 };
 
 const dish = id => d.value.dishes.find(x => x.id === id);
@@ -74,14 +79,14 @@ const edit = id => act(() => openDishForm(dish(id)));
         v-model="query"
         kind="field"
         class="ui-recipes__search ui-grow"
-        placeholder="dish or ingredient…"
+        :placeholder="t('food.book.search')"
       />
       <span v-else class="ui-grow" />
       <UiButton kind="pill" class="ui-recipes__add" @click="act(() => openDishForm())">
-        ＋ Dish
+        {{ t("food.book.addDish") }}
       </UiButton>
     </div>
-    <UiEmpty v-if="!rows.length" text="No dishes yet" />
+    <UiEmpty v-if="!rows.length" :text="t('food.book.noDishes')" />
     <UiTabs
       v-else
       :model-value="course"
@@ -90,7 +95,7 @@ const edit = id => act(() => openDishForm(dish(id)));
       @update:model-value="c => saved.course = c"
     />
     <div v-if="rows.length && !shown.length" class="ui-recipes__none">
-      {{ query.trim() ? "Nothing found" : "Nothing here yet" }}
+      {{ t(query.trim() ? "food.book.noResults" : "food.book.emptyCategory") }}
     </div>
     <UiTable
       v-else-if="rows.length"
@@ -115,11 +120,11 @@ const edit = id => act(() => openDishForm(dish(id)));
         <span v-else class="ui-row ui-gap-xs">
           <UiButton
             kind="text"
-            title="to the shopping list"
+            :title="t('food.book.addToList')"
             class="ui-recipes__cart"
             @click="cart(row.id)"
           >🛒</UiButton>
-          <UiButton kind="text" title="edit the dish" @click="edit(row.id)">✏️</UiButton>
+          <UiButton kind="text" :title="t('food.book.editDish')" @click="edit(row.id)">✏️</UiButton>
         </span>
       </template>
     </UiTable>

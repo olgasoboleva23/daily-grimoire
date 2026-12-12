@@ -224,7 +224,7 @@ test("Medication and Food share one course read when a dose changes", async t =>
   await tick();
 
   const dose = () => food.get('.ui-food__row--today [aria-label^="Аевит"]');
-  assert.equal(dose().attributes("aria-label"), "Аевит: не принято");
+  assert.equal(dose().attributes("aria-label"), "Аевит: not taken");
   await w.get(".ui-meds__row--today .ui-meds__tick").trigger("click");
   await tick();
   assert.equal(dose().attributes("aria-label"), "Аевит");

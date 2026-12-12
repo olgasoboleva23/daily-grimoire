@@ -3,6 +3,7 @@
 //   npm run build   into dist/
 //   npm run dev     into $WINX_VAULT/.obsidian/plugins/daily-grimoire/ (without it: dist/), again on every save
 import { compileSchema } from "./scripts/compile-schema.mjs";
+import { loadLocale, localeFile } from "./scripts/load-locale.mjs";
 import esbuild from "esbuild";
 import Vue from "unplugin-vue/esbuild";
 import * as sass from "sass";
@@ -33,9 +34,12 @@ const shadowStyles = {
   },
 };
 
-const contracts = {
-  name: "yaml-contracts",
+const yaml = {
+  name: "yaml",
   setup(build) {
+    build.onLoad({ filter: localeFile }, ({ path }) => ({
+      contents: loadLocale(path), loader: "json",
+    }));
     build.onLoad({ filter: /\.yaml$/ }, async ({ path }) => ({
       contents: await compileSchema(path, { types: true }), loader: "js", resolveDir: dirname(path),
     }));
@@ -67,9 +71,13 @@ const ctx = await esbuild.context({
   minify: !watch,
   logLevel: "warning",
   // Vue: templates compiled at build time (no compiler in main.js), no Options API, no devtools
-  define: { __VUE_OPTIONS_API__: "false", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false" },
+  define: {
+    __VUE_OPTIONS_API__: "false", __VUE_PROD_DEVTOOLS__: "false", __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+    __VUE_I18N_LEGACY_API__: "false", __VUE_I18N_FULL_INSTALL__: "false",
+    __INTLIFY_PROD_DEVTOOLS__: "false", __INTLIFY_DROP_MESSAGE_COMPILER__: "false",
+  },
   // isProduction: no __file (a path on this computer) in a release build
-  plugins: [Vue({ isProduction: !watch }), shadowStyles, contracts, extras],
+  plugins: [Vue({ isProduction: !watch }), shadowStyles, yaml, extras],
 });
 if (watch) {
   await ctx.watch();

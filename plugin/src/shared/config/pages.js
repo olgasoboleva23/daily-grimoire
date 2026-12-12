@@ -1,5 +1,6 @@
 // Page names, labels and note links used to open the app tab.
 import { FINANCE_PAGE, SUPPLIES } from "./paths.js";
+import { t } from "../i18n/index.js";
 
 export const UI_VIEW = "ui-app";
 
@@ -11,7 +12,7 @@ export const pages = {
   shop: { title: "Shop", icon: "🛍" },
   supplies: { title: "Supplies", icon: "📦", note: `${SUPPLIES}.md` },
   meds: { title: "Medication", icon: "💊" },
-  food: { title: "Еда", icon: "🍽" },
+  food: { title: t("food.title"), icon: "🍽" },
 };
 
 // Existing links to the old page notes still select their Vue page.

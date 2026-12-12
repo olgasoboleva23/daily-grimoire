@@ -1,0 +1,39 @@
+food:
+  title: Food
+  diary: Diary
+  recipes: Recipes
+  saveFailed: "Not saved ({error})"
+  week:
+    previous: previous week
+    next: next week
+    current: this week
+    today: today
+  journal:
+    archivedItem: "{name} (deleted)"
+    day: Day
+    note: Note
+    medicines: Medication
+    medicinesOnDay: Medication course on this day
+    notTaken: "{name}: not taken"
+    lagHeader: "{name} +{days}d"
+    lagHint: "Level {days} day after eating | Level {days} days after eating"
+    sameDay: Level on the same day
+    trainingTask: the training task
+    marks: the marks
+    openDish: open the dish
+    editProduct: edit the product
+    addMeal: add what was eaten
+    openMedication: open medication
+  book:
+    all: All
+    other: Other
+    dish: Dish
+    ingredients: Ingredients
+    marks: Marks
+    search: dish or ingredient…
+    addDish: ＋ Dish
+    noDishes: No dishes yet
+    noResults: Nothing found
+    emptyCategory: Nothing here yet
+    addToList: to the shopping list
+    editDish: edit the dish

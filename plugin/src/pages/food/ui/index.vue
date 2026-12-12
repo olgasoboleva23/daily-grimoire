@@ -1,5 +1,6 @@
 <script setup>
 import { pages } from "#/shared/config/index.js";
+import { t } from "#/shared/i18n/index.js";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import Diary from "./Diary.vue";
@@ -8,7 +9,7 @@ import { diary, recipes } from "./panels.js";
 
 const props = defineProps({ state: { type: Object, required: true } });
 const state = props.state;
-const tabs = [{ key: "diary", text: "Дневник" }, { key: "recipes", text: "Рецепты" }];
+const tabs = [{ key: "diary", text: t("food.diary") }, { key: "recipes", text: t("food.recipes") }];
 </script>
 
 <template>
