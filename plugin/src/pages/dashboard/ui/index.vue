@@ -37,7 +37,9 @@ provide("dashboardLoads", pending);
     :class="{ 'ui-dash--busy': pending.size }"
   >
     <div class="ui-busy">
-      <div class="ui-busy__pill" title="saving…"><span class="ui-busy__star">✦</span></div>
+      <div class="ui-busy__pill" title="Обновление виджетов…">
+        <span class="ui-busy__star">✦</span>
+      </div>
     </div>
     <div class="ui-dash__content">
       <div class="ui-dash__top">
