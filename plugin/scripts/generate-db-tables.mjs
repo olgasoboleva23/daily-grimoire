@@ -7,9 +7,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const schema = new URL("../src/app/schema.sql", import.meta.url);
-const output = new URL("../src/entities/dish/model/repository/tables.js", import.meta.url);
+const output = new URL("../src/shared/db/tables.js", import.meta.url);
 const cli = fileURLToPath(new URL("../node_modules/drizzle-kit/bin.cjs", import.meta.url));
-const tables = ["dishes", "dish_ingredients", "dish_ingredient_alternatives"];
 const identifier = name => `"${name.replaceAll('"', '""')}"`;
 
 function createColumnTables(path) {
@@ -23,7 +22,10 @@ function createColumnTables(path) {
 
     // Drizzle Kit 0.31 emits malformed SQLite CHECKs and references to filtered-out tables.
     // Generate column bindings from a projection. The real constraints live in schema.sql.
-    for (const table of tables) {
+    const tables = db.prepare(`SELECT name FROM main.sqlite_schema
+      WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name`).all();
+
+    for (const { name: table } of tables) {
       const columns = tableColumns.all(table);
 
       if (!columns.length) throw new Error(`Missing table in schema.sql: ${table}`);
@@ -49,7 +51,7 @@ try {
 
   createColumnTables(url);
   writeFileSync(config, JSON.stringify({
-    dialect: "sqlite", dbCredentials: { url }, out, tablesFilter: tables,
+    dialect: "sqlite", dbCredentials: { url }, out,
     introspect: { casing: "preserve" },
   }));
   execFileSync(process.execPath, [cli, "pull", `--config=${config}`]);

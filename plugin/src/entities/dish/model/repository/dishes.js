@@ -2,12 +2,12 @@
 import { and, eq, notExists, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { Collection } from "#/shared/db/collection.js";
-import { nextId } from "#/shared/lib/ids.js";
+import { nextRecordId } from "#/shared/db/query.js";
 import {
   dish_ingredients as ingredientTable,
   dishes as recipeTable,
   dish_ingredient_alternatives as replacementTable,
-} from "./tables.js";
+} from "#/shared/db/tables.js";
 
 const scope = "dishes";
 const alternative = alias(ingredientTable, "replacement");
@@ -27,7 +27,7 @@ function readIngredient({ product_id: item, amount_value: value, amount_to: to, 
   return { item, amount: Object.fromEntries(fields.filter(([, field]) => field !== null)) };
 }
 
-export function readDishRecords({ orm }, id) {
+export function readDishRecords({ orm }, condition) {
   const replacementUse = orm.select({ position: replacementTable.alternative_position })
     .from(replacementTable).where(and(
       eq(replacementTable.dish_id, ingredientTable.dish_id),
@@ -46,7 +46,7 @@ export function readDishRecords({ orm }, id) {
       eq(alternative.dish_id, replacementTable.dish_id),
       eq(alternative.position, replacementTable.alternative_position),
     ))
-    .where(id === undefined ? undefined : eq(recipeTable.id, id))
+    .where(condition)
     .orderBy(
       sql`${recipeTable}.rowid`, ingredientTable.position, replacementTable.alternative_position,
     )
@@ -114,14 +114,13 @@ export function writeDish({ orm }, id, record, ingredientsChanged = true) {
   if (ingredientsChanged) writeIngredients(orm, id, record.ingredients);
 }
 
-const findDish = (rows, id) => readDishRecords(rows, id)[0]?.record ?? null;
+const findDish = (rows, id) => readDishRecords(rows, eq(recipeTable.id, id))[0]?.record ?? null;
 
 class DishCatalog {
   get = id => Collection.read(rows => findDish(rows, id));
 
   add = (record, prefix) => Collection.write(scope, rows => {
-    const records = rows.orm.select({ id: recipeTable.id }).from(recipeTable).all();
-    const id = nextId(prefix, records.map(row => row.id));
+    const id = nextRecordId(rows.orm, recipeTable, prefix);
 
     writeDish(rows, id, record);
     return id;
@@ -140,7 +139,7 @@ class DishCatalog {
 export const dishes = new DishCatalog();
 
 export const readDishes = ({ includeDeleted = false } = {}) => Collection.read(rows =>
-  readDishRecords(rows).filter(({ record }) => includeDeleted || !record.deleted));
+  readDishRecords(rows, includeDeleted ? undefined : sql`${recipeTable.is_archived} IS NOT 1`));
 
 export async function readDish(id) {
   const record = await dishes.get(id);

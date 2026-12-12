@@ -1,61 +1,57 @@
 // Shopping list entries and dated purchases, keyed by list entry ID.
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { Collection } from "#/shared/db/collection.js";
+import { products, shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
 
-export function readShoppingRecords({ select }) {
-  const rows = select("shopping_list", { orderBy: ["rowid"] });
-  const records = Object.fromEntries(rows.map(row => [row.id, {
-    item: row.product_id, done: row.purchased_on,
-  }]));
+export function readShoppingRecords({ orm }) {
+  const rows = orm.select({ entry: entries, dish: needs.dish, amount: needs.amount }).from(entries)
+    .leftJoin(needs, eq(needs.list_id, entries.id)).orderBy(entries.id, needs.position).all();
+  const records = {};
 
-  if (rows.length) {
-    const needs = select("shopping_needs", { orderBy: ["list_id", "position"] });
+  for (const { entry: { id, product_id, purchased_on }, dish, amount } of rows) {
+    const record = records[id] ??= { item: product_id, done: purchased_on };
 
-    for (const { list_id, dish, amount } of needs)
-      (records[list_id].needs ??= []).push({ dish, amount });
+    if (dish !== null) (record.needs ??= []).push({ dish, amount });
   }
 
   return records;
 }
 
-export function saveShoppingEntry({ upsert, insert, deleteWhere }, id, record) {
-  const { item, done, needs } = record;
+export function saveShoppingEntry({ orm }, id, record) {
+  const fields = { product_id: record.item, purchased_on: record.done ?? null };
 
-  upsert("shopping_list", { id, product_id: item, purchased_on: done }, ["id"]);
-  deleteWhere("shopping_needs", { list_id: id });
-  needs?.forEach(({ dish, amount }, position) =>
-    insert("shopping_needs", { list_id: id, position, dish, amount }));
+  orm.insert(entries).values({ id, ...fields })
+    .onConflictDoUpdate({ target: entries.id, set: fields }).run();
+  orm.delete(needs).where(eq(needs.list_id, id)).run();
+  record.needs?.forEach(({ dish, amount }, position) =>
+    orm.insert(needs).values({ list_id: id, position, dish, amount }).run());
 }
 
 class ShoppingList {
   addRequests = async requests => {
     const added = new Set(), joined = new Set();
 
-    if (requests.length) await Collection.write("shopping", ({ select, insert, appendUnique,
-      lastInsertedId }) => {
+    if (requests.length) await Collection.write("shopping", ({ orm }) => {
       const opened = new Map();
 
       for (const { item, dish, amount } of requests) {
         let id = opened.get(item);
 
         if (id === undefined) {
-          const [product] = select("products", {
-            columns: ["id"], where: { id: item }, whereNot: { is_archived: 1 },
-          });
+          const product = orm.select({ openEntry: entries.id }).from(products).leftJoin(entries,
+            and(eq(entries.product_id, products.id), isNull(entries.purchased_on)))
+            .where(and(eq(products.id, item), sql`${products.is_archived} IS NOT 1`))
+            .orderBy(entries.id).limit(1).get();
 
           if (!product) {
             opened.set(item, null);
             continue;
           }
 
-          const [row] = select("shopping_list", {
-            columns: ["id"], where: { product_id: item, purchased_on: null },
-            orderBy: ["rowid"], limit: 1,
-          });
-          id = row?.id;
-
+          id = product.openEntry;
           if (!id) {
-            insert("shopping_list", { product_id: item });
-            id = lastInsertedId();
+            id = orm.insert(entries).values({ product_id: item }).returning({ id: entries.id })
+              .get().id;
             added.add(id);
           }
 
@@ -63,7 +59,12 @@ class ShoppingList {
         }
 
         if (!id || !dish) continue;
-        const inserted = appendUnique("shopping_needs", { list_id: id }, { dish, amount });
+        const position = orm.select({ next: sql`coalesce(max(${needs.position}) + 1, 0)` })
+          .from(needs).where(eq(needs.list_id, id));
+        const inserted = orm.insert(needs)
+          .values({ list_id: id, position: sql`(${position})`, dish, amount })
+          .onConflictDoNothing({ target: [needs.list_id, needs.dish, needs.amount] })
+          .returning({ position: needs.position }).get();
 
         if (inserted && !added.has(id)) joined.add(id);
       }
@@ -74,22 +75,21 @@ class ShoppingList {
   };
 
   // Buying and removing compare the visible row and its product after the latest sync.
-  #editOpen(id, item, edit) {
-    return Collection.write("shopping", rows => {
-      const [row] = rows.select("shopping_list", {
-        where: { id, product_id: item, purchased_on: null }, limit: 1,
-      });
-
-      return row ? Boolean(edit(rows)) : false;
-    });
+  #openEntry(id, item) {
+    return and(eq(entries.id, id), eq(entries.product_id, item), isNull(entries.purchased_on));
   }
 
-  buy = (id, item, today) =>
-    this.#editOpen(id, item, ({ update }) =>
-      update("shopping_list", { purchased_on: today() }, { id }));
+  buy = (id, item, today) => Collection.write("shopping", ({ orm }) => {
+    const where = this.#openEntry(id, item);
 
-  remove = (id, item) =>
-    this.#editOpen(id, item, ({ deleteWhere }) => deleteWhere("shopping_list", { id }));
+    if (!orm.select({ id: entries.id }).from(entries).where(where).get()) return false;
+    orm.update(entries).set({ purchased_on: today() }).where(where).run();
+    return true;
+  });
+
+  remove = (id, item) => Collection.write("shopping", ({ orm }) =>
+    Boolean(orm.delete(entries).where(this.#openEntry(id, item))
+      .returning({ id: entries.id }).get()));
 }
 
 export const list = new ShoppingList();

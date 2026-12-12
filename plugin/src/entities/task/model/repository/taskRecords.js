@@ -1,12 +1,16 @@
+import { eq, sql } from "drizzle-orm";
+import {
+  tasks, task_occurrences as occurrences, task_steps as steps, task_subtasks as subtasks,
+} from "#/shared/db/tables.js";
+
 const fields = [
   "name", "area", "difficulty", "daytime", "sticker", "goal",
   "position", "pool", "current_variant", "after_id",
 ];
 
-export function archivedOccurrences({ select }) {
-  const rows = select("task_occurrences", {
-    where: { is_archived: 1 }, orderBy: ["position", "id"],
-  });
+export function archivedOccurrences(orm) {
+  const rows = orm.select().from(occurrences).where(eq(occurrences.is_archived, 1))
+    .orderBy(occurrences.position, occurrences.id).all();
   const children = new Map();
   const families = new Map();
 
@@ -25,11 +29,13 @@ export function archivedOccurrences({ select }) {
   return families;
 }
 
-export function readTaskRecords({ select }, id) {
-  const where = id === undefined ? undefined : { id };
+export function readTaskRecords(orm, id) {
+  const byTask = column => id === undefined ? undefined : eq(column, id);
   const results = new Map();
 
-  for (const row of select("tasks", { where, orderBy: ["rowid"] })) {
+  const rows = orm.select().from(tasks).where(byTask(tasks.id)).orderBy(sql`rowid`).all();
+
+  for (const row of rows) {
     const record = {};
 
     for (const field of fields) {
@@ -47,20 +53,22 @@ export function readTaskRecords({ select }, id) {
     results.set(row.id, record);
   }
 
-  const listWhere = id === undefined ? undefined : { task_id: id };
+  const children = orm.select().from(subtasks).where(byTask(subtasks.task_id))
+    .orderBy(subtasks.task_id, subtasks.position).all();
 
-  for (const row of select("task_subtasks", { where: listWhere, orderBy: ["task_id", "position"] }))
+  for (const row of children)
     (results.get(row.task_id).subtasks ??= []).push(row.child_id);
 
   if ([...results.values()].some(record => record.composition_mode === "steps")) {
-    const steps = select("task_steps", { where: listWhere, orderBy: ["task_id", "position"] });
+    const ordered = orm.select().from(steps).where(byTask(steps.task_id))
+      .orderBy(steps.task_id, steps.position).all();
 
-    for (const { task_id, name, sticker } of steps)
+    for (const { task_id, name, sticker } of ordered)
       (results.get(task_id).steps ??= []).push({ name, ...(sticker !== null && { sticker }) });
   }
 
   if ([...results.values()].some(record => record.archived)) {
-    for (const [taskId, copies] of archivedOccurrences({ select })) {
+    for (const [taskId, copies] of archivedOccurrences(orm)) {
       const record = results.get(taskId);
 
       if (record?.archived)
@@ -71,32 +79,35 @@ export function readTaskRecords({ select }, id) {
   return Object.fromEntries(results);
 }
 
-export function writeTaskRecord({ upsert, insert, deleteWhere }, id, record, before) {
-  if (record == null) return deleteWhere("tasks", { id });
-  const row = { id };
+export function writeTaskRecord(orm, id, record, before) {
+  if (record == null) return orm.delete(tasks).where(eq(tasks.id, id)).run();
+  const row = {};
 
   for (const field of fields) row[field] = record[field] ?? null;
+  if (row.pool !== null) row.pool = Number(row.pool);
 
   row.composition_mode = record.composition_mode ?? "subtasks";
   row.variants = JSON.stringify(record.variants ?? []);
   row.is_archived = Number(Array.isArray(record.archived));
 
-  const subtasks = record.subtasks ?? [], steps = record.steps ?? [];
-  const subtasksChanged = JSON.stringify(before?.subtasks ?? []) !== JSON.stringify(subtasks);
-  const stepsChanged = JSON.stringify(before?.steps ?? []) !== JSON.stringify(steps);
+  const children = record.subtasks ?? [], orderedSteps = record.steps ?? [];
+  const subtasksChanged = JSON.stringify(before?.subtasks ?? []) !== JSON.stringify(children);
+  const stepsChanged = JSON.stringify(before?.steps ?? []) !== JSON.stringify(orderedSteps);
 
-  if (subtasksChanged && before?.subtasks?.length) deleteWhere("task_subtasks", { task_id: id });
-  if (stepsChanged && before?.steps?.length) deleteWhere("task_steps", { task_id: id });
-  upsert("tasks", row, ["id"]);
+  if (subtasksChanged && before?.subtasks?.length)
+    orm.delete(subtasks).where(eq(subtasks.task_id, id)).run();
+  if (stepsChanged && before?.steps?.length)
+    orm.delete(steps).where(eq(steps.task_id, id)).run();
+  orm.insert(tasks).values({ id, ...row }).onConflictDoUpdate({ target: tasks.id, set: row }).run();
 
   if (subtasksChanged) {
-    for (const [position, child_id] of subtasks.entries())
-      insert("task_subtasks", { task_id: id, position, child_id });
+    for (const [position, child_id] of children.entries())
+      orm.insert(subtasks).values({ task_id: id, position, child_id }).run();
   }
 
   if (stepsChanged) {
-    for (const [position, { name, sticker }] of steps.entries())
-      insert("task_steps", { task_id: id, position, name, sticker: sticker ?? null });
+    for (const [position, { name, sticker }] of orderedSteps.entries())
+      orm.insert(steps).values({ task_id: id, position, name, sticker: sticker ?? null }).run();
   }
 
   return true;

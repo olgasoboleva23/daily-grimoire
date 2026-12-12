@@ -1,55 +1,52 @@
 // Read catalog records by product ID, optionally including archived products.
+import { and, eq, sql } from "drizzle-orm";
+import { products, product_marks as marksTable } from "#/shared/db/tables.js";
 import { Product } from "../product.js";
 import { Collection } from "#/shared/db/collection.js";
-import { nextId } from "#/shared/lib/ids.js";
+import { nextRecordId } from "#/shared/db/query.js";
 
 const active = record => !record.deleted;
 
 export const activeItems = records =>
   Object.fromEntries(Object.entries(records).filter(([, record]) => active(record)));
 
-export function readProductRecords({ select }, where, includeDeleted = true) {
-  const products = select("products", {
-    where, whereNot: includeDeleted ? undefined : { is_archived: 1 }, orderBy: ["rowid"],
-  });
-  const records = Object.fromEntries(products.map(({ id, name, type, is_archived }) => [
-    id, { name, type, ...(is_archived !== null && { deleted: Boolean(is_archived) }) },
-  ]));
+const available = sql`${products.is_archived} IS NOT 1`;
 
-  if (products.length) {
-    const marks = select("product_marks", {
-      where: where?.id === undefined ? undefined : { product_id: where.id },
-      orderBy: ["product_id", "position"],
+export function readProductRecords({ orm }, condition) {
+  const rows = orm.select({ product: products, mark: marksTable.mark }).from(products)
+    .leftJoin(marksTable, eq(marksTable.product_id, products.id)).where(condition)
+    .orderBy(sql`${products}.rowid`, marksTable.position).all();
+  const records = new Map();
+
+  for (const { product: { id, name, type, is_archived }, mark } of rows) {
+    if (!records.has(id)) records.set(id, {
+      name, type, ...(is_archived !== null && { deleted: Boolean(is_archived) }),
     });
-
-    for (const { product_id, mark } of marks) {
-      const record = records[product_id];
-
-      if (record) (record.marks ??= []).push(mark);
-    }
+    if (mark !== null) (records.get(id).marks ??= []).push(mark);
   }
 
-  return records;
+  return Object.fromEntries(records);
 }
 
-function findProduct(rows, id, includeDeleted) {
-  const records = readProductRecords(rows, { id }, includeDeleted);
+function findProduct(rows, id, condition) {
+  const [record] = Object.values(readProductRecords(rows, and(eq(products.id, id), condition)));
 
-  return Object.hasOwn(records, id) ? records[id] : null;
+  return record ?? null;
 }
 
-export function saveProduct({ insert, update, deleteWhere }, id, record, current) {
+export function saveProduct({ orm }, id, record, current) {
   const { name, type, deleted, marks } = record;
   const fields = {
     name, type, is_archived: deleted == null ? null : Number(deleted),
   };
 
-  if (current) update("products", fields, { id });
-  else insert("products", { id, ...fields });
+  if (current) orm.update(products).set(fields).where(eq(products.id, id)).run();
+  else orm.insert(products).values({ id, ...fields }).run();
 
   if (JSON.stringify(current?.marks) === JSON.stringify(marks)) return;
-  if (current?.marks?.length) deleteWhere("product_marks", { product_id: id });
-  marks?.forEach((mark, position) => insert("product_marks", { product_id: id, position, mark }));
+  if (current?.marks?.length) orm.delete(marksTable).where(eq(marksTable.product_id, id)).run();
+  marks?.forEach((mark, position) =>
+    orm.insert(marksTable).values({ product_id: id, position, mark }).run());
 }
 
 class ProductCatalog {
@@ -58,16 +55,14 @@ class ProductCatalog {
 
     await Collection.write("products", rows => {
       if (reuseName) {
-        const active = rows.select("products", {
-          columns: ["id", "name"], whereNot: { is_archived: 1 }, orderBy: ["rowid"],
-        });
+        const active = rows.orm.select({ id: products.id, name: products.name }).from(products)
+          .where(available).orderBy(sql`rowid`).all();
         const name = record.name.trim().toLowerCase();
         id = active.find(row => row.name.trim().toLowerCase() === name)?.id;
         if (id) return false;
       }
 
-      const ids = rows.select("products", { columns: ["id"] }).map(row => row.id);
-      id = nextId("m", ids);
+      id = nextRecordId(rows.orm, products, "m");
       saveProduct(rows, id, record);
       return true;
     });
@@ -87,14 +82,14 @@ class ProductCatalog {
 export const catalog = new ProductCatalog();
 
 export function readItems({ includeDeleted = false } = {}) {
-  return Collection.read(rows => readProductRecords(rows, undefined, includeDeleted));
+  return Collection.read(rows => readProductRecords(rows, includeDeleted ? undefined : available));
 }
 
-export const readMarketItem = id => Collection.read(rows => findProduct(rows, id, false));
+export const readMarketItem = id => Collection.read(rows => findProduct(rows, id, available));
 
-export async function foodProducts(options) {
-  const items = await Collection.read(rows =>
-    readProductRecords(rows, { type: "food" }, options?.includeDeleted ?? false));
+export async function foodProducts({ includeDeleted = false } = {}) {
+  const condition = and(eq(products.type, "food"), includeDeleted ? undefined : available);
+  const items = await Collection.read(rows => readProductRecords(rows, condition));
 
   return Object.entries(items).map(([id, raw]) => new Product(raw, id))
     .map(p => ({ id: p.id, name: p.name, marks: p.marks, ...(p.deleted && { deleted: true }) }));

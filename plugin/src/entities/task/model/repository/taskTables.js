@@ -1,15 +1,17 @@
 // Each dated or undated occurrence keeps its own key and parent occurrence.
+import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { task_occurrences as occurrences, task_subtasks as subtasks } from "#/shared/db/tables.js";
 import { MASTER } from "#/shared/config/paths.js";
 import { archivedOccurrences, readTaskRecords, writeTaskRecord } from "./taskRecords.js";
 import { Task } from "../task.js";
 
 export class TaskTables {
-  constructor(rows) { this.storage = rows; }
+  constructor({ orm }) { this.orm = orm; }
 
   #recordsBefore = new Map();
   #rowsBefore = new Map();
 
-  record(id) { return id ? readTaskRecords(this.storage, id)[id] : undefined; }
+  record(id) { return id ? readTaskRecords(this.orm, id)[id] : undefined; }
 
   // An Undo records only the affected definitions and occurrences. External/project references
   // and later edits are rechecked in the same write that restores their previous values.
@@ -41,7 +43,7 @@ export class TaskTables {
       }
 
       for (const [id] of rows)
-        tables.storage.deleteWhere("task_occurrences", { id });
+        tables.orm.delete(occurrences).where(eq(occurrences.id, id)).run();
       for (const [, before, after] of rows) {
         if (!before) continue;
         tables.insert(before.raw, before.parent, after?.position ?? before.position, before.id);
@@ -53,23 +55,22 @@ export class TaskTables {
   }
 
   referencedBy(child) {
-    return this.storage.select("task_subtasks", {
-      columns: ["task_id"], where: { child_id: child },
-    })
-      .map(row => row.task_id);
+    return this.orm.select({ task_id: subtasks.task_id }).from(subtasks)
+      .where(eq(subtasks.child_id, child)).all().map(row => row.task_id);
   }
 
   children(parent) {
-    return this.storage.select("task_occurrences", { columns: ["id"], where: { parent } });
+    return this.orm.select({ id: occurrences.id }).from(occurrences)
+      .where(parent === null ? isNull(occurrences.parent) : eq(occurrences.parent, parent)).all();
   }
 
-  allRecords() { return readTaskRecords(this.storage); }
+  allRecords() { return readTaskRecords(this.orm); }
 
   setRecord(id, record) {
     const before = this.record(id);
 
     if (!this.#recordsBefore.has(id)) this.#recordsBefore.set(id, before);
-    writeTaskRecord(this.storage, id, record, before);
+    writeTaskRecord(this.orm, id, record, before);
   }
 
   editRecords(change) {
@@ -83,41 +84,39 @@ export class TaskTables {
   }
 
   rows() {
-    return this.storage.select("task_occurrences", {
-      where: { is_archived: 0 }, orderBy: ["position", "id"],
-    });
+    return this.orm.select().from(occurrences).where(eq(occurrences.is_archived, 0))
+      .orderBy(occurrences.position, occurrences.id).all();
   }
 
-  row(id) { return this.storage.select("task_occurrences", { where: { id }, limit: 1 })[0]; }
+  row(id) { return this.orm.select().from(occurrences).where(eq(occurrences.id, id)).get(); }
 
-  archivedCopies(id) { return archivedOccurrences(this.storage).get(id) ?? []; }
+  archivedCopies(id) { return archivedOccurrences(this.orm).get(id) ?? []; }
 
   insert(raw, parent, position, id = null) {
     const task = new Task(raw);
 
-    this.storage.insert("task_occurrences", {
+    const { key } = this.orm.insert(occurrences).values({
       id, task_id: task.id ?? null, parent, position, raw,
       date: task.date, status: task.status,
-    });
-    const key = id ?? this.storage.lastInsertedId();
+    }).returning({ key: occurrences.id }).get();
 
     if (!this.#rowsBefore.has(key)) this.#rowsBefore.set(key, undefined);
     return key;
   }
 
   copies(id, { includeArchived = false } = {}) {
-    return this.storage.select("task_occurrences", {
-      where: includeArchived ? { task_id: id } : { task_id: id, is_archived: 0 },
-      orderBy: ["position", "id"],
-    });
+    return this.orm.select().from(occurrences).where(and(
+      id === null ? isNull(occurrences.task_id) : eq(occurrences.task_id, id),
+      includeArchived ? undefined : eq(occurrences.is_archived, 0),
+    )).orderBy(occurrences.position, occurrences.id).all();
   }
 
   updateOccurrence(row, { raw, parent, archived }) {
     const task = new Task(raw);
 
-    this.storage.update("task_occurrences", {
+    this.orm.update(occurrences).set({
       raw, parent, date: task.date, status: task.status, is_archived: Number(archived),
-    }, { id: row.id });
+    }).where(eq(occurrences.id, row.id)).run();
   }
 
   items(rows = this.rows()) {
@@ -165,9 +164,8 @@ export class TaskTables {
   // unchanged copies and dates first, so the completed Friday retains its own id.
   replace(before, lines) {
     const position = before[0]?.position ?? (
-      (this.storage.select("task_occurrences", {
-        columns: ["position"], orderBy: ["position"], limit: 1,
-      })[0]?.position ?? 0) - lines.length
+      (this.orm.select({ position: occurrences.position }).from(occurrences)
+        .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - lines.length
     );
     const reusable = new Set(before);
     const tasks = lines.map(raw => new Task(raw));
@@ -185,12 +183,13 @@ export class TaskTables {
     });
     for (const row of before) {
       if (!this.#rowsBefore.has(row.id)) this.#rowsBefore.set(row.id, row);
-      this.storage.deleteWhere("task_occurrences", { id: row.id });
+      this.orm.delete(occurrences).where(eq(occurrences.id, row.id)).run();
     }
 
     if (before.length && lines.length > before.length)
-      this.storage.increment("task_occurrences", "position", lines.length - before.length,
-        { after: ["position", before.at(-1).position] });
+      this.orm.update(occurrences).set({
+        position: sql`${occurrences.position} + ${lines.length - before.length}`,
+      }).where(gt(occurrences.position, before.at(-1).position)).run();
     const parents = [], ids = [];
 
     for (const [i, raw] of lines.entries()) {

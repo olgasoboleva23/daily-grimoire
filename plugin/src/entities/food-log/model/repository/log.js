@@ -1,78 +1,79 @@
+import { and, between, countDistinct, desc, eq, notExists, sql } from "drizzle-orm";
 import { Collection } from "#/shared/db/collection.js";
+import { dishes, food_days as days, food_meals as meals, products } from "#/shared/db/tables.js";
 
-const itemOf = row => row.product_id ?? row.dish_id;
+export const readLog = (from, to) => Collection.read(({ orm }) => {
+  const rows = orm.select({ date: days.date, note: days.note, product: meals.product_id,
+    dish: meals.dish_id }).from(days).leftJoin(meals, eq(meals.date, days.date))
+    .where(between(days.date, from, to)).orderBy(days.date, meals.position).all();
+  const records = new Map();
 
-function daysBetween(select, from, to) {
-  const between = ["date", from, to];
-  const entries = select("food_days", { between, orderBy: ["date"] });
-  const days = Object.fromEntries(entries.map(({ date, note }) => [date, { note, eaten: [] }]));
-  const meals = select("food_meals", { between, orderBy: ["date", "position"] });
+  for (const { date, note, product, dish } of rows) {
+    if (!records.has(date)) records.set(date, { note, eaten: [] });
+    const item = product ?? dish;
 
-  for (const meal of meals) days[meal.date].eaten.push(itemOf(meal));
-  return days;
-}
+    if (item !== null) records.get(date).eaten.push(item);
+  }
 
-export const readLog = (from, to) => Collection.read(({ select }) => daysBetween(select, from, to));
+  return Object.fromEntries(records);
+});
 
-export const readFoodFrequency = (from, to) => Collection.read(({ select }) => {
-  const items = ["product_id", "dish_id"];
-  const rows = select("food_meals", {
-    columns: items, groupBy: items,
-    aggregates: [
-      { fn: "count", column: "date", distinct: true, as: "count" },
-      { fn: "max", column: "date", as: "last", filter: { between: ["date", from, to] } },
-    ],
-  });
+export const readFoodFrequency = (from, to) => Collection.read(({ orm }) => {
+  const rows = orm.select({
+    product: meals.product_id, dish: meals.dish_id, count: countDistinct(meals.date),
+    last: sql`max(${meals.date}) filter (where ${between(meals.date, from, to)})`,
+  }).from(meals).groupBy(meals.product_id, meals.dish_id).all();
 
-  return new Map(rows.map(row => {
-    const item = itemOf(row);
+  return new Map(rows.map(({ product, dish, count, last }) => {
+    const item = product ?? dish;
 
-    return [item, { item, count: row.count, last: row.last }];
+    return [item, { item, count, last }];
   }));
 });
 
-function pruneDay({ select, deleteWhere }, date) {
-  const [meal] = select("food_meals", { columns: ["position"], where: { date }, limit: 1 });
+function pruneDay(orm, date) {
+  const servings = orm.select({ position: meals.position }).from(meals).where(eq(meals.date, date));
 
-  if (!meal) deleteWhere("food_days", { date, note: "" });
+  orm.delete(days).where(and(eq(days.date, date), eq(days.note, ""), notExists(servings))).run();
 }
 
 export function appendMeal({ date, id }) {
-  return Collection.write("food", ({ select, insert, upsert }) => {
-    const catalogItem = { columns: ["id"], where: { id }, limit: 1 };
-    const [product] = select("products", catalogItem);
-    const [dish] = product ? [] : select("dishes", catalogItem);
+  return Collection.write("food", ({ orm }) => {
+    const product = orm.select({ id: products.id }).from(products).where(eq(products.id, id)).get();
+    const dish = product ? null : orm.select({ id: dishes.id }).from(dishes)
+      .where(eq(dishes.id, id)).get();
 
     if (!product && !dish) return false;
-    const [last] = select("food_meals", {
-      columns: ["position"], where: { date }, orderBy: ["-position"], limit: 1,
-    });
+    const last = orm.select({ position: meals.position }).from(meals).where(eq(meals.date, date))
+      .orderBy(desc(meals.position)).limit(1).get();
 
-    upsert("food_days", { date }, ["date"]);
-    return insert("food_meals", {
+    orm.insert(days).values({ date }).onConflictDoNothing({ target: days.date }).run();
+    orm.insert(meals).values({
       date, position: (last?.position ?? -1) + 1,
       product_id: product?.id ?? null, dish_id: dish?.id ?? null,
-    }) === 1;
+    }).run();
+    return true;
   });
 }
 
 export function deleteMeal({ date, index }) {
-  return Collection.write("food", rows => {
-    const [meal] = rows.select("food_meals", {
-      columns: ["position"], where: { date }, orderBy: ["position"], limit: 1, offset: index,
-    });
+  return Collection.write("food", ({ orm }) => {
+    const position = orm.select({ position: meals.position }).from(meals)
+      .where(eq(meals.date, date)).orderBy(meals.position).limit(1).offset(index);
+    const removed = orm.delete(meals).where(and(eq(meals.date, date), eq(meals.position, position)))
+      .returning({ position: meals.position }).get();
 
-    if (!meal) return false;
-    rows.deleteWhere("food_meals", { date, position: meal.position });
-    pruneDay(rows, date);
+    if (!removed) return false;
+    pruneDay(orm, date);
     return true;
   });
 }
 
 export function saveFoodNote({ date, text: note }) {
-  return Collection.write("food", rows => {
-    rows.upsert("food_days", { date, note }, ["date"]);
-    if (!note) pruneDay(rows, date);
+  return Collection.write("food", ({ orm }) => {
+    orm.insert(days).values({ date, note })
+      .onConflictDoUpdate({ target: days.date, set: { note } }).run();
+    if (!note) pruneDay(orm, date);
     return true;
   });
 }

@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm";
+import { products as productTable } from "#/shared/db/tables.js";
 import { Component } from "obsidian";
 import { startDatabase } from "#/app/database.js";
 import { readDishRecords, writeDish } from "#/entities/dish/index.js";
@@ -72,7 +74,7 @@ export const readMeasurements = () => database.read(db => {
 export async function seedMarket({ products = {}, dishes = {}, list = {} } = {}) {
   await Collection.write(undefined, rows => {
     for (const [id, record] of Object.entries(products))
-      saveProduct(rows, id, record, readProductRecords(rows, { id })[id]);
+      saveProduct(rows, id, record, readProductRecords(rows, eq(productTable.id, id))[id]);
     for (const [id, record] of Object.entries(dishes)) writeDish(rows, id, record);
     for (const [id, record] of Object.entries(list)) saveShoppingEntry(rows, id, record);
     return true;
