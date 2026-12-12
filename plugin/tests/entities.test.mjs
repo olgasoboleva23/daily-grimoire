@@ -7,7 +7,7 @@ import { Goal } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
 import { CycleLog } from "#/entities/cycle/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
-import { logWeight, logBody, Journal, WeightLog } from "#/entities/weight/index.js";
+import { logWeight, logBody, Journal, readJournalRange, WeightLog } from "#/entities/weight/index.js";
 import { Market } from "#/entities/product/model/market.js";
 import { catLabel } from "#/features/add-to-list/lib/market.js";
 import { MarketItem } from "#/entities/product/index.js";
@@ -208,7 +208,7 @@ test("body journal saves an entry by date without changing other dates or journa
     } },
     2: { ...filesOnDisk[2], entries: { "2026-11-01": { level: 3, reasons: [] } } },
   });
-  const [energy, skin] = await Journal.read(orm => Journal.readWindow(orm));
+  const [energy, skin] = await Journal.read(readJournalRange);
   assert.equal(energy.id, 2);
   assert.deepEqual(skin.entries.get("2026-10-31"), {
     id: 2, date: "2026-10-31", level: 1, reasons: ["rain, sleep"],

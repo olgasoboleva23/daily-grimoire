@@ -1,10 +1,22 @@
 import { Store } from "#/shared/lib/store.js";
 import { FoodSettings } from "../foodSettings.js";
+import { readFoodSettings } from "../../operation/food.js";
 
 const defaults = new FoodSettings({});
-const store = new Store({ state: { settings: defaults } });
-FoodSettings.watch(settings => { store.state.settings = settings; },
-  () => { store.state.settings = defaults; });
+
+class FoodSettingsStore extends Store {
+  constructor() {
+    super({ state: { settings: defaults } });
+  }
+
+  watch() {
+    FoodSettings.watch(settings => { this.state.settings = settings; },
+      () => { this.state.settings = defaults; }, readFoodSettings);
+  }
+}
+
+const store = new FoodSettingsStore();
+store.watch();
 
 export const useFoodSettingsStore = () => store.state;
 

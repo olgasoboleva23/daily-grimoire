@@ -1,4 +1,4 @@
-import { FoodDay, FoodSettings, saveMarks } from "#/entities/food-log/index.js";
+import { FoodDay, FoodSettings, readFoodRange, readFoodSettings as selectSettings, saveMarks } from "#/entities/food-log/index.js";
 import { food_settings } from "#/shared/db/tables.js";
 import { eq } from "drizzle-orm";
 
@@ -9,8 +9,8 @@ export const seedFoodSettings = async record => {
   return true;
   });
 };
-export const readFoodSettings = () => FoodSettings.read(orm => FoodSettings.readAll(orm).record);
-export const readLog = (from, to) => FoodDay.read(orm => FoodDay.readWindow(orm, { from, to }));
+export const readFoodSettings = () => FoodSettings.read(orm => selectSettings(orm).record);
+export const readLog = (from, to) => FoodDay.read(orm => readFoodRange(orm, { from, to }));
 
 export const productMeal = (id, mealId) => ({ kind: "product", id, ...(mealId && { mealId }) });
 export const dishMeal = (id, mealId) => ({ kind: "dish", id, ...(mealId && { mealId }) });

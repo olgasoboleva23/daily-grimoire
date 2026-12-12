@@ -2,10 +2,10 @@
 import { computed, watch } from "vue";
 import { useDashboardLoad } from "#/shared/lib/useDashboardLoad.js";
 import { addDays } from "#/shared/lib/dates.js";
-import { useModelWindow } from "#/shared/db/useModelWindow.js";
+import { useModelRange } from "#/shared/db/useModelRange.js";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiFailed from "#/shared/ui/UiFailed.vue";
-import { Journal, Measurement } from "#/entities/weight/index.js";
+import { Journal, Measurement, readJournalRange } from "#/entities/weight/index.js";
 import WeightForm from "./index.vue";
 
 const props = defineProps({
@@ -13,8 +13,9 @@ const props = defineProps({
   today: { type: String, required: true },
 });
 const range = computed(() => ({ from: addDays(props.today, -29), to: props.today }));
-const weights = useModelWindow(Measurement, range);
-const journals = useModelWindow(Journal, computed(() => ({ ...range.value, day: props.day })));
+const weights = useModelRange(Measurement, range, Measurement.readRange);
+const journals = useModelRange(Journal, computed(() => ({ ...range.value, day: props.day })),
+  readJournalRange);
 const error = computed(() => weights.error.value || journals.error.value);
 
 const ready = computed(() => !!weights.data.value && !!journals.data.value);

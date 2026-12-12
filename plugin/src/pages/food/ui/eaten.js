@@ -7,13 +7,13 @@ import { FoodJournal } from "../model/foodJournal.js";
 import { Search } from "#/shared/ui/Search/index.ts";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { foodCatalogStore } from "#/features/food-catalog/index.js";
-import { logEaten, FoodDay, readMarks } from "#/entities/food-log/index.js";
+import { logEaten, readFoodFrequency, readMarks } from "#/entities/food-log/index.js";
 import { openEditItem, openNewProduct } from "#/entities/product/index.js";
 import { openDishForm } from "#/features/edit-dish/index.js";
 
 export async function addEaten(date) {
   const today = todayYmd();
-  const frequency = await FoodDay.frequency(addDays(today, -6), today);
+  const frequency = await readFoodFrequency(addDays(today, -6), today);
   const choices = new FoodJournal(foodCatalogStore.available).choices(frequency);
   const pick = await Search.pick(app, "What was eaten…", query => {
     const q = query.trim();

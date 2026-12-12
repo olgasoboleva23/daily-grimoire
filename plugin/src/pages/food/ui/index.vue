@@ -25,13 +25,13 @@ import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, dayLabel, weekOf } from "#/shared/lib/dates.js";
-import { useModelWindow } from "#/shared/db/useModelWindow.js";
-import { Journal } from "#/entities/weight/index.js";
+import { useModelRange } from "#/shared/db/useModelRange.js";
+import { Journal, readJournalRange } from "#/entities/weight/index.js";
 import { taskStore } from "#/entities/task/index.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import {
-  FoodDay, readMarks, removeEaten, setFoodNote,
+  FoodDay, readFoodRange, readMarks, removeEaten, setFoodNote,
 } from "#/entities/food-log/index.js";
 import { pickTrainingTask } from "./pickTrainingTask.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
@@ -50,8 +50,9 @@ const d = computed(() => props.state.data);
 const monday = ref(weekOf(d.value.today)[0]);
 const days = computed(() => weekOf(monday.value));
 const range = computed(() => ({ from: monday.value, to: addDays(monday.value, 6) }));
-const log = useModelWindow(FoodDay, range);
-const journals = useModelWindow(Journal, computed(() => ({ ...range.value, food: true })));
+const log = useModelRange(FoodDay, range, readFoodRange);
+const journals = useModelRange(Journal, computed(() => ({ ...range.value, food: true })),
+  readJournalRange);
 const error = computed(() => log.error.value || journals.error.value);
 
 function retry() {

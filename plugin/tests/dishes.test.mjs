@@ -1,6 +1,6 @@
 import { seedFoodSettings, productMeal, dishMeal } from "./stubs/health.mjs";
 import { testDatabase, seedFood, seedMarket, readMarketRows } from "./stubs/database.mjs";
-import { FoodDay, removeEaten, logEaten } from "#/entities/food-log/index.js";
+import { readFoodFrequency, removeEaten, logEaten } from "#/entities/food-log/index.js";
 // Recipe writes, product lookup and shopping-list writes against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -56,12 +56,12 @@ test("choices sort mixed food by recent date, distinct log days, then name", asy
     "2026-11-20": { eaten: [productMeal(1)] }, "2026-11-14": { eaten: [productMeal(2)] },
     "2026-11-12": { eaten: [dishMeal(1), dishMeal(1)] }, "2026-11-21": { eaten: [dishMeal(1)] },
   });
-  const choices = async () => new FoodJournal(data).choices(await FoodDay.frequency("2026-11-14", "2026-11-20"));
+  const choices = async () => new FoodJournal(data).choices(await readFoodFrequency("2026-11-14", "2026-11-20"));
   const first = await choices();
   assert.deepEqual(first.map(c => [c.kind, c.id, c.recent]), [["product", 1, true], ["product", 2, true], ["dish", 1, false]]);
   assert.deepEqual(first[2].ingredients, ["Peas","Beans"]);
   assert.equal(first[2].icons,"AB");
-  assert.deepEqual((await FoodDay.frequency("2026-11-14", "2026-11-20")).get("dish:1"),
+  assert.deepEqual((await readFoodFrequency("2026-11-14", "2026-11-20")).get("dish:1"),
     { item: dishMeal(1), count: 2, last: null });
   await removeEaten("2026-11-20", 1);
   await removeEaten("2026-11-14", 2);

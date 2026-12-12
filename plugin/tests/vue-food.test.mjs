@@ -304,7 +304,7 @@ test("two Food tabs keep their chosen weeks after edits, including across New Ye
     "2027-01-03": { note: "Sunday" }, "2027-01-04": { note: "next Monday" },
   });
   const props = { state: { data: { ...data(), today: "2027-01-01" } } };
-  const reads = t.mock.method(FoodDay, "readWindow");
+  const reads = t.mock.method(FoodDay, "subscribe");
   const a = mount(FoodPage, { props }), b = mount(FoodPage, { props });
   await tick();
   assert.equal(reads.mock.callCount(), 1);

@@ -1,7 +1,7 @@
 import { inRanges, parseRanges, rangesProblem } from "#/shared/lib/ranges.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Course, contract } from "#/entities/course/index.js";
+import { Course, contract, readCoursesWithHistory } from "#/entities/course/index.js";
 import { dayLabel } from "#/shared/lib/dates.js";
 import { database } from "#/shared/db/connection.js";
 import { query } from "./stubs/query.mjs";
@@ -66,7 +66,7 @@ test("course operations clear an empty mark, day or note and preserve other entr
   await testDatabase(t);
   await seedCourses({ 1: REC });
   const course = async () => (await readCourses())[1];
-  const [loaded] = await Course.all();
+  const [loaded] = await Course.read(readCoursesWithHistory);
   const copy = structuredClone(REC);
   const untouched = () => database.read(db => ({
     medicines: query(db, "SELECT * FROM course_medicines WHERE course_id=1 ORDER BY position"),

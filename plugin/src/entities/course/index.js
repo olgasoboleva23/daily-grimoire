@@ -8,7 +8,8 @@ export * as contract from "./contract/course.js";
 export { useCourseStore } from "./model/store/courses.js";
 
 export {
-  createCourse, markDose, saveCourse, setDayNote, setCourseArchived,
+  createCourse, findCourseWithSchedule, markDose, readCoursesWithHistory, saveCourse,
+  setDayNote, setCourseArchived,
 } from "./operation/course.js";
 
 export { openNewCourse, openEditCourse } from "./ui/CourseWindow/open.js";

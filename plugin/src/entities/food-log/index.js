@@ -6,5 +6,6 @@ export { DEFAULT_MARKS, FoodSettings } from "./model/foodSettings.js";
 export { useFoodSettingsStore, readMarks } from "./model/store/log.js";
 
 export {
-  logEaten, removeEaten, setFoodNote, saveMarks, setTrainingTask,
+  logEaten, readFoodFrequency, readFoodRange, readFoodSettings, removeEaten, setFoodNote, saveMarks,
+  setTrainingTask,
 } from "./operation/food.js";

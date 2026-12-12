@@ -1,13 +1,13 @@
 // Views showing the same dates share one query and release it when the last view closes.
 import { computed, shallowReactive, shallowRef, watch } from "vue";
 
-const windows = new WeakMap();
+const ranges = new WeakMap();
 
-export function useModelWindow(model, range) {
+export function useModelRange(model, range, readRange) {
   const selected = shallowRef();
   watch(range, (dates, _, onCleanup) => {
-    if (!windows.has(model)) windows.set(model, new Map());
-    const open = windows.get(model);
+    if (!ranges.has(readRange)) ranges.set(readRange, new Map());
+    const open = ranges.get(readRange);
     const key = JSON.stringify(dates);
     let entry = open.get(key);
 
@@ -15,7 +15,7 @@ export function useModelWindow(model, range) {
       const state = shallowReactive({ data: null, error: "" });
       const load = orm => {
         try {
-          state.data = model.readWindow(orm, dates);
+          state.data = readRange(orm, dates);
           state.error = "";
         } catch (error) {
           state.error = error.message;

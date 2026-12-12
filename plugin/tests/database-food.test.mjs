@@ -5,7 +5,7 @@ import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
 import { TaskEdit, taskStore } from "#/entities/task/index.js";
 import {
-  FoodDay, logEaten, setFoodNote,
+  FoodDay, logEaten, readFoodFrequency, readFoodRange, setFoodNote,
 } from "#/entities/food-log/index.js";
 import { seedFood, seedMarket, testDatabase } from "./stubs/database.mjs";
 
@@ -21,7 +21,7 @@ test("food frequency counts dates across history and reports the last date insid
     "2026-12-08": { eaten: [dishMeal(1)] },
     "2026-12-12": { eaten: [productMeal(1), dishMeal(1)] },
   });
-  const frequency = await FoodDay.frequency("2026-12-07", "2026-12-08");
+  const frequency = await readFoodFrequency("2026-12-07", "2026-12-08");
 
   assert.equal(frequency.size, 3);
   assert.deepEqual(frequency.get("product:1"), { item: productMeal(1), count: 3, last: "2026-12-07" });
@@ -61,7 +61,7 @@ test("food and tasks share a write queue; a failed save preserves the last publi
   assert.equal(taskStore.records.get(1).name, "First");
   const synced = image();
   let seen;
-  t.after(FoodDay.subscribe(orm => { seen = FoodDay.readWindow(orm, { from: date, to: date }); }));
+  t.after(FoodDay.subscribe(orm => { seen = readFoodRange(orm, { from: date, to: date }); }));
   await FoodDay.read(() => {});
   const previous = seen;
   io.failing = 1;

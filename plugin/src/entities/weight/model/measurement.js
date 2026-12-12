@@ -1,15 +1,15 @@
 import { between, desc, lte } from "drizzle-orm";
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { weight_measurements as weights } from "#/shared/db/tables.js";
 import { addDays } from "#/shared/lib/dates.js";
 
-export class Measurement extends DbModel {
+export class Measurement extends RecordModel {
   static scope = "weight";
   static table = weights;
 
   // Older journals can contain multiple measurements on a date. Their insertion order
   // matches the original file, including which record supplies the latest value.
-  static readWindow(orm, { from, to }) {
+  static readRange(orm, { from, to }) {
     const newest = where => orm.select().from(weights).where(where)
       .orderBy(desc(weights.date), desc(weights.id)).limit(1).get();
     const latest = newest();
