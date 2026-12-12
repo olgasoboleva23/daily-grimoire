@@ -4,7 +4,7 @@
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
-import { readJournalHistory } from "#/entities/weight/index.js";
+import { Journal } from "#/entities/weight/index.js";
 
 const props = defineProps({ log: { type: Object, required: true } });
 const emit = defineEmits(["save", "delete"]);
@@ -13,7 +13,7 @@ const reasons = defineModel("reasons", { type: Array, default: () => [] });
 
 async function history() {
   const { id, name } = props.log;
-  const entries = await readJournalHistory(id);
+  const entries = await Journal.history(id);
 
   return openHistory(name, entries.map(({ date, level, reasons }) =>
     ({ date, value: [level, ...reasons].join(" · ") })));

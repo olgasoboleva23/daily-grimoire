@@ -5,7 +5,7 @@
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
-import { readWeightHistory } from "#/entities/weight/index.js";
+import { Measurement } from "#/entities/weight/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
 /** @typedef {import("../model/weightOverview.js").WeightOverview["weight"]} WeightSummary */
@@ -18,7 +18,7 @@ const kg = defineModel({
 });
 
 async function history() {
-  const records = await readWeightHistory();
+  const records = await Measurement.history();
   const entries = records.map(({ date, kg }) => ({ date, value: `${kg} kg` }));
 
   return openHistory("Weight history", entries);

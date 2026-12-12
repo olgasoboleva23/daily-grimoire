@@ -9,7 +9,7 @@ const DAYS = 30;
 export class WeightOverview {
   /**
    * @param {ConstructorParameters<typeof WeightLog>[0]} records
-   * @param {Awaited<ReturnType<typeof import("#/entities/weight/index.js").readJournals>>} journals
+   * @param {import("#/entities/weight/model/journal.js").JournalData[]} journals
    * @param {ConstructorParameters<typeof CycleLog>[0] | null} cycle
    * @param {string} today
    * @param {string} day

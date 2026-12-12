@@ -5,6 +5,7 @@ definitions:
     type: object
     required: [date, kg]
     properties:
+      id: { type: integer, minimum: 1 }
       date: { type: string, format: date }
       kg: { type: number }
   records:

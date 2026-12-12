@@ -43,7 +43,9 @@ const kg = ref(/** @type {string | number} */ (""));
 const save = async () => {
   const typed = kg.value;
 
-  if (await logWeight(typed) && kg.value === typed) kg.value = "";
+  const row = props.records.find(entry => entry.date === props.today);
+
+  if (await logWeight(typed, row?.id) && kg.value === typed) kg.value = "";
 };
 
 // a journal picked: shown, and remembered on this device
@@ -87,7 +89,7 @@ watch(shown, () => {
 
 // a level saves the day at once, a reason too once there's a level
 const saveLog = () =>
-  level.value === null ? null : logBody(log.value.id, level.value, reasons.value, log.value.day);
+  level.value === null ? null : logBody(log.value.id, level.value, reasons.value, log.value.day, log.value.now?.id);
 </script>
 
 <template>

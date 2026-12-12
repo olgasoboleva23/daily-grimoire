@@ -1,13 +1,26 @@
 // @ts-check
-// Add today's measurement or replace its value under the existing ID.
+import { and, eq } from "drizzle-orm";
+import { weight_measurements as weights } from "#/shared/db/tables.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/weight.js";
-import { saveMeasurement } from "../model/repository/weight.js";
+import { Measurement } from "../model/measurement.js";
 
-/** @param {string | number} typed */
-export function logWeight(typed) {
+/** @param {string | number} typed @param {number} [id] */
+export function logWeight(typed, id) {
   const result = contract.weight(typed);
 
-  return result.valid ? saveMeasurement(todayYmd(), result.value) : say(result.problem);
+  if (!result.valid) return say(result.problem);
+  const date = todayYmd(), kg = result.value;
+
+  return Measurement.transaction(orm => {
+    // Imported history can have duplicates. Today's input edits the first measurement on that day.
+    const existing = id ?? orm.select({ id: weights.id }).from(weights)
+      .where(eq(weights.date, date)).orderBy(weights.id).limit(1).get()?.id;
+
+    if (existing != null) return Boolean(orm.update(weights).set({ kg })
+      .where(and(eq(weights.id, existing), eq(weights.date, date))).returning().get());
+    orm.insert(weights).values({ date, kg }).run();
+    return true;
+  });
 }

@@ -2,7 +2,7 @@ import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { vault } from "./stubs/vault.mjs";
-import { readJournals } from "#/entities/weight/index.js";
+import { Journal } from "#/entities/weight/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
 
 let mount, flushPromises, nextTick, ref, WeightForm, WeightCard;
@@ -152,7 +152,7 @@ test("Weight: ＋ after the journal's pill makes a new journal in its window and
     assert.deepEqual((await readMeasurements()).journals[1],
       { name: "Живот", reasons: ["🥛 молоко"], lag: 0, entries: {} });
     assert.equal(local["ui-journal"], 1);
-    await w.setProps({ journals: await readJournals() });
+    await w.setProps({ journals: await Journal.read(orm => Journal.readWindow(orm)) });
     assert.ok(w.get(".ui-weight__modes").text().includes("Живот"));
   } finally { windows.restore(); }
 });
@@ -175,7 +175,7 @@ test("Weight: 🗑 by a journal's list asks first, then hides the journal and ke
     assert.equal((await readMeasurements()).journals[SKIN].deleted, undefined);
     await w.find(".ui-weight__delete").trigger("click");
     await (await windows.next()).submit();
-    assert.deepEqual((await readJournals()).map(log => log.id), [GUT]);
+    assert.deepEqual((await Journal.read(orm => Journal.readWindow(orm))).map(log => log.id), [GUT]);
     assert.deepEqual((await readMeasurements()).journals[SKIN].entries[today], { level: 1, reasons: [] });
   } finally { windows.restore(); }
 });
