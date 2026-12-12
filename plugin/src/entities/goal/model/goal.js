@@ -1,9 +1,9 @@
 // A dashboard goal has a numeric ID and a permanent key used to group tasks and reminders.
 import { and, eq } from "drizzle-orm";
-import { DbModel } from "#/shared/db/dbModel.js";
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { goals } from "#/shared/db/tables.js";
 
-export class Goal extends DbModel {
+export class Goal extends RecordModel {
   static table = goals;
   static scope = "goals";
   static columns = { id: goals.id, key: goals.key, name: goals.name, days: goals.days,
