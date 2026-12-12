@@ -1,6 +1,8 @@
 import { DATABASE } from "../config/paths.js";
 import { VaultDatabase } from "./database.js";
 
+let closing;
+
 export let database;
 
 export async function connectDatabase(plugin, { initialize, publish, onClose }) {
@@ -14,11 +16,13 @@ export async function connectDatabase(plugin, { initialize, publish, onClose }) 
     active = false;
     if (database !== connection) return;
     database = null;
-    connection.close();
+    closing = connection.close();
     onClose();
   };
 
   plugin.register(stop);
+  await closing;
+  if (!active) return;
   const opened = await connection.open(initialize);
 
   if (!active) {

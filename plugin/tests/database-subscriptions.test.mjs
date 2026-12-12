@@ -83,3 +83,28 @@ test("unloading during the first read leaves the task store unready", async t =>
   assert.equal(taskStore.ready, false);
   assert.deepEqual(revisions(), beforeOpen);
 });
+
+test("unloading drains accepted writes without notifying closed stores and reopens the saved image", async t => {
+  const fixture = await testDatabase(t);
+  const beforeClose = foodLogRevision.value;
+  const original = fixture.app.vault.readBinary;
+  const started = Promise.withResolvers(), release = Promise.withResolvers();
+  fixture.app.vault.readBinary = async file => {
+    started.resolve();
+    await release.promise;
+    return original(file);
+  };
+  const first = setFoodNote("2026-12-11", "before unload");
+  const second = setFoodNote("2026-12-12", "queued");
+  await started.promise;
+  fixture.plugin.unload();
+  const reopening = testDatabase(t, fixture);
+  release.resolve();
+  await Promise.all([first, second, reopening]);
+  assert.equal(foodLogRevision.value, beforeClose + 1);
+  const { readLog } = await import("#/entities/food-log/index.js");
+  assert.deepEqual(await readLog("2026-12-11", "2026-12-12"), {
+    "2026-12-11": { eaten: [], note: "before unload" },
+    "2026-12-12": { eaten: [], note: "queued" },
+  });
+});

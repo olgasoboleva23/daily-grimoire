@@ -118,5 +118,11 @@ export class VaultDatabase {
     });
   }
 
-  close() { this.#db?.close(); this.#db = null; }
+  // A write already accepted by the queue still owns its transaction and vault save.
+  close() {
+    return this.#queue(() => {
+      this.#db?.close();
+      this.#db = null;
+    });
+  }
 }

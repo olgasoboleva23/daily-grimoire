@@ -6,14 +6,29 @@ export class Collection {
   static #watchers = new Set();
 
   static watch({ scope, onChange, onClose }) {
-    Collection.#watchers.add({ scope, onChange, onClose });
+    const connection = database;
+    const watcher = { scope, onChange, onClose, pending: Boolean(scope && connection) };
+    Collection.#watchers.add(watcher);
+    if (watcher.pending) {
+      void connection.read(db => {
+        if (watcher.pending && connection === database && Collection.#watchers.has(watcher)) {
+          watcher.pending = false;
+          onChange(Collection.reader(db));
+        }
+      }).catch(error => console.error(scope, error));
+    }
+
+    return () => Collection.#watchers.delete(watcher);
   }
 
   static publish(reader, scope) {
     const scopes = Array.isArray(scope) ? scope : [scope];
 
-    for (const watcher of Collection.#watchers)
-      if (!scope || scopes.includes(watcher.scope)) watcher.onChange(reader, scope);
+    for (const watcher of Collection.#watchers) {
+      if (scope && watcher.scope && !scopes.includes(watcher.scope)) continue;
+      watcher.pending = false;
+      watcher.onChange(reader, scope);
+    }
   }
 
   static disconnect() {
