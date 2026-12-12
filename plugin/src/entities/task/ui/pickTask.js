@@ -31,17 +31,23 @@ export async function pickExistingTask(accept, unavailable = () => "", create = 
   return picked?.isNew ? create(picked.name) : picked?.id ?? null;
 }
 
-export function pickTask() {
+export function pickTask(project = null) {
   const choices = taskChoices(
     taskStore.tasks, taskStore.records, settingsStore.areas.map(a => a.key),
   );
 
   return Search.pickGrouped(app, "Find a past task or type a new one…",
-    q => findChoices(choices, q), {
+    q => findChoices(choices, q, { allowSameName: !!project }), {
       groupOf: c => c.area,
       label: area => area
         ? `${settingsStore.areaIcons[area] ?? "✦"} ${settingsStore.areaMap[area] ?? area}`
         : "✦ other",
       note: c => c.done ? `×${c.done} · ${dm(c.last)}` : "not done yet",
+      title: project ? c => {
+        if (c.isNew) return `＋ Создать «${c.name}» в проекте «${project.name}»`;
+        const names = project.taskProjects.get(c.id);
+
+        return names?.length ? `${c.name} · ${names.join(", ")}` : c.name;
+      } : undefined,
     });
 }

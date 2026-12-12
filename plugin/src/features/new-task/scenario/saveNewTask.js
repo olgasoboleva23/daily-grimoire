@@ -11,12 +11,22 @@ import {
 // A dated task saves its occurrences and any new child definitions in the same transaction.
 export const saveNewTask = (...args) => TaskEdit.transaction(tables => saveNew(tables, ...args));
 
-function saveNew(tables, name, pick, result, oldId = null, onSaved) {
+function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject = false } = {}) {
   const parsed = tables.allRecords();
   const final = new Task(result.split("\n", 1)[0]).words || name;
+  const finalKey = Task.nameKey(final);
+  const selected = parsed[oldId];
+
+  if (inProject && oldId !== null && (!selected || selected.archived
+    || Task.nameKey(selected.name ?? String(oldId)) !== Task.nameKey(name)))
+    return say("task record changed, try again");
   const same = id => !parsed[id]?.archived &&
-    Task.nameKey(parsed[id]?.name ?? "") === Task.nameKey(final);
-  const old = same(oldId) ? oldId : Object.keys(parsed).map(Number).find(same) ?? null;
+    Task.nameKey(parsed[id]?.name ?? "") === finalKey;
+  const picked = inProject && oldId !== null && Task.nameKey(name) === finalKey;
+  let old = picked || same(oldId) ? oldId : null;
+
+  if (old === null && (!inProject || oldId !== null))
+    old = Object.keys(parsed).map(Number).find(same) ?? null;
   const id = old ?? tables.addRecord();
   const back = taskLine.fromEditor(result, id);
 

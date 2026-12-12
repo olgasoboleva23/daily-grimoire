@@ -222,26 +222,81 @@ test("a task row: checkbox (✅ static when done), TaskText, ✏️ and 📅 on 
   assert.deepEqual(Menu.last.items.map(i => i.title), ["Today", "Tomorrow", "Pick a date…"]);
 });
 
-test("+ task reuses an existing task's picks and attaches the saved ID to the stage", async () => {
-  const pick = Search.pickGrouped;
-  Search.pickGrouped = async () => ({ name: "step 9", isNew: false, picks: { difficulty: "easy", area: "body" } });
-  app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { editTaskLineModal: async () => "- [ ] step 9" } };
-  try {
-    const { el } = mount({ open: 1 });
-    button(stages(el)[1], "+ task").click();
-    await until(() => saved().stages[1].tasks.includes(9));
-    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 9]);
-    await Notice.last.querySelector("button").onclick();
-    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
-    assert.equal(taskStore.records.get(9), undefined);
-    assert.ok(!taskLines().includes("] 9"));
-    assert.deepEqual(saved().stages[0].tasks, [1, 2, 3]);
-  } finally { Search.pickGrouped = pick; }
+async function seedSameNamedTasks() {
+  await seedTasks({
+    9: { name: "Проверить", difficulty: "easy", area: "body" },
+    10: { name: "Проверить", difficulty: "medium", area: "body" },
+  }, "- [ ] 9\n- [ ] 10");
+  const [first, ...rest] = saved().stages;
+
+  await seedProjects({
+    ...Object.fromEntries(projectStore.projects),
+    1: { ...saved(), name: "Проект Б", stages: [{ ...first, tasks: [...first.tasks, 9] }, ...rest] },
+    2: { ...projectStore.projects.get(2), name: "Проект А",
+      stages: [{ id: 3, name: "Подготовка", tasks: [10] }] },
+  });
+}
+
+function pickTaskSuggestion(t, label) {
+  const labels = [];
+
+  function element(tag) {
+    const el = document.createElement(tag);
+    const add = (childTag, { cls, text }) => {
+      const child = el.appendChild(element(childTag));
+
+      child.className = cls ?? "";
+      child.textContent = text ?? "";
+      return child;
+    };
+
+    el.createDiv = attrs => add("div", attrs);
+    el.createSpan = attrs => add("span", attrs);
+    return el;
+  }
+
+  t.mock.method(Search, "pick", async (_app, _hint, find, render) => {
+    const choices = find("Проверить");
+
+    for (const choice of choices) {
+      const el = element("div");
+
+      render(choice, el);
+      labels.push(el.querySelector(".ui-search__row span").textContent);
+    }
+
+    return choices[labels.indexOf(label)] ?? null;
+  });
+  return labels;
+}
+
+test("+ task labels same-named tasks by project and attaches the selected ID", async t => {
+  await seedSameNamedTasks();
+  const labels = pickTaskSuggestion(t, "Проверить · Проект А");
+  app.plugins.plugins["obsidian-tasks-plugin"] = {
+    apiV1: { editTaskLineModal: async line => line },
+  };
+
+  const { el } = mount({ open: 1 });
+  button(stages(el)[1], "+ task").click();
+  await until(() => saved().stages[1].tasks.includes(10));
+  assert.deepEqual(labels, [
+    "Проверить · Проект Б", "Проверить · Проект А", "＋ Создать «Проверить» в проекте «Проект Б»",
+  ]);
+  assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 10]);
+  assert.match(taskLines(), /^- \[ \] 10 \[created:: 2026-11-12\]/);
+  assert.equal(taskStore.records.get(10).difficulty, "medium");
+  await Notice.last.querySelector("button").onclick();
+  assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
+  assert.deepEqual(saved().stages[0].tasks, [1, 2, 3, 9]);
+  assert.deepEqual(projectStore.projects.get(2).stages[0].tasks, [10]);
+  assert.equal(taskStore.records.get(10).difficulty, "medium");
 });
 
-test("+ task opens New task for a new name and needs difficulty and area", async t => {
+test("+ task creates a distinct same-named task after choosing difficulty and area", async t => {
+  await seedSameNamedTasks();
   const windows = testWindows();
-  t.mock.method(Search, "pickGrouped", async () => ({ name: "Harvest", isNew: true }));
+  const labels = pickTaskSuggestion(t, "＋ Создать «Проверить» в проекте «Проект Б»");
   const native = [];
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { editTaskLineModal: async l => {
     native.push(l);
@@ -252,6 +307,7 @@ test("+ task opens New task for a new name and needs difficulty and area", async
     const { el } = mount({ open: 1 });
     button(stages(el)[1], "+ task").click();
     await until(() => windows.all.length);
+    assert.ok(labels.includes("＋ Создать «Проверить» в проекте «Проект Б»"));
     assert.equal(windows.all.length, 1);
     const [w] = windows.all;
     const submit = w.wrapper.get(".ui-window__submit");
@@ -267,14 +323,16 @@ test("+ task opens New task for a new name and needs difficulty and area", async
     assert.equal(submit.element.disabled, false);
     assert.deepEqual(native, []);
     await w.submit();
-    await until(() => saved().stages[1].tasks.includes(9));
-    assert.deepEqual(native, ["- [ ] Harvest [created:: 2026-11-12]"]);
-    assert.equal(taskStore.records.get(9).name, "Harvest");
-    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 9]);
+    await until(() => saved().stages[1].tasks.includes(11));
+    assert.deepEqual(native, ["- [ ] Проверить [created:: 2026-11-12]"]);
+    assert.equal(taskStore.records.get(11).name, "Проверить");
+    assert.equal(taskStore.records.get(9).name, "Проверить");
+    assert.equal(taskStore.records.get(10).name, "Проверить");
+    assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 11]);
     await Notice.last.querySelector("button").onclick();
     assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
-    assert.equal(taskStore.records.get(9), undefined);
-    assert.ok(!taskLines().includes("] 9"));
+    assert.equal(taskStore.records.get(11), undefined);
+    assert.ok(!taskLines().includes("] 11"));
   } finally { windows.restore(); }
 });
 

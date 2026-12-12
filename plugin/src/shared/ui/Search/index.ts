@@ -41,9 +41,10 @@ export class Search<T> extends SuggestModal<T> {
   }
   static pickGrouped(
     app: App, placeholder: string, find: (query: string) => Choice[],
-    { groupOf, label, note }: {
+    { groupOf, label, note, title = c => c.isNew ? `+ new: ${c.name}` : c.name }: {
       groupOf: (c: Choice) => unknown; label: (group: unknown) => string;
       note: (c: Choice) => string;
+      title?: (c: Choice) => string;
     },
   ): Promise<Choice | null> {
     const rows = (q: string) => find(q).map((c, i, all) =>
@@ -53,7 +54,7 @@ export class Search<T> extends SuggestModal<T> {
       if (c.header) el.createDiv({ cls: "ui-search__group", text: label(groupOf(c)) });
       const row = el.createDiv({ cls: "ui-search__row ui-row ui-between ui-gap-l" });
 
-      row.createSpan({ text: c.isNew ? `+ new: ${c.name}` : c.name });
+      row.createSpan({ text: title(c) });
       row.createSpan({ cls: "ui-search__note ui-nowrap", text: c.isNew ? "" : note(c) });
     });
   }

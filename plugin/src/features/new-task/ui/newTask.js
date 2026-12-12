@@ -1,6 +1,6 @@
 // Pick or enter a task, ask for any missing fields, then open the native Tasks dialog.
 import { undoNotice } from "#/shared/ui/undoNotice.js";
-import { addTaskToStage } from "#/entities/project/index.js";
+import { addTaskToStage, useProjectStore } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { taskContract, taskLine, openTaskWindow, pickTask } from "#/entities/task/index.js";
 import { tasksApi } from "#/shared/host/index.js";
@@ -8,7 +8,29 @@ import { todayYmd } from "#/shared/lib/dates.js";
 import { saveNewTask } from "../scenario/saveNewTask.js";
 
 export async function newTask(stage, day = null) {
-  const found = await pickTask();
+  let project = null;
+
+  if (stage) {
+    const { projects } = useProjectStore();
+    const current = projects?.get(stage.project);
+
+    if (current) {
+      const taskProjects = new Map();
+
+      for (const { name, stages } of projects.values()) {
+        const tasks = new Set(stages.flatMap(stage => stage.tasks));
+
+        for (const id of tasks) {
+          if (!taskProjects.has(id)) taskProjects.set(id, []);
+          taskProjects.get(id).push(name);
+        }
+      }
+
+      project = { name: current.name, taskProjects };
+    }
+  }
+
+  const found = await pickTask(project);
 
   if (!found) return null;
   const ready = !found.isNew && taskContract.hasRequiredFields(found.picks);
@@ -32,7 +54,8 @@ export async function newTask(stage, day = null) {
 
   if (!edited) return null;
   let undo, setLink;
-  const id = await saveNewTask(found.name, pick, edited, found.id, revert => { undo = revert; });
+  const id = await saveNewTask(found.name, pick, edited, found.id, revert => { undo = revert; },
+    { inProject: !!stage });
 
   if (!id) return null;
   if (stage) await addTaskToStage(stage.project, stage, id,
