@@ -20,7 +20,7 @@ class JournalOperations extends RecordOperations {
   }
 
   readNotes = transaction => JournalEntry.read(
-    orm => JournalEntry.readAll(orm).map(row => this.noteFields(row)), transaction);
+    orm => JournalEntry.all(orm).map(row => this.noteFields(row)), transaction);
 
   addNote = async ({ owner = null, target, title = "", text = "", link = "",
     at = window.moment().format("YYYY-MM-DDTHH:mm") }) => {

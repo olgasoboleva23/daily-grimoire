@@ -21,7 +21,7 @@ class CycleOperations extends RecordOperations {
   saveCycleDate = async (boundary, date) =>
     this.apply(contract.day(boundary.kind, date), async value => {
       const saved = await this.model.transaction(transaction => {
-        const limits = cycleDateLimits(this.model.readAll(transaction), boundary, todayYmd());
+        const limits = cycleDateLimits(this.model.all(transaction), boundary, todayYmd());
 
         if (!limits || (limits.min && date < limits.min) || date > limits.max) return false;
         if (!boundary.date) return this.insertBoundary(transaction, value);

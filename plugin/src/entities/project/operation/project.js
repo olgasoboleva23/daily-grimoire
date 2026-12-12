@@ -30,7 +30,7 @@ class ProjectOperations extends RecordOperations {
 
   projectRecords(orm, id) {
     const byProject = column => id === undefined ? undefined : eq(column, id);
-    const rows = id === undefined ? Project.readAll(orm) : [Project.find(id, orm)].filter(Boolean);
+    const rows = id === undefined ? Project.all(orm) : [Project.find(id, orm)].filter(Boolean);
 
     if (!rows.length) return [];
     const records = new Map(rows.map(row =>

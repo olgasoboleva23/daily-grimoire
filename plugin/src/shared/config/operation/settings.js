@@ -4,7 +4,7 @@ import { storedSettings } from "../contract.js";
 import { Setting } from "../setting.js";
 
 export function readConfig(orm) {
-  return { dishTypes: DishType.readAll(orm), ...Setting.readAll(orm) };
+  return { dishTypes: DishType.all(orm), ...Setting.all(orm) };
 }
 
 export function patchConfig(transaction, changes) {

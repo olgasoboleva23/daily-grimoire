@@ -155,7 +155,7 @@ export class TaskEdit {
   }
 
   row(id) { return TaskOccurrence.find(id, this.orm); }
-  rows() { return TaskOccurrence.readAll(this.orm); }
+  rows() { return TaskOccurrence.all(this.orm); }
   copies(id, options) { return TaskOccurrence.copies(this.orm, id, options); }
   archivedCopies(id) { return TaskOccurrence.archived(this.orm).get(id) ?? []; }
   updateOccurrence(row, fields) { return TaskOccurrence.update(this.orm, row, fields); }

@@ -40,15 +40,14 @@ export class RecordModel {
     return observe(this.scope, onChange, onClose);
   }
 
-  static watch(onChange, onClose = () => onChange(null), select = orm => this.readAll(orm)) {
+  static watch(onChange, onClose = () => onChange(null), select = orm => this.all(orm)) {
     return observe(this.scope, onChange, onClose, select);
   }
 
-  static readAll(orm) {
-    return orm.select().from(this.table).orderBy(this.table.id).all();
+  static all(transaction = undefined) {
+    return this.read(orm => orm.select().from(this.table).orderBy(this.table.id).all(),
+      transaction);
   }
-
-  static all() { return this.read(orm => this.readAll(orm)); }
 
   static find(id, transaction = undefined) {
     return this.read(orm => orm.select().from(this.table).where(eq(this.table.id, id)).get(),

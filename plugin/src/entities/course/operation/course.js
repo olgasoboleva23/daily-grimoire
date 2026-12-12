@@ -24,7 +24,7 @@ export function readCourse(id, transaction = undefined) {
 }
 
 export function readCourses(orm) {
-  const courses = new Map(Course.readAll(orm).map(row =>
+  const courses = new Map(Course.all(orm).map(row =>
     [row.id, { ...row, meds: [], marks: {}, dayNotes: {} }]));
 
   for (const row of orm.select().from(course_medicines).orderBy(course_medicines.position).all())

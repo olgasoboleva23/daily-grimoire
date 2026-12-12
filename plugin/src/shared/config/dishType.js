@@ -7,10 +7,10 @@ export class DishType extends RecordModel {
   static scope = "settings";
   static table = dish_types;
 
-  static readAll(orm) {
-    return orm.select().from(dish_types).where(isNotNull(dish_types.position))
+  static all(transaction = undefined) {
+    return this.read(orm => orm.select().from(dish_types).where(isNotNull(dish_types.position))
       .orderBy(dish_types.position).all()
-      .map(({ id, key, name, extra }) => ({ ...extra, id, key, name }));
+      .map(({ id, key, name, extra }) => ({ ...extra, id, key, name })), transaction);
   }
 
   static replace(transaction, rows) {

@@ -28,9 +28,9 @@ export class TaskOccurrence extends RecordModel {
     return families;
   }
 
-  static readAll(orm) {
-    return orm.select().from(occurrences).where(eq(occurrences.is_archived, false))
-      .orderBy(occurrences.position, occurrences.id).all();
+  static all(transaction = undefined) {
+    return this.read(orm => orm.select().from(occurrences).where(eq(occurrences.is_archived, false))
+      .orderBy(occurrences.position, occurrences.id).all(), transaction);
   }
 
   static copies(orm, id, { includeArchived = false } = {}) {

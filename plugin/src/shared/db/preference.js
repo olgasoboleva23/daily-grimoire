@@ -11,11 +11,13 @@ export class Preference extends RecordModel {
     return and(eq(preferences.kind, this.kind), eq(preferences.key, key));
   }
 
-  static readAll(orm) {
-    const rows = orm.select({ key: this.table.key, value: this.table.value })
-      .from(this.table).where(eq(preferences.kind, this.kind)).all();
+  static all(transaction = undefined) {
+    return this.read(orm => {
+      const rows = orm.select({ key: this.table.key, value: this.table.value })
+        .from(this.table).where(eq(preferences.kind, this.kind)).all();
 
-    return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
+      return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
+    }, transaction);
   }
 
   static patch(transaction, values) {

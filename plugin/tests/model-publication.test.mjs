@@ -20,7 +20,7 @@ test("a rejected replacement keeps both earlier and later subscribers on the acc
   const notifications = [[], []];
   t.after(CycleBoundary.watch(rows => notifications[0].push(rows)));
   const stop = CycleBoundary.watch(() => {}, undefined, orm => {
-    const rows = CycleBoundary.readAll(orm);
+    const rows = CycleBoundary.all(orm);
     if (rows.some(row => row.kind === "end")) throw new Error("unreadable replacement");
     return rows;
   });

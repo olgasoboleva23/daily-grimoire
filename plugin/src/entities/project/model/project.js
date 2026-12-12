@@ -6,8 +6,9 @@ export class Project extends RecordModel {
   static table = projects;
   static scope = "projects";
 
-  static readAll(orm) {
-    return orm.select().from(projects).orderBy(projects.position, projects.id).all();
+  static all(transaction = undefined) {
+    return this.read(orm => orm.select().from(projects)
+      .orderBy(projects.position, projects.id).all(), transaction);
   }
 
   get inCalendar() {

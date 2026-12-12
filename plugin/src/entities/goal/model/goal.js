@@ -9,9 +9,9 @@ export class Goal extends RecordModel {
   static columns = { id: goals.id, key: goals.key, name: goals.name, days: goals.days,
     perWeek: goals.per_week, min: goals.min, plan: goals.plan, remind: goals.remind };
 
-  static readAll(orm) {
-    return orm.select(this.columns).from(goals).where(eq(goals.is_deleted, false))
-      .orderBy(goals.position).all().map(row => new Goal(row, row.id));
+  static all(transaction = undefined) {
+    return this.read(orm => orm.select(this.columns).from(goals).where(eq(goals.is_deleted, false))
+      .orderBy(goals.position).all().map(row => new Goal(row, row.id)), transaction);
   }
 
   static find(id, transaction) {
