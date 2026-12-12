@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { journal_entry_reasons as selections, journal_reasons as reasons } from "#/shared/db/tables.js";
+import { eq } from "drizzle-orm";
 import { Journal } from "#/entities/weight/index.js";
 import { createJournal, logBody, removeJournal } from "#/entities/weight/operation/journal.js";
 import { testDatabase } from "./stubs/database.mjs";
@@ -44,4 +46,18 @@ test("edits affect one journal day; soft deletion retains its history and reserv
   assert.equal(await logBody(id, 2, [], "2026-12-11"), false);
   assert.deepEqual(await Journal.history(id), history);
   assert.equal(await createJournal({ name: "Next", lag: 0, reasons: [] }), 2);
+});
+
+test("reason links keep their row IDs when an earlier reason is removed and duplicates move", async t => {
+  await testDatabase(t);
+  const journal = await createJournal({ name: "Skin", lag: 0, reasons: ["A", "B", "B", "C"] });
+  const date = "2026-12-12";
+  const links = () => Journal.read(orm =>
+    orm.select({ id: selections.id, label: reasons.label }).from(selections)
+      .innerJoin(reasons, eq(reasons.id, selections.reason_id)).orderBy(selections.position).all());
+
+  await logBody(journal, 1, ["A", "B", "B", "C"], date);
+  const [, firstB, secondB, c] = await links();
+  await logBody(journal, 2, ["C", "B", "B"], date);
+  assert.deepEqual(await links(), [c, firstB, secondB]);
 });

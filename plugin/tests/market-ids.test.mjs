@@ -1,3 +1,5 @@
+import { eq } from "drizzle-orm";
+import { product_marks } from "#/shared/db/tables.js";
 // Market catalog writes, shopping list rows and purchase history.
 import { SupplyList } from "#/pages/supplies/model/supplyList.js";
 import { MarketOverview } from "#/widgets/market/model/marketOverview.js";
@@ -242,4 +244,17 @@ test("invalid product fields leave both the catalog and the shopping list intact
   assert.equal(await editProduct(1, { ...product, type: null }, product), false);
   assert.equal(await addToMarket(" ", "food"), false);
   assert.equal(image(), initial);
+});
+
+
+test("retained product marks keep their association IDs after removal and reorder", async t => {
+  await testDatabase(t);
+  const id = await addProduct({ name: "Tea", marks: [1, 2, 2, 3] });
+  const links = () => Product.read(orm => orm.select().from(product_marks)
+    .where(eq(product_marks.product_id, id)).orderBy(product_marks.position).all());
+  const [, firstB, secondB, c] = await links();
+  const before = await Product.find(id);
+
+  await editProduct(id, { ...before, marks: [3, 2, 2] }, before);
+  assert.deepEqual((await links()).map(row => row.id), [c.id, firstB.id, secondB.id]);
 });

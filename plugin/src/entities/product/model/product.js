@@ -1,4 +1,5 @@
 // A catalog product and its fields as shown in the food journal and ingredient picker.
+import { writeOrderedLinks } from "#/shared/db/orderedLinks.js";
 import { DbModel } from "#/shared/db/dbModel.js";
 import { and, eq, sql } from "drizzle-orm";
 import { products, product_marks as marksTable } from "#/shared/db/tables.js";
@@ -36,19 +37,9 @@ export class Product extends DbModel {
     else id = orm.insert(products).values({ id, ...fields })
       .returning({ id: products.id }).get().id;
 
-    if (isEqual(current?.marks, marks)) return id;
-    const previous = current?.marks?.length ? orm.select().from(marksTable)
-      .where(eq(marksTable.product_id, id)).orderBy(marksTable.position).all() : [];
-    const selected = marks ?? [];
-    selected.forEach((mark_id, position) => {
-      const old = previous[position];
-
-      if (!old) orm.insert(marksTable).values({ product_id: id, position, mark_id }).run();
-      else if (old.mark_id !== mark_id)
-        orm.update(marksTable).set({ mark_id }).where(eq(marksTable.id, old.id)).run();
-    });
-    for (const row of previous.slice(selected.length))
-      orm.delete(marksTable).where(eq(marksTable.id, row.id)).run();
+    if (!isEqual(current?.marks, marks))
+      writeOrderedLinks(orm, marksTable, marksTable.product_id, id, marksTable.mark_id,
+        marks ?? []);
     return id;
   }
 

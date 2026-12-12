@@ -2,7 +2,8 @@ import { todayYmd } from "#/shared/lib/dates.js";
 import { say } from "#/shared/ui/notice.js";
 import * as contract from "../contract/journal.js";
 import { Journal } from "../model/journal.js";
-import { and, eq, sql } from "drizzle-orm";
+import { writeOrderedLinks } from "#/shared/db/orderedLinks.js";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import {
   journals, journal_entries as entries, journal_reasons as reasons,
   journal_reason_options as options, journal_entry_reasons as selections,
@@ -10,22 +11,18 @@ import {
 
 const active = sql`${journals.is_deleted} IS NOT 1`;
 
-function saveReasons(orm, table, owner, labels, previous = []) {
-  for (const [position, label] of labels.entries()) {
-    if (previous[position]?.label === label) continue;
-    const added = orm.insert(reasons).values({ label }).onConflictDoNothing()
-      .returning({ id: reasons.id }).get();
-    const reason = added ?? orm.select({ id: reasons.id }).from(reasons)
-      .where(eq(reasons.label, label)).get();
+function saveReasons(orm, table, owner, id, labels) {
+  const wanted = [...new Set(labels)];
+  const stored = orm.select().from(reasons).where(inArray(reasons.label, wanted)).all();
+  const byLabel = new Map(stored.map(row => [row.label, row.id]));
 
-    if (previous[position])
-      orm.update(table).set({ reason_id: reason.id })
-        .where(eq(table.id, previous[position].id)).run();
-    else orm.insert(table).values({ ...owner, reason_id: reason.id, position }).run();
+  for (const label of wanted) {
+    if (!byLabel.has(label))
+      byLabel.set(label, orm.insert(reasons).values({ label }).returning().get().id);
   }
 
-  for (const row of previous.slice(labels.length))
-    orm.delete(table).where(eq(table.id, row.id)).run();
+  const ids = labels.map(label => byLabel.get(label));
+  writeOrderedLinks(orm, table, owner, id, table.reason_id, ids);
 }
 
 export function createJournal(values) {
@@ -36,7 +33,7 @@ export function createJournal(values) {
 
   return Journal.transaction(orm => {
     const { id } = orm.insert(journals).values({ name, lag }).returning({ id: journals.id }).get();
-    saveReasons(orm, options, { journal_id: id }, labels);
+    saveReasons(orm, options, options.journal_id, id, labels);
     return id;
   });
 }
@@ -62,10 +59,7 @@ export async function logBody(id, level, selectedReasons, date = todayYmd(), ent
 
     if (existing && existing.level !== level)
       orm.update(entries).set({ level }).where(eq(entries.id, row.id)).run();
-    const previous = orm.select({ id: selections.id, label: reasons.label })
-      .from(selections).innerJoin(reasons, eq(reasons.id, selections.reason_id))
-      .where(eq(selections.entry_id, row.id)).orderBy(selections.position).all();
-    saveReasons(orm, selections, { entry_id: row.id }, labels, previous);
+    saveReasons(orm, selections, selections.entry_id, row.id, labels);
     return true;
   }) || say("that journal is gone");
 }
