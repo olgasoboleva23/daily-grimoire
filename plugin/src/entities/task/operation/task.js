@@ -4,6 +4,7 @@ import {
   goals, tasks, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/tables.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { TaskDefinition } from "../model/taskDefinition.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { Task } from "../model/task.js";
 import { TaskEdit } from "./taskEdit.js";
@@ -14,21 +15,21 @@ const fields = [
 ];
 
 export class TaskOperations extends RecordOperations {
-  static goalIdFor(transaction, key) {
+  static goalIdFor(key) {
     if (key == null) return null;
-    const row = transaction.select({ id: goals.id }).from(goals).where(eq(goals.key, key)).get();
+    const row = TaskDefinition.select({ id: goals.id }).from(goals).where(eq(goals.key, key)).get();
 
     // A task may retain its permanent key after the dashboard goal has been removed.
-    return row?.id ?? transaction.insert(goals)
+    return row?.id ?? TaskDefinition.insert(goals)
       .values({ key, name: key, position: 0, is_deleted: true })
       .returning({ id: goals.id }).get().id;
   }
 
-  static readRecords(orm, id) {
+  static readRecords(id) {
     const byTask = column => id === undefined ? undefined : eq(column, id);
     const results = new Map();
 
-    const rows = orm.select({ ...getTableColumns(tasks), goal: goals.key }).from(tasks)
+    const rows = TaskDefinition.select({ ...getTableColumns(tasks), goal: goals.key }).from(tasks)
       .leftJoin(goals, eq(goals.id, tasks.goal_id)).where(byTask(tasks.id)).orderBy(tasks.id).all();
 
     for (const row of rows) {
@@ -51,14 +52,14 @@ export class TaskOperations extends RecordOperations {
       results.set(row.id, record);
     }
 
-    const children = orm.select().from(subtasks).where(byTask(subtasks.task_id))
+    const children = TaskDefinition.select().from(subtasks).where(byTask(subtasks.task_id))
       .orderBy(subtasks.task_id, subtasks.position).all();
 
     for (const row of children)
       (results.get(row.task_id).subtasks ??= []).push(row.child_id);
 
     if ([...results.values()].some(record => record.composition_mode === "steps")) {
-      const ordered = orm.select().from(steps).where(byTask(steps.task_id))
+      const ordered = TaskDefinition.select().from(steps).where(byTask(steps.task_id))
         .orderBy(steps.task_id, steps.position).all();
 
       for (const { id, task_id, name, sticker } of ordered)
@@ -67,7 +68,7 @@ export class TaskOperations extends RecordOperations {
     }
 
     if ([...results.values()].some(record => record.archived)) {
-      for (const [taskId, copies] of TaskOccurrence.archived(orm)) {
+      for (const [taskId, copies] of TaskOccurrence.archived()) {
         const record = results.get(taskId);
 
         if (record?.archived)
@@ -79,8 +80,8 @@ export class TaskOperations extends RecordOperations {
   }
 
   // Free moved positions before assigning the new order: SQLite checks their uniqueness per row.
-  static saveOrder(transaction, table, taskId, entries) {
-    const current = transaction.select().from(table).where(eq(table.task_id, taskId))
+  static saveOrder(table, taskId, entries) {
+    const current = TaskDefinition.select().from(table).where(eq(table.task_id, taskId))
       .orderBy(table.position).all();
     const key = table === subtasks ? "child_id" : "id";
     const existing = new Map(current.map(row => [row[key], row]));
@@ -96,20 +97,20 @@ export class TaskOperations extends RecordOperations {
 
     const removed = current.filter(row => !retained.has(row.id)).map(row => row.id);
 
-    if (removed.length) transaction.delete(table).where(inArray(table.id, removed)).run();
+    if (removed.length) TaskDefinition.delete(table).where(inArray(table.id, removed)).run();
     const offset = Math.max(current.at(-1)?.position ?? -1, entries.length) + 1;
 
     const moved = rows.flatMap(({ before }, position) =>
       before && before.position !== position ? [before.id] : []);
 
     if (moved.length) {
-      transaction.update(table).set({ position: sql`${table.position} + ${offset}` })
+      TaskDefinition.updateTable(table).set({ position: sql`${table.position} + ${offset}` })
         .where(inArray(table.id, moved)).run();
     }
 
     for (const [position, { fields, before }] of rows.entries()) {
       if (!before) {
-        transaction.insert(table).values({ ...fields, task_id: taskId, position }).run();
+        TaskDefinition.insert(table).values({ ...fields, task_id: taskId, position }).run();
         continue;
       }
 
@@ -118,18 +119,18 @@ export class TaskOperations extends RecordOperations {
           sql`${steps.sticker} IS NOT ${fields.sticker}`)
         : ne(subtasks.position, position);
 
-      transaction.update(table).set({ ...fields, position })
+      TaskDefinition.updateTable(table).set({ ...fields, position })
         .where(and(eq(table.id, before.id), changed)).run();
     }
   }
 
-  static saveRecord(transaction, id, record, before) {
-    if (record == null) return transaction.delete(tasks).where(eq(tasks.id, id)).run();
+  static saveRecord(id, record, before) {
+    if (record == null) return TaskDefinition.delete(tasks).where(eq(tasks.id, id)).run();
     const row = {};
 
     for (const field of fields) row[field] = record[field] ?? null;
     row.is_pool = record.pool ?? null;
-    row.goal_id = this.goalIdFor(transaction, record.goal);
+    row.goal_id = this.goalIdFor(record.goal);
 
     row.composition_mode = record.composition_mode ?? "subtasks";
     row.variants = record.variants ?? [];
@@ -138,16 +139,16 @@ export class TaskOperations extends RecordOperations {
     const children = record.subtasks ?? [], orderedSteps = record.steps ?? [];
 
     if (before?.subtasks?.length && !children.length)
-      transaction.delete(subtasks).where(eq(subtasks.task_id, id)).run();
+      TaskDefinition.delete(subtasks).where(eq(subtasks.task_id, id)).run();
     if (before?.steps?.length && !orderedSteps.length)
-      transaction.delete(steps).where(eq(steps.task_id, id)).run();
-    transaction.insert(tasks).values({ id, ...row })
+      TaskDefinition.delete(steps).where(eq(steps.task_id, id)).run();
+    TaskDefinition.insert(tasks).values({ id, ...row })
       .onConflictDoUpdate({ target: tasks.id, set: row }).run();
 
     if (children.length && children !== before?.subtasks)
-      this.saveOrder(transaction, subtasks, id, children.map(child_id => ({ child_id })));
+      this.saveOrder(subtasks, id, children.map(child_id => ({ child_id })));
     if (orderedSteps.length && orderedSteps !== before?.steps)
-      this.saveOrder(transaction, steps, id, orderedSteps.map(({ id, name, sticker }) =>
+      this.saveOrder(steps, id, orderedSteps.map(({ id, name, sticker }) =>
         ({ id, name, sticker: sticker ?? null })));
 
     return true;
@@ -196,11 +197,11 @@ export class TaskOperations extends RecordOperations {
   };
 
   // The goal and its changed links share a transaction. Leave every other task field alone.
-  changeGoalLinks = (transaction, changes) => {
+  changeGoalLinks = changes => {
     for (const { id, from, to } of changes) {
-      const fromId = TaskOperations.goalIdFor(transaction, from);
-      const toId = TaskOperations.goalIdFor(transaction, to);
-      const updated = transaction.update(tasks).set({ goal_id: toId }).where(and(
+      const fromId = TaskOperations.goalIdFor(from);
+      const toId = TaskOperations.goalIdFor(to);
+      const updated = TaskDefinition.updateTable(tasks).set({ goal_id: toId }).where(and(
         eq(tasks.id, id),
         fromId === null ? isNull(tasks.goal_id) : eq(tasks.goal_id, fromId),
         to ? eq(tasks.is_archived, false) : undefined,
@@ -213,15 +214,16 @@ export class TaskOperations extends RecordOperations {
     return true;
   };
 
-  moveAreas = (transaction, moves) => {
+  moveAreas = moves => {
     if (!moves.size) return 0;
     const cases = [...moves].map(([from, to]) => sql`when ${from} then ${to}`);
-    const children = transaction.select({ id: subtasks.child_id }).from(subtasks)
+    const children = TaskDefinition.select({ id: subtasks.child_id }).from(subtasks)
       .where(eq(subtasks.task_id, tasks.id));
 
-    transaction.update(tasks).set({ area: sql`case ${tasks.area} ${sql.join(cases, sql` `)} end` })
+    TaskDefinition.updateTable(tasks)
+      .set({ area: sql`case ${tasks.area} ${sql.join(cases, sql` `)} end` })
       .where(and(inArray(tasks.area, [...moves.keys()]), notExists(children))).run();
-    return transaction.get(sql`select changes() as moved`).moved;
+    return TaskDefinition.changedRows();
   };
 
   reorderTasks = (siblings, t, to, after) => {

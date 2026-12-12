@@ -9,17 +9,18 @@ import * as contract from "../contract/food.js";
 import { FoodSettings } from "../model/foodSettings.js";
 import { FoodDay } from "../model/foodDay.js";
 
-export function readFoodSettings(orm) {
-  const row = FoodSettings.find(1, orm);
-  const activeMarks = orm.select({ id: marks.id, icon: marks.icon, name: marks.name }).from(marks)
+export function readFoodSettings() {
+  const row = FoodSettings.find(1);
+  const activeMarks = FoodSettings.select({ id: marks.id, icon: marks.icon, name: marks.name })
+    .from(marks)
     .where(isNotNull(marks.position)).orderBy(marks.position).all();
   const task = row?.training_task_id;
 
   return new FoodSettings({ marks: activeMarks, ...(task != null && { task }) }, 1);
 }
 
-export function readFoodRange(orm, { from, to }) {
-  const rows = orm.select({ dayId: days.id, date: days.date, note: days.note,
+export function readFoodRange({ from, to }) {
+  const rows = FoodDay.select({ dayId: days.id, date: days.date, note: days.note,
     mealId: meals.id, product: meals.product_id,
     dish: meals.dish_id }).from(days).leftJoin(meals, eq(meals.food_day_id, days.id))
     .where(between(days.date, from, to)).orderBy(days.date, meals.position).all();
@@ -35,8 +36,8 @@ export function readFoodRange(orm, { from, to }) {
 }
 
 export function readFoodFrequency(from, to) {
-  return FoodDay.read(orm => {
-    const rows = orm.select({
+  return FoodDay.read(() => {
+    const rows = FoodDay.select({
       product: meals.product_id, dish: meals.dish_id, count: countDistinct(days.id),
       last: sql`max(${days.date}) filter (where ${between(days.date, from, to)})`,
     }).from(meals).innerJoin(days, eq(days.id, meals.food_day_id))
@@ -51,10 +52,12 @@ export function readFoodFrequency(from, to) {
   });
 }
 
-function pruneDay(orm, date) {
-  const servings = orm.select({ id: meals.id }).from(meals).where(eq(meals.food_day_id, days.id));
+function pruneDay(date) {
+  const servings = FoodDay.select({ id: meals.id })
+    .from(meals).where(eq(meals.food_day_id, days.id));
 
-  orm.delete(days).where(and(eq(days.date, date), eq(days.note, ""), notExists(servings))).run();
+  FoodDay.delete(days)
+    .where(and(eq(days.date, date), eq(days.note, ""), notExists(servings))).run();
 }
 
 export function logEaten(date, item) {
@@ -63,15 +66,15 @@ export function logEaten(date, item) {
   if (!result.valid) return say(result.problem);
   const { kind, id } = result.value;
 
-  return FoodDay.transaction(orm => {
+  return FoodDay.transaction(() => {
     const table = kind === "product" ? products : dishes;
 
-    if (!orm.select({ id: table.id }).from(table).where(eq(table.id, id)).get()) return false;
-    const day = orm.select({ id: days.id }).from(days).where(eq(days.date, date)).get()
-      ?? orm.insert(days).values({ date }).returning({ id: days.id }).get();
-    const position = nextPosition(orm, meals, eq(meals.food_day_id, day.id));
+    if (!FoodDay.select({ id: table.id }).from(table).where(eq(table.id, id)).get()) return false;
+    const day = FoodDay.select({ id: days.id }).from(days).where(eq(days.date, date)).get()
+      ?? FoodDay.insert(days).values({ date }).returning({ id: days.id }).get();
+    const position = nextPosition(meals, eq(meals.food_day_id, day.id));
 
-    orm.insert(meals).values({ food_day_id: day.id, position,
+    FoodDay.insert(meals).values({ food_day_id: day.id, position,
       ...(kind === "product" ? { product_id: id } : { dish_id: id }) }).run();
     return true;
   });
@@ -82,13 +85,14 @@ export function removeEaten(date, mealId) {
 
   if (!result.valid) return say(result.problem);
 
-  return FoodDay.transaction(orm => {
-    const day = orm.select({ id: days.id }).from(days).where(eq(days.date, date));
-    const removed = orm.delete(meals).where(and(eq(meals.id, mealId), eq(meals.food_day_id, day)))
+  return FoodDay.transaction(() => {
+    const day = FoodDay.select({ id: days.id }).from(days).where(eq(days.date, date));
+    const removed = FoodDay.delete(meals)
+      .where(and(eq(meals.id, mealId), eq(meals.food_day_id, day)))
       .returning({ id: meals.id }).get();
 
     if (!removed) return false;
-    pruneDay(orm, date);
+    pruneDay(date);
     return true;
   });
 }
@@ -99,22 +103,22 @@ export function setFoodNote(date, text, dayId) {
   if (!result.valid) return say(result.problem);
   const note = result.value.text;
 
-  return FoodDay.transaction(orm => {
+  return FoodDay.transaction(() => {
     if (dayId != null) {
-      const updated = orm.update(days).set({ note })
+      const updated = FoodDay.updateTable(days).set({ note })
         .where(and(eq(days.id, dayId), eq(days.date, date))).returning({ id: days.id }).get();
 
       if (!updated) return false;
-    } else orm.insert(days).values({ date, note })
+    } else FoodDay.insert(days).values({ date, note })
       .onConflictDoUpdate({ target: days.date, set: { note } }).run();
-    if (!note) pruneDay(orm, date);
+    if (!note) pruneDay(date);
     return true;
   });
 }
 
 
-function writeMarks(orm, next) {
-  const current = orm.select().from(marks).where(isNotNull(marks.position)).all();
+function writeMarks(next) {
+  const current = FoodSettings.select().from(marks).where(isNotNull(marks.position)).all();
   const remaining = new Map(current.map(mark => [mark.id, mark]));
 
   for (const [position, { id, icon, name }] of next.entries()) {
@@ -122,12 +126,12 @@ function writeMarks(orm, next) {
     remaining.delete(id);
     if (old?.position === position && old.icon === icon && old.name === name) continue;
     const fields = { position, icon, name };
-    orm.insert(marks).values({ ...fields, id: id ?? undefined })
+    FoodSettings.insert(marks).values({ ...fields, id: id ?? undefined })
       .onConflictDoUpdate({ target: marks.id, set: fields }).run();
   }
 
   if (remaining.size)
-    orm.update(marks).set({ position: null })
+    FoodSettings.updateTable(marks).set({ position: null })
       .where(inArray(marks.id, [...remaining.keys()])).run();
 }
 
@@ -137,8 +141,9 @@ export function setTrainingTask(id) {
   if (!result.valid) return say(result.problem);
   const task = result.value;
 
-  return FoodSettings.transaction(orm => {
-    orm.update(settings).set({ training_task_id: task }).where(eq(settings.id, 1)).run();
+  return FoodSettings.transaction(() => {
+    FoodSettings.updateTable(settings)
+      .set({ training_task_id: task }).where(eq(settings.id, 1)).run();
     return true;
   });
 }
@@ -148,8 +153,8 @@ export function saveMarks(next) {
 
   if (!result.valid) return say(result.problem);
 
-  return FoodSettings.transaction(orm => {
-    writeMarks(orm, result.value);
+  return FoodSettings.transaction(() => {
+    writeMarks(result.value);
     return true;
   });
 }

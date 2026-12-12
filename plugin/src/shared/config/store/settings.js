@@ -31,7 +31,7 @@ class SettingsStore extends Store {
 
   watch() {
     Setting.watch(config => { Object.assign(this.state, config); }, () => this.apply(),
-      orm => SettingsStore.configuration(readConfig(orm)));
+      () => SettingsStore.configuration(readConfig()));
   }
 
   apply(values = undefined) { Object.assign(this.state, SettingsStore.configuration(values)); }

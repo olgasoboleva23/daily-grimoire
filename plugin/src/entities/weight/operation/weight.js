@@ -13,14 +13,14 @@ export function logWeight(typed, id) {
   if (!result.valid) return say(result.problem);
   const date = todayYmd(), kg = result.value;
 
-  return Measurement.transaction(orm => {
+  return Measurement.transaction(() => {
     // Imported history can have duplicates. Today's input edits the first measurement on that day.
-    const existing = id ?? orm.select({ id: weights.id }).from(weights)
+    const existing = id ?? Measurement.select({ id: weights.id }).from(weights)
       .where(eq(weights.date, date)).orderBy(weights.id).limit(1).get()?.id;
 
-    if (existing != null) return Boolean(orm.update(weights).set({ kg })
+    if (existing != null) return Boolean(Measurement.updateTable(weights).set({ kg })
       .where(and(eq(weights.id, existing), eq(weights.date, date))).returning().get());
-    orm.insert(weights).values({ date, kg }).run();
+    Measurement.insert(weights).values({ date, kg }).run();
     return true;
   });
 }

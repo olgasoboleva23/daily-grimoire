@@ -8,7 +8,7 @@ import { say } from "#/shared/ui/notice.js";
 
 export async function deleteTaskLine(t) {
   if (!t.isPool) return !!await editTaskLine(t, () => null, { isProjectTask });
-  return TaskEdit.transaction(async tables => {
+  return TaskEdit.transaction(tables => {
     const { id } = t;
     const record = tables.record(id);
 
@@ -19,7 +19,7 @@ export async function deleteTaskLine(t) {
 
     const hasLine = tables.copies(id, { includeArchived: true }).length > 0;
     const keepRecord = hasLine || tables.referencedBy(id).length
-      || isProjectTask(id, tables.orm);
+      || isProjectTask(id);
     const patch = keepRecord ? { pool: undefined } : null;
 
     return saveRecords({ [id]: patch }, { [id]: record }, tables);

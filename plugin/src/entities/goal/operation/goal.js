@@ -11,32 +11,32 @@ class GoalOperations extends RecordOperations {
   changedRecordMessage = "the goal changed meanwhile: open its window again";
   missingRecordMessage = "that goal is gone";
 
-  current(transaction, id, before) {
-    const goal = Goal.find(id, transaction);
+  current(id, before) {
+    const goal = Goal.find(id);
     const check = this.checkRecord(goal?.record, ok, { before });
 
     return check.valid || this.say(check.problem);
   }
 
   persist(id, fields, before, linkTasks) {
-    return this.apply(contract.goal(fields), value => Goal.transaction(transaction => {
+    return this.apply(contract.goal(fields), value => Goal.transaction(() => {
       const { perWeek, ...record } = contract.goalRecord(value);
       const values = { ...record, per_week: perWeek ?? null };
 
       if (id == null) {
-        const inserted = transaction.insert(goals)
-          .values({ ...values, key: value.key, position: nextPosition(transaction, goals) })
+        const inserted = Goal.insert(goals)
+          .values({ ...values, key: value.key, position: nextPosition(goals) })
           .onConflictDoUpdate({ target: goals.key, setWhere: eq(goals.is_deleted, true),
             set: { ...values, position: sql`excluded.position`, is_deleted: false } })
           .returning({ id: goals.id }).get();
 
         if (!inserted) return this.say("that goal key is taken");
       } else {
-        if (!this.current(transaction, id, before)) return false;
-        transaction.update(goals).set(values).where(eq(goals.id, id)).run();
+        if (!this.current(id, before)) return false;
+        Goal.updateTable(goals).set(values).where(eq(goals.id, id)).run();
       }
 
-      return !linkTasks || linkTasks(transaction);
+      return !linkTasks || linkTasks();
     }, linkTasks ? ["goals", "tasks"] : "goals"));
   }
 
@@ -45,9 +45,9 @@ class GoalOperations extends RecordOperations {
   saveGoal = (id, values, before, linkTasks) =>
     this.persist(id, { ...values, key: before.key }, before, linkTasks);
 
-  deleteGoal = (id, before) => Goal.transaction(transaction => {
-    if (!this.current(transaction, id, before)) return false;
-    transaction.update(goals).set({ is_deleted: true }).where(eq(goals.id, id)).run();
+  deleteGoal = (id, before) => Goal.transaction(() => {
+    if (!this.current(id, before)) return false;
+    Goal.updateTable(goals).set({ is_deleted: true }).where(eq(goals.id, id)).run();
     return true;
   });
 }

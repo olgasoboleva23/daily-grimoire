@@ -7,7 +7,7 @@ import { testDatabase } from "./stubs/database.mjs";
 
 test("the chart reads its inclusive dates and the two measurements needed for a sparse weekly change", async t => {
   await testDatabase(t);
-  const range = () => Measurement.read(orm => Measurement.readRange(orm, { from: "2026-03-01", to: "2026-03-31" }));
+  const range = () => Measurement.read(() => Measurement.readRange({ from: "2026-03-01", to: "2026-03-31" }));
   assert.deepEqual(await range(), []);
 
   const input = [
@@ -28,7 +28,7 @@ test("the chart reads its inclusive dates and the two measurements needed for a 
   assert.equal(new WeightLog(records).weekChange, -1);
   const expected = input.map(([id, date, kg]) => ({ id, date, kg })).sort((a, b) => a.date.localeCompare(b.date));
   assert.deepEqual(await Measurement.history(), expected);
-  assert.deepEqual(await Measurement.read(orm => Measurement.readRange(orm, { from: "2026-01-01", to: "2026-04-20" })), expected);
+  assert.deepEqual(await Measurement.read(() => Measurement.readRange({ from: "2026-01-01", to: "2026-04-20" })), expected);
 });
 
 test("a daily save updates the original ID and publishes only after writing the database", async t => {

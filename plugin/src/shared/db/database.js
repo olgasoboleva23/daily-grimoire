@@ -1,16 +1,7 @@
 // Publish a transaction after its SQLite image has been saved to the vault.
-import { drizzle } from "drizzle-orm/sql-js";
 import initSqlJs from "sql.js/dist/sql-wasm-browser.js";
 import wasmBinary from "sql.js/dist/sql-wasm-browser.wasm";
 import { serial } from "../vault/files.js";
-
-const ormByConnection = new WeakMap();
-
-/** @returns {import("drizzle-orm/sql-js").SQLJsDatabase} */
-export function ormFor(connection) {
-  if (!ormByConnection.has(connection)) ormByConnection.set(connection, drizzle(connection));
-  return ormByConnection.get(connection);
-}
 
 let engine;
 const sqlite = () => engine ??= initSqlJs({ wasmBinary });

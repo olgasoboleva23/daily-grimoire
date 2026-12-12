@@ -11,25 +11,27 @@ export class Preference extends RecordModel {
     return and(eq(preferences.kind, this.kind), eq(preferences.key, key));
   }
 
-  static all(transaction = undefined) {
-    return this.read(orm => {
-      const rows = orm.select({ key: this.table.key, value: this.table.value })
+  static all() {
+    return this.read(() => {
+      const rows = Preference.select({ key: this.table.key, value: this.table.value })
         .from(this.table).where(eq(preferences.kind, this.kind)).all();
 
       return Object.fromEntries(rows.map(({ key, value }) => [key, value]));
-    }, transaction);
+    });
   }
 
-  static patch(transaction, values) {
-    for (const [key, value] of Object.entries(values)) {
-      // A JSON null is a saved preference and the column disallows SQL NULL.
-      const encoded = value === null ? sql`'null'` : value;
-      transaction.insert(this.table).values({ kind: this.kind, key, value: encoded })
-        .onConflictDoUpdate({
-          target: [preferences.kind, preferences.key], set: { value: encoded },
-        }).run();
-    }
+  static patch(values) {
+    return this.write(() => {
+      for (const [key, value] of Object.entries(values)) {
+        // A JSON null is a saved preference and the column disallows SQL NULL.
+        const encoded = value === null ? sql`'null'` : value;
+        Preference.insert(this.table).values({ kind: this.kind, key, value: encoded })
+          .onConflictDoUpdate({
+            target: [preferences.kind, preferences.key], set: { value: encoded },
+          }).run();
+      }
 
-    return values;
+      return values;
+    });
   }
 }

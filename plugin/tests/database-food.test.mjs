@@ -63,7 +63,8 @@ test("food and tasks share a write queue; a failed save preserves the last publi
   assert.equal(taskStore.records.get(1).name, "First");
   const synced = image();
   let seen;
-  t.after(FoodDay.subscribe(orm => { seen = readFoodRange(orm, { from: date, to: date }); }));
+  t.after(FoodDay.watch(rows => { seen = rows; }, undefined,
+    () => readFoodRange({ from: date, to: date })));
   await FoodDay.read(() => {});
   const previous = seen;
   io.failing = 1;

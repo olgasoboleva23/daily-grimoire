@@ -1,3 +1,4 @@
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { eq } from "drizzle-orm";
 import { product_marks } from "#/shared/db/tables.js";
 // Market catalog writes, shopping list rows and purchase history.
@@ -250,7 +251,7 @@ test("invalid product fields leave both the catalog and the shopping list intact
 test("retained product marks keep their association IDs after removal and reorder", async t => {
   await testDatabase(t);
   const id = await addProduct({ name: "Tea", marks: [1, 2, 2, 3] });
-  const links = () => Product.read(orm => orm.select().from(product_marks)
+  const links = () => Product.read(() => RecordModel.select().from(product_marks)
     .where(eq(product_marks.product_id, id)).orderBy(product_marks.position).all());
   const [, firstB, secondB, c] = await links();
   const before = await ProductOperations.find(id);

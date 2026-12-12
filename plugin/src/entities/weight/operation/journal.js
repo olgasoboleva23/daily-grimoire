@@ -15,8 +15,8 @@ import {
 
 const active = sql`${journals.is_deleted} IS NOT 1`;
 
-function entriesFor(orm, id, from, to) {
-  const rows = orm.select({ id: entries.id, date: entries.date, level: entries.level,
+function entriesFor(id, from, to) {
+  const rows = Journal.select({ id: entries.id, date: entries.date, level: entries.level,
     label: reasons.label })
     .from(entries).leftJoin(selections, eq(selections.entry_id, entries.id))
     .leftJoin(reasons, eq(reasons.id, selections.reason_id))
@@ -34,39 +34,39 @@ function entriesFor(orm, id, from, to) {
 }
 
 export function readJournalHistory(id) {
-  return Journal.read(orm => entriesFor(orm, id));
+  return Journal.read(() => entriesFor(id));
 }
 
 /** @returns {JournalData[]} */
-export function readJournalRange(orm, { from, to, day, food = false } = {}) {
-  return orm.select().from(journals).where(active).all()
+export function readJournalRange({ from, to, day, food = false } = {}) {
+  return Journal.select().from(journals).where(active).all()
     .map(({ id, name, lag }) => {
       const start = from && food ? addDays(from, lag) : from;
       const end = to && food ? addDays(to, lag) : to;
-      const rows = entriesFor(orm, id, start ?? day, end ?? day);
-      const labels = orm.select({ label: reasons.label }).from(options)
+      const rows = entriesFor(id, start ?? day, end ?? day);
+      const labels = Journal.select({ label: reasons.label }).from(options)
         .innerJoin(reasons, eq(reasons.id, options.reason_id)).where(eq(options.journal_id, id))
         .orderBy(options.position).all();
 
       if (day && start && end && (day < start || day > end))
-        rows.push(...entriesFor(orm, id, day, day));
+        rows.push(...entriesFor(id, day, day));
       return { id, name, lag, reasons: labels.map(row => row.label),
         entries: new Map(rows.map(entry => [entry.date, entry])) };
     }).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function saveReasons(orm, table, owner, id, labels) {
+function saveReasons(table, owner, id, labels) {
   const wanted = [...new Set(labels)];
-  const stored = orm.select().from(reasons).where(inArray(reasons.label, wanted)).all();
+  const stored = Journal.select().from(reasons).where(inArray(reasons.label, wanted)).all();
   const byLabel = new Map(stored.map(row => [row.label, row.id]));
 
   for (const label of wanted) {
     if (!byLabel.has(label))
-      byLabel.set(label, orm.insert(reasons).values({ label }).returning().get().id);
+      byLabel.set(label, Journal.insert(reasons).values({ label }).returning().get().id);
   }
 
   const ids = labels.map(label => byLabel.get(label));
-  writeOrderedLinks(orm, table, owner, id, table.reason_id, ids);
+  writeOrderedLinks(table, owner, id, table.reason_id, ids);
 }
 
 export function createJournal(values) {
@@ -75,9 +75,10 @@ export function createJournal(values) {
   if (!result.valid) return say(result.problem);
   const { name, reasons: labels, lag } = result.value;
 
-  return Journal.transaction(orm => {
-    const { id } = orm.insert(journals).values({ name, lag }).returning({ id: journals.id }).get();
-    saveReasons(orm, options, options.journal_id, id, labels);
+  return Journal.transaction(() => {
+    const { id } = Journal.insert(journals).values({ name, lag })
+      .returning({ id: journals.id }).get();
+    saveReasons(options, options.journal_id, id, labels);
     return id;
   });
 }
@@ -88,27 +89,28 @@ export async function logBody(id, level, selectedReasons, date = todayYmd(), ent
   if (!result.valid) return say(result.problem);
   const labels = result.value.reasons;
 
-  return await Journal.transaction(orm => {
-    const journal = orm.select({ id: journals.id }).from(journals)
+  return await Journal.transaction(() => {
+    const journal = Journal.select({ id: journals.id }).from(journals)
       .where(and(eq(journals.id, id), active)).get();
 
     if (!journal) return false;
     const owner = and(eq(entries.journal_id, id), eq(entries.date, date));
-    const existing = orm.select().from(entries)
+    const existing = Journal.select().from(entries)
       .where(and(owner, entryId != null ? eq(entries.id, entryId) : undefined)).get();
 
     if (entryId != null && !existing) return false;
-    const row = existing ?? orm.insert(entries).values({ journal_id: id, date, level })
+    const row = existing ?? Journal.insert(entries).values({ journal_id: id, date, level })
       .returning({ id: entries.id }).get();
 
     if (existing && existing.level !== level)
-      orm.update(entries).set({ level }).where(eq(entries.id, row.id)).run();
-    saveReasons(orm, selections, selections.entry_id, row.id, labels);
+      Journal.updateTable(entries).set({ level }).where(eq(entries.id, row.id)).run();
+    saveReasons(selections, selections.entry_id, row.id, labels);
     return true;
   }) || say("that journal is gone");
 }
 
 export const removeJournal = async id =>
-  await Journal.transaction(orm =>
-    Boolean(orm.update(journals).set({ is_deleted: true }).where(and(eq(journals.id, id), active))
+  await Journal.transaction(() =>
+    Boolean(Journal.updateTable(journals)
+      .set({ is_deleted: true }).where(and(eq(journals.id, id), active))
     .returning({ id: journals.id }).get())) || say("that journal is gone");

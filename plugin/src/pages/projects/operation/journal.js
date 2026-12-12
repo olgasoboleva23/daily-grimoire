@@ -19,37 +19,37 @@ class JournalOperations extends RecordOperations {
       target: { kind: target_kind, id: target_id } };
   }
 
-  readNotes = transaction => JournalEntry.read(
-    orm => JournalEntry.all(orm).map(row => this.noteFields(row)), transaction);
+  readNotes = () => JournalEntry.read(
+    () => JournalEntry.all().map(row => this.noteFields(row)));
 
   addNote = async ({ owner = null, target, title = "", text = "", link = "",
     at = window.moment().format("YYYY-MM-DDTHH:mm") }) => {
     const result = contract.entry({ owner, target, title, text, link, at });
 
     return this.apply(result, ({ owner, target, ...fields }) =>
-      JournalEntry.transaction(transaction => transaction.insert(notes).values({ ...fields,
+      JournalEntry.transaction(() => JournalEntry.insert(notes).values({ ...fields,
         owner_kind: owner?.kind, owner_id: owner?.id,
         target_kind: target.kind, target_id: target.id,
       }).returning({ id: notes.id }).get().id), null);
   };
 
-  editNote = (id, fields, before) => JournalEntry.transaction(transaction => {
-    const current = JournalEntry.find(id, transaction);
+  editNote = (id, fields, before) => JournalEntry.transaction(() => {
+    const current = JournalEntry.find(id);
     const check = this.checkRecord(current, () => contract.edit(fields), { before });
 
     if (!check.valid) return this.say(check.problem);
-    transaction.update(notes).set(check.value).where(eq(notes.id, id)).run();
+    JournalEntry.updateTable(notes).set(check.value).where(eq(notes.id, id)).run();
     return true;
   });
 
-  removeNote = id => JournalEntry.transaction(transaction => !!transaction.delete(notes)
+  removeNote = id => JournalEntry.transaction(() => !!JournalEntry.delete(notes)
     .where(eq(notes.id, id))
     .returning({ id: notes.id }).get() || this.say(this.missingRecordMessage));
 
-  removeOwned = (transaction, id) => transaction.delete(notes)
+  removeOwned = (id) => JournalEntry.delete(notes)
     .where(and(eq(notes.owner_kind, "project"), eq(notes.owner_id, id))).run();
 
-  retarget = (transaction, stage, project) => transaction.update(notes)
+  retarget = (stage, project) => JournalEntry.updateTable(notes)
     .set({ target_kind: "project", target_id: project })
     .where(and(eq(notes.target_kind, "stage"), eq(notes.target_id, stage))).run();
 }

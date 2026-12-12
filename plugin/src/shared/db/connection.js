@@ -1,12 +1,12 @@
 import { DATABASE } from "../config/paths.js";
-import { VaultDatabase, ormFor } from "./database.js";
+import { VaultDatabase } from "./database.js";
 
 const watchers = new Set();
 let closing;
 
 export let database;
 
-export function observe(scope, onChange, onClose, select = orm => orm) {
+export function observe(scope, onChange, onClose, select = () => undefined) {
   const connection = database;
   const watcher = { scope, onChange, onClose, select, pending: Boolean(connection) };
   watchers.add(watcher);
@@ -14,7 +14,7 @@ export function observe(scope, onChange, onClose, select = orm => orm) {
     void connection.read(db => {
       if (watcher.pending && connection === database && watchers.has(watcher)) {
         watcher.pending = false;
-        onChange(select(ormFor(db)), { kind: "opened", scope: undefined });
+        onChange(select(db), { kind: "opened", scope: undefined });
       }
     }).catch(error => console.error(scope, error));
   }
@@ -25,12 +25,12 @@ export function observe(scope, onChange, onClose, select = orm => orm) {
 // Read and validate every affected model before making any of its values visible.
 export function preparePublication(db, scope, kind) {
   const scopes = Array.isArray(scope) ? scope : [scope];
-  const orm = ormFor(db), event = { kind, scope };
+  const event = { kind, scope };
   const updates = [];
 
   for (const watcher of watchers) {
     if (scope && watcher.scope && !scopes.includes(watcher.scope)) continue;
-    updates.push({ watcher, value: watcher.select(orm) });
+    updates.push({ watcher, value: watcher.select(db) });
   }
 
   return () => {

@@ -31,7 +31,7 @@ test("two timer cards start from the same saved session after a scoped write", a
   const { usePomodoroStore } = await import("#/widgets/pomodoro/model/store/pomodoro.js");
   const pomodoroStore = usePomodoroStore();
   const reads = t.mock.method(Pomodoro, "all");
-  await Pomodoro.transaction(orm => Pomodoro.patch(orm, { mini: false }));
+  await Pomodoro.transaction(() => Pomodoro.patch({ mini: false }));
   const [first, second] = await Promise.all([pomodoroStore.loadSession(), pomodoroStore.loadSession()]);
 
   assert.equal(first.saved.mini, false);
@@ -59,18 +59,18 @@ test("▶ runs the clock, a second later the time moves; ⏸ stops it; ↺ start
 test("sync restores the changed timer and layout, while a replacement with the same timer keeps it running", async () => {
   const remote = { settings: { focusMin: 34 }, mini: false,
     current: { date: "2027-01-15", sessionType: "focus", elapsed: 60000, sessions: 2 } };
-  await Pomodoro.transaction(orm => Pomodoro.patch(orm, remote));
+  await Pomodoro.transaction(() => Pomodoro.patch(remote));
   const remoteImage = fixture.image();
   const { w } = draw();
   try {
     await w.find(".ui-pomodoro__btn--play").trigger("click"); await saved();
-    await Pomodoro.transaction(orm => Pomodoro.patch(orm, { mini: true }));
+    await Pomodoro.transaction(() => Pomodoro.patch({ mini: true }));
     const current = (await Pomodoro.all()).current;
-    await Pomodoro.transaction(orm => Pomodoro.patch(orm, {
+    await Pomodoro.transaction(() => Pomodoro.patch({
       current: Object.fromEntries(Object.entries(current).reverse()),
     }), "fixture");
     const running = fixture.image();
-    await Pomodoro.transaction(orm => Pomodoro.patch(orm, { other: 1 }), "fixture");
+    await Pomodoro.transaction(() => Pomodoro.patch({ other: 1 }), "fixture");
     fixture.files[DATABASE] = running;
     await database.refresh();
     mock.timers.tick(2000); await nextTick();

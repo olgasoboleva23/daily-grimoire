@@ -9,7 +9,7 @@ export async function storedConfig() {
 }
 
 // Seed invalid stored values without running the application-level settings contract.
-export function writeRawSettings(orm, values) {
-  Setting.patch(orm, values);
+export function writeRawSettings(values) {
+  Setting.patch(values);
   return true;
 }

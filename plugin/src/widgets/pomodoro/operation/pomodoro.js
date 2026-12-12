@@ -39,8 +39,8 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
     const sessions = unsaved.splice(0);
 
     try {
-      await Pomodoro.transaction(transaction => {
-        const row = transaction.select({ stats: Pomodoro.table.value }).from(Pomodoro.table)
+      await Pomodoro.transaction(() => {
+        const row = Pomodoro.select({ stats: Pomodoro.table.value }).from(Pomodoro.table)
           .where(Pomodoro.byKey("stats")).get();
         const data = /** @type {PomodoroData} */ (row ?? {});
         const today = todayYmd();
@@ -52,7 +52,7 @@ export function save({ settings, current, mini }, min = 0, kind = "focus") {
         if (settings !== undefined) patch.settings = settings;
         if (current !== undefined) patch.current = current;
         if (mini !== undefined) patch.mini = mini;
-        return Pomodoro.patch(transaction, patch);
+        return Pomodoro.patch(patch);
       });
     } catch (e) {
       unsaved.unshift(...sessions);

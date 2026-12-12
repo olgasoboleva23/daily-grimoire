@@ -12,8 +12,8 @@ import { Product } from "../model/product.js";
 export const adding = serial();
 
 export class ProductOperations extends RecordOperations {
-  static readAll(orm, condition) {
-    const rows = orm.select({ product: products, mark: marksTable.mark_id }).from(products)
+  static readAll(condition) {
+    const rows = Product.select({ product: products, mark: marksTable.mark_id }).from(products)
       .leftJoin(marksTable, eq(marksTable.product_id, products.id)).where(condition)
       .orderBy(sql`${products}.rowid`, marksTable.position).all();
     const records = new Map();
@@ -28,40 +28,40 @@ export class ProductOperations extends RecordOperations {
     return Object.fromEntries(records);
   }
 
-  static saveRecord(orm, id, record, current) {
+  static saveRecord(id, record, current) {
     const { name, type, deleted, marks } = record;
     const fields = {
       name, type, is_archived: deleted ?? null,
     };
 
-    if (current) orm.update(products).set(fields).where(eq(products.id, id)).run();
-    else id = orm.insert(products).values({ id, ...fields })
+    if (current) Product.updateTable(products).set(fields).where(eq(products.id, id)).run();
+    else id = Product.insert(products).values({ id, ...fields })
       .returning({ id: products.id }).get().id;
 
     if (!isEqual(current?.marks, marks))
-      writeOrderedLinks(orm, marksTable, marksTable.product_id, id, marksTable.mark_id,
+      writeOrderedLinks(marksTable, marksTable.product_id, id, marksTable.mark_id,
         marks ?? []);
     return id;
   }
 
   static find(id) {
-    return Product.read(orm => this.readAll(orm, and(eq(products.id, id), Product.available))[id]
+    return Product.read(() => this.readAll(and(eq(products.id, id), Product.available))[id]
       ?? null);
   }
 
   async #add(record, reuseName = false) {
     let id;
 
-    await Product.transaction(orm => {
+    await Product.transaction(() => {
       if (reuseName) {
-        const active = orm.select({ id: products.id, name: products.name }).from(products)
+        const active = Product.select({ id: products.id, name: products.name }).from(products)
           .where(Product.available).orderBy(sql`rowid`).all();
         const name = record.name.trim().toLowerCase();
         id = active.find(row => row.name.trim().toLowerCase() === name)?.id;
         if (id) return false;
       }
 
-      id = ProductOperations.saveRecord(orm, undefined, record);
+      id = ProductOperations.saveRecord(undefined, record);
       return true;
     });
     return id;
@@ -76,8 +76,8 @@ export class ProductOperations extends RecordOperations {
 
   editProduct = async (id, values, before) => {
     let problem;
-    const saved = await Product.transaction(orm => {
-      const current = ProductOperations.readAll(orm, eq(products.id, id))[id];
+    const saved = await Product.transaction(() => {
+      const current = ProductOperations.readAll(eq(products.id, id))[id];
 
       if (!current || current.deleted || !RecordOperations.matches(current, before)) return false;
       const result = contract.product(values);
@@ -85,7 +85,7 @@ export class ProductOperations extends RecordOperations {
       if (result.valid) {
         const record = contract.catalogRecord(result.value, current);
 
-        ProductOperations.saveRecord(orm, id, record, current);
+        ProductOperations.saveRecord(id, record, current);
         return true;
       }
 

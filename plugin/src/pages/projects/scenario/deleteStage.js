@@ -6,10 +6,10 @@ import { removeUndatedLines } from "#/entities/task/index.js";
 import { retarget } from "../operation/journal.js";
 
 export async function deleteStage(key, before, { deleteTasks }) {
-  const candidates = await Project.transaction(transaction => {
-    const result = removeStageRecord(transaction, key, before, deleteTasks);
+  const candidates = await Project.transaction(() => {
+    const result = removeStageRecord(key, before, deleteTasks);
 
-    if (result) retarget(transaction, before.id, key);
+    if (result) retarget(before.id, key);
     return result;
   }, ["projects", "projectNotes"]);
 

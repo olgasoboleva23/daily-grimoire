@@ -9,25 +9,28 @@ export class Measurement extends RecordModel {
 
   // Older journals can contain multiple measurements on a date. Their insertion order
   // matches the original file, including which record supplies the latest value.
-  static readRange(orm, { from, to }) {
-    const newest = where => orm.select().from(weights).where(where)
-      .orderBy(desc(weights.date), desc(weights.id)).limit(1).get();
-    const latest = newest();
+  static readRange({ from, to }) {
+    return Measurement.read(() => {
+      const newest = where => Measurement.select().from(weights).where(where)
+        .orderBy(desc(weights.date), desc(weights.id)).limit(1).get();
+      const latest = newest();
 
-    if (!latest) return [];
-    const rows = orm.select().from(weights).where(between(weights.date, from, to))
-      .orderBy(weights.date, weights.id).all();
-    const prior = newest(lte(weights.date, addDays(latest.date, -7)));
+      if (!latest) return [];
+      const rows = Measurement.select().from(weights).where(between(weights.date, from, to))
+        .orderBy(weights.date, weights.id).all();
+      const prior = newest(lte(weights.date, addDays(latest.date, -7)));
 
-    for (const row of [prior, latest]) {
-      if (row && !(row.date >= from && row.date <= to)) rows.push(row);
-    }
+      for (const row of [prior, latest]) {
+        if (row && !(row.date >= from && row.date <= to)) rows.push(row);
+      }
 
-    return rows.sort((a, b) => a.date.localeCompare(b.date));
+      return rows.sort((a, b) => a.date.localeCompare(b.date));
+    });
   }
 
   /** @returns {Promise<{ id: number, date: string, kg: number }[]>} */
   static history() {
-    return this.read(orm => orm.select().from(weights).orderBy(weights.date, weights.id).all());
+    return this.read(() => Measurement.select()
+      .from(weights).orderBy(weights.date, weights.id).all());
   }
 }

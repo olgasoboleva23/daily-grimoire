@@ -11,7 +11,7 @@ import {
 // A dated task saves its occurrences and any new child definitions in the same transaction.
 export const saveNewTask = (...args) => TaskEdit.transaction(tables => saveNew(tables, ...args));
 
-async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
+function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   const parsed = tables.allRecords();
   const final = new Task(result.split("\n", 1)[0]).words || name;
   const same = id => !parsed[id]?.archived &&
@@ -40,7 +40,7 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
     return id;
   };
 
-  if (pick.pool) return await saveRecords(patches, null, tables) && saved();
+  if (pick.pool) return saveRecords(patches, null, tables) && saved();
   let variant;
 
   try {
@@ -52,7 +52,7 @@ async function saveNew(tables, name, pick, result, oldId = null, onSaved) {
   }
 
   if (variant !== null) patch.current_variant = variant;
-  if (!await saveRecords(patches, null, tables)) return false;
+  if (!saveRecords(patches, null, tables)) return false;
   const treeRecords = tables.allRecords();
   tables.replace([], back.line.split("\n").flatMap(line => withSubtasks(line, id, treeRecords)));
   return saved();

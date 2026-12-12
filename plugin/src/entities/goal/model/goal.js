@@ -9,18 +9,18 @@ export class Goal extends RecordModel {
   static columns = { id: goals.id, key: goals.key, name: goals.name, days: goals.days,
     perWeek: goals.per_week, min: goals.min, plan: goals.plan, remind: goals.remind };
 
-  static all(transaction = undefined) {
-    return this.read(orm => orm.select(this.columns).from(goals).where(eq(goals.is_deleted, false))
-      .orderBy(goals.position).all().map(row => new Goal(row, row.id)), transaction);
+  static all() {
+    return this.read(() => Goal.select(this.columns).from(goals).where(eq(goals.is_deleted, false))
+      .orderBy(goals.position).all().map(row => new Goal(row, row.id)));
   }
 
-  static find(id, transaction) {
-    return this.read(orm => {
-      const row = orm.select(this.columns).from(goals)
+  static find(id) {
+    return this.read(() => {
+      const row = Goal.select(this.columns).from(goals)
         .where(and(eq(goals.id, id), eq(goals.is_deleted, false))).get();
 
       return row && new Goal(row, row.id);
-    }, transaction);
+    });
   }
 
   get key() { return this.record.key; }

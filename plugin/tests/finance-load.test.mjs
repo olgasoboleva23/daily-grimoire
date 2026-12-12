@@ -67,8 +67,8 @@ test("Finance reads the synced budget for the same category as the ledger entry"
   const month = "2026-09";
   const fixture = ledgerVault({ [`${LEDGER}/${month}.md`]: head + row("2026-09-02", "-300") });
   const { image, files, app } = await testDatabase(t, fixture);
-  const budget = value => FinanceRule.transaction(orm =>
-    FinanceRule.patch(orm, { budgets: { Food: value } }));
+  const budget = value => FinanceRule.transaction(() =>
+    FinanceRule.patch({ budgets: { Food: value } }));
 
   await budget(200);
   const synced = image();

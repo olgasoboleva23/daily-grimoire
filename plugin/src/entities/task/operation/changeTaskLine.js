@@ -12,7 +12,7 @@ import { changeSubtasks } from "./subtasks.js";
 export const editTaskLine = (task, fn, options = {}) =>
   TaskEdit.transaction(tables => changeTaskLine(task, fn, {}, options, tables));
 
-export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, tables) {
+export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, tables) {
   const { id, src } = t;
   const all = tables.allRecords(), record = all[id];
   const family = tables.group(src.dbId);
@@ -57,8 +57,8 @@ export async function changeTaskLine(t, fn, patch, { expected, isProjectTask, sk
     if (isProjectTask && result === null && record && !record.pool && !record.archived
       && !tables.copies(id, { includeArchived: true }).length
       && !Object.values(all).some(r => r.subtasks?.includes(id))
-      && !isProjectTask(id, tables.orm)) patches[id] = null;
-    if (Object.keys(patches).length && !await saveRecords(patches, null, tables)) return false;
+      && !isProjectTask(id)) patches[id] = null;
+    if (Object.keys(patches).length && !saveRecords(patches, null, tables)) return false;
     return tables.undo(isProjectTask);
   } catch (error) {
     if (!(error instanceof VariantProblem || error instanceof TasksUnavailable)) throw error;

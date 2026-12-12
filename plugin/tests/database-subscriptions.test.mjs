@@ -22,37 +22,47 @@ function observeModels(t) {
   return () => [...changes];
 }
 
-test("reads, writes and notifications share one ORM until SQLite replaces the connection", async t => {
+test("model reads see the active write, a synced replacement and recovery after a failed save", async t => {
   const { files, image, io } = await testDatabase(t);
   const empty = image();
-  const current = () => FoodDay.read(orm => orm);
-  const opened = await current();
-  let notified;
   const events = [];
-  t.after(FoodDay.subscribe((orm, event) => { notified = orm; events.push(event.kind); }));
-
-  await FoodDay.transaction(orm => {
-    assert.equal(orm, opened);
+  t.after(FoodDay.watch((rows, event) => { events.push([event.kind, rows.map(row => row.note)]); }, () => {}));
+  await FoodDay.transaction(() => {
+    FoodDay.insert(FoodDay.table).values({ date: "2026-12-11", note: "first" }).run();
+    assert.equal(FoodDay.all()[0].note, "first");
     return true;
   });
-  assert.equal(notified, opened);
-  await setFoodNote("2026-12-11", "first");
-  assert.equal(await current(), opened);
+  assert.equal((await FoodDay.all())[0].note, "first");
 
   files[DATABASE] = empty;
   await database.refresh();
-  const synced = await current();
-  assert.notEqual(synced, opened);
-  assert.equal(notified, synced);
+  assert.deepEqual(await FoodDay.all(), []);
 
   io.failing = 1;
   await assert.rejects(setFoodNote("2026-12-11", "retry"), /disk/);
-  const restored = await current();
-  assert.notEqual(restored, synced);
+  assert.deepEqual(await FoodDay.all(), []);
   await setFoodNote("2026-12-11", "retry");
-  assert.equal(notified, restored);
-  assert.equal(await current(), restored);
-  assert.deepEqual(events, ["opened", "saved", "saved", "fileReplaced", "saved"]);
+  assert.deepEqual(events, [
+    ["opened", []], ["saved", ["first"]], ["fileReplaced", []], ["saved", ["retry"]],
+  ]);
+});
+
+test("a model read from another tab waits for the vault save and sees the last saved rows", async t => {
+  const { app } = await testDatabase(t);
+  await setFoodNote("2026-12-11", "saved");
+  const started = Promise.withResolvers(), release = Promise.withResolvers();
+  t.mock.method(app.vault, "modifyBinary", async () => {
+    started.resolve();
+    await release.promise;
+    throw new Error("disk");
+  });
+
+  const save = setFoodNote("2026-12-11", "edited");
+  await started.promise;
+  const rows = FoodDay.all();
+  release.resolve();
+  await assert.rejects(save, /disk/);
+  assert.equal((await rows)[0].note, "saved");
 });
 
 test("a food save refreshes only Food; replacing the file and reopening refresh all stores once", async t => {

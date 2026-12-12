@@ -85,32 +85,32 @@ export const readMeasurements = () => database.read(db => {
   return { weights, journals };
 });
 
-function saveShoppingEntry(orm, id, record) {
+function saveShoppingEntry(id, record) {
   const fields = { product_id: record.item, purchased_on: record.done ?? null };
 
-  orm.insert(entries).values({ id, ...fields })
+  RecordModel.insert(entries).values({ id, ...fields })
     .onConflictDoUpdate({ target: entries.id, set: fields }).run();
-  orm.delete(needs).where(eq(needs.list_id, id)).run();
+  RecordModel.delete(needs).where(eq(needs.list_id, id)).run();
   record.needs?.forEach(({ dish, amount }, position) =>
-    orm.insert(needs).values({ list_id: id, position, dish, amount }).run());
+    RecordModel.insert(needs).values({ list_id: id, position, dish, amount }).run());
 }
 
 export async function seedMarket({ products = {}, dishes = {}, list = {} } = {}) {
-  await RecordModel.transaction(orm => {
+  await RecordModel.transaction(() => {
     for (const [id, record] of Object.entries(products)) {
       const key = Number(id);
-      const before = ProductOperations.readAll(orm, eq(productTable.id, key))[id];
+      const before = ProductOperations.readAll(eq(productTable.id, key))[id];
 
-      ProductOperations.saveRecord(orm, key, record, before);
+      ProductOperations.saveRecord(key, record, before);
     }
-    for (const [id, record] of Object.entries(dishes)) DishOperations.saveRecord(orm, Number(id), record);
-    for (const [id, record] of Object.entries(list)) saveShoppingEntry(orm, Number(id), record);
+    for (const [id, record] of Object.entries(dishes)) DishOperations.saveRecord(Number(id), record);
+    for (const [id, record] of Object.entries(list)) saveShoppingEntry(Number(id), record);
     return true;
   });
 }
 
-export const readMarketRows = () => RecordModel.read(orm => ({
-  products: ProductOperations.readAll(orm),
-  list: MarketItemOperations.readAll(orm),
-  dishes: Object.fromEntries(DishOperations.readAll(orm).map(({ id, record }) => [id, record])),
+export const readMarketRows = () => RecordModel.read(() => ({
+  products: ProductOperations.readAll(),
+  list: MarketItemOperations.readAll(),
+  dishes: Object.fromEntries(DishOperations.readAll().map(({ id, record }) => [id, record])),
 }));

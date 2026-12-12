@@ -23,10 +23,10 @@ export class DishOperations extends RecordOperations {
   missingRecordMessage = changed;
   changedRecordMessage = changed;
 
-  static readAll(orm, condition) {
-    const replacementUse = orm.select({ id: replacementTable.id }).from(replacementTable)
+  static readAll(condition) {
+    const replacementUse = Dish.select({ id: replacementTable.id }).from(replacementTable)
       .where(eq(replacementTable.alternative_id, ingredientTable.id));
-    const rows = orm.select({
+    const rows = Dish.select({
       recipe: recipeTable, type: types.key, main: ingredientTable, alternative,
     })
       .from(recipeTable).leftJoin(types, eq(types.id, recipeTable.dish_type_id))
@@ -70,8 +70,10 @@ export class DishOperations extends RecordOperations {
     return { id, item, amount: Object.fromEntries(fields.filter(([, field]) => field !== null)) };
   }
 
-  static #writeIngredients(orm, id, ingredients) {
-    const rows = orm.select({ ingredient: ingredientTable, parent: replacementTable.ingredient_id })
+  static #writeIngredients(id, ingredients) {
+    const rows = Dish.select({
+      ingredient: ingredientTable, parent: replacementTable.ingredient_id,
+    })
       .from(ingredientTable).leftJoin(replacementTable,
         eq(replacementTable.alternative_id, ingredientTable.id))
       .where(eq(ingredientTable.dish_id, id)).all();
@@ -82,14 +84,14 @@ export class DishOperations extends RecordOperations {
         amount_text: amount?.text ?? null,
         is_approximate: amount?.approximate ?? null };
 
-      if (rowId == null) return orm.insert(ingredientTable).values({ dish_id: id, ...fields })
+      if (rowId == null) return Dish.insert(ingredientTable).values({ dish_id: id, ...fields })
         .returning({ id: ingredientTable.id }).get().id;
       const old = existing.get(rowId);
 
       if (!old || old.parent !== parent) throw new Error(changedIngredient);
       existing.delete(rowId);
       if (Object.entries(fields).some(([key, value]) => old.ingredient[key] !== value))
-        orm.update(ingredientTable).set(fields).where(eq(ingredientTable.id, rowId)).run();
+        Dish.updateTable(ingredientTable).set(fields).where(eq(ingredientTable.id, rowId)).run();
       return rowId;
     };
 
@@ -101,12 +103,12 @@ export class DishOperations extends RecordOperations {
           const alternative_id = save(choice, ingredient_id);
 
           if (choice.id == null)
-            orm.insert(replacementTable).values({ ingredient_id, alternative_id }).run();
+            Dish.insert(replacementTable).values({ ingredient_id, alternative_id }).run();
         }
       }
 
       if (existing.size)
-        orm.delete(ingredientTable).where(inArray(ingredientTable.id, [...existing.keys()])).run();
+        Dish.delete(ingredientTable).where(inArray(ingredientTable.id, [...existing.keys()])).run();
     } catch (error) {
       const cause = error.cause ?? error;
 
@@ -116,29 +118,29 @@ export class DishOperations extends RecordOperations {
     }
   }
 
-  static saveRecord(orm, id, record) {
+  static saveRecord(id, record) {
     const { name, type, link = null, deleted = null } = record;
     let dish_type_id = null;
 
     if (type != null) {
-      const existing = orm.select({ id: types.id }).from(types).where(eq(types.key, type)).get();
-      dish_type_id = existing?.id ?? orm.insert(types).values({ key: type })
+      const existing = Dish.select({ id: types.id }).from(types).where(eq(types.key, type)).get();
+      dish_type_id = existing?.id ?? Dish.insert(types).values({ key: type })
         .returning({ id: types.id }).get().id;
     }
 
     const fields = { name, dish_type_id, link,
       is_archived: deleted };
-    const row = orm.insert(recipeTable).values({ id, ...fields })
+    const row = Dish.insert(recipeTable).values({ id, ...fields })
       .onConflictDoUpdate({ target: recipeTable.id, set: fields })
       .returning({ id: recipeTable.id }).get();
 
-    this.#writeIngredients(orm, row.id, record.ingredients);
+    this.#writeIngredients(row.id, record.ingredients);
     return row.id;
   }
 
   static find(id) {
-    return Dish.read(orm => {
-      const [dish] = this.readAll(orm, and(eq(recipeTable.id, id), Dish.available));
+    return Dish.read(() => {
+      const [dish] = this.readAll(and(eq(recipeTable.id, id), Dish.available));
 
       return dish?.record ?? null;
     });
@@ -154,7 +156,7 @@ export class DishOperations extends RecordOperations {
   }
 
   addDish = values => this.#save(() => this.apply(contract.dish(values), value =>
-    Dish.transaction(orm => DishOperations.saveRecord(orm, undefined, value)), null), null);
+    Dish.transaction(() => DishOperations.saveRecord(undefined, value)), null), null);
 
   editDish = (id, values, { before, offeredTypes } = {}) => {
     const check = current => {
@@ -168,13 +170,13 @@ export class DishOperations extends RecordOperations {
     let problem;
 
     return this.#save(async () => {
-      const saved = await Dish.transaction(orm => {
-        const [dish] = DishOperations.readAll(orm, eq(recipeTable.id, id));
+      const saved = await Dish.transaction(() => {
+        const [dish] = DishOperations.readAll(eq(recipeTable.id, id));
         const current = dish?.record;
         const result = this.checkRecord(current, check, before ? { before } : {});
 
         if (result.valid) {
-          DishOperations.saveRecord(orm, id, { ...current, ...result.value });
+          DishOperations.saveRecord(id, { ...current, ...result.value });
           return true;
         }
 

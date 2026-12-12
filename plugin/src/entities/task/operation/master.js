@@ -10,7 +10,7 @@ export const removeUndatedLines = (candidates, isProjectTask) => TaskEdit.transa
   const removed = new Set();
 
   for (const id of candidates) {
-    if (isProjectTask(id, tables.orm)) continue;
+    if (isProjectTask(id)) continue;
     for (const row of tables.copies(id)) {
       const task = new Task(row.raw);
 

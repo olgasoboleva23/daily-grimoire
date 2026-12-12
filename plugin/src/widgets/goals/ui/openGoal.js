@@ -21,7 +21,7 @@ export function openGoal(goal) {
       ...linked.filter(id => !selected.includes(id)).map(id => ({ id, from: key, to: null })),
     ];
 
-    const linkTasks = changes.length ? reader => changeGoalLinks(reader, changes) : undefined;
+    const linkTasks = changes.length ? () => changeGoalLinks(changes) : undefined;
 
     return goal ? saveGoal(goal.id, input, goal.record, linkTasks) : addGoal(input, linkTasks);
   };

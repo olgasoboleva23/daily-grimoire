@@ -7,31 +7,35 @@ export class DishType extends RecordModel {
   static scope = "settings";
   static table = dish_types;
 
-  static all(transaction = undefined) {
-    return this.read(orm => orm.select().from(dish_types).where(isNotNull(dish_types.position))
+  static all() {
+    return this.read(() => DishType.select().from(dish_types).where(isNotNull(dish_types.position))
       .orderBy(dish_types.position).all()
-      .map(({ id, key, name, extra }) => ({ ...extra, id, key, name })), transaction);
+      .map(({ id, key, name, extra }) => ({ ...extra, id, key, name })));
   }
 
-  static replace(transaction, rows) {
-    // Releasing the old positions allows two tabs to swap their UNIQUE positions.
-    transaction.update(dish_types).set({ position: null })
-      .where(isNotNull(dish_types.position)).run();
-    for (const [position, { id, key, name, ...extra }] of rows.entries()) {
-      const fields = { name, position, ...(Object.keys(extra).length && { extra }) };
+  static replace(rows) {
+    return this.write(() => {
+      // Releasing the old positions allows two tabs to swap their UNIQUE positions.
+      DishType.updateTable(dish_types).set({ position: null })
+        .where(isNotNull(dish_types.position)).run();
+      for (const [position, { id, key, name, ...extra }] of rows.entries()) {
+        const fields = { name, position, ...(Object.keys(extra).length && { extra }) };
 
-      // Changing an existing key creates or reactivates the tab for that key. Recipes keep theirs.
-      if (id) {
-        const updated = transaction.update(dish_types).set(fields)
-          .where(and(eq(dish_types.id, id), eq(dish_types.key, key)))
-          .returning({ id: dish_types.id }).get();
+        // Renaming a key reuses or creates its tab. Recipes keep their original key.
+        if (id) {
+          const updated = DishType.updateTable(dish_types).set(fields)
+            .where(and(eq(dish_types.id, id), eq(dish_types.key, key)))
+            .returning({ id: dish_types.id }).get();
 
-        if (updated) continue;
+          if (updated) continue;
+        }
+
+        DishType.insert(dish_types).values({ key, ...fields }).onConflictDoUpdate({
+          target: dish_types.key, set: fields,
+        }).run();
       }
 
-      transaction.insert(dish_types).values({ key, ...fields }).onConflictDoUpdate({
-        target: dish_types.key, set: fields,
-      }).run();
-    }
+      return true;
+    });
   }
 }

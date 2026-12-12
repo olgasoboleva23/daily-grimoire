@@ -20,15 +20,15 @@ export const areaMoves = (v, areas = settingsAreas(v.areas)) => {
 
 export async function saveSettings(values) {
   const scopes = ["settings"];
-  const saved = await Setting.transaction(transaction => {
+  const saved = await Setting.transaction(() => {
     const problem = settingsProblem(values, taskStore.records, settingsStore);
 
     if (problem) return say(`Settings not saved: ${problem}`);
     const patch = toConfig(values);
-    const moved = moveAreas(transaction, areaMoves(values, patch.areas));
+    const moved = moveAreas(areaMoves(values, patch.areas));
 
     if (moved) scopes.push("tasks");
-    patchConfig(transaction, patch);
+    patchConfig(patch);
     return { moved };
   }, scopes);
 

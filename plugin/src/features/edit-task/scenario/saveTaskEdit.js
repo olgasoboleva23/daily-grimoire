@@ -8,7 +8,7 @@ import {
 
 export async function saveTaskEdit(t, { record, line }, pick, edited) {
   if (!t.isPool && !edited) return;
-  return TaskEdit.transaction(async tables => {
+  return TaskEdit.transaction(tables => {
     const { id } = t;
     const name = t.isPool ? pick.name || t.name : taskLine.fromEditor(edited, id).name || t.name;
     const prepared = SubtaskDrafts.prepare(pick, tables, name);
@@ -24,7 +24,7 @@ export async function saveTaskEdit(t, { record, line }, pick, edited) {
     if ("pool" in pick) patch.pool = pick.pool || undefined;
     if (t.isPool) {
       if (pick.name) patch.name = pick.name;
-      const saved = await saveRecords({ [id]: patch }, { [id]: record }, tables);
+      const saved = saveRecords({ [id]: patch }, { [id]: record }, tables);
 
       return saved && tables.undo(isProjectTask);
     }

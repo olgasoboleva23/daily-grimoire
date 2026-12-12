@@ -1,10 +1,8 @@
 import { seedRecords } from "./stubs/records.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { drizzle } from "drizzle-orm/sql-js";
 import initSqlJs from "sql.js";
 import { useSettingsStore, saveConfig, DATABASE } from "#/shared/config/index.js";
-import { writeRawSettings } from "./stubs/preferences.mjs";
 import { database } from "#/shared/db/connection.js";
 import { CycleLog } from "#/entities/cycle/model/cycleLog.js";
 import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
@@ -101,9 +99,9 @@ test("a broken stored configuration keeps active settings until a valid replacem
   const previous = settingsStore.cycle;
   const db = new (await initSqlJs()).Database(new Uint8Array(image()));
   try {
-    writeRawSettings(drizzle(db), {
-      theme: "da2", cycle: { period: 9 }, areas: [null],
-    });
+    for (const [key, value] of Object.entries({ theme: "da2", cycle: { period: 9 }, areas: [null] }))
+      db.run("INSERT INTO preferences(kind,key,value) VALUES ('settings',?,?) " +
+        "ON CONFLICT(kind,key) DO UPDATE SET value=excluded.value", [key, JSON.stringify(value)]);
     files[DATABASE] = db.export().buffer;
   } finally { db.close(); }
   await assert.rejects(database.refresh());

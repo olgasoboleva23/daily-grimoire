@@ -11,18 +11,16 @@ import { Task } from "../model/task.js";
 import { TaskOperations } from "./task.js";
 
 export class TaskEdit {
-  constructor(orm) { this.orm = orm; }
-
-  static read(select) { return TaskDefinition.read(orm => select(new TaskEdit(orm))); }
+  static read(select) { return TaskDefinition.read(() => select(new TaskEdit())); }
   static transaction(change) {
-    return TaskDefinition.transaction(transaction => change(new TaskEdit(transaction)));
+    return TaskDefinition.transaction(() => change(new TaskEdit()));
   }
 
   #recordsBefore = new Map();
   #rowsBefore = new Map();
 
   record(id) {
-    const row = id && TaskOperations.readRecords(this.orm, id)[0];
+    const row = id && TaskOperations.readRecords(id)[0];
 
     if (!row) return undefined;
     const { id: _id, ...fields } = row;
@@ -44,7 +42,7 @@ export class TaskEdit {
         if (!isEqual(tables.record(id), after)) return false;
         if (!before && (tables.referencedBy(id).some(owner =>
           !changed.has(owner) || changed.get(owner)?.subtasks?.includes(id))
-          || checkProject && checkProject(id, tables.orm)
+          || checkProject && checkProject(id)
           || tables.copies(id, { includeArchived: true })
             .some(row => !rows.some(([key]) => key === row.id)))) return false;
       }
@@ -59,7 +57,7 @@ export class TaskEdit {
       }
 
       for (const [id] of rows)
-        tables.orm.delete(occurrences).where(eq(occurrences.id, id)).run();
+        TaskOccurrence.delete(occurrences).where(eq(occurrences.id, id)).run();
       for (const [, before, after] of rows) {
         if (!before) continue;
         tables.insert(before, before.parent, after?.position ?? before.position, before.id);
@@ -81,22 +79,22 @@ export class TaskEdit {
   }
 
   referencedBy(child) {
-    return this.orm.select({ task_id: subtasks.task_id }).from(subtasks)
+    return TaskDefinition.select({ task_id: subtasks.task_id }).from(subtasks)
       .where(eq(subtasks.child_id, child)).all().map(row => row.task_id);
   }
 
   children(parent) {
-    return this.orm.select({ id: occurrences.id }).from(occurrences)
+    return TaskOccurrence.select({ id: occurrences.id }).from(occurrences)
       .where(parent === null ? isNull(occurrences.parent) : eq(occurrences.parent, parent)).all();
   }
 
   allRecords() {
-    return Object.fromEntries(TaskOperations.readRecords(this.orm).map(({ id, ...fields }) =>
+    return Object.fromEntries(TaskOperations.readRecords().map(({ id, ...fields }) =>
       [id, fields]));
   }
 
   addRecord(record = {}) {
-    const { id } = this.orm.insert(tasks).values({}).returning({ id: tasks.id }).get();
+    const { id } = TaskDefinition.insert(tasks).values({}).returning({ id: tasks.id }).get();
     this.#recordsBefore.set(id, undefined);
     if (Object.keys(record).length) this.setRecord(id, record);
     return id;
@@ -104,13 +102,13 @@ export class TaskEdit {
 
   setRecord(id, record, before = this.record(id)) {
     if (!this.#recordsBefore.has(id)) this.#recordsBefore.set(id, before);
-    TaskOperations.saveRecord(this.orm, id, record, before);
+    TaskOperations.saveRecord(id, record, before);
   }
 
   insert({ raw, task_id }, parent, position, id = null) {
     const task = new Task(raw);
 
-    const { key } = this.orm.insert(occurrences).values({
+    const { key } = TaskOccurrence.insert(occurrences).values({
       id, task_id, parent, position, raw,
       date: task.date, status: task.status,
     }).returning({ key: occurrences.id }).get();
@@ -152,17 +150,17 @@ export class TaskEdit {
     return family.sort((a, b) => a.position - b.position || a.id - b.id);
   }
 
-  row(id) { return TaskOccurrence.find(id, this.orm); }
-  rows() { return TaskOccurrence.all(this.orm); }
-  copies(id, options) { return TaskOccurrence.copies(this.orm, id, options); }
-  archivedCopies(id) { return TaskOccurrence.archived(this.orm).get(id) ?? []; }
-  updateOccurrence(row, fields) { return TaskOccurrence.update(this.orm, row, fields); }
+  row(id) { return TaskOccurrence.find(id); }
+  rows() { return TaskOccurrence.all(); }
+  copies(id, options) { return TaskOccurrence.copies(id, options); }
+  archivedCopies(id) { return TaskOccurrence.archived().get(id) ?? []; }
+  updateOccurrence(row, fields) { return TaskOccurrence.update(row, fields); }
 
   // Keep row identities when Tasks edits one occurrence or produces its next repeat. Match
   // unchanged copies and dates first, so the completed Friday retains its own id.
   replace(before, lines) {
     const position = before[0]?.position ?? (
-      (this.orm.select({ position: occurrences.position }).from(occurrences)
+      (TaskOccurrence.select({ position: occurrences.position }).from(occurrences)
         .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - lines.length
     );
     const reusable = new Set(before);
@@ -181,11 +179,11 @@ export class TaskEdit {
     });
     for (const row of before) {
       if (!this.#rowsBefore.has(row.id)) this.#rowsBefore.set(row.id, row);
-      this.orm.delete(occurrences).where(eq(occurrences.id, row.id)).run();
+      TaskOccurrence.delete(occurrences).where(eq(occurrences.id, row.id)).run();
     }
 
     if (before.length && lines.length > before.length)
-      this.orm.update(occurrences).set({
+      TaskOccurrence.updateTable(occurrences).set({
         position: sql`${occurrences.position} + ${lines.length - before.length}`,
       }).where(gt(occurrences.position, before.at(-1).position)).run();
     const parents = [], ids = [];

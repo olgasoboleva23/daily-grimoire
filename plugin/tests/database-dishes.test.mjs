@@ -1,3 +1,4 @@
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { Product } from "#/entities/product/index.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -18,13 +19,13 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
       { item: 2, amount: null },
     ],
   };
-  await Dish.transaction(orm => {
-    orm.insert(products).values([
+  await Dish.transaction(() => {
+    RecordModel.insert(products).values([
       { id: 1, name: "Salt", type: "food", is_archived: true },
       { id: 2, name: "Pepper", type: "food" },
       { id: 3, name: "Paprika", type: "food" },
     ]).run();
-    DishOperations.saveRecord(orm, 1, recipe);
+    DishOperations.saveRecord(1, recipe);
     return true;
   });
 
@@ -34,20 +35,20 @@ test("recipe alternatives link ingredient rows with their own quantities and ord
     { ...pepper, id: 1, alt: pepper.alt.map((row, index) => ({ ...row, id: 2 + index })) },
     { ...salt, id: 4 }, { ...duplicate, id: 5 },
   ] });
-  await Dish.read(orm => {
-    const ingredients = orm.select().from(dish_ingredients).orderBy(dish_ingredients.id).all();
-    const alternatives = orm.select().from(links).orderBy(links.id).all();
+  await Dish.read(() => {
+    const ingredients = RecordModel.select().from(dish_ingredients).orderBy(dish_ingredients.id).all();
+    const alternatives = RecordModel.select().from(links).orderBy(links.id).all();
 
     assert.deepEqual(ingredients.map(row => row.product_id), [2, 1, 3, 1, 2]);
     const [pepper, salt, paprika] = ingredients;
     assert.deepEqual(alternatives.map(row => [row.ingredient_id, row.alternative_id]),
       [[pepper.id, salt.id], [pepper.id, paprika.id]]);
   });
-  await assert.rejects(Dish.transaction(orm =>
-    orm.update(dish_ingredients).set({ amount_unit: "scoop" }).where(and(
+  await assert.rejects(Dish.transaction(() =>
+    RecordModel.updateTable(dish_ingredients).set({ amount_unit: "scoop" }).where(and(
       eq(dish_ingredients.dish_id, 1), eq(dish_ingredients.product_id, 1),
     )).run()), /CHECK constraint failed/);
-  await assert.rejects(Product.transaction(orm =>
-    orm.update(products).set({ type: "unknown" }).where(eq(products.id, 1)).run()),
+  await assert.rejects(Product.transaction(() =>
+    RecordModel.updateTable(products).set({ type: "unknown" }).where(eq(products.id, 1)).run()),
   /CHECK constraint failed/);
 });

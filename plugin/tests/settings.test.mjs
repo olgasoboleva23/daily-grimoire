@@ -1,3 +1,4 @@
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import { FinanceRule } from "#/entities/ledger/model/financeRule.js";
 import { Pomodoro } from "#/widgets/pomodoro/model/pomodoro.js";
 import { readConfig } from "#/shared/config/operation/settings.js";
@@ -151,7 +152,7 @@ test("saveSettings reports zero moves when only a setting changes", async t => {
 test("invalid stored settings prevent an edit from changing the active model or saved values", async t => {
   const original = { areas: [null], theme: "gothic" };
   await testDatabase(t);
-  await Setting.transaction(orm => writeRawSettings(orm, original), "fixture");
+  await Setting.transaction(() => writeRawSettings(original), "fixture");
   applyConfig({ theme: "da2" });
 
   await assert.rejects(saveConfig({ promptStart: "new template" }));
@@ -183,7 +184,7 @@ test("recipe tabs keep their IDs and extra fields after reordering, removal and 
   const tea = { key: "tea", name: "Tea", imported: { icon: "cup" } };
   const cake = { key: "cake", name: "Cake" };
   await saveConfig({ dishTypes: [tea, cake] });
-  const types = () => Setting.read(orm => orm.select().from(dish_types).all());
+  const types = () => Setting.read(() => RecordModel.select().from(dish_types).all());
   const get = (rows, key) => rows.find(row => row.key === key);
   const initial = await types();
   await saveConfig({ dishTypes: [cake, { key: "tea", name: "Hot tea" }] });
@@ -223,11 +224,11 @@ test("dish type edits are independent, normalized, validated and saved in displa
 
 test("a preference key can have an independent JSON value in each kind", async t => {
   await testDatabase(t);
-  await Setting.transaction(orm => {
-    Setting.patch(orm, { example: true });
-    Pomodoro.patch(orm, { example: { seconds: 60 } });
-    FinanceRule.patch(orm, { example: ["food"] });
-    Setting.patch(orm, { example: null });
+  await Setting.transaction(() => {
+    Setting.patch({ example: true });
+    Pomodoro.patch({ example: { seconds: 60 } });
+    FinanceRule.patch({ example: ["food"] });
+    Setting.patch({ example: null });
     return true;
   });
   assert.equal((await Setting.all()).example, null);

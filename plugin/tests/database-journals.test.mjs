@@ -1,3 +1,4 @@
+import { RecordModel } from "#/shared/lib/recordModel.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { journal_entry_reasons as selections, journal_reasons as reasons } from "#/shared/db/tables.js";
@@ -16,10 +17,10 @@ test("a food week uses each journal's own lag; the dashboard reads its extra sel
   }
   const week = { from: "2026-12-05", to: "2026-12-11" };
   const dates = journal => [...journal.entries.keys()].map(day => day.slice(-2)).sort();
-  const food = await Journal.read(orm => readJournalRange(orm, { ...week, food: true }));
+  const food = await Journal.read(() => readJournalRange({ ...week, food: true }));
   assert.deepEqual(food.map(journal => journal.id), [earlier, later]);
   assert.deepEqual(food.map(dates), [["04", "05", "06", "07", "10"], ["07", "10", "11", "12", "13"]]);
-  const dashboard = await Journal.read(orm => readJournalRange(orm, { ...week, day: "2026-12-25" }));
+  const dashboard = await Journal.read(() => readJournalRange({ ...week, day: "2026-12-25" }));
   assert.deepEqual(dashboard.map(dates), Array(2).fill(["05", "06", "07", "10", "11", "25"]));
 });
 
@@ -52,8 +53,8 @@ test("reason links keep their row IDs when an earlier reason is removed and dupl
   await testDatabase(t);
   const journal = await createJournal({ name: "Skin", lag: 0, reasons: ["A", "B", "B", "C"] });
   const date = "2026-12-12";
-  const links = () => Journal.read(orm =>
-    orm.select({ id: selections.id, label: reasons.label }).from(selections)
+  const links = () => Journal.read(() =>
+    RecordModel.select({ id: selections.id, label: reasons.label }).from(selections)
       .innerJoin(reasons, eq(reasons.id, selections.reason_id)).orderBy(selections.position).all());
 
   await logBody(journal, 1, ["A", "B", "B", "C"], date);

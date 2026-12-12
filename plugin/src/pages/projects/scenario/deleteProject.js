@@ -5,10 +5,10 @@ import { removeOwned } from "../operation/journal.js";
 
 // Check the snapshot from the confirmation and keep covers referenced by another project.
 export async function deleteProject(key, before, trash) {
-  const removed = await Project.transaction(transaction => {
-    const result = removeProjectRecord(transaction, key, before);
+  const removed = await Project.transaction(() => {
+    const result = removeProjectRecord(key, before);
 
-    if (result) removeOwned(transaction, key);
+    if (result) removeOwned(key);
     return result;
   }, ["projects", "projectNotes"]);
 

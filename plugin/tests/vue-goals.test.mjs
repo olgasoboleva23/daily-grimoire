@@ -80,9 +80,9 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     assert.deepEqual(await Goal.all(), []);
     assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
     await addGoal({ key: "swim", ...record, name: "Swim again" });
-    const { goalId, linkedGoalId } = await RecordModel.read(orm => ({
-      goalId: orm.select({ id: goalTable.id }).from(goalTable).get().id,
-      linkedGoalId: orm.select({ id: taskTable.goal_id }).from(taskTable).get().id,
+    const { goalId, linkedGoalId } = await RecordModel.read(() => ({
+      goalId: RecordModel.select({ id: goalTable.id }).from(goalTable).get().id,
+      linkedGoalId: RecordModel.select({ id: taskTable.goal_id }).from(taskTable).get().id,
     }));
     assert.equal(typeof goalId, "number");
     assert.equal(linkedGoalId, goalId);

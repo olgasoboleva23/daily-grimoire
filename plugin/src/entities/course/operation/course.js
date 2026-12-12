@@ -11,56 +11,56 @@ import { Course } from "../model/course.js";
 export class CourseOperations extends RecordOperations {
   missingRecordMessage = "that course is gone";
 
-  static show(id, transaction = undefined) {
-    return Course.read(orm => {
-      const row = Course.find(id, orm);
+  static show(id) {
+    return Course.read(() => {
+      const row = Course.find(id);
 
       if (!row) return null;
-      const meds = orm.select().from(course_medicines).where(eq(course_medicines.course_id, id))
+      const meds = Course.select().from(course_medicines).where(eq(course_medicines.course_id, id))
         .orderBy(course_medicines.position).all();
 
       return new Course({ ...row, meds }, row.id);
-    }, transaction);
+    });
   }
 
-  static index(transaction = undefined) {
-    return Course.read(orm => {
-      const courses = new Map(Course.all(orm).map(row =>
+  static index() {
+    return Course.read(() => {
+      const courses = new Map(Course.all().map(row =>
         [row.id, { ...row, meds: [], marks: {}, dayNotes: {} }]));
 
-      const medicines = orm.select().from(course_medicines)
+      const medicines = Course.select().from(course_medicines)
         .orderBy(course_medicines.position).all();
 
       for (const row of medicines)
         courses.get(row.course_id).meds.push(row);
-      for (const row of orm.select().from(course_marks).all()) {
+      for (const row of Course.select().from(course_marks).all()) {
         const history = courses.get(row.course_id).marks;
         (history[row.date] ??= {})[row.dose_key] = { id: row.id, mark: row.mark };
       }
 
-      for (const row of orm.select().from(course_day_notes).all())
+      for (const row of Course.select().from(course_day_notes).all())
         courses.get(row.course_id).dayNotes[row.date] = { id: row.id, note: row.note };
       return [...courses.values()].map(row => new Course(row, row.id));
-    }, transaction);
+    });
   }
 
   createCourse = values => this.apply(contract.course(values), value => {
     const { start, meds, notes } = contract.courseOf(value, todayYmd());
 
-    return Course.transaction(transaction => {
-      const { id } = transaction.insert(medication_courses).values({ start, notes })
+    return Course.transaction(() => {
+      const { id } = Course.insert(medication_courses).values({ start, notes })
         .returning({ id: medication_courses.id }).get();
 
       for (const [position, { id: _id, ...medicine }] of meds.entries())
-        transaction.insert(course_medicines).values({ ...medicine, course_id: id, position }).run();
+        Course.insert(course_medicines).values({ ...medicine, course_id: id, position }).run();
       return id;
     });
   });
 
   saveCourse = async (id, values, before) => {
     let status = "gone";
-    const saved = await Course.transaction(transaction => {
-      const course = CourseOperations.show(id, transaction);
+    const saved = await Course.transaction(() => {
+      const course = CourseOperations.show(id);
 
       if (!course) return this.say(this.missingRecordMessage);
       if (!RecordOperations.matches(contract.formValues(course.record), before)) {
@@ -70,13 +70,13 @@ export class CourseOperations extends RecordOperations {
 
       status = null;
       return this.apply(contract.course(values),
-        value => this.saveSchedule(transaction, course, value));
+        value => this.saveSchedule(course, value));
     });
 
     return saved ? "saved" : status;
   };
 
-  saveSchedule(transaction, course, value) {
+  saveSchedule(course, value) {
     const { id } = course;
     const { start, meds, notes } = contract.edited(course.record, value);
     const existing = new Map(course.record.meds.map(row => [row.id, row]));
@@ -88,20 +88,20 @@ export class CourseOperations extends RecordOperations {
     const moved = meds.filter((m, i) => m.id != null && existing.get(m.id).position !== i);
 
     if (removed.length)
-      transaction.delete(course_medicines).where(inArray(course_medicines.id, removed)).run();
+      Course.delete(course_medicines).where(inArray(course_medicines.id, removed)).run();
     // Free their old positions before assigning the final order (including a swap).
-    if (moved.length) transaction.update(course_medicines)
+    if (moved.length) Course.updateTable(course_medicines)
       .set({ position: sql`-1 - ${course_medicines.position}` })
       .where(inArray(course_medicines.id, moved.map(m => m.id))).run();
     for (const [position, { id: key, ...medicine }] of meds.entries()) {
       const fields = { ...medicine, position, course_id: id };
 
-      if (key == null) transaction.insert(course_medicines).values(fields).run();
+      if (key == null) Course.insert(course_medicines).values(fields).run();
       else if (!RecordOperations.matches(existing.get(key), { id: key, ...fields }))
-        transaction.update(course_medicines).set(fields).where(eq(course_medicines.id, key)).run();
+        Course.updateTable(course_medicines).set(fields).where(eq(course_medicines.id, key)).run();
     }
 
-    transaction.update(medication_courses).set({ start, notes })
+    Course.updateTable(medication_courses).set({ start, notes })
       .where(eq(medication_courses.id, id)).run();
     return true;
   }
@@ -111,8 +111,8 @@ export class CourseOperations extends RecordOperations {
 
   markDose = async (courseId, date, key, mark, previous = { id: null, mark: "☐" }) => {
     let unchanged;
-    const saved = await Course.transaction(transaction => {
-      const course = CourseOperations.show(courseId, transaction);
+    const saved = await Course.transaction(() => {
+      const course = CourseOperations.show(courseId);
       const result = this.checkRecord(course,
         current => contract.mark(current, { date, key, mark }));
 
@@ -122,14 +122,14 @@ export class CourseOperations extends RecordOperations {
 
       if (previous.id == null) {
         if (mark !== "☐") {
-          const inserted = transaction.insert(course_marks)
+          const inserted = Course.insert(course_marks)
             .values({ course_id: courseId, date, dose_key: key, mark })
             .onConflictDoNothing().returning(columns).get();
 
           if (inserted) return inserted;
         }
 
-        unchanged = transaction.select(columns).from(course_marks).where(and(
+        unchanged = Course.select(columns).from(course_marks).where(and(
           eq(course_marks.course_id, courseId), eq(course_marks.date, date),
           eq(course_marks.dose_key, key),
         )).get() ?? empty;
@@ -139,9 +139,9 @@ export class CourseOperations extends RecordOperations {
       const row = and(eq(course_marks.id, previous.id), eq(course_marks.mark, previous.mark));
 
       if (mark === "☐") {
-        if (transaction.delete(course_marks).where(row).returning(columns).get()) return empty;
+        if (Course.delete(course_marks).where(row).returning(columns).get()) return empty;
       } else {
-        const updated = transaction.update(course_marks).set({ mark })
+        const updated = Course.updateTable(course_marks).set({ mark })
           .where(row).returning(columns).get();
 
         if (updated) return updated;
@@ -154,8 +154,8 @@ export class CourseOperations extends RecordOperations {
   };
 
   setDayNote = (courseId, date, text, noteId = null) => {
-    return Course.transaction(transaction => {
-      const course = CourseOperations.show(courseId, transaction);
+    return Course.transaction(() => {
+      const course = CourseOperations.show(courseId);
       const result = this.checkRecord(course,
         current => contract.dayNote(current, { date, text }));
 
@@ -165,13 +165,13 @@ export class CourseOperations extends RecordOperations {
 
       if (noteId == null) {
         if (!note) return true;
-        return transaction.insert(course_day_notes).values({ course_id: courseId, date, note })
+        return Course.insert(course_day_notes).values({ course_id: courseId, date, note })
           .onConflictDoNothing().returning(columns).get()
           || this.say("that day note changed meanwhile");
       }
 
-      const query = note ? transaction.update(course_day_notes).set({ note })
-        : transaction.delete(course_day_notes);
+      const query = note ? Course.updateTable(course_day_notes).set({ note })
+        : Course.delete(course_day_notes);
 
       return query.where(eq(course_day_notes.id, noteId)).returning(columns).get()
         || this.say("that day note changed meanwhile");

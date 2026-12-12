@@ -8,12 +8,12 @@ export class Product extends RecordModel {
   static table = products;
   static available = sql`${products.is_archived} IS NOT 1`;
 
-  static find(id, transaction) {
-    return this.read(orm => {
-      const row = super.find(id, orm);
+  static find(id) {
+    return this.read(() => {
+      const row = super.find(id);
 
       return row && !row.is_archived ? row : null;
-    }, transaction);
+    });
   }
 
   get name() { return this.record.name; }

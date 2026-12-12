@@ -11,8 +11,8 @@ import { MarketItem } from "../model/marketItem.js";
 const changed = "The item changed meanwhile, nothing written";
 
 export class MarketItemOperations extends RecordOperations {
-  static readAll(orm) {
-    const rows = orm.select({ entry: entries, dish: needs.dish, amount: needs.amount })
+  static readAll() {
+    const rows = MarketItem.select({ entry: entries, dish: needs.dish, amount: needs.amount })
       .from(entries)
       .leftJoin(needs, eq(needs.list_id, entries.id)).orderBy(entries.id, needs.position).all();
     const records = {};
@@ -37,14 +37,15 @@ export class MarketItemOperations extends RecordOperations {
     const requests = checked.value;
     const added = new Set(), joined = new Set();
 
-    if (requests.length) await MarketItem.transaction(orm => {
+    if (requests.length) await MarketItem.transaction(() => {
       const opened = new Map();
 
       for (const { item, dish, amount } of requests) {
         let id = opened.get(item);
 
         if (id === undefined) {
-          const product = orm.select({ openEntry: entries.id }).from(products).leftJoin(entries,
+          const product = MarketItem.select({ openEntry: entries.id })
+            .from(products).leftJoin(entries,
             and(eq(entries.product_id, products.id), isNull(entries.purchased_on)))
             .where(and(eq(products.id, item), Product.available))
             .orderBy(entries.id).limit(1).get();
@@ -56,7 +57,8 @@ export class MarketItemOperations extends RecordOperations {
 
           id = product.openEntry;
           if (!id) {
-            id = orm.insert(entries).values({ product_id: item }).returning({ id: entries.id })
+            id = MarketItem.insert(entries).values({ product_id: item })
+              .returning({ id: entries.id })
               .get().id;
             added.add(id);
           }
@@ -65,8 +67,8 @@ export class MarketItemOperations extends RecordOperations {
         }
 
         if (!id || !dish) continue;
-        const position = nextPosition(orm, needs, eq(needs.list_id, id));
-        const inserted = orm.insert(needs)
+        const position = nextPosition(needs, eq(needs.list_id, id));
+        const inserted = MarketItem.insert(needs)
           .values({ list_id: id, position, dish, amount })
           .onConflictDoNothing({ target: [needs.list_id, needs.dish, needs.amount] })
           .returning({ position: needs.position }).get();
@@ -89,7 +91,7 @@ export class MarketItemOperations extends RecordOperations {
       || this.say(changed);
 
   removeItem = async ({ listId, id }) =>
-    await MarketItem.transaction(orm => Boolean(orm.delete(entries)
+    await MarketItem.transaction(() => Boolean(MarketItem.delete(entries)
       .where(and(eq(entries.id, listId), this.#openEntry(id))).returning({ id: entries.id }).get()))
       || this.say(changed);
 }

@@ -13,17 +13,18 @@ export function useModelRange(model, range, readRange) {
 
     if (!entry) {
       const state = shallowReactive({ data: null, error: "" });
-      const load = orm => {
+      const load = () => {
         try {
-          state.data = readRange(orm, dates);
-          state.error = "";
+          return { data: readRange(dates), error: "" };
         } catch (error) {
-          state.error = error.message;
+          return { error: error.message };
         }
       };
 
-      const stop = model.subscribe(load, () => { state.data = null; });
-      entry = { state, stop, load, readers: 0 };
+      const update = result => { Object.assign(state, result); };
+
+      const stop = model.watch(update, () => { state.data = null; }, load);
+      entry = { state, stop, retry: async () => update(await model.read(load)), readers: 0 };
       open.set(key, entry);
     }
 
@@ -39,6 +40,6 @@ export function useModelRange(model, range, readRange) {
   return {
     data: computed(() => selected.value.state.data),
     error: computed(() => selected.value.state.error),
-    retry: () => model.read(selected.value.load),
+    retry: () => selected.value.retry(),
   };
 }
