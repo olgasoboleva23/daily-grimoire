@@ -52,6 +52,7 @@ class PomodoroStore extends Store {
 
   loadSession = () => {
     const snapshot = () => ({ saved: this.#saved, current: currentSession(this.#saved) });
+
     // A late subscription queues its initial read on the open connection.
     return this.#saved ? snapshot() : Pomodoro.read(snapshot);
   };
