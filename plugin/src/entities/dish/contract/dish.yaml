@@ -20,6 +20,7 @@ definitions:
           additionalProperties: false
           required: [item]
           properties:
+            id: { type: integer, minimum: 1 }
             item: { type: integer, minimum: 1, errorMessage: { type: choose a product, minimum: choose a product } }
             amount: &amount
               default: null
@@ -44,5 +45,6 @@ definitions:
                 type: [object, 'null']
                 additionalProperties: false
                 properties:
+                  id: { type: integer, minimum: 1 }
                   item: { type: [integer, 'null'], minimum: 1 }
                   amount: *amount

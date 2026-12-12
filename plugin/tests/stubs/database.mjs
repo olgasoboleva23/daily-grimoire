@@ -1,12 +1,11 @@
+import { DbModel } from "#/shared/db/dbModel.js";
 import { eq } from "drizzle-orm";
-import { products as productTable } from "#/shared/db/tables.js";
+import { products as productTable, shopping_list as entries, shopping_needs as needs } from "#/shared/db/tables.js";
 import { Component } from "obsidian";
 import { startDatabase } from "#/app/database.js";
-import { readDishRecords, writeDish } from "#/entities/dish/index.js";
-import { readProductRecords, saveProduct } from "#/entities/product/model/repository/items.js";
-import { readShoppingRecords, saveShoppingEntry } from "#/entities/product/model/repository/list.js";
+import { Dish } from "#/entities/dish/index.js";
+import { Product, MarketItem } from "#/entities/product/index.js";
 import { DATABASE } from "#/shared/config/paths.js";
-import { Collection } from "#/shared/db/collection.js";
 import { database } from "#/shared/db/connection.js";
 import { vault } from "./vault.mjs";
 
@@ -85,18 +84,28 @@ export const readMeasurements = () => database.read(db => {
   return { weights, journals };
 });
 
+function saveShoppingEntry(orm, id, record) {
+  const fields = { product_id: record.item, purchased_on: record.done ?? null };
+
+  orm.insert(entries).values({ id, ...fields })
+    .onConflictDoUpdate({ target: entries.id, set: fields }).run();
+  orm.delete(needs).where(eq(needs.list_id, id)).run();
+  record.needs?.forEach(({ dish, amount }, position) =>
+    orm.insert(needs).values({ list_id: id, position, dish, amount }).run());
+}
+
 export async function seedMarket({ products = {}, dishes = {}, list = {} } = {}) {
-  await Collection.write(undefined, rows => {
+  await DbModel.transaction(orm => {
     for (const [id, record] of Object.entries(products))
-      saveProduct(rows, Number(id), record, readProductRecords(rows, eq(productTable.id, Number(id)))[id]);
-    for (const [id, record] of Object.entries(dishes)) writeDish(rows, Number(id), record);
-    for (const [id, record] of Object.entries(list)) saveShoppingEntry(rows, Number(id), record);
+      Product.save(orm, Number(id), record, Product.readAll(orm, eq(productTable.id, Number(id)))[id]);
+    for (const [id, record] of Object.entries(dishes)) Dish.save(orm, Number(id), record);
+    for (const [id, record] of Object.entries(list)) saveShoppingEntry(orm, Number(id), record);
     return true;
   });
 }
 
-export const readMarketRows = () => Collection.read(rows => ({
-  products: readProductRecords(rows),
-  list: readShoppingRecords(rows),
-  dishes: Object.fromEntries(readDishRecords(rows).map(({ id, record }) => [id, record])),
+export const readMarketRows = () => DbModel.read(orm => ({
+  products: Product.readAll(orm),
+  list: MarketItem.readAll(orm),
+  dishes: Object.fromEntries(Dish.readAll(orm).map(({ id, record }) => [id, record])),
 }));

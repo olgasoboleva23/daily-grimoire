@@ -5,7 +5,7 @@
      (without its properties). An ordered dish has no note -->
 <script setup>
 import { say } from "#/shared/ui/notice.js";
-import { computed, inject, nextTick, onMounted, ref, watch } from "vue";
+import { computed, inject, nextTick, ref, watch } from "vue";
 import { MarkdownRenderer } from "obsidian";
 import { confirm, WINDOW } from "#/shared/ui/Window/index.ts";
 import { openNote, app } from "#/shared/host/index.js";
@@ -22,8 +22,8 @@ const props = defineProps({
 });
 const ctx = inject(WINDOW);
 
-const data = ref(null);
-const d = computed(() => data.value?.dishes.find(x => x.id === props.dish) ?? null);
+const data = computed(readRecipes);
+const d = computed(() => data.value.dishes.find(x => x.id === props.dish) ?? null);
 const marks = computed(() =>
   (data.value?.marks ?? []).filter(m => d.value?.marks.includes(m.id)));
 const steps = ref(null);
@@ -32,10 +32,6 @@ const portions = [0.5, 1, 2, 3, 4];
 const ingredients = computed(() => portionIngredients(d.value?.ingredients ?? [], factor.value));
 
 const noteName = path => path.split("/").pop().replace(/\.md$/i, "");
-
-async function load() {
-  data.value = await readRecipes();
-}
 
 // the recipe note, its properties cut off, drawn as Obsidian draws a note
 async function draw(link, _previous, onCleanup) {
@@ -54,8 +50,7 @@ async function draw(link, _previous, onCleanup) {
   await MarkdownRenderer.render(app, text, target, file.path, ctx.owner);
 }
 
-onMounted(load);
-watch(() => d.value?.link, draw);
+watch(() => d.value?.link, draw, { immediate: true });
 
 // a write: a failure said
 const act = async write => {
@@ -64,9 +59,7 @@ const act = async write => {
 
 const cart = () => act(() => openCart(d.value, ingredients.value));
 
-const edit = () => act(async () => {
-  if (await openDishForm(d.value)) await load();
-});
+const edit = () => act(() => openDishForm(d.value));
 
 function open(e) {
   openNote(d.value.link, "", e);

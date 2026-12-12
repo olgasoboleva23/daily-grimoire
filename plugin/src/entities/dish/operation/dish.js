@@ -2,7 +2,7 @@
 import { fail, ok } from "#/shared/lib/check.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import * as contract from "../contract/dish.js";
-import { dishes, missingDishProduct } from "../model/repository/dishes.js";
+import { Dish, changedIngredient, missingDishProduct } from "../model/dish.js";
 
 const changed = "dish could not be saved. Open it again to edit.";
 
@@ -13,7 +13,7 @@ class DishOperations extends RecordOperations {
   async save(write, rejected) {
     try { return await write(); }
     catch (error) {
-      if (error?.message !== missingDishProduct) throw error;
+      if (![missingDishProduct, changedIngredient].includes(error?.message)) throw error;
       this.say(error.message);
       return rejected;
     }
@@ -39,4 +39,4 @@ class DishOperations extends RecordOperations {
       current => ({ ...current, deleted: true })), false);
 }
 
-export const { addDish, editDish, removeDish } = new DishOperations(dishes);
+export const { addDish, editDish, removeDish } = new DishOperations(Dish);

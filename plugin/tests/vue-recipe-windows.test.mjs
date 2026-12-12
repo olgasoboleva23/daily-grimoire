@@ -76,7 +76,7 @@ test("New dish: Name (what was typed), one empty line, Type — lit, Note; Save 
 
   assert.equal(await running, 1);
   assert.deepEqual(await dish(1),
-    { name: "Stew", type: "", link: "", ingredients: [{ item: 2, amount: null }] });
+    { name: "Stew", type: "", link: "", ingredients: [{ id: 1, item: 2, amount: null }] });
 });
 
 test("Edit dish: its lines (Or «a + b»), its type lit; a chosen product opens Edit item, its new "
@@ -133,8 +133,8 @@ test("edit quantities and units independently for a product and its alternative"
   await w.submit();
   assert.equal(await running, 1);
   assert.deepEqual((await dish(1)).ingredients, [
-    { item: 1, amount: { value: 1.5, to: 2, unit: "kg" }, alt: [{ item: 3, amount: { value: 0.5, to: 1, unit: "tbsp" } }] },
-    { item: 2, amount: { text: "100 мл (по желанию)" } },
+    { id: 1, item: 1, amount: { value: 1.5, to: 2, unit: "kg" }, alt: [{ id: 2, item: 3, amount: { value: 0.5, to: 1, unit: "tbsp" } }] },
+    { id: 3, item: 2, amount: { text: "100 мл (по желанию)" } },
   ]);
 });
 
@@ -183,7 +183,7 @@ test("Or: «Instead of …», a table of Product and Amount; OK gives the lines 
     await w.submit();
     assert.equal(await running, 1);
     assert.deepEqual((await dish(1)).ingredients[0].alt,
-      [{ item: 3, amount: { value: 2, unit: "tsp" } }, { item: 2, amount: { text: "1 glass" } }]);
+      [{ id: 2, item: 3, amount: { value: 2, unit: "tsp" } }, { id: 4, item: 2, amount: { text: "1 glass" } }]);
     assert.deepEqual(DISH.ingredients[0].alt, [{ item: 3, amount: { value: 2, unit: "tsp" } }]);
   });
 
@@ -245,6 +245,7 @@ test("To the shopping list?: nothing ticked, the notice, nothing added", async t
 
 test("the dish form offers active products and keeps stored ingredients when only the name changes", async t => {
   await fixture(t, { 1: DISH }, { ...ITEMS, 3: { ...ITEMS[3], deleted: true } });
+  const before = await dish(1);
   const running = openDishForm({ id: 1 });
   const w = await windows.next();
 
@@ -252,5 +253,5 @@ test("the dish form offers active products and keeps stored ingredients when onl
   await w.wrapper.find("input").setValue("Weekend porridge");
   await w.submit();
   assert.equal(await running, 1);
-  assert.deepEqual(await dish(1), { ...DISH, name: "Weekend porridge" });
+  assert.deepEqual(await dish(1), { ...before, name: "Weekend porridge" });
 });

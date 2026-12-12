@@ -5,20 +5,21 @@
 import { say } from "#/shared/ui/notice.js";
 import { settingsStore } from "#/shared/config/index.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
-import { foodProducts } from "#/entities/product/index.js";
-import { readDish } from "#/entities/dish/index.js";
+import { Product, useProductCatalogStore } from "#/entities/product/index.js";
+import { Dish } from "#/entities/dish/index.js";
 import DishFormWindow from "./index.vue";
 
 export async function openDishForm(dish = null) {
   const id = dish?.id ?? null;
-  const current = id ? await readDish(id) : dish;
+  const current = id ? await Dish.find(id) : dish;
 
   if (id && !current) {
     say("that dish is gone");
     return null;
   }
 
-  const products = new Map((await foodProducts()).map(p => [p.id, p.name]));
+  const foods = Product.foods(useProductCatalogStore().products);
+  const products = new Map(foods.map(p => [p.id, p.name]));
   const types = settingsStore.dishTypes.map(t => ({ label: t.name, value: t.key }));
 
   return openWindow(DishFormWindow, {

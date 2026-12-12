@@ -1,6 +1,7 @@
-import { ref } from "vue";
-import { Collection } from "#/shared/db/collection.js";
+import { Store } from "#/shared/lib/store.js";
+import { Dish } from "../dish.js";
 
-export const dishRevision = ref(0);
+const store = new Store({ state: { dishes: [] } });
+Dish.watch(dishes => { store.state.dishes = dishes; }, () => { store.state.dishes = []; });
 
-Collection.watch({ scope: "dishes", onChange: () => { dishRevision.value++; } });
+export const useDishStore = () => store.state;
