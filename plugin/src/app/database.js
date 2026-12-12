@@ -2,7 +2,7 @@ import { connectDatabase } from "#/shared/db/connection.js";
 import { Collection } from "#/shared/db/collection.js";
 import schema from "./schema.sql";
 
-const SCHEMA_VERSION = 6;
+const SCHEMA_VERSION = 7;
 const version = db => db.exec("PRAGMA user_version")[0].values[0][0];
 
 export function startDatabase(plugin) {

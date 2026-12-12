@@ -11,6 +11,8 @@ const output = new URL("../src/shared/db/tables.js", import.meta.url);
 const cli = fileURLToPath(new URL("../node_modules/drizzle-kit/bin.cjs", import.meta.url));
 const identifier = name => `"${name.replaceAll('"', '""')}"`;
 
+const jsonColumns = new Map();
+
 function createColumnTables(path) {
   const db = new SQLite(":memory:");
 
@@ -22,10 +24,11 @@ function createColumnTables(path) {
 
     // Drizzle Kit 0.31 emits malformed SQLite CHECKs and references to filtered-out tables.
     // Generate column bindings from a projection. The real constraints live in schema.sql.
-    const tables = db.prepare(`SELECT name FROM main.sqlite_schema
+    const tables = db.prepare(`SELECT name, sql FROM main.sqlite_schema
       WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name`).all();
 
-    for (const { name: table } of tables) {
+    for (const { name: table, sql } of tables) {
+      jsonColumns.set(table, new Set([...sql.matchAll(/json_valid\((\w+)\)/gi)].map(match => match[1])));
       const columns = tableColumns.all(table);
 
       if (!columns.length) throw new Error(`Missing table in schema.sql: ${table}`);
@@ -56,11 +59,20 @@ try {
   }));
   execFileSync(process.execPath, [cli, "pull", `--config=${config}`]);
   const generated = readFileSync(join(out, "schema.ts"), "utf8");
-  const { code } = transformSync(generated, { loader: "ts", format: "esm" });
+  // SQLite stores JSON as text. Use the JSON checks on the real schema to select Drizzle codecs.
+  let table;
+  const bindings = generated.split("\n").map(line => {
+    const owner = line.match(/sqliteTable\("([^"]+)"/);
+    if (owner) table = owner[1];
+    const column = line.match(/^\s*(\w+): text\(/)?.[1];
+    return jsonColumns.get(table)?.has(column)
+      ? line.replace("text(", "text({ mode: 'json' }").replace(/\.default\(["']\[\]["']\)/, ".default([])")
+      : line;
+  }).join("\n");
+  const { code } = transformSync(bindings, { loader: "ts", format: "esm" });
   const contents = "// Generated from app/schema.sql by npm run db:generate.\n"
-    + "/* eslint-disable max-len -- Generated expressions can exceed the line limit. */\n"
     + "/* eslint-disable padding-line-between-statements -- Formatted by esbuild. */\n"
-    + code + "/* eslint-enable max-len, padding-line-between-statements -- End generated code. */\n";
+    + code + "/* eslint-enable padding-line-between-statements -- End generated code. */\n";
 
   if (!existsSync(output) || readFileSync(output, "utf8") !== contents) {
     writeFileSync(output, contents);

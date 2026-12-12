@@ -1,7 +1,6 @@
 // Record repositories share the write queue and refresh only their own subscribers.
 import { eq, sql } from "drizzle-orm";
 import { Collection } from "./collection.js";
-import { nextRecordId } from "./query.js";
 
 export class Records {
   constructor(table, scope) { this.table = table; this.scope = scope; }
@@ -31,19 +30,25 @@ export class Records {
       onClose: () => onChange(null) });
   }
 
-  add = (record, prefix) => Collection.write(this.scope, ({ orm }) => {
-    const id = nextRecordId(orm, this.table, prefix);
+  watchRows(onChange, columns) {
+    return Collection.watch({ scope: this.scope,
+      onChange: ({ orm }) => onChange(orm.select(columns).from(this.table)
+        .orderBy(this.table.id).all()),
+      onClose: () => onChange(null) });
+  }
 
-    this.save(orm, id, record);
-    return id;
-  });
+  add = record => Collection.write(this.scope, ({ orm }) =>
+    orm.insert(this.table).values(this.encode(record)).returning({ id: this.table.id }).get().id);
 
   update = (id, change) => Collection.write(this.scope, ({ orm }) => {
-    const current = this.read(orm, id);
-    const next = Object.hasOwn(current, id) && change(current[id]);
+    const row = orm.select().from(this.table).where(eq(this.table.id, id)).get();
 
-    if (!next) return false;
-    this.save(orm, id, next, current[id]);
+    if (!row) return false;
+    const { id: key, ...fields } = row;
+    const edited = change(this.decode(fields));
+
+    if (!edited) return false;
+    orm.update(this.table).set(this.encode(edited)).where(eq(this.table.id, key)).run();
     return true;
   });
 
@@ -52,22 +57,6 @@ export class Records {
 
     if (!Object.hasOwn(current, id) || !matches(current[id])) return false;
     orm.delete(this.table).where(eq(this.table.id, id)).run();
-    return true;
-  });
-
-  // Multi-record operations can edit their input in place. Persist only changed records.
-  edit = change => Collection.write(this.scope, ({ orm }) => {
-    const original = this.read(orm);
-    const next = change(structuredClone(original));
-
-    if (!next) return false;
-    for (const id of Object.keys(original)) {
-      if (!Object.hasOwn(next, id)) orm.delete(this.table).where(eq(this.table.id, id)).run();
-    }
-    for (const [id, record] of Object.entries(next)) {
-      if (JSON.stringify(record) !== JSON.stringify(original[id])) this.save(orm, id, record, original[id]);
-    }
-
     return true;
   });
 }

@@ -1,4 +1,5 @@
 // Check input and editor snapshots against current records before a collection write.
+import isEqual from "lodash/isEqual.js";
 import { fail, ok } from "./check.js";
 import { say } from "#/shared/ui/notice.js";
 
@@ -17,9 +18,7 @@ export class RecordOperations {
   }
 
   static matches(current, before, fields = wholeRecord) {
-    const expected = typeof before === "string" ? before : JSON.stringify(fields(before));
-
-    return JSON.stringify(fields(current)) === expected;
+    return isEqual(fields(current), fields(before));
   }
 
   /**
@@ -35,8 +34,8 @@ export class RecordOperations {
     return rejected;
   }
 
-  add(result, prefix, rejected = false) {
-    return this.apply(result, value => this.repository.add(value, prefix), rejected);
+  add(result, rejected = false) {
+    return this.apply(result, value => this.repository.add(value), rejected);
   }
 
   checkRecord(record, check, options) {
