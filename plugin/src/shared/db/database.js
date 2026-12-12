@@ -24,22 +24,32 @@ export class VaultDatabase {
   async open(initialize) {
     const SQL = await sqlite();
     const file = this.vault.getFileByPath(this.path);
+    // The file can be on disk before Obsidian has indexed it.
+    const fresh = !file && !await this.vault.adapter.exists(this.path);
 
-    if (file) this.#bytes = new Uint8Array(await this.vault.readBinary(file));
+    if (!fresh) {
+      const bytes = file ? await this.vault.readBinary(file)
+        : await this.vault.adapter.readBinary(this.path);
+
+      this.#bytes = new Uint8Array(bytes);
+    }
+
     this.#db = new SQL.Database(this.#bytes);
     try {
       this.#db.run("PRAGMA foreign_keys = ON");
-      if (await initialize(this.#db, !file)) {
+      if (await initialize(this.#db, fresh)) {
         const bytes = this.#db.export();
 
         if (file) {
           await this.#save(file, bytes);
-        } else {
+        } else if (fresh) {
           const folder = this.path.slice(0, this.path.lastIndexOf("/"));
 
           if (!await this.vault.adapter.exists(folder)) await this.vault.createFolder(folder);
           await this.vault.createBinary(this.path, bytes.buffer);
           this.#bytes = bytes;
+        } else {
+          throw new Error("SQLite database is not indexed");
         }
 
         this.#db.run("PRAGMA foreign_keys = ON");
