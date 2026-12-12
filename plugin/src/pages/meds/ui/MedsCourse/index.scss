@@ -11,7 +11,7 @@
   &__bar {
     height: $space-l; margin: 0 $space-m $space-2xl; border-radius: $pill; overflow: hidden;
     background: alpha(--ui-purple, 35%);
-    &-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-gold), var(--ui-pink-deep)); box-shadow: 0 0 6px var(--ui-pink-deep); }
+    &-fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-gold), var(--ui-accent)); box-shadow: 0 0 6px var(--ui-accent); }
   }
 
   /* today: a dashed zone per anchor, as a day's morning / evening in the calendar */
@@ -28,7 +28,7 @@
     border: $border; border-radius: $pill; background: alpha(--ui-surface, 75%); color: var(--ui-text);
     font-size: $text-xl; cursor: pointer; box-shadow: none; transition: box-shadow $fast ease;
     &[data-mark="✅"] { border-color: var(--ui-gold-deep); background: var(--ui-surface-done); box-shadow: 0 0 8px alpha(--ui-gold, 60%); text-decoration: line-through; color: alpha(--ui-text, 60%); }
-    &[data-mark="❌"] { border-color: var(--ui-pink-deep); background: var(--ui-surface-skipped); }
+    &[data-mark="❌"] { border-color: var(--ui-accent); background: var(--ui-surface-skipped); }
   }
 
   /* the grid: a UiTable; the table in front outweighs its own cell rules */

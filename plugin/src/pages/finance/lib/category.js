@@ -10,6 +10,6 @@ export function category(name, value, max, color, budget) {
       ? `${money(value)} / ${money(budget)} · ${Math.round(value / budget * 100)}%`
       : money(value),
     width: Math.max((budget ? Math.min(value / budget, 1) : value / (max || 1)) * 100, 1.5),
-    fill: over ? "var(--ui-pink-deep)" : `var(${color})`,
+    fill: over ? "var(--ui-accent)" : `var(${color})`,
   };
 }

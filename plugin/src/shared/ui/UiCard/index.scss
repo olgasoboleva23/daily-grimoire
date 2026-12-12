@@ -77,17 +77,17 @@
 
     /* Hover glow */
     &:hover {
-      border-color: var(--ui-pink-deep);
+      border-color: var(--ui-accent);
       box-shadow:
         0 0 24px alpha(--ui-gold, 70%),
-        0 0 8px alpha(--ui-pink-deep, 60%);
+        0 0 8px alpha(--ui-accent, 60%);
     }
 
     /* Custom scrollbar */
     > .ui-card__body {
       overflow: auto;
       scrollbar-width: thin;
-      scrollbar-color: var(--ui-pink-deep) transparent;
+      scrollbar-color: var(--ui-accent) transparent;
 
       &::-webkit-scrollbar {
         width: 6px;
@@ -99,7 +99,7 @@
         background: linear-gradient(
           to bottom,
           var(--ui-purple),
-          var(--ui-pink-deep)
+          var(--ui-accent)
         );
         border-radius: 99px;
         border: $border-width-s solid alpha(--ui-highlight, 30%);

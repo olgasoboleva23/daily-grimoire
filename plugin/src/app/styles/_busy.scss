@@ -9,8 +9,8 @@
     width: $pill-w;
     height: $pill-h;
     border-radius: $pill;
-    background: alpha(--ui-pink-deep, 85%);
-    box-shadow: 0 0 12px alpha(--ui-pink-deep, 60%), 0 0 4px var(--ui-highlight) inset;
+    background: alpha(--ui-accent, 85%);
+    box-shadow: 0 0 12px alpha(--ui-accent, 60%), 0 0 4px var(--ui-highlight) inset;
     color: var(--ui-on-accent);
     font-size: $text-3xl;
   }

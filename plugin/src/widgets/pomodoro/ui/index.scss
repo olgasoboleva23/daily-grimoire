@@ -43,7 +43,7 @@
     transition: --p $tick linear;
     background:
       radial-gradient(circle, var(--ui-pink-light) 15px, var(--ui-border) 16px, transparent 17px),
-      conic-gradient(var(--ui-pink-deep) calc(var(--p) * 360deg), var(--ui-purple-light) 0);
+      conic-gradient(var(--ui-accent) calc(var(--p) * 360deg), var(--ui-purple-light) 0);
   }
 
   &__mini-info {
@@ -100,7 +100,7 @@
     border: $border-width-l solid var(--ui-border);
     transition: --p $tick linear;
     background: conic-gradient(
-      var(--ui-pink-deep) calc(var(--p) * 360deg),
+      var(--ui-accent) calc(var(--p) * 360deg),
       var(--ui-purple-light) 0
     );
 

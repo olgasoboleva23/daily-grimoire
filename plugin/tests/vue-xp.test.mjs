@@ -30,7 +30,7 @@ test("Life Areas totals four weeks through the selected date and reads the appli
   window.renderChart = async (config, box) => {
     chart = config;
     const canvas = box.appendChild(document.createElement("canvas"));
-    canvas.style.setProperty("--ui-pink-deep", pink);
+    canvas.style.setProperty("--ui-accent", pink);
     borderColor = config.data.datasets[0].borderColor({ chart: { canvas } });
     return { destroy() {} };
   };

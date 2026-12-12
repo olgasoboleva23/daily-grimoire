@@ -352,7 +352,7 @@ $cut-focus: 30px;
     padding: $space-2xs $space-xl;
     border-radius: $pill;
     background: fade(var(--ui-border), 40%);
-    color: color-mix(in srgb, var(--ui-pink-deep) 65%, var(--ui-purple-deep));
+    color: color-mix(in srgb, var(--ui-accent) 65%, var(--ui-purple-deep));
     font-weight: 600;
   }
   /* Projects: a stage's name over its tasks inside a project card */
@@ -365,7 +365,7 @@ $cut-focus: 30px;
   /* Ahead: a date over its tasks inside a month card */
   &__date {
     margin: $space-m 0 $space-2xs;
-    color: color-mix(in srgb, var(--ui-pink-deep) 65%, var(--ui-purple-deep));
+    color: color-mix(in srgb, var(--ui-accent) 65%, var(--ui-purple-deep));
     font-size: 0.9em;
     font-weight: 600;
     opacity: 0.8;
@@ -441,7 +441,7 @@ $cut-focus: 30px;
     margin-top: $space-2xs;
   }
   &__dot {
-    width: 6px; height: 6px; border-radius: $round; background: var(--ui-pink-deep);
+    width: 6px; height: 6px; border-radius: $round; background: var(--ui-accent);
     &--done { background: var(--ui-gold-deep); }
   }
   &__dots-more { font-size: $text-2xs; color: var(--ui-purple-deep); }

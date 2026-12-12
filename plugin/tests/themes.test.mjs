@@ -87,12 +87,12 @@ test("each theme defines the palette in Winx only and ships its AVIF and heading
 test("two charts resolve a palette token on their own canvas", t => {
   const chart = color => {
     const canvas = document.body.appendChild(document.createElement("canvas"));
-    canvas.style.setProperty("--ui-pink-deep", color);
+    canvas.style.setProperty("--ui-accent", color);
     t.after(() => canvas.remove());
     return { canvas };
   };
   const first = chart("#f4a6c8"), second = chart("#a3201f");
-  const pink = chartColor("--ui-pink-deep", 0.3);
+  const pink = chartColor("--ui-accent", 0.3);
   assert.equal(pink({ chart: first }), "rgba(244, 166, 200, 0.3)");
   assert.equal(pink({ chart: second }), "rgba(163, 32, 31, 0.3)");
 });

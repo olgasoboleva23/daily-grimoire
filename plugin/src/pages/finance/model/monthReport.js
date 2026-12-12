@@ -9,7 +9,7 @@ const MONTHS_SHORT = ["jan", "feb", "mar", "apr", "may", "jun",
 
 // palette cycled across categories, in ui token order
 const PALETTE = ["--ui-pink", "--ui-gold", "--ui-purple", "--ui-lavender", "--ui-blue",
-  "--ui-pink-deep", "--ui-gold-deep", "--ui-purple-light"];
+  "--ui-accent", "--ui-gold-deep", "--ui-purple-light"];
 
 export class MonthReport {
   constructor({ ledger, budgets, months }, current, totalsByMonth) {

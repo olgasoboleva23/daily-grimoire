@@ -12,7 +12,7 @@
     background: alpha(--ui-purple, 12%);
     &-label { display: block; font-size: $text-s; opacity: .7; margin-bottom: $space-2xs; }
     &-value { font-size: $text-2xl; font-weight: 600; }
-    &--neg &-value { color: var(--ui-pink-deep); }
+    &--neg &-value { color: var(--ui-accent); }
     &--pos &-value { color: var(--ui-gold-deep); }
   }
 
@@ -20,7 +20,7 @@
   &__row { display: grid; grid-template-columns: 1fr auto; gap: $space-2xs $space-m; }
   &__amt {
     font-variant-numeric: tabular-nums;
-    &--over { color: var(--ui-pink-deep); font-weight: 600; }
+    &--over { color: var(--ui-accent); font-weight: 600; }
   }
   &__track {
     grid-column: 1 / -1; height: 8px; border-radius: 5px; overflow: hidden;

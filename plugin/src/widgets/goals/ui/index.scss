@@ -23,8 +23,8 @@
     background: alpha(--ui-surface, 40%);
 
     &--done    { background: var(--ui-gold); border-color: var(--ui-gold-deep); }
-    &--missed  { border-color: var(--ui-pink-deep); border-style: dashed; }
+    &--missed  { border-color: var(--ui-accent); border-style: dashed; }
     &--planned { border-color: var(--ui-purple); }
-    &--sel     { box-shadow: 0 0 6px var(--ui-pink-deep); }
+    &--sel     { box-shadow: 0 0 6px var(--ui-accent); }
   }
 }

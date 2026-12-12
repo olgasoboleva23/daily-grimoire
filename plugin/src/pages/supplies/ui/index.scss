@@ -8,10 +8,10 @@
     transition: background $fast ease, box-shadow $fast ease;
 
     &:hover, &:focus-within {
-      background: alpha(--ui-pink-deep, 12%);
-      box-shadow: 0 0 10px alpha(--ui-pink-deep, 20%);
+      background: alpha(--ui-accent, 12%);
+      box-shadow: 0 0 10px alpha(--ui-accent, 20%);
     }
   }
   &__info { font-size: $text-m; color: var(--ui-purple-deep); }
-  &__row--due &__info { color: var(--ui-pink-deep); font-weight: 600; }
+  &__row--due &__info { color: var(--ui-accent); font-weight: 600; }
 }

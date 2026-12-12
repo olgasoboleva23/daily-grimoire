@@ -48,7 +48,7 @@
     &:not(:disabled):hover {
       background: var(--ui-pink);
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px alpha(--ui-pink-deep, 30%);
+      box-shadow: 0 6px 16px alpha(--ui-accent, 30%);
     }
 
     &:disabled {

@@ -12,7 +12,7 @@
     font-weight: 600;
     color: var(--ui-on-accent);
     border-color: transparent;
-    background: linear-gradient(135deg, var(--ui-pink), var(--ui-pink-deep));
+    background: linear-gradient(135deg, var(--ui-pink), var(--ui-accent));
   }
   /* on the photo: the field nearly opaque, so its text and placeholder read */
   &#{&}--on-background input#{&}__input {

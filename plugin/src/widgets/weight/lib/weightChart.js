@@ -10,8 +10,8 @@ export function weightChart(days, vals) {
     type: "line",
     data: { labels: days.map(dm), datasets: [{
       label: "⚖️ Weight", data: vals, spanGaps: true, tension: 0.3,
-      borderColor: chartColor("--ui-pink-deep"),
-      backgroundColor: chartColor("--ui-pink-deep", 0.3),
+      borderColor: chartColor("--ui-accent"),
+      backgroundColor: chartColor("--ui-accent", 0.3),
     }] },
     options: {
       plugins: { legend: { display: false } },
@@ -32,7 +32,7 @@ export function logChart(days, entries, period) {
     data: { labels: days.map(dm), datasets: [
       {
         label: "level", data: entries.map(e => e?.level ?? null),
-        backgroundColor: chartColor("--ui-pink-deep"), borderRadius: 4, order: 1,
+        backgroundColor: chartColor("--ui-accent"), borderRadius: 4, order: 1,
       },
       {
         label: "period",

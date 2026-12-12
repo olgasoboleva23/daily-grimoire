@@ -30,8 +30,8 @@ export class LifeAreaReport {
       type: "radar",
       data: { labels: Object.keys(scores), datasets: [{
         label: "Areas", data: Object.values(scores), borderWidth: 2,
-        backgroundColor: chartColor("--ui-pink-deep", 0.3),
-        borderColor: chartColor("--ui-pink-deep"),
+        backgroundColor: chartColor("--ui-accent", 0.3),
+        borderColor: chartColor("--ui-accent"),
       }] },
       options: {
         plugins: { legend: { display: false } },

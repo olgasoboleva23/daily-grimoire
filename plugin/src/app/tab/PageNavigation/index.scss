@@ -56,7 +56,7 @@ $tile: 50px;   // the phone sheet's round tile
     flex: none;
     width: $btn-l;
     height: $btn-l;
-    border: $border-width-s solid alpha(--ui-pink-deep, 30%);
+    border: $border-width-s solid alpha(--ui-accent, 30%);
     border-radius: $round;
     background: var(--ui-surface);
     font-size: $text-2xl;
@@ -65,7 +65,7 @@ $tile: 50px;   // the phone sheet's round tile
     flex: none;
     width: auto;
     padding: $space-2xs $space-s;
-    border: $border-width-s solid alpha(--ui-pink-deep, 35%);
+    border: $border-width-s solid alpha(--ui-accent, 35%);
     border-radius: $radius-s;
     background: var(--ui-surface);
     color: alpha(--ui-purple-deep, 70%);
@@ -89,7 +89,7 @@ $tile: 50px;   // the phone sheet's round tile
     height: $tile;
     border: $border-width-m solid var(--ui-gold);
     background: linear-gradient(135deg, var(--ui-pink-light), var(--ui-pink));
-    box-shadow: 0 0 6px alpha(--ui-pink-deep, 30%);
+    box-shadow: 0 0 6px alpha(--ui-accent, 30%);
     font-size: $text-4xl;
   }
   &__tile--on &__tile-icon { border-color: var(--ui-gold-deep); box-shadow: 0 0 12px alpha(--ui-gold, 90%); }

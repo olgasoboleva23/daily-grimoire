@@ -26,16 +26,16 @@
     height: $space-l;
     overflow: hidden;
     border-radius: $pill;
-    background: alpha(--ui-pink-deep, 15%);
+    background: alpha(--ui-accent, 15%);
   }
-  &__fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-pink-deep), var(--ui-gold)); }
+  &__fill { display: block; height: 100%; background: linear-gradient(90deg, var(--ui-accent), var(--ui-gold)); }
   /* a ✦ stamp per deposit, dashed ones for the next */
   &__stamp {
     width: $btn-m;
     height: $btn-m;
-    border: $border-width-l dashed alpha(--ui-pink-deep, 50%);
+    border: $border-width-l dashed alpha(--ui-accent, 50%);
     border-radius: $round;
-    color: alpha(--ui-pink-deep, 50%);
+    color: alpha(--ui-accent, 50%);
     font-size: $text-l;
     &--on {
       border: $border-width-l solid var(--ui-gold-deep);
@@ -46,9 +46,9 @@
   }
   &__due {
     padding: $space-m $space-xl;
-    border: $border-width-l solid var(--ui-pink-deep);
+    border: $border-width-l solid var(--ui-accent);
     border-radius: $radius-xl;
     background: alpha(--ui-surface, 60%);
-    &-sum { color: var(--ui-pink-deep); white-space: nowrap; }
+    &-sum { color: var(--ui-accent); white-space: nowrap; }
   }
 }

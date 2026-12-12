@@ -2,7 +2,7 @@
    as a medication course's, and the count after it */
 @use "mixins" as *;
 
-$fill: linear-gradient(90deg, var(--ui-gold), var(--ui-pink-deep));   // progress done
+$fill: linear-gradient(90deg, var(--ui-gold), var(--ui-accent));   // progress done
 
 .ui-progress {
   &__bar {

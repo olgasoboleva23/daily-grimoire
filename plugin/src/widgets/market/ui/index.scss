@@ -69,7 +69,7 @@
     .ui-market__text { text-decoration: line-through; text-decoration-color: var(--ui-gold-deep); }
   }
 
-  &__soon { margin: $space-s 0 $space-2xs; font-size: $text-m; color: var(--ui-pink-deep); }
+  &__soon { margin: $space-s 0 $space-2xs; font-size: $text-m; color: var(--ui-accent); }
 
   &__footer {
     text-align: center;
@@ -126,6 +126,6 @@
     font-size: $text-xs;
     letter-spacing: 0;
     color: var(--ui-on-accent);
-    background: var(--ui-pink-deep);
+    background: var(--ui-accent);
   }
 }

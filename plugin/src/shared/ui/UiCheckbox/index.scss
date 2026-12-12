@@ -9,6 +9,6 @@
   background: var(--ui-surface); color: var(--ui-on-selected); font-size: $text-xl; line-height: 1; box-shadow: none;
   &.ui-check--s { width: 16px; height: 16px; font-size: $text-s; border-radius: $space-xs; }
   &.ui-check--on { background: var(--ui-purple); border-color: var(--ui-purple); &::after { content: ""; width: 100%; height: 100%; background: currentcolor; mask: done-mark.$mask; } }
-  &.ui-check--no { color: var(--ui-on-accent); background: var(--ui-pink-deep); border-color: var(--ui-pink-deep); &::after { content: "✕"; } }
+  &.ui-check--no { color: var(--ui-on-accent); background: var(--ui-accent); border-color: var(--ui-accent); &::after { content: "✕"; } }
   &.ui-check--btn { cursor: pointer; transition: background $fast ease, border-color $fast ease; }
 }

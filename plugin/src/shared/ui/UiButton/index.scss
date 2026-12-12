@@ -16,7 +16,7 @@ button.ui-btn {
     border: $border;
     background: alpha(--ui-surface, 85%);
     color: var(--ui-purple-deep);
-    box-shadow: 0 0 6px alpha(--ui-pink-deep, 35%);
+    box-shadow: 0 0 6px alpha(--ui-accent, 35%);
     font-size: $text-l;
     line-height: 1;
     cursor: pointer;
@@ -34,7 +34,7 @@ button.ui-btn {
     border: $border;
     background: alpha(--ui-surface, 75%);
     color: var(--ui-purple-deep);
-    box-shadow: 0 0 6px alpha(--ui-pink-deep, 35%);
+    box-shadow: 0 0 6px alpha(--ui-accent, 35%);
     font-size: $text-m;
     line-height: 1;
     cursor: pointer;
@@ -90,8 +90,8 @@ button.ui-btn {
     padding: 0;
     border: none;
     border-radius: $round;
-    background: alpha(--ui-pink-deep, 85%);
-    box-shadow: 0 0 12px alpha(--ui-pink-deep, 60%), 0 0 4px var(--ui-highlight) inset;
+    background: alpha(--ui-accent, 85%);
+    box-shadow: 0 0 12px alpha(--ui-accent, 60%), 0 0 4px var(--ui-highlight) inset;
     color: var(--ui-on-accent);
     font-family: var(--font-text);
     font-size: $text-3xl;
@@ -101,7 +101,7 @@ button.ui-btn {
     transition: transform $fast ease, box-shadow $fast ease;
 
     @include sparkles {
-      box-shadow: 0 0 14px alpha(--ui-pink-deep, 80%), 0 0 4px var(--ui-highlight) inset;
+      box-shadow: 0 0 14px alpha(--ui-accent, 80%), 0 0 4px var(--ui-highlight) inset;
       text-shadow: 0 0 6px var(--ui-highlight), 0 0 2px var(--ui-highlight);
       & > svg { filter: drop-shadow(0 0 3px var(--ui-highlight)); }
     }
@@ -183,7 +183,7 @@ button.ui-btn {
     &:hover {
       box-shadow:
         0 0 16px alpha(--ui-gold, 70%),
-        0 0 8px alpha(--ui-pink-deep, 50%);
+        0 0 8px alpha(--ui-accent, 50%);
     }
   }
 }
