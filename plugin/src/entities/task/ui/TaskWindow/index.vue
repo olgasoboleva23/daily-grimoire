@@ -1,8 +1,13 @@
 <!-- Collects task fields for the native Tasks dialog or for a Pool item. -->
 <script setup>
 import { t as tr } from "#/shared/i18n/index.js";
-import { computed, reactive } from "vue";
+import { computed, reactive, ref } from "vue";
 import { Notice, Platform } from "obsidian";
+import { openWindow } from "#/shared/ui/Window/index.ts";
+import ConfirmWindow from "#/shared/ui/ConfirmWindow/index.vue";
+import UiButton from "#/shared/ui/UiButton/index.vue";
+import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
+import StepWindow from "./StepWindow.vue";
 import UiFieldLinks from "#/shared/ui/UiFieldLinks.vue";
 import { openTaskWindow } from "./open.js";
 import { pickExistingTask, taskName } from "../pickTask.js";
@@ -32,8 +37,13 @@ const v = reactive({
   difficulty: null, area: null, daytime: null, sticker: null, ...initial,
   variantsText: (presetVariants ?? []).join("\n"), current_variant: current_variant ?? null,
 });
+const mode = ref(initial.composition_mode === "steps" ? "steps"
+  : initial.subtasks?.length ? "subtasks" : "single");
+const modes = ["single", "subtasks", "steps"].map(value =>
+  ({ value, label: tr(`planning.tasks.modes.${value}`) }));
 const hasName = "name" in initial;
 const ready = computed(() => (!props.isNew || contract.hasRequiredFields(v))
+  && (mode.value !== "subtasks" || !!v.subtasks?.length)
   && (!props.isSubtask || !!v.name?.trim()));
 const childOnly = computed(() => props.isSubtask || (props.taskId && !v.subtasks?.length
   && [...taskStore.records.values()].some(r => r.subtasks?.includes(props.taskId))));
@@ -49,6 +59,9 @@ const stickers = [
   { label: "—", value: null },
   ...props.stickers.map(({ name, url }) => ({ label: name, value: name, img: url })),
 ];
+const stickerUrls = new Map(props.stickers.map(s => [s.name, s.url]));
+const advancedTitle = !props.variants ? tr("planning.calendar.pool")
+  : props.isSubtask ? tr("planning.tasks.variants") : tr("planning.tasks.advanced");
 const names = computed(() => contract.variantNames(v.variantsText));
 const nextChoices = computed(() => [
   { label: tr("planning.tasks.firstVariant"), value: null },
@@ -61,6 +74,38 @@ const subtasks = computed({
 });
 const drafts = reactive(new Map());
 const label = id => drafts.get(id)?.name ?? taskName(id);
+
+async function changeMode(next) {
+  if (next === mode.value) return;
+  const leavingSteps = mode.value === "steps";
+  const count = leavingSteps ? v.steps?.length : v.subtasks?.length;
+
+  if (count) {
+    const confirmed = await openWindow(ConfirmWindow, {
+      title: tr(leavingSteps ? "planning.tasks.discardSteps" : "planning.tasks.unlinkSubtasks"),
+      lines: [{ name: tr(leavingSteps ? "planning.tasks.discardStepsHint"
+        : "planning.tasks.unlinkSubtasksHint", { count }) }],
+      submit: tr("planning.tasks.switchType"), cancel: true,
+    });
+
+    if (!confirmed) return;
+  }
+
+  if (leavingSteps) v.steps = [];
+  if (mode.value === "subtasks") {
+    v.subtasks = [];
+    drafts.clear();
+  }
+
+  mode.value = next;
+  v.composition_mode = next === "steps" ? "steps" : "subtasks";
+}
+
+async function addStep() {
+  const step = await openWindow(StepWindow, { stickers });
+
+  if (step) v.steps = [...(v.steps ?? []), step];
+}
 
 async function createSubtask(name) {
   const draft = await openTaskWindow({ isSubtask: true, isNew: true, preset: { name } });
@@ -109,14 +154,23 @@ function submit() {
     <UiField v-if="hasName" :name="tr('common.fields.name')">
       <UiFieldText v-model="v.name" :placeholder="tr('planning.tasks.namePlaceholder')" />
     </UiField>
+    <UiField v-if="!childOnly" :name="tr('common.fields.type')">
+      <UiFieldChoice
+        grouped
+        :model-value="mode"
+        :label="tr('common.fields.type')"
+        :choices="modes"
+        @update:model-value="changeMode"
+      />
+    </UiField>
     <UiField
       :name="tr('common.fields.difficulty')"
-      :text="subtasks.length ? tr('planning.tasks.noXp') : null"
-      :description="subtasks.length ? tr('planning.tasks.subtaskXp') : null"
+      :text="mode === 'subtasks' ? tr('planning.tasks.noXp') : null"
+      :description="mode === 'subtasks' ? tr('planning.tasks.subtaskXp') : null"
     >
       <UiFieldChoice v-model="v.difficulty" :choices="difficulties" />
     </UiField>
-    <UiField v-if="!subtasks.length" :name="tr('common.fields.area')">
+    <UiField v-if="mode !== 'subtasks'" :name="tr('common.fields.area')">
       <UiFieldChoice v-model="v.area" :choices="areas" />
     </UiField>
     <UiField :name="tr('planning.tasks.timeOfDay')">
@@ -128,13 +182,41 @@ function submit() {
       :text="tr('planning.tasks.noNestedSubtasks')"
     />
     <UiFieldLinks
-      v-else
+      v-else-if="mode === 'subtasks'"
       v-model="subtasks"
       :name="tr('planning.tasks.subtasks')"
       :description="tr('planning.tasks.subtaskHint')"
       :label="label"
       :pick="pickSubtask"
     />
+    <UiField
+      v-if="mode === 'steps'"
+      :name="tr('planning.tasks.steps')"
+      :description="tr('planning.tasks.stepsHint')"
+    >
+      <div class="ui-col ui-gap-s">
+        <span v-if="!v.steps?.length">{{ tr("planning.tasks.noSteps") }}</span>
+        <div
+          v-for="(step, i) in v.steps"
+          :key="step.id ?? `new-${i}`"
+          class="ui-row ui-between ui-gap-s"
+        >
+          <img
+            v-if="stickerUrls.has(step.sticker)"
+            class="ui-field-choice__img"
+            :src="stickerUrls.get(step.sticker)"
+            alt=""
+          >
+          <span class="ui-grow">{{ step.name }}</span>
+          <UiButton
+            kind="text"
+            :title="tr('planning.tasks.removeStep', { name: step.name })"
+            @click="v.steps = v.steps.filter((_, index) => index !== i)"
+          >×</UiButton>
+        </div>
+        <UiButton kind="pill" @click="addStep">{{ tr("planning.tasks.addStep") }}</UiButton>
+      </div>
+    </UiField>
     <UiField :name="tr('planning.tasks.sticker')">
       <UiFieldChoice
         v-model="v.sticker"
@@ -142,30 +224,32 @@ function submit() {
         :preview-images="!Platform.isMobile"
       />
     </UiField>
-    <template v-if="variants">
-      <UiField :name="tr('planning.tasks.variants')">
-        <UiFieldText
-          v-model="v.variantsText"
-          type="lines"
-          :placeholder="tr('planning.tasks.variantsHint')"
-        />
-      </UiField>
-      <UiField :name="tr('planning.tasks.nextVariant')">
-        <UiFieldChoice v-model="v.current_variant" :choices="nextChoices" />
-      </UiField>
-    </template>
-    <UiField
-      v-if="!isSubtask"
-      :name="isNew ? tr('planning.tasks.toPool') : tr('planning.tasks.showInPool')"
-      :description="isNew ? tr('planning.tasks.newPoolHint')
-        : tr('planning.tasks.addPoolHint')"
-      toggle
-    >
-      <input
-        v-model="v.pool"
-        type="checkbox"
-        :aria-label="isNew ? tr('planning.tasks.toPool') : tr('planning.tasks.showInPool')"
+    <UiFoldablePanel v-if="variants || !isSubtask" :title="advancedTitle">
+      <template v-if="variants">
+        <UiField :name="tr('planning.tasks.variants')">
+          <UiFieldText
+            v-model="v.variantsText"
+            type="lines"
+            :placeholder="tr('planning.tasks.variantsHint')"
+          />
+        </UiField>
+        <UiField :name="tr('planning.tasks.nextVariant')">
+          <UiFieldChoice v-model="v.current_variant" :choices="nextChoices" />
+        </UiField>
+      </template>
+      <UiField
+        v-if="!isSubtask"
+        :name="isNew ? tr('planning.tasks.toPool') : tr('planning.tasks.showInPool')"
+        :description="isNew ? tr('planning.tasks.newPoolHint')
+          : tr('planning.tasks.addPoolHint')"
+        toggle
       >
-    </UiField>
+        <input
+          v-model="v.pool"
+          type="checkbox"
+          :aria-label="isNew ? tr('planning.tasks.toPool') : tr('planning.tasks.showInPool')"
+        >
+      </UiField>
+    </UiFoldablePanel>
   </UiWindow>
 </template>

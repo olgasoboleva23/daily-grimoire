@@ -221,6 +221,22 @@ planning:
       paused: "Нет проектов на паузе"
       done: "Нет завершённых проектов"
   tasks:
+    modes:
+      single: Обычная
+      subtasks: Из задач
+      steps: Из шагов
+    steps: Шаги
+    stepsHint: Сложность и опыт задаются для всей задачи.
+    noSteps: Шагов пока нет
+    addStep: "+ Шаг"
+    newStep: Новый шаг
+    removeStep: "Удалить шаг «{name}»"
+    discardSteps: Удалить шаги этой задачи?
+    discardStepsHint: "При сохранении задачи её шаги ({count}) будут удалены."
+    unlinkSubtasks: Отвязать подзадачи?
+    unlinkSubtasksHint: "При сохранении будут удалены связи ({count}). Существующие задачи сохранятся."
+    switchType: Сменить тип
+    advanced: "Дополнительно · варианты и пул"
     searchOther: "✦ Другое"
     daytimeMorning: "🌅 утро"
     daytimeEvening: "🌙 вечер"

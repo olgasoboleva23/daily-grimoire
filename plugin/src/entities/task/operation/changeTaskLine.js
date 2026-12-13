@@ -49,6 +49,8 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
     if (next !== null) patch = { ...patch, current_variant: next };
     else if (row.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
     const span = changeSubtasks(family, index, result, { ...all, [id]: updated }, {
+      unlinkChildren: patch.composition_mode && record?.subtasks?.length
+        && !updated.subtasks?.length,
       sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
       skip, path: src.path,
     });

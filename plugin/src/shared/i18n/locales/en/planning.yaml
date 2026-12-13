@@ -221,6 +221,22 @@ planning:
       paused: "No paused projects"
       done: "No done projects"
   tasks:
+    modes:
+      single: Simple
+      subtasks: From tasks
+      steps: From steps
+    steps: Steps
+    stepsHint: Steps share the difficulty and XP of this task.
+    noSteps: No steps yet
+    addStep: "+ Step"
+    newStep: New step
+    removeStep: "Remove step · {name}"
+    discardSteps: Remove this task’s steps?
+    discardStepsHint: "Saving the task will delete its steps ({count})."
+    unlinkSubtasks: Unlink this task’s subtasks?
+    unlinkSubtasksHint: "Saving will remove the links ({count}). Existing tasks will be kept."
+    switchType: Change type
+    advanced: "More options · variants and Pool"
     searchOther: "✦ other"
     daytimeMorning: "🌅 morning"
     daytimeEvening: "🌙 evening"

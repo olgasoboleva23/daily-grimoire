@@ -15,7 +15,8 @@ function closeParent(parent, outcome, path) {
     ? taskLine.backdateDone(toggled, outcome.date, today) : toggled;
 }
 
-export function changeSubtasks(lines, index, replacement, records, { sync, skip, path }) {
+export function changeSubtasks(lines, index, replacement, records, options) {
+  const { sync, skip, path, unlinkChildren } = options;
   const { raw, task_id } = lines[index];
   const updated = replacement === null ? [] : replacement.split("\n");
   const completed = [], detached = [];
@@ -26,6 +27,9 @@ export function changeSubtasks(lines, index, replacement, records, { sync, skip,
       lines: updated.map(raw => ({ raw, task_id })), completed };
 
   const { start, end, selected, parents } = TaskGroup.at(lines, index);
+
+  // Switching type unlinks the children of this open occurrence, including unfinished ones.
+  if (unlinkChildren && selected.isOpen) detached.push(...selected.children.splice(0));
 
   // Tasks can return both a closed occurrence and its next repeat or moved copy.
   function replacements(group, updatedLines, { sync, nextRepeat }) {

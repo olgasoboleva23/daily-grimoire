@@ -10,6 +10,17 @@ definitions:
       area: *field
       daytime: *field
       sticker: *field
+      composition_mode: { enum: [subtasks, steps] }
+      steps:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [name]
+          properties:
+            id: { type: integer, minimum: 1 }
+            name: { type: string, transform: [trim], minLength: 1 }
+            sticker: { type: [string, 'null'] }
       subtasks:
         type: array
         uniqueItems: true

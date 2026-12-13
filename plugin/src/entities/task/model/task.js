@@ -147,6 +147,8 @@ export class Task extends LineItem {
       difficulty: this.difficulty, area: this.area,
       daytime: this.daytime, sticker: this.sticker,
       ...this.rec?.subtasks?.length ? { subtasks: [...this.rec.subtasks] } : {},
+      ...this.rec?.composition_mode === "steps" ? { composition_mode: "steps",
+        steps: (this.rec.steps ?? []).map(step => ({ ...step })) } : {},
       ...this.variants.length ? { variants: [...this.variants],
         current_variant: this.current_variant } : {},
     };

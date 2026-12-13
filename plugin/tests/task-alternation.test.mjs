@@ -294,6 +294,7 @@ test("Task window updates next variants and stays open for invalid picks", async
       preset: { variants: ["Core", "Arms"], current_variant: "Core" },
     });
     const w = await windows.next();
+    await w.wrapper.get(".ui-foldable-panel__toggle").trigger("click");
     const names = w.wrapper.find("textarea");
     const choose = label => w.wrapper.get(`button[title="${label}"]`).trigger("click");
 
@@ -383,9 +384,11 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
   for (const adding of [true, false]) {
     const editing = editTask(taskStore.tasks[0]);
     const form = await windows.next();
+    if (adding) await form.wrapper.get('[aria-label="From tasks"]').trigger("click");
     const links = form.wrapper.findAll(".ui-field").find(row => row.text().includes("Subtasks"));
     const button = adding ? links.get("button") : links.get('[aria-label="Remove link · Помыть голову"]');
     await button.trigger("click");
+    if (!adding) await form.wrapper.get('[aria-label="Simple"]').trigger("click");
     await form.submit();
     await editing;
     assert.equal(taskStore.tasks.some(child => child.id === 2 && child.src.parent != null), adding);
@@ -424,6 +427,7 @@ test("a new child is a draft until the parent is saved, then shares its day and 
   for (const save of [false, true]) {
     const editing = editTask(taskStore.tasks[0]);
     const parent = await windows.next();
+    await parent.wrapper.get('[aria-label="From tasks"]').trigger("click");
     await parent.wrapper.findAll("button").find(b => b.text() === "Choose a task…").trigger("click");
     const child = await windows.next();
     assert.ok(child.wrapper.text().includes("A subtask cannot have subtasks"));
@@ -602,4 +606,80 @@ test("the checkbox and its repeating parent use their stored IDs even when descr
   ]);
   assert.equal(await undo(), true);
   assert.deepEqual(taskStore.masterItems.map(t => [t.id, t.raw]), source.map((raw, i) => [[7, 9, null][i], raw]));
+});
+
+test("create a task with a sticker step, reopen it, cancel or confirm a type change", async t => {
+  const { TaskWindow } = await import("#/entities/task/index.js");
+  const { openWindow } = await import("#/shared/ui/Window/index.ts");
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  await setupSubtasks(t);
+  const windowResult = openWindow(TaskWindow, { isNew: true,
+    preset: { difficulty: "easy", area: "body" },
+    stickers: [{ name: "broom.webp", url: "/broom.webp" }] });
+  const form = await windows.next();
+  const mode = (form, label) => form.wrapper.get(`[aria-label="${label}"]`).trigger("click");
+  assert.equal(form.wrapper.get(".ui-foldable-panel__toggle").attributes("aria-expanded"), "false");
+  await mode(form, "From steps");
+  await form.wrapper.findAll("button").find(b => b.text() === "+ Step").trigger("click");
+  const step = await windows.next();
+  assert.equal(step.wrapper.get(".ui-window__submit").element.disabled, true);
+  await step.wrapper.get("input").setValue("  Sweep the floor  ");
+  await mode(step, "broom.webp");
+  await step.submit();
+  assert.equal(form.wrapper.get('img[src="/broom.webp"]').exists(), true);
+  await form.submit();
+  const id = await saveNewTask("Kitchen", await windowResult, "- [ ] Kitchen [due:: 2026-12-16]");
+  const saved = taskStore.records.get(id).steps;
+  assert.ok(saved[0].id);
+  assert.deepEqual(saved, [{ id: saved[0].id, name: "Sweep the floor", sticker: "broom.webp" }]);
+  const task = taskStore.tasks.find(task => task.id === id);
+  const { editTask } = await import("#/features/edit-task/index.js");
+  for (const save of [false, true]) {
+    const editing = editTask(task);
+    const editor = await windows.next();
+    assert.equal(editor.wrapper.get('[aria-label="From steps"]').attributes("aria-pressed"), "true");
+    await mode(editor, "Simple");
+    await (await windows.next()).close();
+    assert.ok(editor.wrapper.text().includes("Sweep the floor"));
+    await mode(editor, "Simple");
+    await (await windows.next()).submit();
+    if (save) await editor.submit();
+    else await editor.close();
+    await editing;
+    assert.deepEqual(taskStore.records.get(id).steps ?? [], save ? [] : saved);
+  }
+  assert.ok(await Notice.last.querySelector("button").onclick());
+  assert.deepEqual(taskStore.records.get(id).steps, saved);
+});
+
+test("switching a parent to steps confirms unlinking and keeps the child definition", async t => {
+  const { editTask } = await import("#/features/edit-task/index.js");
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  await setupSubtasks(t, { 1: { ...record, subtasks: [2] }, 2: { name: "Stretch", pool: true } },
+    [before, "    - [ ] 2 [due:: 2026-11-11]"]);
+  const childId = taskStore.tasks.find(task => task.id === 2).src.dbId;
+  const editing = editTask(taskStore.tasks[0]);
+  const form = await windows.next();
+  const switchType = () => form.wrapper.get('[aria-label="From steps"]').trigger("click");
+  await switchType();
+  const warning = await windows.next();
+  assert.match(warning.title, /Unlink/);
+  await warning.wrapper.findAll("button").find(button => button.text() === "Cancel").trigger("click");
+  assert.ok(form.wrapper.text().includes("Stretch"));
+  await switchType();
+  await (await windows.next()).submit();
+  await form.submit();
+  await editing;
+  assert.equal(taskStore.records.get(1).composition_mode, "steps");
+  assert.deepEqual(taskStore.records.get(2), { name: "Stretch", pool: true });
+  const child = taskStore.tasks.find(task => task.id === 2);
+  assert.equal(child.src.dbId, childId);
+  assert.equal(child.date, "2026-11-11");
+  assert.equal(child.src.parent, undefined);
+  assert.ok(await Notice.last.querySelector("button").onclick());
+  assert.deepEqual(taskStore.records.get(1).subtasks, [2]);
 });

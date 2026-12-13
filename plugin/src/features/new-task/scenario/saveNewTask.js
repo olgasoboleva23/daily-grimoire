@@ -28,6 +28,11 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
 
   if (old === null && (!inProject || oldId !== null))
     old = Object.keys(parsed).map(Number).find(same) ?? null;
+  // A type change was confirmed for the selected task, not for a namesake with its own steps.
+  if (old !== null && old !== oldId && ((pick.composition_mode === "steps"
+    && parsed[old].subtasks?.length) || (parsed[old].composition_mode === "steps"
+    && (pick.composition_mode || pick.subtasks?.length))))
+    return say(tr("planning.tasks.recordChanged"));
   const id = old ?? tables.addRecord();
   const back = taskLine.fromEditor(result, id);
 
@@ -41,6 +46,12 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
     ...old ? {} : { goal: null },
     ...resultFields.value, name: final, ...pick.pool ? { pool: true } : {},
   };
+
+  // The native editor can rename a new occurrence into a different definition.
+  // Step IDs belong to the definition from which the form was opened.
+  if (patch.steps && id !== oldId)
+    patch.steps = patch.steps.map(({ id: _id, ...step }) => step);
+
   const record = { ...parsed[id], ...patch };
   const checked = taskContract.variants(record.variants ?? [], record.current_variant);
 
