@@ -170,10 +170,14 @@ export class Task extends LineItem {
       : [this.src.path, this.src.status, this.line].join("\n");
   }
 
+  stickerUrl(name, app) {
+    const file = name && app.metadataCache.getFirstLinkpathDest(name, this.src.path);
+
+    return file ? app.vault.getResourcePath(file) : null;
+  }
+
   info(settings, app) {
     const { area, src } = this;
-    const stickerFile = this.sticker
-      && app.metadataCache.getFirstLinkpathDest(this.sticker, src.path);
 
     return {
       key: this.sourceKey, area, color: settings.areaColors[area] ?? null,
@@ -181,7 +185,7 @@ export class Task extends LineItem {
       pool: !!src.pool,
       daytime: this.isRecurring ? null : this.daytime,
       label: `${settings.areaIcons[area] ?? ""} ${this.text}`.trim(),
-      sticker: stickerFile ? app.vault.getResourcePath(stickerFile) : null,
+      sticker: this.stickerUrl(this.sticker, app),
     };
   }
 

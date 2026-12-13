@@ -21,7 +21,6 @@ const props = defineProps({
 });
 const view = inject("calendar");
 const pick = inject("pick", null);
-const movingTask = inject("movingTask", null);
 const previewing = computed(() => !!pick?.previewDay?.value);
 const actionable = computed(() => props.kind === "open" || props.kind === "done");
 const box = computed(() =>
@@ -68,7 +67,6 @@ function onTick() {
 
 <template>
   <div
-    v-if="!previewing || kind !== 'open' || task.key !== movingTask?.key"
     ref="root"
     :class="[
       'ui-cal__task',

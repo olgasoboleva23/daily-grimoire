@@ -1,6 +1,7 @@
 <script setup>
 import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject } from "vue";
+import { TaskText } from "#/entities/task/index.js";
 import TaskRow from "./TaskRow.vue";
 import DayTaskList from "./DayTaskList.vue";
 
@@ -13,19 +14,27 @@ const props = defineProps({
   child: Boolean,
 });
 const view = inject("calendar");
+const pick = inject("pick", null);
+const movingTask = inject("movingTask", null);
+const task = computed(() => view.info(props.entry.t));
+const hidden = computed(() => pick?.previewDay?.value && props.entry.kind === "open"
+  && task.value.key === movingTask?.value?.key);
 const children = computed(() => props.entry.children ?? []);
+const family = computed(() => children.value.length > 0 || task.value.steps.length > 0);
 const done = computed(() => children.value.filter(child => child.kind === "done").length);
 const row = computed(() => ({
-  task: view.info(props.entry.t), kind: props.entry.kind, day: props.day,
+  task: task.value, kind: props.entry.kind, day: props.day,
   compact: props.compact, clip: props.clip, tick: !!view.ctx.TASKS,
-  grouped: props.child || children.value.length > 0,
+  grouped: props.child || family.value,
 }));
 </script>
 
 <template>
-  <section v-if="children.length" class="ui-cal__family" :aria-label="row.task.text">
+  <TaskRow v-if="!hidden && !family" v-bind="row" />
+  <section v-else-if="!hidden" class="ui-cal__family" :aria-label="task.text">
     <TaskRow v-bind="row">
       <span
+        v-if="children.length"
         class="ui-cal__family-count"
         role="progressbar"
         :aria-label="tr('planning.calendar.completedSubtasks')"
@@ -53,6 +62,12 @@ const row = computed(() => ({
         />
       </div>
     </DayTaskList>
+    <div v-for="step in task.steps" :key="step.id" class="ui-cal__branch">
+      <div class="ui-cal__task">
+        <div class="ui-task__content">
+          <TaskText :task="step" tip-if-clipped hide-daytime />
+        </div>
+      </div>
+    </div>
   </section>
-  <TaskRow v-else v-bind="row" />
 </template>

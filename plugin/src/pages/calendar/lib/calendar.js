@@ -53,7 +53,10 @@ export function calendarTaskInfo(t, ctx, app) {
   if (!ctx.infos.has(t)) {
     const canSkip = ctx.actions.canSkip(t);
 
-    ctx.infos.set(t, { ...t.info(ctx.settingsStore, app),
+    const steps = (t.rec?.steps ?? []).map(({ id, name, sticker }) =>
+      ({ id, text: name, label: name, sticker: t.stickerUrl(sticker, app) }));
+
+    ctx.infos.set(t, { ...t.info(ctx.settingsStore, app), steps,
       canArchive: !!t.id && !!t.rec && !t.isArchived && (t.isOpen || t.isPool),
       archived: t.isArchived,
       canSkip, canPause: t.isOpen && t.isRecurring && !!t.date, canUnplan: !!t.date && !canSkip });

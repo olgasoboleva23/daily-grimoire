@@ -161,6 +161,31 @@ test("a family keeps its occurrence order and counts a completed child even when
   }
 });
 
+test("week and month show the saved steps as read-only branches of one calendar task", async t => {
+  const steps = [{ id: 9, name: "Clear the table" }, { id: 3, name: "Sweep", sticker: "broom.webp" }];
+  const records = new Map([[1, { name: "Kitchen", composition_mode: "steps", steps }]]);
+  const tasks = Task.occurrences(fixtureTaskItems("Master.md", `- [ ] 1 [due:: ${TODAY}]`), records);
+  t.after(() => { Platform.isMobile = false; });
+  for (const phone of [false, true]) {
+    Platform.isMobile = phone;
+    for (const mode of ["week", "month"]) {
+      const { el, view, pick } = mount({ view: mode, picked: TODAY }, {}, { tasks, records, poolLines: [] });
+      const family = el.querySelector('.ui-cal__family[aria-label="Kitchen"]');
+      const branches = [...family.querySelectorAll(".ui-cal__branch")];
+      assert.deepEqual(branches.map(row => row.textContent.trim()), ["Clear the table", "Sweep"]);
+      assert.equal(branches[1].querySelector("img").getAttribute("src"), "broom.webp");
+      assert.ok(branches.every(row => !row.querySelector("button, input, [role=checkbox]")));
+      assert.equal(family.querySelector("[role=progressbar]"), null);
+      assert.equal(view.ctx.model.dayLoad(TODAY).total, 1);
+      if (phone) {
+        pick.start(view.info(tasks[0]));
+        await vue.nextTick();
+        assert.equal(el.querySelector(".ui-cal__branch"), null);
+      }
+    }
+  }
+});
+
 test("today's date sits in a medallion and each day's load under its date", () => {
   {
     const { el, view } = mount();

@@ -261,7 +261,7 @@ test("calendarTaskInfo: what a part shows of a task — its key, area, text, lab
   };
   const ctx = { infos: new Map(), settingsStore: { areaIcons: { "body": "🌺" }, areaColors: { body: "#e8609a" } }, actions: { canSkip: () => true } };
   const i = calendarTaskInfo(t, ctx, app);
-  assert.deepEqual({ ...i, key: typeof i.key }, { key: "string", area: "body", color: "#e8609a", difficulty: "easy", goal: false, text: "stretch", pool: false, label: "🌺 stretch", sticker: "app://Assets/fist.webp", canArchive: true, archived: false, canSkip: true, canPause: true, canUnplan: false, daytime: null });
+  assert.deepEqual({ ...i, key: typeof i.key }, { key: "string", steps: [], area: "body", color: "#e8609a", difficulty: "easy", goal: false, text: "stretch", pool: false, label: "🌺 stretch", sticker: "app://Assets/fist.webp", canArchive: true, archived: false, canSkip: true, canPause: true, canUnplan: false, daytime: null });
   assert.equal(calendarTaskInfo(t, ctx, app), i);   // the same object again, no new lookups
   assert.equal(lookups, 1);
 });
