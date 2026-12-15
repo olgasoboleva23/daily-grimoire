@@ -1,8 +1,9 @@
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 // Seed the same task store used by mounted views and operations.
 import { Goal } from "#/entities/goal/model/goal.js";
 import { goals } from "#/shared/db/tables.js";
 import { MASTER } from "#/shared/config/index.js";
-import { TaskEdit } from "#/entities/task/operation/taskEdit.js";
+import { TaskOperations } from "#/entities/task/operation/task.js";
 import { Task } from "#/entities/task/model/task.js";
 import { TaskStore } from "#/entities/task/model/store/task.js";
 import { useTaskStore } from "#/entities/task/model/store/task.js";
@@ -22,14 +23,14 @@ export const setTaskRecords = json => Object.assign(taskStore, TaskStore.fromRow
 
 // Seed the shared task fields and only persist dated plans and history.
 export function seedTasks(records = {}, text = "", rowIds) {
-  return TaskEdit.transaction(tables => {
+  return TaskOperations.transaction(tables => {
     for (const [id, record] of Object.entries(records)) {
       tables.setRecord(Number(id), { name: id, ...record });
       if (record.goal) Goal.insert().values({ key: record.goal, name: record.goal,
         task_id: Number(id), position: 0, is_deleted: true })
         .onConflictDoUpdate({ target: goals.key, set: { task_id: Number(id) } }).run();
     }
-    let position = tables.rows().length;
+    let position = TaskOccurrence.all().length;
     const ids = new Map();
 
     for (const [index, item] of Task.itemsFrom(MASTER, text).entries()) {

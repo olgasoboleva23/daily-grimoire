@@ -1,9 +1,10 @@
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { readLog, productMeal, dishMeal } from "./stubs/health.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
-import { TaskEdit, useTaskStore } from "#/entities/task/index.js";
+import { TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import {
   FoodDay, logEaten, readFoodFrequency, readFoodRange, setFoodNote,
 } from "#/entities/food-log/index.js";
@@ -34,12 +35,12 @@ test("food frequency counts dates across history and reports the last date insid
 test("food edits persist alongside the same task occurrence across reopening", async t => {
   const { plugin, image, app, files, dirs, local, io } = await testDatabase(t);
   await seedMarket({ products: { 1: { name: "Tea", type: "food" } } });
-  const key = await TaskEdit.transaction(tables => {
+  const key = await TaskOperations.transaction(tables => {
     tables.setRecord(1, { name: "Test" });
     return tables.insert({ raw: "- [ ] 1 [due:: 2026-12-11]", task_id: 1 }, null, 3);
   });
   assert.equal(taskStore.records.get(1).name, "Test");
-  const row = await TaskEdit.read(tables => tables.row(key));
+  const row = await TaskOperations.read(tables => TaskOccurrence.find(key));
   assert.equal(row.position, 3);
   assert.equal(row.date, "2026-12-11");
   await logEaten(row.date, productMeal(1));
@@ -48,7 +49,7 @@ test("food edits persist alongside the same task occurrence across reopening", a
   await testDatabase(t, { app, files, dirs, local, io });
   assert.equal(image(), saved);
   assert.deepEqual(await readLog(row.date, row.date), { [row.date]: { id: 1, eaten: [productMeal(1, 1)], note: "" } });
-  assert.deepEqual(await TaskEdit.read(tables => tables.row(key)), row);
+  assert.deepEqual(await TaskOperations.read(tables => TaskOccurrence.find(key)), row);
 });
 
 test("food and tasks share a write queue; a failed save preserves the last published week", async t => {
@@ -56,7 +57,7 @@ test("food and tasks share a write queue; a failed save preserves the last publi
   await seedMarket({ products: { 1: { name: "Tea", type: "food" }, 2: { name: "Toast", type: "food" } } });
   const date = "2026-12-11";
   await Promise.all([
-    logEaten(date, productMeal(1)), TaskEdit.transaction(tables => { tables.setRecord(1, { name: "First" }); return true; }),
+    logEaten(date, productMeal(1)), TaskOperations.transaction(tables => { tables.setRecord(1, { name: "First" }); return true; }),
     logEaten(date, productMeal(1)), setFoodNote(date, "kept"),
   ]);
   assert.equal(taskStore.records.get(1).name, "First");

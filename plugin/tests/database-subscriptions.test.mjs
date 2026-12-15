@@ -10,7 +10,7 @@ import { startDatabase } from "#/app/database.js";
 import { Dish } from "#/entities/dish/index.js";
 import { FoodDay, setFoodNote } from "#/entities/food-log/index.js";
 import { useProductCatalogStore, useShoppingListStore } from "#/entities/product/index.js";
-import { TaskEdit, useTaskStore } from "#/entities/task/index.js";
+import { TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import { Journal, Measurement } from "#/entities/weight/index.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
@@ -87,7 +87,7 @@ test("a food save refreshes only Food; replacing the file and reopening refresh 
   assert.equal(connectedWhenReady, true);
 
   const originalImage = image();
-  await TaskEdit.transaction(tables => {
+  await TaskOperations.transaction(tables => {
     tables.setRecord(1, { name: "Fresh task" });
     return true;
   });

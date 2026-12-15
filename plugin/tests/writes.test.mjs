@@ -1,3 +1,4 @@
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { seedRecords } from "./stubs/records.mjs";
 import { seedTasks, fixtureTaskRows } from "./stubs/task-data.mjs";
 import { test } from "node:test";
@@ -9,7 +10,7 @@ import { Purchase } from "#/entities/shop/model/purchase.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
 import {
-  TaskEdit, deleteArchived, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, useTaskStore,
+  TaskOperations, deleteArchived, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, useTaskStore,
 } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
@@ -23,9 +24,9 @@ const taskStore = useTaskStore();
 
 const lines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line).join("\n");
 const definitions = () => Object.fromEntries(taskStore.records);
-const replaceLine = line => TaskEdit.transaction(tables => {
+const replaceLine = line => TaskOperations.transaction(tables => {
   if (line.includes("repeat:: every week")) tables.setRecord(1, { ...tables.record(1), recurrence_rule: "every week" });
-  tables.replace(tables.rows(), fixtureTaskRows([line]));
+  tables.replace(TaskOccurrence.all(), fixtureTaskRows([line]));
   return true;
 });
 
@@ -81,7 +82,7 @@ test("saveRecords creates records and merges subsequent patches", async t => {
 
 test("SQLite allocates independent task IDs after a definition is removed", async t => {
   await setup(t);
-  await TaskEdit.transaction(tables => {
+  await TaskOperations.transaction(tables => {
     const first = tables.addRecord({ name: "First" });
     tables.setRecord(first, null);
     const second = tables.addRecord({ name: "Second" });

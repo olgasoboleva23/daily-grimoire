@@ -13,7 +13,9 @@ export { VariantProblem } from "./model/variant.js";
 
 export { useTaskStore } from "./model/store/task.js";
 
-export { TaskEdit } from "./operation/taskEdit.js";
+export { TaskOccurrence } from "./model/taskOccurrence.js";
+
+export { TaskOperations } from "./operation/task.js";
 
 export { editTaskLine, changeTaskLine } from "./operation/changeTaskLine.js";
 

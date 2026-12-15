@@ -5,7 +5,7 @@ import { isDate } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
 import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/index.js";
-import { TaskEdit } from "./taskEdit.js";
+import { TaskOperations } from "./task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { withSubtasks } from "../model/taskGroup.js";
@@ -13,7 +13,7 @@ import { Task } from "../model/task.js";
 
 const changed = () => say(tr("planning.tasks.taskChanged"));
 
-export const archiveChoices = task => TaskEdit.read(tables => {
+export const archiveChoices = task => TaskOperations.read(tables => {
   const eligible = [], kept = [];
 
   for (const id of task.rec.subtasks ?? []) {
@@ -27,11 +27,11 @@ export const archiveChoices = task => TaskEdit.read(tables => {
   return { eligible, kept };
 });
 
-export const archiveTask = (t, children = []) => TaskEdit.transaction(tables => {
+export const archiveTask = (t, children = []) => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
 
   if (!record || record.archived || !RecordOperations.matches(record, t.rec)) return changed();
-  for (const root of tables.copies(t.id)) {
+  for (const root of TaskOccurrence.copies(t.id)) {
     if (root.completed_on || root.skipped_on) continue;
     const family = tables.descendants(root.id);
     const removed = new Set(family.filter(r => !r.completed_on && !r.skipped_on).map(r => r.id));
@@ -48,7 +48,7 @@ export const archiveTask = (t, children = []) => TaskEdit.transaction(tables => 
   return true;
 });
 
-export const restoreTask = (t, date) => TaskEdit.transaction(tables => {
+export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
 
   if (!record?.archived || !RecordOperations.matches(record, t.rec)) return changed();
@@ -65,11 +65,11 @@ export const restoreTask = (t, date) => TaskEdit.transaction(tables => {
   return true;
 });
 
-export const deleteArchived = t => TaskEdit.transaction(tables => {
+export const deleteArchived = t => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
 
   if (!record?.archived || !RecordOperations.matches(record, t.rec)) return changed();
-  for (const row of tables.copies(t.id))
+  for (const row of TaskOccurrence.copies(t.id))
     TaskOccurrence.updateTable().set({ parent: null }).where(eq(occurrences.parent, row.id)).run();
   TaskOccurrence.delete().where(eq(occurrences.task_id, t.id)).run();
   TaskSubtask.delete().where(eq(task_subtasks.child_id, t.id)).run();

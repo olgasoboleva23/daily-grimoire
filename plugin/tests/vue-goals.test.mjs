@@ -5,7 +5,7 @@ import { seedTasks, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { tasks as taskTable, goals as goalTable } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { Goal } from "#/entities/goal/model/goal.js";
-import { TaskEdit } from "#/entities/task/operation/taskEdit.js";
+import { TaskOperations } from "#/entities/task/operation/task.js";
 import { addGoal, saveGoal, useGoalStore } from "#/entities/goal/index.js";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
@@ -79,7 +79,7 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     await remove.trigger("click"); await remove.trigger("click");
     await (await windows.next()).submit();
     assert.deepEqual(await Goal.all(), []);
-    assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
+    assert.deepEqual(await TaskOperations.read(tables => tables.allRecords()), tasks);
     await addGoal({ key: "swim", ...record, name: "Swim again" });
     const { taskId, linkedTaskId } = await RecordModel.read(() => ({
       linkedTaskId: Goal.select({ id: goalTable.task_id }).get().id,
@@ -121,10 +121,10 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Goal task"));
   await links(form).get("button").trigger("click");
   assert.match(links(form).text(), /Тренировка/);
-  assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
+  assert.deepEqual(await TaskOperations.read(tables => tables.allRecords()), tasks);
   await form.submit();
   assert.ok(await create);
-  const linked = await TaskEdit.read(tables => tables.allRecords());
+  const linked = await TaskOperations.read(tables => tables.allRecords());
   assert.deepEqual(linked, { ...tasks, 1: { ...tasks[1], goal: "health" } });
   const record = await findGoal("health");
   const editing = openGoal(new Goal(record, record.id));
@@ -132,7 +132,7 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   await links(edit).get('[aria-label="Remove link · Тренировка"]').trigger("click");
   await saveGoal(record.id, { key: record.key, name: "Обновлено", remind: record.remind }, record);
   await edit.submit();
-  assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), linked);
+  assert.deepEqual(await TaskOperations.read(tables => tables.allRecords()), linked);
   assert.equal(windows.all.length, 1);
   await edit.close();
   await editing;

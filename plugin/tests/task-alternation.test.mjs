@@ -1,10 +1,11 @@
 import "./stubs/dom.mjs";
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedTasks, fixtureTaskRows } from "./stubs/task-data.mjs";
 // Recurring-task writes keep the next variant in SQLite and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
-import { archiveTask, Task, TaskEdit, taskLine } from "#/entities/task/index.js";
+import { archiveTask, Task, TaskOperations, taskLine } from "#/entities/task/index.js";
 import { database } from "#/shared/db/connection.js";
 import { DATABASE } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
@@ -35,12 +36,12 @@ async function setup(t, text = before) {
 }
 const rec = () => taskStore.records.get(1);
 const currentLines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line).join("\n");
-const update = patch => TaskEdit.transaction(tables => {
+const update = patch => TaskOperations.transaction(tables => {
   tables.setRecord(1, { ...tables.record(1), ...patch });
   return true;
 });
-const replaceLines = text => TaskEdit.transaction(tables => {
-  tables.replace(tables.rows(), fixtureTaskRows(text ? text.split("\n") : []));
+const replaceLines = text => TaskOperations.transaction(tables => {
+  tables.replace(TaskOccurrence.all(), fixtureTaskRows(text ? text.split("\n") : []));
   return true;
 });
 

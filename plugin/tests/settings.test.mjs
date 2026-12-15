@@ -6,7 +6,7 @@ import { seedTasks } from "./stubs/task-data.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig, writeRawSettings } from "./stubs/preferences.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { TaskEdit } from "#/entities/task/index.js";
+import { TaskOperations } from "#/entities/task/index.js";
 // Settings validation, configuration writes and area moves against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -16,7 +16,7 @@ import { saveSettings, settingsValues, settingsProblem, toConfig, areaMoves } fr
 import { levelInfo } from "#/widgets/xp/lib/xp.js";
 
 const settingsStore = useSettingsStore();
-const storedTasks = () => TaskEdit.read(tables => tables.allRecords());
+const storedTasks = () => TaskOperations.read(tables => tables.allRecords());
 
 test("level settings reject invalid costs and allow a constant positive cost", () => {
   applyConfig();

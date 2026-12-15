@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eq } from "drizzle-orm";
 import { tasks, task_steps as steps, task_subtasks as subtasks } from "#/shared/db/tables.js";
-import { TaskEdit } from "#/entities/task/index.js";
+import { TaskOperations } from "#/entities/task/index.js";
 import { testDatabase } from "./stubs/database.mjs";
 
 test("SQLite keeps steps and subtasks mutually exclusive, including when changing mode", async t => {
@@ -32,16 +32,16 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
   const record = { name: "Clean", composition_mode: "steps", steps: [
     { name: "Wipe the shelf", sticker: "shelf.png" }, { name: "Sweep the floor" },
   ] };
-  await TaskEdit.transaction(tables => {
+  await TaskOperations.transaction(tables => {
     tables.setRecord(1, record);
     return true;
   });
-  const getTask = () => TaskEdit.read(edit => edit.record(1));
+  const getTask = () => TaskOperations.read(edit => edit.record(1));
   const [shelf, floor] = (await getTask()).steps;
   assert.deepEqual([shelf, floor], [
     { id: 2, name: "Wipe the shelf", sticker: "shelf.png" }, { id: 3, name: "Sweep the floor" },
   ]);
-  await TaskEdit.transaction(edit => {
+  await TaskOperations.transaction(edit => {
     edit.setRecord(1, { ...record, steps: [floor, { ...shelf, name: "Polish the shelf" }] });
     return true;
   });
@@ -51,7 +51,7 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
 
 test("removing and reordering siblings preserves their subtask link IDs", async t => {
   await testDatabase(t);
-  await TaskEdit.transaction(edit => {
+  await TaskOperations.transaction(edit => {
     for (let id = 1; id <= 4; id++) edit.addRecord({ name: String(id) });
     edit.setRecord(1, { name: "Task", subtasks: [2, 3, 4] });
     return true;
@@ -61,7 +61,7 @@ test("removing and reordering siblings preserves their subtask link IDs", async 
     id: subtasks.id, child: subtasks.child_id,
   }).where(eq(subtasks.task_id, 1)).orderBy(subtasks.position).all());
   const [first, , last] = await links();
-  await TaskEdit.transaction(edit => {
+  await TaskOperations.transaction(edit => {
     edit.setRecord(1, { name: "Task", subtasks: [4, 2] });
     return true;
   });

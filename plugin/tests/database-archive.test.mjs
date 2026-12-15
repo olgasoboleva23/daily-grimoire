@@ -1,7 +1,7 @@
 import "./stubs/dom.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { archiveTask, restoreTask, TaskEdit, useTaskStore } from "#/entities/task/index.js";
+import { archiveTask, restoreTask, TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import { readTaskEdit } from "#/features/edit-task/index.js";
 import { fixtureTaskRows } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
@@ -19,7 +19,7 @@ test("archive keeps closed history and independent plans, restore schedules a fr
   const separate = "- [ ] 3 [due:: 2026-12-06]";
   const variants = ["Legs", "Arms", "Core"];
 
-  await TaskEdit.transaction(tables => {
+  await TaskOperations.transaction(tables => {
     tables.setRecord(1, { name: "Физуха", recurrence_rule: "every week", subtasks: [2, 3], variants, current_variant: "Arms" });
     tables.setRecord(2, { name: "Тренировка" });
     tables.setRecord(3, { name: "Помыть голову" });
@@ -62,7 +62,7 @@ test("Pool-only archive restores with a date or back to Pool", async t => {
   window.moment = () => ({ format: () => "2026-12-11" });
   t.after(() => { window.moment = previousMoment; });
   await testDatabase(t);
-  await TaskEdit.transaction(tables => {
+  await TaskOperations.transaction(tables => {
     tables.setRecord(1, { name: "Учёба", pool: true });
     return true;
   });

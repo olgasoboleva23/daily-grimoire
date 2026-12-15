@@ -2,13 +2,13 @@ import "./stubs/dom.mjs";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
-import { TaskEdit } from "#/entities/task/index.js";
+import { TaskOperations } from "#/entities/task/index.js";
 import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 
 let QuestsCard, loadQuests;
-const activeLines = () => TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw));
+const activeLines = () => TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw));
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -132,8 +132,8 @@ test("a pending completion protects edited, reparented and replaced occurrences"
       app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
         executeToggleTaskDoneCommand: line => { toggled++; return line.replace("[ ]", "[x]"); },
       } };
-      await TaskEdit.transaction(tables => {
-        const row = tables.row(target.src.dbId);
+      await TaskOperations.transaction(tables => {
+        const row = TaskOccurrence.find(target.src.dbId);
         if (change === "edit") TaskOccurrence.update(row.id, { date: "2026-11-10" });
         else if (change === "reparent") {
           const newParent = tables.insert({ raw: "- [ ] 3 [due:: 2026-11-09]", task_id: 3 }, null, 3);

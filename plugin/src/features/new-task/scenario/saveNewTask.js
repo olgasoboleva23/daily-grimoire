@@ -1,16 +1,18 @@
+import { TaskOccurrence } from "#/entities/task/index.js";
 // Create a task record and its native line together, with stale checks and rollback.
 import { t as tr } from "#/shared/i18n/index.js";
 import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
-  Task, SubtaskDrafts, taskLine, VariantProblem, TaskEdit,
+  Task, SubtaskDrafts, taskLine, VariantProblem, TaskOperations,
   saveRecords, taskContract, withSubtasks,
 } from "#/entities/task/index.js";
 
 // Reuse a matching definition by name. A Pool entry needs only a definition.
 // A dated task saves its occurrences and any new child definitions in the same transaction.
-export const saveNewTask = (...args) => TaskEdit.transaction(tables => saveNew(tables, ...args));
+export const saveNewTask = (...args) =>
+  TaskOperations.transaction(tables => saveNew(tables, ...args));
 
 function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject = false } = {}) {
   const parsed = tables.allRecords();
@@ -62,7 +64,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (!checked.valid) return void new Notice(checked.problem);
   const patches = { [id]: patch };
   const saved = () => {
-    if (onSaved) onSaved(tables.undo(isProjectTask));
+    if (onSaved) onSaved(tables.changes.capture(tables, isProjectTask));
     return id;
   };
 
@@ -71,7 +73,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
 
   try {
     variant = new Task(taskLine.create(id), { id }, record)
-      .nextVariantAfter(back.line, tables.copies(id));
+      .nextVariantAfter(back.line, TaskOccurrence.copies(id));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
     return void say(error.message);

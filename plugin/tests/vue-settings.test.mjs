@@ -3,7 +3,7 @@ import { seedTasks } from "./stubs/task-data.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig } from "./stubs/preferences.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { TaskEdit } from "#/entities/task/index.js";
+import { TaskOperations } from "#/entities/task/index.js";
 // Settings entry points, fields and saving through the window test frame.
 import { before, test } from "node:test";
 import assert from "node:assert/strict";
@@ -76,7 +76,7 @@ test("Settings command shows five tabs, requires numbers and keeps invalid value
       await w.submit();
       await saving;
       assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
-      assert.equal((await TaskEdit.read(tables => tables.record(1))).area, "home");
+      assert.equal((await TaskOperations.read(tables => tables.record(1))).area, "home");
       assert.equal(Notice.last, "✦ Settings saved · 1 tasks moved");
     } finally { windows.restore(); }
   });

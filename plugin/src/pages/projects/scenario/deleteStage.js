@@ -1,6 +1,6 @@
 // Delete the stage, retarget its journal and optionally archive unused tasks atomically.
 import { Project, removeStageRecord } from "#/entities/project/index.js";
-import { TaskEdit } from "#/entities/task/index.js";
+import { TaskOperations } from "#/entities/task/index.js";
 import { retarget } from "../operation/journal.js";
 
 export function deleteStage(key, before, { deleteTasks }) {
@@ -9,7 +9,7 @@ export function deleteStage(key, before, { deleteTasks }) {
 
     if (!candidates) return false;
     retarget(before.id, key);
-    const edit = new TaskEdit();
+    const edit = new TaskOperations();
 
     for (const id of candidates) edit.archiveIfUnused(id);
     return true;

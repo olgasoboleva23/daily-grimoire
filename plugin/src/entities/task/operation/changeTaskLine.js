@@ -1,3 +1,4 @@
+import { TaskOccurrence } from "../model/taskOccurrence.js";
 // Transform just the selected occurrence's family using the native Tasks response.
 import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
@@ -5,21 +6,21 @@ import { TasksUnavailable } from "#/shared/host/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { VariantProblem } from "../model/variant.js";
-import { TaskEdit } from "./taskEdit.js";
-import { saveRecords } from "./task.js";
+import { TaskOperations, saveRecords } from "./task.js";
 import { withSubtasks } from "../model/taskGroup.js";
 import { changeSubtasks } from "./subtasks.js";
 
 
 export const editTaskLine = (task, fn, options = {}) =>
-  TaskEdit.transaction(tables => changeTaskLine(task, fn, {}, options, tables));
+  TaskOperations.transaction(tables => changeTaskLine(task, fn, {}, options, tables));
 
 export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, tables) {
   const { id, src } = t;
   const all = tables.allRecords(), record = all[id];
 
   if (!record || (src.card && (!RecordOperations.matches(record, t.rec)
-    || !record.pool && tables.copies(id).some(copy => !copy.completed_on && !copy.skipped_on))))
+    || !record.pool
+    && TaskOccurrence.copies(id).some(copy => !copy.completed_on && !copy.skipped_on))))
     return say(tr("planning.tasks.recordChanged"));
   const family = src.card ? [{ task_id: id, raw: t.line }]
     : tables.lines(tables.group(src.dbId), all);
@@ -45,7 +46,7 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
     if (record?.archived && (t.isOpen || result?.split("\n").some(l => new Task(l).isOpen)))
       throw new VariantProblem(tr("planning.tasks.restoreFirst"));
     const next = new Task(row.raw, src, updated).nextVariantAfter(result,
-      tables.copies(id).filter(r => r.id !== row.id && r.parent == null));
+      TaskOccurrence.copies(id).filter(r => r.id !== row.id && r.parent == null));
     const rotate = key => {
       const value = new Task("", null, all[key]);
 
@@ -81,7 +82,7 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
           tables.archiveIfUnused(copy.task_id, true);
     }
 
-    return tables.undo(isProjectTask);
+    return tables.changes.capture(tables, isProjectTask);
   } catch (error) {
     if (!(error instanceof VariantProblem || error instanceof TasksUnavailable)) throw error;
     return say(error.message);

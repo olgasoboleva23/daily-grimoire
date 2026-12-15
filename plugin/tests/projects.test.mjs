@@ -1,3 +1,4 @@
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { allProjects, seedProjectNotes } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
@@ -7,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { TaskEdit, useTaskStore, setDue } from "#/entities/task/index.js";
+import { TaskOperations, useTaskStore, setDue } from "#/entities/task/index.js";
 import {
   createProject, saveProject, addStage, addTaskToStage, newProject, editProject, addLink,
   removeLink, readProject, readStage, renameStage,
@@ -80,7 +81,7 @@ test("setDue puts the task on a day", async t => {
   await testDatabase(t);
   await seedTasks({ 1: { name: "walk" } }, "- [ ] 1");
   await setDue(taskStore.catalog[0], "2026-11-12");
-  assert.equal((await TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords())))[0].raw, "- [ ] 1 [due:: 2026-11-12]");
+  assert.equal((await TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords())))[0].raw, "- [ ] 1 [due:: 2026-11-12]");
 });
 
 test("newProject saves the cover returned by the uploader", async t => {
@@ -183,8 +184,8 @@ test("deletion removes the project and preserves tasks, history and other projec
   assert.equal(await deleteProject(1, await readProject(1)), true);
   assert.equal(files["cover.webp"], undefined);
   assert.deepEqual(await allProjects(), { 2: other });
-  assert.deepEqual(await TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw)), lines);
-  assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()),
+  assert.deepEqual(await TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw)), lines);
+  assert.deepEqual(await TaskOperations.read(tables => tables.allRecords()),
     { 1: { name: "Plant" }, 2: { name: "Water" } });
 });
 
@@ -277,8 +278,8 @@ test("deleting a stage archives only unused tasks and preserves all history", as
   await addTaskToStage(2, { id: 2, name: "Other" }, 2);
   const stage = await readStage(1, { id: 1, name: "Work" });
   assert.equal(await deleteStage(1, stage, { deleteTasks: true }), true);
-  assert.deepEqual(await TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw)), kept);
-  assert.deepEqual(await TaskEdit.read(tables => tables.record(1)), { name: "Pool", pool: true });
+  assert.deepEqual(await TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw)), kept);
+  assert.deepEqual(await TaskOperations.read(tables => tables.record(1)), { name: "Pool", pool: true });
   assert.equal(taskStore.archived[0].id, 3);
   assert.deepEqual((await allProjects())[2].stages[0].tasks, [2]);
 });
@@ -346,7 +347,7 @@ test("deleteProject checks its snapshot and keeps shared covers and task history
   assert.equal(await deleteProject(1, await readProject(1)), true);
   assert.equal(await readProject(1), null);
   assert.equal(files["cover.webp"], "image");
-  assert.deepEqual(await TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw)), [history]);
+  assert.deepEqual(await TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw)), [history]);
   assert.equal(await deleteProject(2, await readProject(2)), true);
   assert.equal(files["cover.webp"], undefined);
 });

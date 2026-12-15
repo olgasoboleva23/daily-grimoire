@@ -4,7 +4,7 @@ import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
 import { DATABASE } from "#/shared/config/paths.js";
 import { seedTasks, setMaster } from "./stubs/task-data.mjs";
-import { Task, TaskEdit, useTaskStore } from "#/entities/task/index.js";
+import { Task, TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import { useProjectStore, Stage } from "#/entities/project/index.js";
 import { test } from "node:test";
 import { Component } from "obsidian";
@@ -208,7 +208,7 @@ test("a rejected definition change keeps occurrences and Pool on the same saved 
   await testDatabase(t);
   await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1 [due:: 2026-11-09]");
   const { records, tasks, pool } = taskStore;
-  await assert.rejects(TaskEdit.transaction(tables => {
+  await assert.rejects(TaskOperations.transaction(tables => {
     tables.setRecord(1, { name: "Changed", subtasks: [9999] });
     return true;
   }));

@@ -1,7 +1,8 @@
 import "./stubs/dom.mjs";
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { TaskEdit } from "#/entities/task/index.js";
+import { TaskOperations } from "#/entities/task/index.js";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 import { STICKERS } from "#/shared/config/index.js";
@@ -16,7 +17,7 @@ before(async () => {
   ({ TaskText } = await import("#/entities/task/index.js"));
   [TaskRow, TaskCard] = await Promise.all(["TaskRow.vue", "TaskCard/index.vue"].map(load));
 });
-const activeText = () => TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw).join("\n"));
+const activeText = () => TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw).join("\n"));
 const info = over => ({ key: "k7", area: "body", difficulty: "medium", text: "walk <fast>", label: "🌺 walk <fast>",
   sticker: "app://x/levi.png", canSkip: false, ...over });
 const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {}, view: "week" } } } };
@@ -153,7 +154,7 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
     await w.submit();
     assert.deepEqual(asked, ["- [ ] Walk [due:: 2026-11-11]"]);
     assert.equal(await activeText(), "- [ ] 1 [due:: 2026-11-12]\n- [-] 1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
-    const stored = await TaskEdit.read(tables => tables.record(1));
+    const stored = await TaskOperations.read(tables => tables.record(1));
     assert.equal(stored.name, "Walk outside");
     assert.equal(stored.sticker, "leaf.webp");
   } finally { windows.restore(); row.unmount(); }
@@ -185,7 +186,7 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
     assert.equal(name.element.value, "Water herbs");
     await name.setValue("Feed herbs");
     await w.submit();
-    assert.equal((await TaskEdit.read(tables => tables.record(1))).name, "Feed herbs");
+    assert.equal((await TaskOperations.read(tables => tables.record(1))).name, "Feed herbs");
   } finally { windows.restore(); card.unmount(); }
 });
 
@@ -233,7 +234,7 @@ test("archiving from a panel waits before writing; choosing a restore date leave
     await dialog.submit();
     await pending;
     assert.equal(await activeText(), history);
-    assert.ok((await TaskEdit.read(tables => tables.record(1))).archived);
+    assert.ok((await TaskOperations.read(tables => tables.record(1))).archived);
     t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
     await selectDay("2026-12-11");
     t.mock.timers.tick(5000);
