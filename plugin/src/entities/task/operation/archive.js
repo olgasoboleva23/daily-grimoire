@@ -4,7 +4,7 @@ import { t as tr } from "#/shared/i18n/index.js";
 import { isDate } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { say } from "#/shared/ui/notice.js";
-import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/tables.js";
+import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/index.js";
 import { TaskEdit } from "./taskEdit.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
