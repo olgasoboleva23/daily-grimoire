@@ -13,11 +13,9 @@ import { deleteGoal } from "../../operation/goal.js";
 
 const props = defineProps({
   id: { type: Number, default: null }, before: { type: Object, default: null },
-  taskIds: { type: Array, required: true },
   taskName: { type: Function, required: true },
   pickTask: { type: Function, required: true },
-  saveWithTasks: { type: Function, required: true },
-  isReferenced: { type: Function, required: true },
+  saveWithTask: { type: Function, required: true },
 });
 const emit = defineEmits(["done"]);
 const record = props.before ?? {};
@@ -25,7 +23,7 @@ const values = reactive({
   key: record.key ?? "", name: record.name ?? "", min: record.min ?? "", plan: record.plan ?? "",
   days: [...(record.days ?? [])], perWeek: record.perWeek ?? null, remind: record.remind ?? "18:00",
 });
-const selected = ref([...props.taskIds]);
+const selected = ref(record.taskId ? [record.taskId] : []);
 const mode = ref(record.perWeek ? "count" : "days");
 const modes = [
   { label: t("widgets.goals.weekdays"), value: "days" },
@@ -39,10 +37,10 @@ const ready = computed(() => filled(values.key) && filled(values.name)
 const save = () => run(() => {
   const input = mode.value === "count" ? { ...values, days: null } : { ...values, perWeek: null };
 
-  return props.saveWithTasks(input, selected.value);
+  return props.saveWithTask(input, selected.value[0] ?? null);
 });
 const remove = () => run(async () => {
-  if (props.isReferenced(record.key) && !await confirm(t("widgets.goals.confirmDelete"), [
+  if (record.taskId && !await confirm(t("widgets.goals.confirmDelete"), [
     { name: t("widgets.goals.links"), text: t("widgets.goals.keepKey") },
   ])) return false;
   return deleteGoal(props.id, props.before);
@@ -63,6 +61,7 @@ const remove = () => run(async () => {
     </UiField>
     <UiFieldLinks
       v-model="selected"
+      single
       :name="t('widgets.goals.tasks')"
       :label="taskName"
       :pick="pickTask"

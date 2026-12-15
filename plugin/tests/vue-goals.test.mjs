@@ -54,7 +54,7 @@ test("weekly goals keep their key on edit and reject duplicates and bad reminder
   assert.equal(await saveGoal(before.id, { ...values, remind: "24:00" }, before), false);
   assert.deepEqual(await findGoal("read"), before);
   assert.ok(await saveGoal(before.id, { ...values, days: [1, 5], perWeek: null }, before));
-  assert.deepEqual(await findGoal("read"), { id: before.id, key: "read", name: "Read", days: [1, 5], perWeek: null, min: null, plan: null, remind: "17:30" });
+  assert.deepEqual(await findGoal("read"), { id: before.id, taskId: null, key: "read", name: "Read", days: [1, 5], perWeek: null, min: null, plan: null, remind: "17:30" });
 });
 
 test("deleting a linked goal asks first and preserves the task's stored key", async t => {
@@ -75,18 +75,18 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     const remove = editor.wrapper.get(".ui-del");
     await remove.trigger("click"); await remove.trigger("click");
     await (await windows.next()).close();
-    assert.deepEqual(await findGoal("swim"), { id: 1, key: "swim", ...record });
+    assert.deepEqual(await findGoal("swim"), { id: 1, key: "swim", taskId: 8, ...record });
     await remove.trigger("click"); await remove.trigger("click");
     await (await windows.next()).submit();
     assert.deepEqual(await Goal.all(), []);
     assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);
     await addGoal({ key: "swim", ...record, name: "Swim again" });
-    const { goalId, linkedGoalId } = await RecordModel.read(() => ({
-      goalId: Goal.select({ id: goalTable.id }).get().id,
-      linkedGoalId: TaskDefinition.select({ id: taskTable.goal_id }).get().id,
+    const { taskId, linkedTaskId } = await RecordModel.read(() => ({
+      linkedTaskId: Goal.select({ id: goalTable.task_id }).get().id,
+      taskId: TaskDefinition.select({ id: taskTable.id }).get().id,
     }));
-    assert.equal(typeof goalId, "number");
-    assert.equal(linkedGoalId, goalId);
+    assert.equal(typeof taskId, "number");
+    assert.equal(linkedTaskId, taskId);
     assert.equal((await findGoal("swim")).name, "Swim again");
   } finally { windows.restore(); widget.unmount(); }
 });
@@ -118,7 +118,7 @@ test("goal links are selected by task name, saved with the goal and rolled back 
   const form = await windows.next();
   await form.wrapper.findAll("input")[0].setValue("Здоровье");
   await form.wrapper.findAll("input")[1].setValue("health");
-  const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Goal tasks"));
+  const links = w => w.wrapper.findAll(".ui-field").find(row => row.text().includes("Goal task"));
   await links(form).get("button").trigger("click");
   assert.match(links(form).text(), /Тренировка/);
   assert.deepEqual(await TaskEdit.read(tables => tables.allRecords()), tasks);

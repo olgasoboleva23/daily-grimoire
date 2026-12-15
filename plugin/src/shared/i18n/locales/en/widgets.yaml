@@ -110,7 +110,7 @@ widgets:
     keepKey: Tasks will keep their saved goal key.
     edit: Edit goal
     new: New goal
-    tasks: Goal tasks
+    tasks: Goal task
     schedule: Schedule
     minimum: Minimum
     plan: Plan

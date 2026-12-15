@@ -5,6 +5,7 @@ import UiField from "./UiField/index.vue";
 
 const ids = defineModel({ type: Array, required: true });
 const props = defineProps({
+  single: Boolean,
   name: { type: String, required: true },
   label: { type: Function, required: true },
   pick: { type: Function, required: true },
@@ -13,7 +14,7 @@ const props = defineProps({
 async function add() {
   const id = await props.pick(ids.value);
 
-  if (id && !ids.value.includes(id)) ids.value = [...ids.value, id];
+  if (id && !ids.value.includes(id)) ids.value = props.single ? [id] : [...ids.value, id];
 }
 </script>
 
