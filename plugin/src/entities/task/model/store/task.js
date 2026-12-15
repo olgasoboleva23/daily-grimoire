@@ -4,7 +4,6 @@ import { TaskDefinition } from "../taskDefinition.js";
 import { TaskOccurrence } from "../taskOccurrence.js";
 import { TaskOperations } from "../../operation/task.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
-import { archive } from "../../contract/task.js";
 
 export class TaskStore extends Store {
   constructor() {
@@ -12,6 +11,7 @@ export class TaskStore extends Store {
       state: { ready: false, masterItems: [], records: new Map(), pool: [], archived: [] },
       getters: {
         tasks: ({ masterItems, records }) => Task.occurrences(masterItems, records),
+        catalog: state => TaskStore.catalog(state.records, state.tasks),
       },
     });
   }
@@ -27,9 +27,31 @@ export class TaskStore extends Store {
   static occurrenceItems(rows) {
     return rows.map(row => ({
       id: row.task_id, path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
-      occurrence: `occ:${row.id}`, raw: row.raw, status: row.status,
-      text: row.raw.trimStart().replace(/^- \[.\] /, ""),
+      occurrence: "occ:" + row.id, row,
     }));
+  }
+
+  // One card per active task. A card with no open plan can be scheduled or completed directly.
+  static catalog(records, tasks) {
+    const next = new Map();
+
+    for (const task of tasks) {
+      if (!task.isOpen) continue;
+      const old = next.get(task.id);
+
+      if (!old || task.date < old.date) next.set(task.id, task);
+    }
+
+    const cards = [];
+
+    for (const [id, rec] of records) {
+      if (rec.archived) continue;
+      const plan = next.get(id);
+
+      cards.push(plan && !rec.pool ? plan : Task.card(id, rec, MASTER, plan));
+    }
+
+    return cards;
   }
 
   static fromRows(rows) {
@@ -37,10 +59,8 @@ export class TaskStore extends Store {
 
     for (const { id, ...rec } of rows) {
       records.set(id, rec);
-      if ("archived" in rec) {
-        if (!archive(rec.archived).valid) throw new TypeError(`Invalid archived copies for ${id}`);
-        archived.push(Task.fromArchive(id, rec, DATABASE));
-      } else if (rec.pool) pool.push(Task.of({ id, pool: true, rec, path: DATABASE }));
+      if (rec.archived) archived.push(Task.card(id, rec, DATABASE));
+      else if (rec.pool) pool.push(Task.card(id, rec, MASTER));
     }
 
     return { records, pool, archived };

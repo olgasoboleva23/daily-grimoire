@@ -33,7 +33,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
     && parsed[old].subtasks?.length) || (parsed[old].composition_mode === "steps"
     && (pick.composition_mode || pick.subtasks?.length))))
     return say(tr("planning.tasks.recordChanged"));
-  const id = old ?? tables.addRecord();
+  const id = old ?? tables.addRecord({ name: final });
   const back = taskLine.fromEditor(result, id);
 
   const prepared = SubtaskDrafts.prepare(pick, tables, final);
@@ -52,6 +52,10 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (patch.steps && id !== oldId)
     patch.steps = patch.steps.map(({ id: _id, ...step }) => step);
 
+  const native = back.line.split("\n").map(line => new Task(line));
+  const plan = native.find(task => task.isOpen);
+
+  if (plan?.rule) patch.recurrence_rule = plan.rule;
   const record = { ...parsed[id], ...patch };
   const checked = taskContract.variants(record.variants ?? [], record.current_variant);
 
@@ -77,5 +81,6 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (!saveRecords(patches, null, tables)) return false;
   const treeRecords = tables.allRecords();
   tables.replace([], back.line.split("\n").flatMap(line => withSubtasks(line, id, treeRecords)));
+  if (!inProject && native.some(task => task.isDone)) tables.archiveIfUnused(id, true);
   return saved();
 }

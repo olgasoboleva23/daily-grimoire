@@ -6,7 +6,8 @@ import { goals } from "#/shared/db/tables.js";
 export class Goal extends RecordModel {
   static table = goals;
   static scope = "goals";
-  static columns = { id: goals.id, key: goals.key, name: goals.name, days: goals.days,
+  static columns = { id: goals.id, key: goals.key, name: goals.name, taskId: goals.task_id,
+    days: goals.days,
     perWeek: goals.per_week, min: goals.min, plan: goals.plan, remind: goals.remind };
 
   static all() {

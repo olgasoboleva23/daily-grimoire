@@ -1,4 +1,6 @@
 // Seed the same task store used by mounted views and operations.
+import { Goal } from "#/entities/goal/model/goal.js";
+import { goals } from "#/shared/db/tables.js";
 import { MASTER } from "#/shared/config/index.js";
 import { TaskEdit } from "#/entities/task/operation/taskEdit.js";
 import { Task } from "#/entities/task/model/task.js";
@@ -18,27 +20,31 @@ export const fixtureTaskItems = (path, text, ids) => Task.itemsFrom(path, text).
 export const setMaster = (text, ids) => { taskStore.masterItems = fixtureTaskItems(MASTER, text, ids); };
 export const setTaskRecords = json => Object.assign(taskStore, TaskStore.fromRows(Object.entries(json).map(([id, record]) => ({ id: Number(id), ...record }))));
 
-// Seed definitions and active/archived occurrence trees in one saved snapshot.
+// Seed the shared task fields and only persist dated plans and history.
 export function seedTasks(records = {}, text = "", rowIds) {
   return TaskEdit.transaction(tables => {
-    for (const [id, record] of Object.entries(records)) tables.setRecord(Number(id), record);
+    for (const [id, record] of Object.entries(records)) {
+      tables.setRecord(Number(id), { name: id, ...record });
+      if (record.goal) Goal.insert().values({ key: record.goal, name: record.goal,
+        task_id: Number(id), position: 0, is_deleted: true })
+        .onConflictDoUpdate({ target: goals.key, set: { task_id: Number(id) } }).run();
+    }
     let position = tables.rows().length;
-    const insert = (block, archived, taskIds) => {
-      const ids = new Map();
+    const ids = new Map();
 
-      for (const [index, item] of Task.itemsFrom(MASTER, block).entries()) {
-        const id = taskIds ? taskIds[index] : fixtureTaskId(item.raw);
-        if (id && !tables.record(id)) tables.setRecord(id, {});
-        const parent = ids.get(item.parent) ?? null;
-        const key = tables.insert({ raw: item.raw, task_id: id }, parent, position++);
-        ids.set(item.line, key);
-        if (archived) tables.updateOccurrence(tables.row(key), { raw: item.raw, parent, archived });
-      }
-    };
-
-    insert(text, false, rowIds);
-    for (const record of Object.values(records))
-      for (const block of record.archived ?? []) insert(block, true);
+    for (const [index, item] of Task.itemsFrom(MASTER, text).entries()) {
+      const task = new Task(item.raw);
+      const id = (rowIds ? rowIds[index] : fixtureTaskId(item.raw)) ?? tables.addRecord({ name: task.words });
+      const record = tables.record(id) ?? { name: String(id) };
+      if (task.isOpen && task.rule) record.recurrence_rule = task.rule;
+      tables.setRecord(id, record);
+      const parent = ids.get(item.parent) ?? null;
+      let raw = item.raw;
+      if (task.isDone && !task.doneOn) raw += " [completion:: 2026-11-02]";
+      if (task.isSkipped && !task.date) raw += " [due:: " + task.skippedOn + "]";
+      const key = tables.insert({ raw, task_id: id }, parent, position++);
+      ids.set(item.line, key);
+    }
     return true;
-  });
+  }, ["tasks", "goals"]);
 }

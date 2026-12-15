@@ -1,10 +1,11 @@
-// Save the edited goal and the task links that changed in its window in one transaction.
+// Save the edited goal and its selected task in one transaction.
 import { t } from "#/shared/i18n/index.js";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ok } from "#/shared/lib/check.js";
-import { nextPosition, goals } from "#/shared/db/index.js";
+import { nextPosition, goals, tasks } from "#/shared/db/index.js";
 import * as contract from "../contract/goal.js";
+import { TaskDefinition } from "#/entities/task/@x/goal.js";
 import { Goal } from "../model/goal.js";
 
 class GoalOperations extends RecordOperations {
@@ -18,10 +19,23 @@ class GoalOperations extends RecordOperations {
     return check.valid || this.say(check.problem);
   }
 
-  persist(id, fields, before, linkTasks) {
+  persist(id, fields, before, taskId) {
     return this.apply(contract.goal(fields), value => Goal.transaction(() => {
       const { perWeek, ...record } = contract.goalRecord(value);
       const values = { ...record, per_week: perWeek ?? null };
+
+      if (taskId !== undefined && taskId !== before?.taskId) {
+        if (taskId != null) {
+          const available = TaskDefinition.select({ id: tasks.id })
+            .where(and(eq(tasks.id, taskId), eq(tasks.is_archived, false))).get();
+          const taken = Goal.select({ id: goals.id })
+            .where(and(eq(goals.task_id, taskId), ne(goals.key, value.key))).get();
+
+          if (!available || taken) return this.say(t("planning.tasks.goalLinkChanged"));
+        }
+
+        values.task_id = taskId;
+      }
 
       if (id == null) {
         const inserted = Goal.insert()
@@ -36,14 +50,14 @@ class GoalOperations extends RecordOperations {
         Goal.updateTable().set(values).where(eq(goals.id, id)).run();
       }
 
-      return !linkTasks || linkTasks();
-    }, linkTasks ? ["goals", "tasks"] : "goals"));
+      return true;
+    }, taskId !== undefined ? ["goals", "tasks"] : "goals"));
   }
 
-  addGoal = (values, linkTasks) => this.persist(null, values, undefined, linkTasks);
+  addGoal = (values, taskId) => this.persist(null, values, undefined, taskId);
 
-  saveGoal = (id, values, before, linkTasks) =>
-    this.persist(id, { ...values, key: before.key }, before, linkTasks);
+  saveGoal = (id, values, before, taskId) =>
+    this.persist(id, { ...values, key: before.key }, before, taskId);
 
   deleteGoal = (id, before) => Goal.transaction(() => {
     if (!this.current(id, before)) return false;

@@ -11,9 +11,9 @@ import { testDatabase } from "./stubs/database.mjs";
 test("SQLite keeps steps and subtasks mutually exclusive, including when changing mode", async t => {
   await testDatabase(t);
   await TaskDefinition.transaction(() => {
-    TaskDefinition.insert().values({ id: 1 }).run();
-    TaskDefinition.insert().values({ id: 2 }).run();
-    TaskDefinition.insert().values({ id: 3, composition_mode: "steps" }).run();
+    TaskDefinition.insert().values({ name: "Task", id: 1 }).run();
+    TaskDefinition.insert().values({ name: "Task", id: 2 }).run();
+    TaskDefinition.insert().values({ name: "Task", id: 3, composition_mode: "steps" }).run();
     TaskSubtask.insert().values({ task_id: 1, position: 0, child_id: 2 }).run();
     TaskStep.insert().values({ task_id: 3, position: 0, name: "Wipe the shelf" }).run();
     return true;
@@ -29,7 +29,7 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
     TaskDefinition.updateTable().set({ composition_mode: "steps" }).where(eq(tasks.id, 1)).run()),
   /remove previous task composition/);
 
-  const record = { composition_mode: "steps", steps: [
+  const record = { name: "Clean", composition_mode: "steps", steps: [
     { name: "Wipe the shelf", sticker: "shelf.png" }, { name: "Sweep the floor" },
   ] };
   await TaskEdit.transaction(tables => {
@@ -52,8 +52,8 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
 test("removing and reordering siblings preserves their subtask link IDs", async t => {
   await testDatabase(t);
   await TaskEdit.transaction(edit => {
-    for (let id = 1; id <= 4; id++) edit.addRecord();
-    edit.setRecord(1, { subtasks: [2, 3, 4] });
+    for (let id = 1; id <= 4; id++) edit.addRecord({ name: String(id) });
+    edit.setRecord(1, { name: "Task", subtasks: [2, 3, 4] });
     return true;
   });
 
@@ -62,7 +62,7 @@ test("removing and reordering siblings preserves their subtask link IDs", async 
   }).where(eq(subtasks.task_id, 1)).orderBy(subtasks.position).all());
   const [first, , last] = await links();
   await TaskEdit.transaction(edit => {
-    edit.setRecord(1, { subtasks: [4, 2] });
+    edit.setRecord(1, { name: "Task", subtasks: [4, 2] });
     return true;
   });
   assert.deepEqual(await links(), [last, first]);

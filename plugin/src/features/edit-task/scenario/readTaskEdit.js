@@ -5,17 +5,16 @@ export function readTaskEdit(t) {
     if (!t.id) return null;
     const record = tables.record(t.id);
 
-    if (t.isPool && (!record?.pool || record.archived)) return null;
-    const task = new Task(t.line, t.src, record ?? t.rec);
-    const row = t.isPool ? null : tables.row(t.src.dbId);
+    if (!record || record.archived || (t.isPool && !record.pool)) return null;
+    const task = new Task(t.line, t.src, record);
+    const row = t.src.card ? null : tables.row(t.src.dbId);
+    const line = row ? Task.nativeLine(row.task_id, row,
+      row.parent == null ? record.recurrence_rule : null) : t.line;
 
-    if (row?.is_archived) return null;
-    const line = row?.raw ?? null;
-
-    if (!t.isPool && (!line || !new Task(line, { id: row.task_id }).sameAs(task))) return null;
+    if (!t.src.card && (!row || !new Task(line, { id: row.task_id }).sameAs(task))) return null;
     const preset = { ...task.picks, pool: !!record?.pool };
 
     if (t.isPool) preset.name = task.name;
-    return { preset, variants: t.isPool || task.isOpen, record, line };
+    return { preset, variants: t.isPool || task.isOpen, record, line: t.isPool ? null : line };
   });
 }

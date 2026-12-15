@@ -8,7 +8,7 @@ import { testDatabase } from "./stubs/database.mjs";
 
 const taskStore = useTaskStore();
 
-test("archive and restore keep both occurrence IDs, subtask links and closed history", async t => {
+test("archive keeps closed history and independent plans, restore schedules a fresh family", async t => {
   const { io } = await testDatabase(t);
   const dates = ["2026-12-04", "2026-12-11"];
   const copies = dates.map(day => [
@@ -20,7 +20,7 @@ test("archive and restore keep both occurrence IDs, subtask links and closed his
   const variants = ["Legs", "Arms", "Core"];
 
   await TaskEdit.transaction(tables => {
-    tables.setRecord(1, { name: "Физуха", subtasks: [2, 3], variants, current_variant: "Arms" });
+    tables.setRecord(1, { name: "Физуха", recurrence_rule: "every week", subtasks: [2, 3], variants, current_variant: "Arms" });
     tables.setRecord(2, { name: "Тренировка" });
     tables.setRecord(3, { name: "Помыть голову" });
     tables.setRecord(4, { name: "Восстановление", subtasks: [2] });
@@ -36,26 +36,21 @@ test("archive and restore keep both occurrence IDs, subtask links and closed his
   assert.equal(taskStore.archived.length, 0);
 
   assert.equal(await archiveTask(root), true);
-  assert.deepEqual(taskStore.tasks.map(task => [task.src.dbId, task.src.raw]), [
+  assert.deepEqual(taskStore.tasks.map(task => [task.src.dbId, task.line]), [
     [done.src.dbId, history], [sunday.src.dbId, separate],
   ]);
   assert.equal(await readTaskEdit(child), null);
   const [archived] = taskStore.archived;
-  assert.deepEqual(archived.rec.archived, copies.map(lines => lines.join("\n")));
-  assert.deepEqual(await TaskEdit.read(tables => tables.archivedCopies(root.id)
-    .map(rows => rows.map(row => [row.id, row.parent, row.date]))), [
-    [[ids[0], null, dates[0]], [ids[1], ids[0], dates[0]]],
-    [[ids[3], null, dates[1]], [ids[4], ids[3], dates[1]]],
-  ]);
-
+  assert.equal(archived.rule, "every week");
   io.failing = 1;
-  await assert.rejects(restoreTask(archived, ["2026-12-18", null]), /disk/);
-  assert.deepEqual(taskStore.archived[0].rec.archived, archived.rec.archived);
-  assert.equal(await restoreTask(archived, ["2026-12-18", null]), true);
-  assert.deepEqual(taskStore.tasks.map(task => task.src.dbId), ids);
-  assert.deepEqual(taskStore.tasks.map(task => [task.date, task.src.parent]), [
-    ["2026-12-18", undefined], ["2026-12-18", ids[0]], [dates[0], undefined],
-    [null, undefined], [null, ids[3]], ["2026-12-06", undefined],
+  await assert.rejects(restoreTask(archived, "2026-12-18"), /disk/);
+  assert.equal(taskStore.archived[0].id, root.id);
+  assert.equal(await restoreTask(archived, "2026-12-18"), true);
+  const newId = taskStore.tasks[0].src.dbId;
+  assert.ok(newId > Math.max(...ids));
+  assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date, task.src.parent]), [
+    [1, "2026-12-18", undefined], [2, "2026-12-18", newId], [3, "2026-12-18", newId],
+    [3, dates[0], undefined], [3, "2026-12-06", undefined],
   ]);
   assert.deepEqual(taskStore.tasks[0].variants, variants);
   assert.equal(taskStore.tasks[0].current_variant, "Arms");
@@ -78,4 +73,30 @@ test("Pool-only archive restores with a date or back to Pool", async t => {
   assert.equal(await archiveTask(taskStore.pool[0]), true);
   assert.equal(await restoreTask(taskStore.archived[0], "2026-12-18"), true);
   assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date]), [[1, "2026-12-18"]]);
+});
+
+test("archiving a group protects a separately planned child and a shared child", async t => {
+  const { seedTasks } = await import("./stubs/task-data.mjs");
+  const { archiveChoices, deleteArchived } = await import("#/entities/task/index.js");
+  await testDatabase(t);
+  await seedTasks({
+    1: { name: "Home", subtasks: [2, 3, 4] }, 2: { name: "Kitchen" },
+    3: { name: "Floor" }, 4: { name: "Window" }, 5: { name: "Garden", subtasks: [4] },
+  }, [
+    "- [ ] 1 [due:: 2026-12-14]", "    - [ ] 2 [due:: 2026-12-14]",
+    "    - [ ] 3 [due:: 2026-12-14]", "    - [ ] 4 [due:: 2026-12-14]",
+    "- [ ] 3 [due:: 2026-12-17]", "- [x] 1 [completion:: 2026-12-10]",
+    "    - [x] 2 [completion:: 2026-12-10]",
+  ].join("\n"));
+  const task = taskStore.catalog[0];
+  const { eligible, kept } = await archiveChoices(task);
+  assert.deepEqual(eligible, [2]);
+  assert.deepEqual(kept, ["Floor", "Window"]);
+  assert.ok(await archiveTask(task, eligible));
+  assert.deepEqual(taskStore.archived.map(task => task.id), [1, 2]);
+  assert.ok(await deleteArchived(taskStore.archived[0]));
+  assert.deepEqual([...taskStore.records.keys()], [2, 3, 4, 5]);
+  assert.deepEqual(taskStore.tasks.map(t => [t.id, t.date, t.doneOn, t.src.parent]), [
+    [3, "2026-12-17", null, undefined], [2, null, "2026-12-10", undefined],
+  ]);
 });

@@ -1,9 +1,11 @@
 // One task edit tracks the definitions and occurrences needed to undo that transaction.
+import { ProjectStageTask } from "#/entities/project/@x/task.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import isEqual from "lodash/isEqual.js";
 import { eq, gt, isNull, sql } from "drizzle-orm";
 import {
-  tasks, task_occurrences as occurrences, task_subtasks as subtasks,
+  project_stage_tasks as memberships, tasks,
+  task_occurrences as occurrences, task_subtasks as subtasks,
 } from "#/shared/db/index.js";
 
 import { TaskDefinition } from "../model/taskDefinition.js";
@@ -13,8 +15,8 @@ import { TaskOperations } from "./task.js";
 
 export class TaskEdit {
   static read(select) { return TaskDefinition.read(() => select(new TaskEdit())); }
-  static transaction(change) {
-    return TaskDefinition.transaction(() => change(new TaskEdit()));
+  static transaction(change, scope = "tasks") {
+    return TaskDefinition.transaction(() => change(new TaskEdit()), scope);
   }
 
   #recordsBefore = new Map();
@@ -34,7 +36,8 @@ export class TaskEdit {
   undo(checkProject) {
     const records = [...this.#recordsBefore].map(([id, before]) => [id, before, this.record(id)]);
     const rows = [...this.#rowsBefore].map(([id, before]) => [id, before, this.row(id)]);
-    const signature = row => row && [row.task_id, row.raw, row.parent, row.is_archived];
+    const signature = row => row &&
+      [row.task_id, row.date, row.completed_on, row.skipped_on, row.parent];
 
     const restore = tables => {
       const changed = new Map(records.map(([id, before]) => [id, before]));
@@ -44,12 +47,13 @@ export class TaskEdit {
         if (!before && (tables.referencedBy(id).some(owner =>
           !changed.has(owner) || changed.get(owner)?.subtasks?.includes(id))
           || checkProject && checkProject(id)
-          || tables.copies(id, { includeArchived: true })
+          || tables.copies(id)
             .some(row => !rows.some(([key]) => key === row.id)))) return false;
       }
 
       for (const [id, before, after] of rows) {
-        if (before?.status === " " && tables.record(before.task_id)?.archived) return false;
+        if (before && !before.completed_on && !before.skipped_on && !changed.has(before.task_id)
+          && tables.record(before.task_id)?.archived) return false;
         const current = tables.row(id);
 
         if (!isEqual(signature(current), signature(after))) return false;
@@ -61,7 +65,8 @@ export class TaskEdit {
         TaskOccurrence.delete().where(eq(occurrences.id, id)).run();
       for (const [, before, after] of rows) {
         if (!before) continue;
-        tables.insert(before, before.parent, after?.position ?? before.position, before.id);
+        TaskOccurrence.insert().values({ ...before,
+          position: after?.position ?? before.position }).run();
       }
 
       for (const [id, before] of records) tables.setRecord(id, before);
@@ -94,10 +99,11 @@ export class TaskEdit {
       [id, fields]));
   }
 
-  addRecord(record = {}) {
-    const { id } = TaskDefinition.insert().values({}).returning({ id: tasks.id }).get();
+  addRecord(record) {
+    const { id } = TaskDefinition.insert().values({ name: record.name })
+      .returning({ id: tasks.id }).get();
     this.#recordsBefore.set(id, undefined);
-    if (Object.keys(record).length) this.setRecord(id, record);
+    if (Object.keys(record).length > 1) this.setRecord(id, record);
     return id;
   }
 
@@ -106,23 +112,59 @@ export class TaskEdit {
     TaskOperations.saveRecord(id, record, before);
   }
 
+  // Native Tasks output only lives for the duration of an edit.
   insert({ raw, task_id }, parent, position, id = null) {
     const task = new Task(raw);
+    const date = task.date, completed_on = task.doneOn, skipped_on = task.skippedOn;
 
-    const { key } = TaskOccurrence.insert().values({
-      id, task_id, parent, position, raw,
-      date: task.date, status: task.status,
-    }).returning({ key: occurrences.id }).get();
+    if (task.isOpen && !date) return null;
+    if (task.isDone !== !!completed_on || task.isSkipped !== !!skipped_on)
+      throw new Error("Task completion or skip date is missing");
+    const fields = { task_id, parent, position, date, completed_on, skipped_on };
 
-    if (!this.#rowsBefore.has(key)) this.#rowsBefore.set(key, undefined);
-    return key;
+    if (id != null) {
+      TaskOccurrence.updateTable().set(fields).where(eq(occurrences.id, id)).run();
+      return id;
+    }
+
+    const row = TaskOccurrence.insert().values(fields).returning({ id: occurrences.id }).get();
+
+    this.#rowsBefore.set(row.id, undefined);
+    return row.id;
+  }
+
+  isProjectTask(id) {
+    return !!ProjectStageTask.select({ id: memberships.id })
+      .where(eq(memberships.task_id, id)).get();
+  }
+
+  canArchive(id, exceptParent = null) {
+    const record = TaskDefinition.find(id);
+
+    return record && !record.is_archived && !record.is_pool && !record.recurrence_rule
+      && !this.isProjectTask(id)
+      && !this.referencedBy(id).some(owner => owner !== exceptParent
+        && !TaskDefinition.find(owner).is_archived)
+      && !this.copies(id).some(row => !row.completed_on && !row.skipped_on
+        && (exceptParent == null || !row.parent || this.row(row.parent)?.task_id !== exceptParent));
+  }
+
+  unlinkProjects(id) {
+    ProjectStageTask.delete().where(eq(memberships.task_id, id)).run();
+  }
+
+  archiveIfUnused(id, withChildren = false) {
+    if (!this.canArchive(id)) return;
+    const record = this.record(id);
+
+    this.setRecord(id, { ...record, archived: true }, record);
+    if (withChildren) for (const child of record.subtasks ?? []) this.archiveIfUnused(child);
   }
 
   group(id) {
     let root = this.row(id);
     const visited = new Set();
 
-    if (root?.is_archived) return [];
     while (root?.parent != null) {
       if (visited.has(root.id)) return [];
       visited.add(root.id);
@@ -153,9 +195,15 @@ export class TaskEdit {
 
   row(id) { return TaskOccurrence.find(id); }
   rows() { return TaskOccurrence.all(); }
-  copies(id, options) { return TaskOccurrence.copies(id, options); }
-  archivedCopies(id) { return TaskOccurrence.archived().get(id) ?? []; }
-  updateOccurrence(row, fields) { return TaskOccurrence.update(row, fields); }
+  copies(id) { return TaskOccurrence.copies(id); }
+
+  // The Tasks API uses indented lines. Derive only the selected family for this edit.
+  lines(rows, records) {
+    return rows.map(row => ({
+      ...row, raw: (row.parent == null ? "" : "    ") + Task.nativeLine(row.task_id, row,
+        row.parent == null ? records[row.task_id]?.recurrence_rule : null),
+    }));
+  }
 
   // Keep row identities when Tasks edits one occurrence or produces its next repeat. Match
   // unchanged copies and dates first, so the completed Friday retains its own id.
@@ -165,6 +213,11 @@ export class TaskEdit {
         .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - lines.length
     );
     const reusable = new Set(before);
+    lines = lines.filter(({ raw }) => {
+      const task = new Task(raw);
+
+      return !task.isOpen || task.date;
+    });
     const tasks = lines.map(({ raw, task_id }) => new Task(raw, { id: task_id }));
     const chosen = new Array(lines.length);
 
@@ -179,8 +232,8 @@ export class TaskEdit {
       if (row) { chosen[i] = row; reusable.delete(row); }
     });
     for (const row of before) {
-      if (!this.#rowsBefore.has(row.id)) this.#rowsBefore.set(row.id, row);
-      TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
+      if (!this.#rowsBefore.has(row.id)) this.#rowsBefore.set(row.id, this.row(row.id));
+      if (reusable.has(row)) TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
     }
 
     if (before.length && lines.length > before.length)
@@ -194,7 +247,8 @@ export class TaskEdit {
 
       while (parents.length && parents.at(-1).indent >= indent) parents.pop();
       const id = this.insert(row, parents.at(-1)?.id ?? null, position + i, chosen[i]?.id);
-      parents.push({ id, indent }); ids.push(id);
+
+      if (id != null) { parents.push({ id, indent }); ids.push(id); }
     }
 
     return ids.map(id => this.row(id));

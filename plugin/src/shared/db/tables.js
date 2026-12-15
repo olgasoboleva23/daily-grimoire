@@ -84,6 +84,7 @@ const food_settings = sqliteTable("food_settings", {
 const goals = sqliteTable("goals", {
   id: integer().primaryKey(),
   key: text().notNull(),
+  task_id: integer(),
   position: integer().notNull(),
   is_deleted: integer({ mode: "boolean" }).default(false).notNull(),
   name: text().notNull(),
@@ -211,13 +212,12 @@ const shopping_needs = sqliteTable("shopping_needs", {
 });
 const task_occurrences = sqliteTable("task_occurrences", {
   id: integer().primaryKey(),
-  task_id: integer(),
+  task_id: integer().notNull(),
   parent: integer(),
   position: integer().notNull(),
-  raw: text().notNull(),
   date: text(),
-  status: text().notNull(),
-  is_archived: integer({ mode: "boolean" }).default(false).notNull()
+  completed_on: text(),
+  skipped_on: text()
 });
 const task_steps = sqliteTable("task_steps", {
   id: integer().primaryKey(),
@@ -234,12 +234,12 @@ const task_subtasks = sqliteTable("task_subtasks", {
 });
 const tasks = sqliteTable("tasks", {
   id: integer().primaryKey(),
-  name: text(),
+  name: text().notNull(),
   area: text(),
   difficulty: text(),
   daytime: text(),
   sticker: text(),
-  goal_id: integer(),
+  recurrence_rule: text(),
   position: integer(),
   is_pool: integer({ mode: "boolean" }),
   current_variant: text(),

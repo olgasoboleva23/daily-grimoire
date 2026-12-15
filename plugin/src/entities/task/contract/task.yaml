@@ -1,7 +1,4 @@
 definitions:
-  archive:
-    type: array
-    items: { type: string, pattern: '^[ \t]*- \[ \] [^\r\n]+(\n[ \t]+- \[ \] [^\r\n]+)*$' }
   task:
     type: object
     additionalProperties: false

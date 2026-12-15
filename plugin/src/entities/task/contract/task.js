@@ -3,8 +3,6 @@ import { t as tr } from "#/shared/i18n/index.js";
 import * as schema from "./task.yaml";
 import { check, fail, ok } from "#/shared/lib/check.js";
 
-export const archive = lines => check(schema.archive, lines);
-
 export const difficultyOf = record =>
   record?.subtasks?.length ? "none" : record?.difficulty ?? null;
 

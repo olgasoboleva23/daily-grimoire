@@ -1,9 +1,9 @@
--- Daily Grimoire SQLite schema, version 9.
+-- Daily Grimoire SQLite schema, version 10.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT, area TEXT, difficulty TEXT, daytime TEXT, sticker TEXT, goal_id INTEGER REFERENCES goals(id),
+  name TEXT NOT NULL, area TEXT, difficulty TEXT, daytime TEXT, sticker TEXT, recurrence_rule TEXT,
   position INTEGER, is_pool INTEGER CHECK(is_pool IN (0,1)), current_variant TEXT, after_id INTEGER,
   composition_mode TEXT NOT NULL DEFAULT 'subtasks' CHECK(composition_mode IN ('subtasks','steps')),
   variants TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(variants) AND json_type(variants)='array'),
@@ -27,11 +27,15 @@ CREATE TABLE task_steps (
 );
 CREATE TABLE task_occurrences (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  task_id INTEGER REFERENCES tasks(id) DEFERRABLE INITIALLY DEFERRED,
+  task_id INTEGER NOT NULL REFERENCES tasks(id) DEFERRABLE INITIALLY DEFERRED,
   parent INTEGER REFERENCES task_occurrences(id)
-    DEFERRABLE INITIALLY DEFERRED, position INTEGER NOT NULL, raw TEXT NOT NULL,
-  date TEXT, status TEXT NOT NULL,
-  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
+    DEFERRABLE INITIALLY DEFERRED,
+  position INTEGER NOT NULL,
+  date TEXT CHECK(date(date, '+0 days') IS date),
+  completed_on TEXT CHECK(date(completed_on, '+0 days') IS completed_on),
+  skipped_on TEXT CHECK(date(skipped_on, '+0 days') IS skipped_on),
+  CHECK(date IS NOT NULL OR completed_on IS NOT NULL),
+  CHECK(completed_on IS NULL OR skipped_on IS NULL)
 );
 CREATE INDEX task_occurrences_task ON task_occurrences(task_id);
 CREATE INDEX task_occurrences_date ON task_occurrences(date);
@@ -121,6 +125,7 @@ CREATE INDEX dish_ingredient_alternatives_target ON dish_ingredient_alternatives
 CREATE TABLE goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   key TEXT NOT NULL UNIQUE,
+  task_id INTEGER UNIQUE REFERENCES tasks(id) ON DELETE SET NULL,
   position INTEGER NOT NULL,
   is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0,1)),
   name TEXT NOT NULL,
@@ -292,4 +297,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 9;
+PRAGMA user_version = 10;

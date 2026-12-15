@@ -123,8 +123,8 @@ test("saveSettings writes and applies config, moves checked areas and reports th
 
 test("a chain of area renames uses each task's original area and skips composite tasks", async t => {
   await testDatabase(t);
-  const initial = { 1: { area: "body" }, 2: { area: "base" },
-    3: { area: "body", subtasks: [2] }, 4: { area: "rest" } };
+  const initial = { 1: { name: "A", area: "body" }, 2: { name: "B", area: "base" },
+    3: { name: "C", area: "body", subtasks: [2] }, 4: { name: "D", area: "rest" } };
   await seedTasks(initial);
   const values = settingsValues(settingsStore);
   for (const area of values.areas) {
@@ -133,7 +133,7 @@ test("a chain of area renames uses each task's original area and skips composite
   }
 
   assert.deepEqual(await saveSettings(values), { moved: 2 });
-  assert.deepEqual(await storedTasks(), { ...initial, 1: { area: "base" }, 2: { area: "home" } });
+  assert.deepEqual(await storedTasks(), { ...initial, 1: { ...initial[1], area: "base" }, 2: { ...initial[2], area: "home" } });
 });
 
 test("saveSettings reports zero moves when only a setting changes", async t => {

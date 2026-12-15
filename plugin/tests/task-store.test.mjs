@@ -48,19 +48,20 @@ test("opening a saved database publishes matching task definitions, occurrences 
   assert.equal(taskStore.ready, false);
   await testDatabase(t, fixture);
   assert.equal(taskStore.ready, true);
-  assert.deepEqual(taskStore.tasks.map(task => [task.src.text, task.rec.name ?? null]),
-    [["1 [due:: 2026-11-09]", "a"], ["2", "b"], ["9", null]]);
+  assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date, task.name]),
+    [[1, "2026-11-09", "a"], [2, null, "b"]]);
+  assert.deepEqual(taskStore.catalog.map(task => task.id), [1, 2, 3, 9]);
   assert.ok(taskStore.tasks.every(task => task instanceof Task));
   assert.ok(taskStore.pool[0] instanceof Task);
-  assert.deepEqual(taskStore.pool[0].src,
-    { id: 3, pool: true, rec: taskStore.records.get(3), path: DATABASE });
+  assert.equal(taskStore.pool[0].id, 3);
+  assert.deepEqual(taskStore.pool[0].rec, taskStore.records.get(3));
 });
 
 test("replacement images refresh tasks on vault events and unrelated notes leave them alone", async t => {
   const { app, files, plugin, image } = await testDatabase(t);
   await seedTasks({ 1: { name: "Walk", pool: true } });
   const poolOnly = image();
-  await seedTasks({}, "- [ ] 1");
+  await seedTasks({}, "- [ ] 1 [due:: 2026-11-09]");
   const withCopy = image();
   plugin.unload();
 
@@ -93,7 +94,7 @@ test("replacement images refresh tasks on vault events and unrelated notes leave
 test("missing and invalid database images keep the last snapshot; a restored image refreshes it", async t => {
   const { files, image } = await testDatabase(t);
   const empty = image();
-  await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1");
+  await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1 [due:: 2026-11-09]");
   const { records, tasks, pool } = taskStore;
   delete files[DATABASE];
   await assert.rejects(database.refresh(), /missing/);
@@ -119,7 +120,7 @@ test("reopening after a failed initial read makes tasks ready when the original 
   fixture.files[DATABASE] = original;
   await testDatabase(t, fixture);
   assert.equal(taskStore.ready, true);
-  assert.deepEqual(taskStore.tasks.map(task => task.name), ["Walk"]);
+  assert.deepEqual(taskStore.catalog.map(task => task.name), ["Walk"]);
 });
 
 test("a queued replacement after a delayed read keeps the newest task snapshot", async t => {
@@ -141,7 +142,7 @@ test("a queued replacement after a delayed read keeps the newest task snapshot",
   const next = database.refresh();
   release.resolve(empty);
   await Promise.all([first, next]);
-  assert.deepEqual(taskStore.tasks.map(task => task.name), ["Latest"]);
+  assert.deepEqual(taskStore.catalog.map(task => task.name), ["Latest"]);
 });
 
 const stage = tasks => ({ 1: { name: "Tea garden", stages: [{ id: 1, name: "A", tasks }] } });
@@ -205,7 +206,7 @@ test("invalid project writes preserve the last records and stage memberships", a
 
 test("a rejected definition change keeps occurrences and Pool on the same saved snapshot", async t => {
   await testDatabase(t);
-  await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1");
+  await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1 [due:: 2026-11-09]");
   const { records, tasks, pool } = taskStore;
   await assert.rejects(TaskEdit.transaction(tables => {
     tables.setRecord(1, { name: "Changed", subtasks: [9999] });

@@ -34,13 +34,12 @@ test("food frequency counts dates across history and reports the last date insid
 test("food edits persist alongside the same task occurrence across reopening", async t => {
   const { plugin, image, app, files, dirs, local, io } = await testDatabase(t);
   await seedMarket({ products: { 1: { name: "Tea", type: "food" } } });
-  await TaskEdit.transaction(tables => {
+  const key = await TaskEdit.transaction(tables => {
     tables.setRecord(1, { name: "Test" });
-    tables.insert({ raw: "- [ ] 1 [due:: 2026-12-11]", task_id: 1 }, null, 3, 42);
-    return true;
+    return tables.insert({ raw: "- [ ] 1 [due:: 2026-12-11]", task_id: 1 }, null, 3);
   });
   assert.equal(taskStore.records.get(1).name, "Test");
-  const row = await TaskEdit.read(tables => tables.row(42));
+  const row = await TaskEdit.read(tables => tables.row(key));
   assert.equal(row.position, 3);
   assert.equal(row.date, "2026-12-11");
   await logEaten(row.date, productMeal(1));
@@ -49,7 +48,7 @@ test("food edits persist alongside the same task occurrence across reopening", a
   await testDatabase(t, { app, files, dirs, local, io });
   assert.equal(image(), saved);
   assert.deepEqual(await readLog(row.date, row.date), { [row.date]: { id: 1, eaten: [productMeal(1, 1)], note: "" } });
-  assert.deepEqual(await TaskEdit.read(tables => tables.row(42)), row);
+  assert.deepEqual(await TaskEdit.read(tables => tables.row(key)), row);
 });
 
 test("food and tasks share a write queue; a failed save preserves the last published week", async t => {

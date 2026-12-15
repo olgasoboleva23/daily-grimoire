@@ -1,13 +1,14 @@
 import "./stubs/dom.mjs";
 import { seedTasks } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
+import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { TaskEdit } from "#/entities/task/index.js";
 import { mountCard } from "./stubs/widget.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
 
 let QuestsCard, loadQuests;
-const activeLines = () => TaskEdit.read(tables => tables.rows().map(row => row.raw));
+const activeLines = () => TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw));
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -47,7 +48,7 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { app } = await testDatabase(t);
   app.plugins = { plugins: { "obsidian-tasks-plugin": { apiV1: {
-    executeToggleTaskDoneCommand: line => line.replace("[ ]", "[x]"),
+    executeToggleTaskDoneCommand: line => line.replace("[ ]", "[x]") + " [completion:: 2026-11-09]",
   } } } };
   await seed();
   const data = await loadQuests({ dv: dv("2026-11-09") });
@@ -57,7 +58,7 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
   await w.find(".ui-quests__row .ui-check").trigger("click");
   assert.match(w.text(), /5s.*Cancel/);
   t.mock.timers.tick(5000); await tick(); await tick();
-  assert.equal((await activeLines())[1], "- [x] 2 [due:: 2026-11-09]");
+  assert.equal((await activeLines())[1], "- [x] 2 [due:: 2026-11-09] [completion:: 2026-11-09]");
   const empty = mountCard(QuestsCard, { day: "x", open: [], done: [] });
   assert.ok(empty.find(".ui-empty").exists());
 });
@@ -102,7 +103,7 @@ test("two sibling checkboxes queued together close their parent once", async t =
   const { deferTick } = await import("#/features/complete-task/index.js");
   const { useTaskStore, taskLine } = await import("#/entities/task/index.js");
   const taskStore = useTaskStore();
-  const lines = ["- [ ] 1", "    - [ ] 2", "    - [ ] 3"];
+  const lines = ["- [ ] 1", "    - [ ] 2", "    - [ ] 3"].map(line => line + " [due:: 2026-11-09]");
   const text = lines.join("\n"), day = "2026-11-09";
   const records = { 1: { subtasks: [2, 3] }, 2: {}, 3: {} };
   const { app } = await testDatabase(t);
@@ -120,7 +121,7 @@ test("a pending completion protects edited, reparented and replaced occurrences"
   const { tickTask } = await import("#/features/complete-task/index.js");
   const { useTaskStore } = await import("#/entities/task/index.js");
   const taskStore = useTaskStore();
-  const parent = "- [ ] 1", child = "    - [ ] 2";
+  const parent = "- [ ] 1 [due:: 2026-11-09]", child = "    - [ ] 2 [due:: 2026-11-09]";
   for (const change of ["edit", "reparent", "replace by two identical copies", "remove second identical copy"]) {
     await t.test(change, async t => {
       const { app } = await testDatabase(t);
@@ -133,10 +134,10 @@ test("a pending completion protects edited, reparented and replaced occurrences"
       } };
       await TaskEdit.transaction(tables => {
         const row = tables.row(target.src.dbId);
-        if (change === "edit") tables.updateOccurrence(row, { raw: child + " [start:: 2026-11-10]", parent: row.parent, archived: false });
+        if (change === "edit") TaskOccurrence.update(row.id, { date: "2026-11-10" });
         else if (change === "reparent") {
-          const newParent = tables.insert({ raw: "- [ ] 3", task_id: 3 }, null, 3);
-          tables.updateOccurrence(row, { raw: child, parent: newParent, archived: false });
+          const newParent = tables.insert({ raw: "- [ ] 3 [due:: 2026-11-09]", task_id: 3 }, null, 3);
+          TaskOccurrence.update(row.id, { parent: newParent });
         } else {
           tables.replace([row], []);
           if (change === "replace by two identical copies") {

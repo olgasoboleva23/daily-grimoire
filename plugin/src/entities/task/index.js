@@ -17,12 +17,12 @@ export { TaskEdit } from "./operation/taskEdit.js";
 
 export { editTaskLine, changeTaskLine } from "./operation/changeTaskLine.js";
 
-export { archiveTask, restoreTask } from "./operation/archive.js";
+export { archiveChoices, archiveTask, restoreTask, deleteArchived } from "./operation/archive.js";
 
-export { removeUndatedLines, placeTask, setDue, taskFromPool,
+export { placeTask, setDue, taskFromPool,
   toggleTaskLine } from "./operation/master.js";
 
-export { changeGoalLinks, moveAreas, reorderTasks, saveRecords } from "./operation/task.js";
+export { moveAreas, reorderTasks, saveRecords } from "./operation/task.js";
 
 export { taskChoices } from "./ui/taskChoices.js";
 

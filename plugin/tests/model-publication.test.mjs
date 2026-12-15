@@ -74,16 +74,16 @@ test("a listener error cannot undo a durable save or prevent later listeners fro
   } finally { saved.close(); }
 });
 
-test("an unreadable task edit leaves the preceding database and task store intact", async t => {
+test("an invalid task date leaves the preceding database and task store intact", async t => {
   const { image } = await testDatabase(t);
   const before = image(), records = taskStore.records;
   await assert.rejects(TaskDefinition.transaction(() => {
-    const { id } = TaskDefinition.insert().values({ is_archived: true }).returning({ id: tasks.id }).get();
+    const { id } = TaskDefinition.insert().values({ name: "Test" }).returning({ id: tasks.id }).get();
     TaskOccurrence.insert().values({
-      task_id: id, raw: "invalid archived line", status: " ", position: 0, is_archived: true,
+      task_id: id, date: "2026-02-30", position: 0,
     }).run();
     return id;
-  }), /Invalid archived copies/);
+  }), /constraint|Failed to run/i);
   assert.equal(image(), before);
   assert.equal(taskStore.records, records);
   assert.deepEqual(await TaskDefinition.all(), []);

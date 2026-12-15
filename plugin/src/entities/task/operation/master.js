@@ -1,61 +1,12 @@
-import { t as tr } from "#/shared/i18n/index.js";
-import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { say } from "#/shared/ui/notice.js";
-import { TaskEdit } from "./taskEdit.js";
-import { withSubtasks } from "../model/taskGroup.js";
 import { Task } from "../model/task.js";
 import * as taskLine from "../model/taskLine.js";
 import { editTaskLine } from "./changeTaskLine.js";
 
-export const removeUndatedLines = (candidates, isProjectTask) => TaskEdit.transaction(tables => {
-  const removed = new Set();
-
-  for (const id of candidates) {
-    if (isProjectTask(id)) continue;
-    for (const row of tables.copies(id)) {
-      const task = new Task(row.raw);
-
-      if (task.isOpen && !task.date && !task.fields.start) removed.add(row.id);
-    }
-  }
-
-  const groups = new Map();
-
-  for (const key of removed) {
-    const group = tables.group(key);
-    groups.set(group[0].id, group);
-  }
-
-  for (const group of groups.values()) {
-    const shift = new Map(), kept = [];
-
-    for (const row of group) {
-      const parent = group.find(r => r.id === row.parent);
-      const offset = (shift.get(row.parent) ?? 0) + (parent && removed.has(parent.id)
-        ? row.raw.length - row.raw.trimStart().length
-          - parent.raw.length + parent.raw.trimStart().length : 0);
-      shift.set(row.id, offset);
-      if (!removed.has(row.id)) kept.push({ raw: row.raw.slice(offset), task_id: row.task_id });
-    }
-
-    tables.replace(group, kept);
-  }
-
-  return true;
-});
-
-export const taskFromPool = (t, day, done, today) => TaskEdit.transaction(tables => {
-  const all = tables.allRecords(), record = all[t.id];
-
-  if (!record?.pool || record.archived || !RecordOperations.matches(record, t.rec))
-    return say(tr("planning.tasks.recordChanged"));
-  const group = withSubtasks(taskLine.place(taskLine.create(t.id, today), day, done), t.id, all);
-  tables.replace([], group);
-  return tables.undo();
-});
+export const taskFromPool = (t, day, done) =>
+  editTaskLine(t, line => taskLine.place(line, day, done));
 
 export async function placeTask(t, day, done, today) {
-  if (t.isPool) return taskFromPool(t, day, done, today);
+  if (t.isPool) return taskFromPool(t, day, done);
   return editTaskLine(t, line => {
     const current = new Task(line);
 

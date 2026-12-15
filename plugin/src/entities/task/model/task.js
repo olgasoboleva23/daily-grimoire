@@ -36,7 +36,7 @@ export class Task extends LineItem {
 
   static occurrences(items, records) {
     const tasks = items.map(item => {
-      const line = lineOf(item);
+      const line = item.row ? null : lineOf(item);
 
       return new Task(line, item, records.get(item.id) ?? null);
     }).filter(task => !(task.isOpen && task.isArchived));
@@ -54,15 +54,34 @@ export class Task extends LineItem {
     return tasks;
   }
 
-  static fromArchive(id, rec, path) {
-    const lines = rec.archived.map(block => block.split("\n", 1)[0]);
-    const line = lines.find(copy => new Task(copy).isRecurring) ?? lines[0];
+  static nativeLine(id, row, rule) {
+    const status = row.completed_on ? "x" : row.skipped_on ? "-" : " ";
+    const fields = { repeat: rule, due: row.date, completion: row.completed_on,
+      cancelled: row.skipped_on };
+    let line = `- [${status}] ${id}`;
 
-    return new Task(line ?? `- ${id}`, { id, path, pool: !line && !!rec.pool,
-      status: "archived" }, rec);
+    for (const [key, value] of Object.entries(fields))
+      if (value) line += ` [${key}:: ${value}]`;
+    return line;
   }
 
-  get isArchived() { return Array.isArray(this.rec?.archived); }
+  static card(id, rec, path, plan = undefined) {
+    return new Task(null, { id, path, card: true, plan, pool: !!rec.pool }, rec);
+  }
+
+  get line() {
+    return this.native ?? Task.nativeLine(this.id, this.src.row ?? {}, this.rule);
+  }
+  set line(value) { this.native = value; }
+
+  get status() {
+    if (this.native != null) return super.status;
+    const row = this.src.row;
+
+    return row?.completed_on ? "x" : row?.skipped_on ? "-" : " ";
+  }
+
+  get isArchived() { return !!this.rec?.archived; }
   get isPool() { return !!this.src?.pool; }
   get isSkipped()  { return this.status === "-"; }
   get area()       { return contract.areaOf(this.rec); }   // "body"
@@ -87,7 +106,10 @@ export class Task extends LineItem {
 
   // the key of its goal in the goals table ("workout")
   get goal()       { return this.rec?.goal ?? null; }
-  get rule()       { return this.fields.repeat ?? null; }
+  get rule() {
+    if (this.native != null) return this.fields.repeat ?? null;
+    return this.src.parent == null ? this.rec?.recurrence_rule ?? null : null;
+  }
   get repeatRule() {
     const text = this.rule;
 
@@ -96,8 +118,14 @@ export class Task extends LineItem {
   get isRecurring(){ return this.rule !== null; }
   get whenDone()   { return this.repeatRule?.whenDone ?? false; }
   get isBirthday() { return this.rule === "every year"; }
-  get date()       { return this.fields.due ?? null; }   // the day it's on
-  get skippedOn()  { return this.fields.cancelled ?? null; }
+  get date() {
+    if (this.native != null) return this.fields.due ?? null;
+    return this.src.row?.date ?? this.src.plan?.date ?? null;
+  }
+  get doneOn() { return this.native == null ? this.src.row?.completed_on ?? null : super.doneOn; }
+  get skippedOn() {
+    return this.native == null ? this.src.row?.skipped_on ?? null : this.fields.cancelled ?? null;
+  }
   // a 🔁 task with its dates dropped
   get isPaused()   { return this.isOpen && this.isRecurring && !this.date; }
   // ⏭ this time: a dated open 🔁 task
@@ -105,7 +133,9 @@ export class Task extends LineItem {
     return this.isOpen && (this.isRecurring || this.src?.parent != null) && !!this.date;
   }
   // open, its day gone by
-  overdueDays(today) { return this.isOpen && this.date ? Math.max(0, diffDays(today, this.date)) : 0; }
+  overdueDays(today) {
+    return this.isOpen && this.date ? Math.max(0, diffDays(today, this.date)) : 0;
+  }
   isOverdue(today) { return this.overdueDays(today) > 0; }
   // its sticker's file name
   get sticker()    { return this.rec?.sticker ?? null; }
@@ -156,6 +186,7 @@ export class Task extends LineItem {
   }
 
   get sourceKey() {
+    if (this.src.card) return "task:" + this.id;
     // A calendar projection shares its real parent's source but has its own task ID.
     return this.src.occurrence ? [this.src.occurrence, this.key].join("\n")
       : [this.src.path, this.src.status, this.line].join("\n");
@@ -202,7 +233,7 @@ export class Task extends LineItem {
     if (open.length) {
       if (done.length !== 1 || open.length !== 1)
         throw new VariantProblem(tr("planning.tasks.ambiguousVariants", { id: this.id }));
-      if (otherCopies.some(row => row.status === " "))
+      if (otherCopies.some(row => !row.completed_on && !row.skipped_on))
         throw new VariantProblem(tr("planning.tasks.anotherOpenCopy"));
     } else if (tasks.length !== 1 || !done[0].date || done[0].isRecurring) return null;
     const variant = this.current_variant;

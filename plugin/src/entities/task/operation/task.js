@@ -2,33 +2,21 @@
 import { t as tr } from "#/shared/i18n/index.js";
 import { TaskStep } from "../model/taskStep.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
-import { Goal } from "#/entities/goal/@x/task.js";
-import { and, eq, getTableColumns, inArray, isNull, ne, notExists, or, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import {
   goals, tasks, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { TaskDefinition } from "../model/taskDefinition.js";
-import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { Task } from "../model/task.js";
 import { TaskEdit } from "./taskEdit.js";
 
 const fields = [
   "name", "area", "difficulty", "daytime", "sticker",
-  "position", "current_variant", "after_id",
+  "position", "current_variant", "after_id", "recurrence_rule",
 ];
 
 export class TaskOperations extends RecordOperations {
-  static goalIdFor(key) {
-    if (key == null) return null;
-    const row = Goal.select({ id: goals.id }).where(eq(goals.key, key)).get();
-
-    // A task may retain its permanent key after the dashboard goal has been removed.
-    return row?.id ?? Goal.insert()
-      .values({ key, name: key, position: 0, is_deleted: true })
-      .returning({ id: goals.id }).get().id;
-  }
-
   static index() {
     return TaskDefinition.read(() => TaskOperations.#rows());
   }
@@ -42,7 +30,7 @@ export class TaskOperations extends RecordOperations {
     const results = new Map();
 
     const rows = TaskDefinition.select({ ...getTableColumns(tasks), goal: goals.key })
-      .leftJoin(goals, eq(goals.id, tasks.goal_id)).where(byTask(tasks.id)).orderBy(tasks.id).all();
+      .leftJoin(goals, eq(goals.task_id, tasks.id)).where(byTask(tasks.id)).orderBy(tasks.id).all();
 
     for (const row of rows) {
       const record = { id: row.id };
@@ -59,7 +47,7 @@ export class TaskOperations extends RecordOperations {
 
       if (row.composition_mode === "steps") record.composition_mode = "steps";
       if (variants.length) record.variants = variants;
-      if (row.is_archived) record.archived = [];
+      if (row.is_archived) record.archived = true;
 
       results.set(row.id, record);
     }
@@ -77,15 +65,6 @@ export class TaskOperations extends RecordOperations {
       for (const { id, task_id, name, sticker } of ordered)
         (results.get(task_id).steps ??= []).push({ id, name,
           ...(sticker !== null && { sticker }) });
-    }
-
-    if ([...results.values()].some(record => record.archived)) {
-      for (const [taskId, copies] of TaskOccurrence.archived()) {
-        const record = results.get(taskId);
-
-        if (record?.archived)
-          record.archived = copies.map(rows => rows.map(row => row.raw).join("\n"));
-      }
     }
 
     return [...results.values()];
@@ -144,11 +123,10 @@ export class TaskOperations extends RecordOperations {
 
     for (const field of fields) row[field] = record[field] ?? null;
     row.is_pool = record.pool ?? null;
-    row.goal_id = this.goalIdFor(record.goal);
 
     row.composition_mode = record.composition_mode ?? "subtasks";
     row.variants = record.variants ?? [];
-    row.is_archived = Array.isArray(record.archived);
+    row.is_archived = !!record.archived;
 
     const children = record.subtasks ?? [], orderedSteps = record.steps ?? [];
 
@@ -210,24 +188,6 @@ export class TaskOperations extends RecordOperations {
     return true;
   };
 
-  // The goal and its changed links share a transaction. Leave every other task field alone.
-  changeGoalLinks = changes => {
-    for (const { id, from, to } of changes) {
-      const fromId = TaskOperations.goalIdFor(from);
-      const toId = TaskOperations.goalIdFor(to);
-      const updated = TaskDefinition.updateTable().set({ goal_id: toId }).where(and(
-        eq(tasks.id, id),
-        fromId === null ? isNull(tasks.goal_id) : eq(tasks.goal_id, fromId),
-        to ? eq(tasks.is_archived, false) : undefined,
-      )).returning({ id: tasks.id }).get();
-
-      if (!updated || (to && from && from !== to))
-        return this.say(tr("planning.tasks.goalLinkChanged"));
-    }
-
-    return true;
-  };
-
   moveAreas = moves => {
     if (!moves.size) return 0;
     const cases = [...moves].map(([from, to]) => sql`when ${from} then ${to}`);
@@ -252,5 +212,5 @@ export class TaskOperations extends RecordOperations {
 }
 
 export const {
-  changeGoalLinks, moveAreas, reorderTasks, saveRecords,
+  moveAreas, reorderTasks, saveRecords,
 } = new TaskOperations();
