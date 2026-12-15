@@ -80,18 +80,20 @@ const doneText = h => tr("planning.calendar.doneHistory", {
 export class CalendarData {
   /**
    * @param {{
-   *   tasks: any[], poolLines: any[], days: string[], today: string, areaOrder?: string[],
+   *   tasks: any[], poolLines: any[], catalog?: any[], days: string[], today: string,
+   *   areaOrder?: string[],
    *   inProject?: Set<string>, records?: Map<string, any>, area?: string
    * }} args
    */
-  constructor({ tasks: allTasks, poolLines, days, today, areaOrder = [], inProject = new Set(),
+  constructor({ tasks: allTasks, poolLines, catalog, days, today, areaOrder = [],
+    inProject = new Set(),
     records = new Map(), area }) {
     this.today = today;
     this.inProject = inProject;
     this.areaOrder = areaOrder;
     this.byDay = Object.fromEntries(days.map(d => [d, []]));
     const sunday = addDays(today, 7 - weekday(today));
-    const backlog = [], ahead = [], last = days.at(-1);
+    const ahead = new Map(), last = days.at(-1);
     const outsideProjects = t => !inProject.has(t.id);
     // Children can appear on different days or under a different area filter than their parent.
     const parentLines = new Set(allTasks.filter(t => t.src.parent != null)
@@ -156,13 +158,15 @@ export class CalendarData {
       if (t.isSkipped && d) this.byDay[d]?.push({ t, kind: "skipped", isParent: isParent(t) });
       if (!t.isOpen) continue;
 
-      if (!d) { if (!t.isRecurring && outsideProjects(t)) backlog.push(t); continue; }
+      if (!d) continue;
 
       this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open", isParent: isParent(t) });
-      if (d > sunday && outsideProjects(t)) ahead.push(t);
+      if (d > sunday && outsideProjects(t) && (!ahead.has(t.key) || d < ahead.get(t.key).date))
+        ahead.set(t.key, t);
     }
 
-    this.ahead = ahead.sort((a, b) => a.date.localeCompare(b.date) || this.rank(a) - this.rank(b));
+    this.ahead = [...ahead.values()]
+      .sort((a, b) => a.date.localeCompare(b.date) || this.rank(a) - this.rank(b));
 
     for (const d of days) this.byDay[d] = chain(this.byDay[d]);
 
@@ -171,17 +175,19 @@ export class CalendarData {
     this.missed = tasks.filter(t => t.isOverdue(today))
       .sort((a, b) => b.date.localeCompare(a.date));
 
-    this.all = [...tasks, ...poolLines];
-    this.backlog = backlog.sort((a, b) => this.rank(a) - this.rank(b));
-    this.pool = poolLines.filter(outsideProjects).sort((a, b) =>
+    const cards = (catalog ?? [...tasks.filter(t => t.isOpen), ...poolLines])
+      .filter(t => !area || t.area === area);
+    const available = cards.filter(outsideProjects);
+
+    this.all = [...tasks, ...cards.filter(t => t.src.card || t.isPool)];
+    this.backlog = available.filter(t => !t.isPool && !t.isRecurring && !t.date)
+      .sort((a, b) => this.rank(a) - this.rank(b));
+    this.pool = available.filter(t => t.isPool).sort((a, b) =>
       this.rank(a) - this.rank(b) || this.lastDone(a).localeCompare(this.lastDone(b)));
-    const regulars = tasks.filter(t => t.isOpen && t.isRecurring && outsideProjects(t));
+    this.regulars = this.sortRegulars(available.filter(t => t.isRecurring));
+    const others = available.filter(t => !t.isRecurring && !t.isPool);
 
-    this.regulars = this.sortRegulars(regulars);
-    const regularSet = new Set(this.regulars);
-    const others = tasks.filter(t => t.isOpen && outsideProjects(t) && !regularSet.has(t));
-
-    this.independent = [...this.regulars, ...others, ...this.pool]
+    this.independent = [...this.regulars, ...others, ...this.pool.filter(t => !t.isRecurring)]
       .sort((a, b) => this.rank(a) - this.rank(b));
   }
 

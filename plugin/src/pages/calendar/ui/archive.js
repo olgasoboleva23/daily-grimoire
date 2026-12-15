@@ -1,16 +1,31 @@
-// Closing the window or date picker leaves the task in the archive.
 import { t as tr } from "#/shared/i18n/index.js";
-import { archiveTask, restoreTask, deferTaskAction } from "#/entities/task/index.js";
+import {
+  archiveChoices, archiveTask, restoreTask, deleteArchived, deferTaskAction,
+} from "#/entities/task/index.js";
 import { taskNotice } from "#/shared/ui/undoNotice.js";
-import { openWindow } from "#/shared/ui/Window/index.ts";
+import { confirm, openWindow } from "#/shared/ui/Window/index.ts";
 import RestoreTaskWindow from "./RestoreTaskWindow/index.vue";
+import ArchiveTaskWindow from "./ArchiveTaskWindow.vue";
 
 export async function archive(task) {
-  taskNotice(tr("planning.calendar.archivedNotice"), task.name, await archiveTask(task));
+  const choices = task.rec.subtasks?.length && await archiveChoices(task);
+  const children = choices?.eligible.length
+    ? await openWindow(ArchiveTaskWindow, { name: task.name, ...choices }) : [];
+
+  if (!children) return;
+  taskNotice(tr("planning.calendar.archivedNotice"), task.name, await archiveTask(task, children));
 }
 
-export async function restore(task, pick, today) {
-  const choice = await openWindow(RestoreTaskWindow, { task, today });
+export async function removeForever(task) {
+  const label = tr("planning.calendar.deleteForever");
+
+  if (await confirm(tr("planning.calendar.confirmForever", { name: task.name }),
+    [{ name: tr("planning.calendar.task"), text: tr("planning.calendar.deleteHistory") }], label))
+    taskNotice(label, task.name, await deleteArchived(task));
+}
+
+export async function restore(task, pick) {
+  const choice = await openWindow(RestoreTaskWindow, { task });
 
   if (!choice) return;
 
@@ -20,6 +35,5 @@ export async function restore(task, pick, today) {
   }
 
   if (choice === "later") return finish(null);
-  if (Array.isArray(choice)) return finish(choice);
   pick.startRestore({ text: task.name }, finish);
 }

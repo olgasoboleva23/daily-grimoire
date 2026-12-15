@@ -18,7 +18,7 @@ export class Stage extends RecordModel {
     return [...new Set(this.record.tasks ?? [])].map(id => lines.get(id)).filter(Boolean);
   }
 
-  static index(tasks) {
+  static index(tasks, catalog = []) {
     const lines = new Map();
 
     for (const task of tasks) {
@@ -30,6 +30,9 @@ export class Stage extends RecordModel {
       }
     }
 
+    for (const task of catalog)
+      if (!lines.has(task.id) || task.isPaused)
+        lines.set(task.id, { id: task.id, t: task, done: false });
     return lines;
   }
 }

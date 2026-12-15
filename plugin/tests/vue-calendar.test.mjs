@@ -706,7 +706,7 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   button(row(el, "walk"), "complete task").click();
   const write = row(el, "write");
   const actions = await menu(write);
-  button(actions, "remove date").click();
+  button(actions, "Remove from calendar").click();
   await vue.nextTick();
   assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Removing the date/);
   write.querySelector(".ui-task-undo button").click();
@@ -721,7 +721,7 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   await expandGroup(disabled.el, ".ui-cal__group");
   const other = card(disabled.el, "plan trip");
   const otherActions = await menu(other);
-  assert.ok(button(otherActions, "delete task"));
+  assert.ok(button(otherActions, "Archive"));
   assert.equal(button(other, "complete task"), null);
 });
 
@@ -730,7 +730,7 @@ test("removing a date on desktop starts one five-second wait", async t => {
   const { el, unplanned } = mount();
   const walk = row(el, "walk");
   await menu(walk);
-  button(walk, "remove date").click();
+  button(walk, "Remove from calendar").click();
   await vue.nextTick();
   assert.match(walk.textContent, /5s.*Cancel/);
   assert.deepEqual(unplanned, []);
@@ -760,7 +760,7 @@ test("a dated repeat can be paused from its day after the countdown on desktop a
   });
 });
 
-test("phone: recurring tasks have their pause, resume, skip and delete actions under the matching status", async t => {
+test("phone: recurring tasks have their pause, resume and archive actions under the matching status", async t => {
   countdown(t);
   phone(t);
   const { el, view, st } = mount({ recurrence: "regular" }, {}, { poolLines: [], tasks: [
@@ -775,7 +775,7 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
   await vue.nextTick();
   const calls = [];
   view.actions.pauseOrResume = (task, withUndo) => calls.push([task.text, withUndo]);
-  view.actions.remove = t => calls.push("delete " + t.text);
+  view.actions.archive = t => calls.push("archive " + t.text);
   view.actions.skip = t => calls.push("skip " + t.text);
   for (const name of ["stretch", "read"]) {
     st.taskStatus = name === "read" ? "paused" : "active";
@@ -787,15 +787,12 @@ test("phone: recurring tasks have their pause, resume, skip and delete actions u
     assert.deepEqual(calls.at(-1), [name, true]);
   }
   await vue.nextTick();
-  const del = button(await menu(card(el, "read")), "delete task");
+  const del = button(await menu(card(el, "read")), "Archive");
   del.click(); assert.equal(calls.length, 2);
-  t.mock.timers.tick(5000); assert.equal(calls.at(-1), "delete read");
+  t.mock.timers.tick(5000); assert.equal(calls.at(-1), "archive read");
   await vue.nextTick();
   st.taskStatus = "active";
   await vue.nextTick();
-  const skip = button(await menu(card(el, "stretch")), "skip this time");
-  skip.click(); assert.equal(calls.length, 3);
-  t.mock.timers.tick(5000); assert.equal(calls.at(-1), "skip stretch");
 });
 
 test("phone: a pool task goes on a day from the calendar; Missed completes on the original date", async t => {
@@ -909,13 +906,11 @@ test("Projects tab: two stages with one name both show", async () => {
 test("the lower panel keeps its selections and counts across lists, including archived projects", async t => {
   phone(t);
   setTaskRecords({
-    710: { name: "Body routine", area: "body", archived: [
-      "- [ ] 710 [repeat:: every week] [due:: 2027-12-01]", "- [ ] 710 [due:: 2027-12-08]",
-    ] },
-    711: { name: "Box of games", area: "body", pool: true, archived: [] },
-    712: { name: "Hidden project job", area: "body", archived: ["- [ ] 712"] },
-    713: { name: "Visible project job", area: "body", archived: ["- [ ] 713"] },
-    714: { name: "Other sphere", area: "mind", archived: ["- [ ] 714 [repeat:: every week]"] },
+    710: { name: "Body routine", area: "body", archived: true, recurrence_rule: "every week" },
+    711: { name: "Box of games", area: "body", pool: true, archived: true },
+    712: { name: "Hidden project job", area: "body", archived: true },
+    713: { name: "Visible project job", area: "body", archived: true },
+    714: { name: "Other sphere", area: "mind", archived: true, recurrence_rule: "every week" },
   });
   projectStore.projects = new Map([
     ["private", { name: "Hidden", showInCalendar: false, stages: [{ name: "First", tasks: [712] }] }],

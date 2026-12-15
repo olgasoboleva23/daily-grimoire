@@ -55,7 +55,7 @@ function complete() {
       <div class="ui-task-card__meta ui-task__content"><slot name="meta">{{ meta }}</slot></div>
       <TaskMenu :task="task">
         <slot name="extra" />
-        <TaskButtons :task="task" :edit-title="editTitle" />
+        <TaskButtons panel :task="task" :edit-title="editTitle" />
       </TaskMenu>
     </PendingTask>
   </div>

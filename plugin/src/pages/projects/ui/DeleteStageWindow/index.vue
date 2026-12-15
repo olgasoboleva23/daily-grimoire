@@ -1,6 +1,3 @@
-<!-- Delete stage? (opened by a stage's 🗑️, ProjectPage/ProjectStage.vue): the stage's name and
-     a checkbox to delete its tasks too (only open undated copies no other stage holds). Resolves
-     true once deleteStage wrote, against `stage`: the stage as it was on disk when it opened -->
 <script setup>
 import { t as tr } from "#/shared/i18n/index.js";
 import { ref } from "vue";

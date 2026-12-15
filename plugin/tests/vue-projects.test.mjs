@@ -161,7 +161,7 @@ test("A filter that matches nothing shows UiEmpty 'No <status> projects'", () =>
 
 // the project's page
 const saved = () => projectStore.projects.get(1);
-const taskLines = () => taskStore.masterItems.map(item => item.raw).join("\n");
+const taskLines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line).join("\n");
 const until = async ok => { for (let i = 0; i < 50 && !ok(); i++) await new Promise(r => setTimeout(r, 2)); };
 const stages = el => [...el.querySelectorAll(".ui-project__stage")];
 const texts = (el, sel) => [...el.querySelectorAll(sel)].map(e => e.textContent.trim());
@@ -284,7 +284,7 @@ test("+ task labels same-named tasks by project and attaches the selected ID", a
     "Проверить · Проект Б", "Проверить · Проект А", "＋ Create “Проверить” in “Проект Б”",
   ]);
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 10]);
-  assert.match(taskLines(), /^- \[ \] 10/);
+  assert.equal(taskStore.catalog.find(task => task.id === 10).date, null);
   assert.equal(taskStore.records.get(10).difficulty, "medium");
   await Notice.last.querySelector("button").onclick();
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
@@ -533,7 +533,7 @@ test("Edit project: its values from disk and the calendar checkbox; Save writes 
   } finally { windows.restore(); }
 });
 
-test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox deletes its open tasks", async () => {
+test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox archives its unused tasks", async () => {
   const windows = testWindows();
   try {
     const { el } = mount({ open: 1 });
@@ -541,10 +541,10 @@ test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox dele
     stages(el)[0].querySelector("[aria-label=delete]").click();
     const a = await windows.next();
     assert.equal(a.title, "Delete stage?");
-    assert.deepEqual(fieldNames(a), ["Stage", "Also delete stage tasks"]);
+    assert.deepEqual(fieldNames(a), ["Stage", "Also archive tasks unused elsewhere"]);
     assert.equal(a.wrapper.find(".ui-field__label").text(), "A");
     assert.equal(a.wrapper.find(".mod-toggle .setting-item-description").text(),
-      "Only open, undated copies. Tasks in other stages are kept.");
+      "Tasks with other plans, links, repeat rules or Pool membership will stay active.");
     assert.equal(a.wrapper.find("input[type=checkbox]").element.checked, false);
     assert.equal(submitButton(a).text(), "Delete");
     await a.close();
@@ -556,8 +556,8 @@ test("🗑️ a stage: Delete stage? names it; closed nothing, the checkbox dele
     await b.submit();
     await until(() => saved().stages.length === 1);
     assert.deepEqual(saved().stages.map(s => s.name), ["A"]);
-    await until(() => taskLines() !== master);
-    assert.equal(taskLines(), "- [x] 1\n- [x] 2\n- [x] 3");
+    assert.deepEqual(taskStore.archived.map(task => task.id), [4, 5, 6, 7, 8]);
+    assert.equal(taskLines(), master);
   } finally { windows.restore(); }
 });
 

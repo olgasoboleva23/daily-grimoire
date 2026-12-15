@@ -16,7 +16,7 @@ before(async () => {
   ({ TaskText } = await import("#/entities/task/index.js"));
   [TaskRow, TaskCard] = await Promise.all(["TaskRow.vue", "TaskCard/index.vue"].map(load));
 });
-const activeText = () => TaskEdit.read(tables => tables.rows().map(row => row.raw).join("\n"));
+const activeText = () => TaskEdit.read(tables => tables.lines(tables.rows(), tables.allRecords()).map(row => row.raw).join("\n"));
 const info = over => ({ key: "k7", area: "body", difficulty: "medium", text: "walk <fast>", label: "🌺 walk <fast>",
   sticker: "app://x/levi.png", canSkip: false, ...over });
 const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {}, view: "week" } } } };
@@ -189,7 +189,7 @@ test("the Pool pencil opens Name and Save and updates the record directly", asyn
   } finally { windows.restore(); card.unmount(); }
 });
 
-test("archiving from a day waits before writing; choosing a restore date leaves it archived until the date is picked", async t => {
+test("archiving from a panel waits before writing; choosing a restore date leaves it archived until the date is picked", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { testWindows } = await import("./stubs/windows.mjs");
   const { flushPromises } = await import("@vue/test-utils");
@@ -197,7 +197,7 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
   const taskStore = useTaskStore();
   const { makeActions } = await import("#/pages/calendar/ui/actions.js");
   const line = "- [ ] 1 [repeat:: every week] [due:: 2026-12-04]";
-  const history = "- [x] 1 [completion:: 2026-11-27]";
+  const history = "- [x] 1 [repeat:: every week] [completion:: 2026-11-27]";
   const records = { 1: { name: "Тренировка", area: "body" } };
   await testDatabase(t);
   await seedTasks(records, line + "\n" + history);
@@ -205,13 +205,13 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
   const actions = makeActions(ctx);
   const calendar = { task: () => task, ctx, actions };
   const windows = testWindows();
-  const row = mount(TaskRow, {
-    props: { task: info({ canArchive: true }), kind: "open" }, global: { provide: { calendar } },
+  const row = mount(TaskCard, {
+    props: { task: info({ canArchive: true }) }, global: { provide: { calendar } },
   });
 
   try {
     await row.get(".ui-task__menu").trigger("click");
-    const action = row.get('[aria-label="Archive the whole task"]');
+    const action = row.get('[aria-label="Archive"]');
     await action.trigger("click");
     assert.equal(await activeText(), line + "\n" + history);
     t.mock.timers.tick(5000);
@@ -243,32 +243,19 @@ test("archiving from a day waits before writing; choosing a restore date leaves 
   } finally { windows.restore(); row.unmount(); }
 });
 
-test("restore shows the previous dates of real copies and returns a date or null for each", async () => {
+test("restore offers an undated card or a date picker", async () => {
   const { testWindows } = await import("./stubs/windows.mjs");
   const { openWindow } = await import("#/shared/ui/Window/index.ts");
   const RestoreWindow = (await import("#/pages/calendar/ui/RestoreTaskWindow/index.vue")).default;
   const windows = testWindows();
-  const props = { today: "2026-12-02", task: { name: "Тренировка", rec: { archived: [
-    "- [ ] 1 [due:: 2026-12-01]", "- [ ] 1 [due:: 2026-12-05]",
-  ] } } };
+  const props = { task: { name: "Тренировка", rec: { archived: true } } };
   try {
     for (const later of [true, false]) {
       const result = openWindow(RestoreWindow, props);
       const w = await windows.next();
-      assert.match(w.wrapper.text(), /Copy 1.*Dec 1, 2026.*Copy 2.*Dec 5, 2026/);
-      await w.submit();
-      const dates = w.wrapper.findAll("input[type=date]");
-      assert.equal(dates.length, 2);
-      await dates[1].setValue("2026-11-29");
-      assert.ok(w.wrapper.get(".ui-window__submit").element.disabled);
-      await dates[1].setValue("2026-12-07");
-      if (later) {
-        await w.wrapper.get(".ui-window__buttons .ui-btn").trigger("click");
-        assert.equal(await result, "later");
-      } else {
-        await w.submit();
-        assert.deepEqual(await result, [null, "2026-12-07"]);
-      }
+      if (later) await w.wrapper.get(".ui-window__buttons .ui-btn").trigger("click");
+      else await w.submit();
+      assert.equal(await result, later ? "later" : "date");
     }
   } finally { windows.restore(); }
 });

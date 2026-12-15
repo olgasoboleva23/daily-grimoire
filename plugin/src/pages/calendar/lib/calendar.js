@@ -7,12 +7,8 @@ const weekdays = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
 export const SHOWN = 8;   // No date: the first 8 until "show all"
 
 export function panelProjects(projects, tasks) {
-  const index = Stage.index(tasks);
-
-  // A stage can own a Pool or archive record even when it has no open Master line.
-  for (const t of tasks)
-    if (!index.has(t.id) && (t.isPool || t.isArchived))
-      index.set(t.id, { id: t.id, t, done: false });
+  const index = new Map(tasks.filter(t => t.isOpen || t.isArchived)
+    .map(t => [t.id, { id: t.id, t, done: false }]));
 
   return [...projects].filter(([, p]) => new Project(p).inCalendar).map(([key, p]) => {
     const stages = (p.stages ?? [])
@@ -59,7 +55,7 @@ export function calendarTaskInfo(t, ctx, app) {
     ctx.infos.set(t, { ...t.info(ctx.settingsStore, app), steps,
       canArchive: !!t.id && !!t.rec && !t.isArchived && (t.isOpen || t.isPool),
       archived: t.isArchived,
-      canSkip, canPause: t.isOpen && t.isRecurring && !!t.date, canUnplan: !!t.date && !canSkip });
+      canSkip, canPause: t.isOpen && t.isRecurring && !!t.date, canUnplan: t.isOpen && !!t.date });
   }
 
   return ctx.infos.get(t);

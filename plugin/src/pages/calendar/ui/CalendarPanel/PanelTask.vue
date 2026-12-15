@@ -54,6 +54,9 @@ const pause = () => {
       <UiButton kind="chip" @click="view.actions.restore(task, pick)">
         {{ tr("planning.calendar.restoreTask") }}
       </UiButton>
+      <UiButton kind="chip" @click="view.actions.removeForever(task)">
+        {{ tr("planning.calendar.deleteForever") }}
+      </UiButton>
     </PendingTask>
   </div>
   <TaskCard

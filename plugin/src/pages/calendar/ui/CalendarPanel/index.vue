@@ -8,7 +8,7 @@ import PanelTask from "./PanelTask.vue";
 import AheadTab from "./AheadTab.vue";
 import ProjectsTab from "./ProjectsTab.vue";
 import { useTaskStore } from "#/entities/task/index.js";
-import { useProjectStore } from "#/entities/project/index.js";
+import { Stage, useProjectStore } from "#/entities/project/index.js";
 import { SHOWN, panelProjects } from "../../lib/calendar.js";
 
 const taskStore = useTaskStore();
@@ -19,7 +19,8 @@ const model = computed(() => view.ctx.everything ?? view.ctx.model);
 const lists = computed(() => model.value.panelLists(state, taskStore.archived));
 const projects = computed(() => {
   const archived = state.taskStatus === "archived";
-  const source = archived ? taskStore.archived : [...taskStore.tasks, ...taskStore.pool];
+  const source = archived ? taskStore.archived
+    : [...Stage.index(taskStore.tasks, taskStore.catalog).values()].map(entry => entry.t);
   const tasks = source.filter(t => model.value.matchesPanelFilters(t, state));
 
   return panelProjects(projectStore.projects ?? [], tasks);
