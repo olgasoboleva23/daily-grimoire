@@ -56,7 +56,7 @@ test("a new task is inserted first, including in an empty database", async t => 
 
 test("archive parks all open copies by ID, preserves history and restores each copy on its own date", async t => {
   const copies = [
-    "- [ ] 1 [created:: 2026-10-01] [scheduled:: 2026-12-05]",
+    "- [ ] 1 [due:: 2026-12-05]",
     "- [ ] 1 [repeat:: every week on Monday when done] [start:: 2026-12-01] [due:: 2026-12-07]",
   ];
   const history = "- [x] 1 [completion:: 2026-12-01]\n- [-] 1 [cancelled:: 2026-12-02]\n- [ ] 11";
@@ -76,7 +76,7 @@ test("archive parks all open copies by ID, preserves history and restores each c
   assert.equal(await taskFromPool(pool, "2026-12-08", false, "2026-12-02"), false);
   assert.equal(await restoreTask(archived, ["2026-12-08", null]), true);
   assert.equal(lines(), [
-    "- [ ] 1 [created:: 2026-10-01] [due:: 2026-12-08]",
+    "- [ ] 1 [due:: 2026-12-08]",
     "- [ ] 1 [repeat:: every week on Monday when done]", history,
   ].join("\n"));
   assert.deepEqual(definitions(), { ...records, 11: {} });
@@ -85,8 +85,8 @@ test("archive parks all open copies by ID, preserves history and restores each c
 
 test("restore later returns every copy undated and keeps the recurring copy paused", async t => {
   const copies = [
-    "- [ ] 3 [created:: 2026-11-01] [due:: 2026-12-05]",
-    "- [ ] 3 [repeat:: every week] [scheduled:: 2026-12-06]",
+    "- [ ] 3 [due:: 2026-12-05]",
+    "- [ ] 3 [repeat:: every week] [due:: 2026-12-06]",
     "- [ ] 3 [due:: 2026-12-09]",
   ];
   await setup(t, copies.join("\n"), { 3: { name: "Study" } });
@@ -104,7 +104,7 @@ test("restoring a Pool-only task for later needs no native line; a chosen day ad
     assert.equal(await archiveTask(taskStore.pool[0]), true);
     assert.equal(await restoreTask(taskStore.archived[0], day), true);
     assert.deepEqual(definitions()[4], record);
-    assert.equal(lines(), day ? "- [ ] 4 [created:: 2026-11-02] [due:: 2026-12-21]" : "");
+    assert.equal(lines(), day ? "- [ ] 4 [due:: 2026-12-21]" : "");
   }
 });
 
@@ -258,12 +258,12 @@ test("a pool item: the window's picks and name go to its record, no line", async
 
 test("a new task: a new name gets a new id, a past name its old one; the line goes on top", async t => {
   await setup(t, "- [ ] 4 [due:: 2026-11-03]", { 4: { name: "walk" } });
-  assert.equal(await saveNewTask("stretch", PICK, "- [ ] stretch [created:: 2026-11-02] [due:: 2026-11-06]"), 5);
-  assert.equal(lines(), "- [ ] 5 [created:: 2026-11-02] [due:: 2026-11-06]\n- [ ] 4 [due:: 2026-11-03]");
+  assert.equal(await saveNewTask("stretch", PICK, "- [ ] stretch [due:: 2026-11-06]"), 5);
+  assert.equal(lines(), "- [ ] 5 [due:: 2026-11-06]\n- [ ] 4 [due:: 2026-11-03]");
   assert.deepEqual(definitions()[5], { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" });
   const beforeWalk = lines();
   let undo;
-  assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk  [created:: 2026-11-02]", 4,
+  assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk ", 4,
     revert => { undo = revert; }), 4);
   assert.match(lines(), /^- \[ \] 4 \[created:: 2026-11-02\]\n/);
   assert.equal(Object.keys(definitions()).length, 2);
@@ -274,7 +274,7 @@ test("a new task: a new name gets a new id, a past name its old one; the line go
 
 test("a past task picked, its words changed in the Tasks dialog: a new task, the past one keeps its name", async t => {
   await setup(t, "- [ ] 4", { 4: { name: "walk" } });
-  await saveNewTask("walk", PICK, "- [ ] walk the dog [created:: 2026-11-02]", 4);
+  await saveNewTask("walk", PICK, "- [ ] walk the dog", 4);
   assert.match(lines(), /^- \[ \] 5 /);
   assert.equal(definitions()[4].name, "walk");
   assert.equal(definitions()[5].name, "walk the dog");
@@ -282,14 +282,14 @@ test("a past task picked, its words changed in the Tasks dialog: a new task, the
 
 test("a new task typed with a name a record already has (no pick): reuses its id", async t => {
   await setup(t, "- [ ] 4", { 4: { name: "Walk" } });
-  await saveNewTask("walk", PICK, "- [ ] walk [created:: 2026-11-02]");
+  await saveNewTask("walk", PICK, "- [ ] walk");
   assert.match(lines(), /^- \[ \] 4 \[created:: 2026-11-02\]\n/);
   assert.deepEqual([...taskStore.records.keys()], [4]);
 });
 
 test("a new task to the pool: a record with pool: true, no line", async t => {
   await setup(t, "- [ ] 1");
-  assert.equal(await saveNewTask("water herbs", { ...PICK, pool: true }, "- [ ] water herbs [created:: 2026-11-02]"), 2);
+  assert.equal(await saveNewTask("water herbs", { ...PICK, pool: true }, "- [ ] water herbs"), 2);
   assert.deepEqual(definitions()[2].pool, true);   // 1 is taken by the line
   assert.equal(lines(), "- [ ] 1");
 });
@@ -299,7 +299,7 @@ test("a pool item dropped on a day: its id in a new open line", async t => {
   const parts = notices();
   try {
     await makeActions({ today: "2026-11-02" }).place(taskStore.pool[0], "2026-11-04", false);
-    assert.equal(lines(), "- [ ] 1 [created:: 2026-11-02] [due:: 2026-11-04]\n- [ ] 9");
+    assert.equal(lines(), "- [ ] 1 [due:: 2026-11-04]\n- [ ] 9");
     await parts[1].onclick();
     assert.equal(lines(), "- [ ] 9");
     assert.equal(definitions()[1].pool, true);
@@ -358,7 +358,7 @@ test("a corrupt replacement database leaves task creation and the last good task
   const { files } = await setup(t, "- [ ] 1");
   const broken = new Uint8Array([1, 2, 3]).buffer;
   files[DATABASE] = broken;
-  await assert.rejects(saveNewTask("stretch", PICK, "- [ ] stretch [created:: 2026-11-02]"));
+  await assert.rejects(saveNewTask("stretch", PICK, "- [ ] stretch"));
   assert.equal(lines(), "- [ ] 1");
   assert.equal(files[DATABASE], broken);
 });
@@ -376,17 +376,17 @@ test("a 🔁 task set to done in the Tasks dialog: both lines get the id, the na
 
 test("a new id includes tasks whose occurrence has only a placeholder definition", async t => {
   await setup(t, "- [ ] 7", { 1: { name: "walk" } });
-  await saveNewTask("stretch", PICK, "- [ ] stretch [created:: 2026-11-02]");
+  await saveNewTask("stretch", PICK, "- [ ] stretch");
   assert.match(lines(), /^- \[ \] 8 /);
 });
 
 test("two new tasks saved at once: two ids, two lines, two records", async t => {
   await setup(t, "");
   await Promise.all([
-    saveNewTask("stretch", PICK, "- [ ] stretch [created:: 2026-11-02]"),
-    saveNewTask("read", PICK, "- [ ] read [created:: 2026-11-02]"),
+    saveNewTask("stretch", PICK, "- [ ] stretch"),
+    saveNewTask("read", PICK, "- [ ] read"),
   ]);
-  assert.equal(lines(), "- [ ] 2 [created:: 2026-11-02]\n- [ ] 1 [created:: 2026-11-02]");
+  assert.equal(lines(), "- [ ] 2\n- [ ] 1");
   assert.deepEqual([...taskStore.records].map(([id, r]) => [id, r.name]), [[1, "stretch"], [2, "read"]]);
 });
 

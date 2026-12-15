@@ -12,7 +12,7 @@ const day = "2026-11-02", today = "2026-11-04";
 test("LevelToday counts XP through the selected day and health as of today", () => {
   setTaskRecords({ 1: { difficulty: "medium" }, 2: { difficulty: "easy" } });
   setMaster([
-    "- [x] 1 [completion:: 2026-11-02]", "- [ ] 1 [scheduled:: 2026-11-03]",
+    "- [x] 1 [completion:: 2026-11-02]", "- [ ] 1 [due:: 2026-11-03]",
     "- [x] 2 [completion:: 2026-11-04]",
   ].join("\n"));
   const w = mount(LevelTodayCard, { props: { day, today } });

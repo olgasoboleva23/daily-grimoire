@@ -7,7 +7,7 @@ const T = line => new Task(line);
 
 test("what a line is: its dates from the line, its own part from the record of its id", () => {
   const rec = { name: "gym", difficulty: "medium", area: "body", daytime: "evening", goal: "workout", sticker: "fairy.webp", after: 3 };
-  const t = new Task("- [ ] 12 [repeat:: every week on Monday, Friday when done] [due:: 2026-10-28] [created:: 2026-05-01]", { id: 12 }, rec);
+  const t = new Task("- [ ] 12 [repeat:: every week on Monday, Friday when done] [due:: 2026-10-28]", { id: 12 }, rec);
   assert.equal(t.status, " ");
   assert.ok(t.isOpen && !t.isDone && !t.isSkipped);
   assert.equal(t.id, 12);
@@ -19,22 +19,22 @@ test("what a line is: its dates from the line, its own part from the record of i
   assert.equal(t.rule, "every week on Monday, Friday when done");
   assert.ok(t.isRecurring && t.whenDone && !t.isBirthday && !t.isPaused);
   assert.equal(t.date, "2026-10-28");
-  assert.equal(t.created, "2026-05-01");
+  assert.equal(t.overdueDays("2026-10-30"), 2);
   assert.equal(t.sticker, "fairy.webp");
   assert.equal(t.text, "gym");
   assert.equal(t.key, 12);
   assert.equal(Task.of({ status: "x", text: "12 [completion:: 2026-10-29]", rec }).text, "gym");
 
-  const plain = T("- [x] call bank [scheduled:: 2026-10-20] [due:: 2026-10-22] [completion:: 2026-10-21]");
+  const plain = T("- [x] call bank [due:: 2026-10-22] [completion:: 2026-10-21]");
   assert.ok(plain.isDone && !plain.isRecurring);
-  assert.equal(plain.date, "2026-10-20");   // an old ⏳ wins
+  assert.equal(plain.date, "2026-10-22");
   assert.equal(plain.doneOn, "2026-10-21");
   assert.equal(plain.area, null);
   assert.equal(plain.difficulty, null);
   assert.equal(plain.daytime, null);
   assert.equal(plain.sticker, null);
 
-  assert.ok(T("- [ ] stretch [repeat:: every day] [created:: 2026-05-01]").isPaused);
+  assert.ok(T("- [ ] stretch [repeat:: every day]").isPaused);
   assert.ok(T("- [ ] #area/occasions birthday [repeat:: every year] [due:: 2027-04-23]").isBirthday);
   const skipped = T("- [-] stretch [repeat:: every 2 days when done] [due:: 2026-10-28] [cancelled:: 2026-10-28]");
   assert.ok(skipped.isSkipped && !skipped.isOpen && !skipped.isDone);
@@ -53,7 +53,7 @@ test("Task.of wraps a Dataview task", () => {
 test("key", () => {
   assert.equal(T("#⭐easy #area/base Water plants [due:: 2026-10-01] [completion:: 2026-10-02]").key, "water plants");
   // a raw file line and the task text must give the same key
-  assert.equal(T("- [ ] #⭐easy water plants [scheduled:: 2026-10-26]").key, T("#⭐easy water plants").key);
+  assert.equal(T("- [ ] #⭐easy water plants [due:: 2026-10-26]").key, T("#⭐easy water plants").key);
   assert.equal(T("  - [x] Water plants [completion:: 2026-10-02]").key, "water plants");
   assert.equal(T("- [ ] #goal/x workout ![[mikasa.png|28]] [repeat:: every day] [due:: 2026-10-28]").key, "workout");
   assert.equal(new Task("- [-] workout [repeat:: every day] [due:: 2026-10-28] [cancelled:: 2026-10-28]").key, "workout");
@@ -61,13 +61,13 @@ test("key", () => {
 
 test("setDue", () => {
   assert.equal(taskLine.setDue("- [ ] #⭐easy water plants", "2026-10-26"), "- [ ] #⭐easy water plants [due:: 2026-10-26]");
-  assert.equal(taskLine.setDue("- [ ] call bank [scheduled:: 2026-10-01] [due:: 2026-11-01]", "2026-10-26"), "- [ ] call bank [due:: 2026-10-26]");   // one date: ⏳ goes
+  assert.equal(taskLine.setDue("- [ ] call bank [due:: 2026-11-01]", "2026-10-26"), "- [ ] call bank [due:: 2026-10-26]");
   assert.equal(taskLine.setDue("- [ ] call bank [due:: 2026-10-01]", null), "- [ ] call bank");          // no date
   assert.equal(taskLine.setDue("not a task", "2026-10-26"), "not a task");
 });
 
 test("place", () => {
-  assert.equal(taskLine.place("- [ ] water plants [scheduled:: 2026-10-26]", "2026-10-25", true), "- [x] water plants [scheduled:: 2026-10-26] [completion:: 2026-10-25]");
+  assert.equal(taskLine.place("- [ ] water plants [due:: 2026-10-26]", "2026-10-25", true), "- [x] water plants [due:: 2026-10-26] [completion:: 2026-10-25]");
   assert.equal(taskLine.place("- [x] call bank [completion:: 2026-10-26]", "2026-10-25", true), "- [x] call bank [completion:: 2026-10-25]");
   assert.equal(taskLine.place("- [x] call bank [due:: 2026-10-20] [completion:: 2026-10-26]", "2026-10-28", false), "- [ ] call bank [due:: 2026-10-28]");
   assert.equal(taskLine.place("- [ ] call bank [due:: 2026-10-20]", null, false), "- [ ] call bank");   // back to the backlog
@@ -90,9 +90,9 @@ test("named on a line without a checkbox gives the line back", () => {
 });
 
 test("pause / resume", () => {
-  const line = "- [ ] mask [repeat:: every 3 days when done] [scheduled:: 2026-10-20] [due:: 2026-10-22] [created:: 2026-05-01]";
-  assert.equal(taskLine.pause(line), "- [ ] mask [repeat:: every 3 days when done] [created:: 2026-05-01]");
-  assert.equal(taskLine.resume(taskLine.pause(line), "2026-10-27"), "- [ ] mask [repeat:: every 3 days when done] [created:: 2026-05-01] [due:: 2026-10-27]");
+  const line = "- [ ] mask [repeat:: every 3 days when done] [due:: 2026-10-22]";
+  assert.equal(taskLine.pause(line), "- [ ] mask [repeat:: every 3 days when done]");
+  assert.equal(taskLine.resume(taskLine.pause(line), "2026-10-27"), "- [ ] mask [repeat:: every 3 days when done] [due:: 2026-10-27]");
   // weekday rule: the next allowed day from today (2026-10-27 is a Tuesday)
   assert.equal(taskLine.resume("- [ ] gym [repeat:: every week on Monday, Wednesday, Friday when done]", "2026-10-27"), "- [ ] gym [repeat:: every week on Monday, Wednesday, Friday when done] [due:: 2026-10-28]");
   assert.equal(taskLine.resume("- [ ] code [repeat:: every week on Tuesday, Thursday]", "2026-10-27"), "- [ ] code [repeat:: every week on Tuesday, Thursday] [due:: 2026-10-27]");
@@ -105,11 +105,11 @@ test("backdateDone", () => {
   const fixed = "- [ ] gym [repeat:: every week on Monday] [due:: 2026-11-02]\n- [x] gym [repeat:: every week on Monday] [due:: 2026-10-26] [completion:: 2026-10-26]";
   assert.equal(taskLine.backdateDone(fixed, "2026-10-25", "2026-10-26"),
     "- [ ] gym [repeat:: every week on Monday] [due:: 2026-11-02]\n- [x] gym [repeat:: every week on Monday] [due:: 2026-10-26] [completion:: 2026-10-25]");   // fixed schedule: next copy stays
-  assert.equal(taskLine.backdateDone("- [x] plain [scheduled:: 2026-10-25] [completion:: 2026-10-26]", "2026-10-25", "2026-10-26"), "- [x] plain [scheduled:: 2026-10-25] [completion:: 2026-10-25]");
+  assert.equal(taskLine.backdateDone("- [x] plain [due:: 2026-10-25] [completion:: 2026-10-26]", "2026-10-25", "2026-10-26"), "- [x] plain [due:: 2026-10-25] [completion:: 2026-10-25]");
 });
 
 test("backdating a weekday completion across the weekend agrees with the calendar", () => {
-  const nextLine = "- [ ] 1 [repeat:: every weekday when done] [start:: 2026-11-30] [due:: 2026-12-01]";
+  const nextLine = "- [ ] 1 [repeat:: every weekday when done] [due:: 2026-12-01]";
   const doneLine = "- [x] 1 [repeat:: every weekday when done] [completion:: 2026-11-30]";
   const friday = "2026-11-27", monday = "2026-11-30";
   const calendar = new Task(nextLine).repeatRule.datesBetween(friday, monday);
@@ -117,7 +117,6 @@ test("backdating a weekday completion across the weekend agrees with the calenda
 
   assert.deepEqual(calendar, [monday]);
   assert.equal(new Task(next).fields.due, calendar[0]);
-  assert.equal(new Task(next).fields.start, "2026-11-29");
   assert.equal(new Task(done).doneOn, friday);
 });
 
@@ -211,8 +210,8 @@ test("fieldsOf reads every field, a rule with words up to its ]", () => {
     { repeat: "every week on Monday, Friday", due: "2026-11-09" });
 });
 
-test("taskLine.create: an open line with its text and the day it was made", () => {
-  assert.equal(taskLine.create(5, "2026-11-09"), "- [ ] 5 [created:: 2026-11-09]");
+test("taskLine.create: an open line with its text", () => {
+  assert.equal(taskLine.create(5), "- [ ] 5");
 });
 
 test("Task.nameKey: a name's words, lowercased, spaces folded (an id-like name stays a name)", () => {

@@ -1,16 +1,7 @@
-// One task: its line in the Tasks plugin's Dataview format (status, rule, dates) and the
-// plugin's own part, its record in SQLite (name, difficulty, area, daytime, goal, sticker,
-// subtasks), identified by the occurrence's task_id. The model reads these native fields:
-//   - [ ] / [x] done / [-] skipped · 12 (the description sent to Tasks for a known task)
-//   fields [key:: value]: repeat (the rule, up to its ]) · due · scheduled (wins over due) · start
-//   · completion · cancelled · created
-// No Obsidian globals (tested by tests/task.test.mjs).
-// taskStore provides Task instances. Their src keeps the file path and line number.
-// Task.of(item) wraps a parsed item; new Task(line, null, rec) reads a raw line.
-// A pool item is a record with pool: true, no line; its copies on the days are ordinary tasks with
-// its id.
+// Calendar tasks get their identity and shared fields from SQLite. Tasks uses due for the plan.
 import { t as tr } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
+import { diffDays } from "#/shared/lib/dates.js";
 import groupBy from "lodash/groupBy.js";
 import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
@@ -105,9 +96,8 @@ export class Task extends LineItem {
   get isRecurring(){ return this.rule !== null; }
   get whenDone()   { return this.repeatRule?.whenDone ?? false; }
   get isBirthday() { return this.rule === "every year"; }
-  get date()       { return this.fields.scheduled ?? this.fields.due ?? null; }   // the day it's on
+  get date()       { return this.fields.due ?? null; }   // the day it's on
   get skippedOn()  { return this.fields.cancelled ?? null; }
-  get created()    { return this.fields.created ?? null; }
   // a 🔁 task with its dates dropped
   get isPaused()   { return this.isOpen && this.isRecurring && !this.date; }
   // ⏭ this time: a dated open 🔁 task
@@ -115,7 +105,8 @@ export class Task extends LineItem {
     return this.isOpen && (this.isRecurring || this.src?.parent != null) && !!this.date;
   }
   // open, its day gone by
-  isOverdue(today) { return this.isOpen && !!this.date && this.date < today; }
+  overdueDays(today) { return this.isOpen && this.date ? Math.max(0, diffDays(today, this.date)) : 0; }
+  isOverdue(today) { return this.overdueDays(today) > 0; }
   // its sticker's file name
   get sticker()    { return this.rec?.sticker ?? null; }
   get current_variant(){

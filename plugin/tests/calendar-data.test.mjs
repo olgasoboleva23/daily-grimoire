@@ -41,7 +41,7 @@ test("days: open on their date, done on their ✅ date, 🔁 repeats faded in th
 
 test("the original planned day counts a missed occurrence both before and after moving it", () => {
   const done = task("x", "tea [completion:: 2026-10-26]");
-  const old = "[scheduled:: 2026-10-26]";
+  const old = "[due:: 2026-10-26]";
   const before = data([done, task(" ", "walk " + old)]);
   const after = data([done, task("-", "walk " + old + " [cancelled:: 2026-10-28]"),
     task(" ", "walk [due:: 2026-10-29]")]);
@@ -121,14 +121,14 @@ test("missed: open tasks whose day has passed, the latest first", () => {
   assert.deepEqual(texts(m.missed), ["b", "a"]);
 });
 
-test("No date: by area, then the longest waiting", () => {
+test("No date: group tasks by area", () => {
   const m = data([
-    task(" ", "#area/mind learn [created:: 2026-10-01]"),
-    task(" ", "#area/body run [created:: 2026-10-20]"),
-    task(" ", "#area/body swim [created:: 2026-09-01]"),
+    task(" ", "#area/mind learn"),
+    task(" ", "#area/body run"),
+    task(" ", "#area/body swim"),
     task(" ", "#area/other tidy"),
   ]);
-  assert.deepEqual(texts(m.backlog), ["swim", "run", "learn", "tidy"]);
+  assert.deepEqual(texts(m.backlog), ["run", "swim", "learn", "tidy"]);
 });
 
 test("Pool: by area, then the longest since last done (never done first)", () => {
@@ -153,7 +153,7 @@ test("Regulars: by area, dated before paused, the most overdue first; birthdays 
 
 test("meta lines", () => {
   const m = data([task("x", "run [completion:: 2026-06-08]"), task("x", "run [completion:: 2026-05-01]"), task("-", "run [cancelled:: 2026-10-01]")]);
-  assert.equal(m.backlogMeta(task(" ", "run [created:: 2026-10-16]")), "waiting 12 d  ·  done 2× · last Jun 8");
+  assert.equal(m.backlogMeta(task(" ", "run")), "done 2× · last Jun 8");
   assert.equal(m.backlogMeta(task(" ", "new thing")), "");
   assert.equal(m.poolMeta(poolItem("run")), "done 2× · last Jun 8 · 142 d ago");
   assert.equal(m.poolMeta(task(" ", "walk")), "never done");

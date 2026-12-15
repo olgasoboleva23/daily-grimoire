@@ -69,7 +69,7 @@ const doneText = h => tr("planning.calendar.doneHistory", {
 //            projected repeats only on future dates
 //   missed   open tasks whose day has passed, most recent first
 //   backlog  No date: open one-offs with no date (not a project's: those are in Projects), by
-//            area, then the longest waiting (created) first
+//            area, then task order
 //   pool     the pool's records, each { id, pool: true, rec, path } with its Task: by area, then
 //            the longest since last done (never done first)
 //   regulars open 🔁 tasks (an undated one is paused) but dated birthdays (a yearly rule, in Ahead):
@@ -172,9 +172,7 @@ export class CalendarData {
       .sort((a, b) => b.date.localeCompare(a.date));
 
     this.all = [...tasks, ...poolLines];
-    this.backlog = backlog.sort((a, b) =>
-      this.rank(a) - this.rank(b)
-      || (a.created ?? "9").localeCompare(b.created ?? "9"));
+    this.backlog = backlog.sort((a, b) => this.rank(a) - this.rank(b));
     this.pool = poolLines.filter(outsideProjects).sort((a, b) =>
       this.rank(a) - this.rank(b) || this.lastDone(a).localeCompare(this.lastDone(b)));
     const regulars = tasks.filter(t => t.isOpen && t.isRecurring && outsideProjects(t));
@@ -278,7 +276,7 @@ export class CalendarData {
   lastDone(t) { return this.doneBy.get(t.key)?.last ?? "0000"; }
   sortRegulars(list) {
     const next = t => t.date, today = this.today;
-    const late = t => next(t) && next(t) < today ? diffDays(today, next(t)) : -1;
+    const late = t => t.overdueDays(today) || -1;
 
     return list.filter(t => !(t.isBirthday && next(t)))
       .sort((a, b) => this.rank(a) - this.rank(b) || !next(a) - !next(b) || late(b) - late(a)
@@ -286,14 +284,9 @@ export class CalendarData {
   }
 
   backlogMeta(t) {
-    const created = t.created, h = this.doneBy.get(t.key);
+    const history = this.doneBy.get(t.key);
 
-    const waiting = created && tr("planning.calendar.waitingSince", {
-      days: diffDays(this.today, created),
-    });
-
-    return [waiting, h && doneText(h)]
-      .filter(Boolean).join("  ·  ");
+    return history ? doneText(history) : "";
   }
   poolMeta(t) {
     const h = this.doneBy.get(t.key);

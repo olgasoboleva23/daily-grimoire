@@ -124,7 +124,6 @@ planning:
     nextDate: "следующая дата {date}"
     nextVariant: "следующий вариант: {variant} · {date}"
     doneHistory: "выполнено {count}× · последний раз {date}"
-    waitingSince: "ожидает {days} дн."
     doneDaysAgo: "{history} · {days} дн. назад"
     skippedHistory: "пропущено {count}×"
   projects:

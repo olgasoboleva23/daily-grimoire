@@ -124,7 +124,6 @@ planning:
     nextDate: "next {date}"
     nextVariant: "next: {variant} · {date}"
     doneHistory: "done {count}× · last {date}"
-    waitingSince: "waiting {days} d"
     doneDaysAgo: "{history} · {days} d ago"
     skippedHistory: "skipped {count}×"
   projects:

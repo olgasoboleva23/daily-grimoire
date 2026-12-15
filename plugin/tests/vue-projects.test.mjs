@@ -284,7 +284,7 @@ test("+ task labels same-named tasks by project and attaches the selected ID", a
     "Проверить · Проект Б", "Проверить · Проект А", "＋ Create “Проверить” in “Проект Б”",
   ]);
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 10]);
-  assert.match(taskLines(), /^- \[ \] 10 \[created:: 2026-11-12\]/);
+  assert.match(taskLines(), /^- \[ \] 10/);
   assert.equal(taskStore.records.get(10).difficulty, "medium");
   await Notice.last.querySelector("button").onclick();
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);
@@ -324,7 +324,7 @@ test("+ task creates a distinct same-named task after choosing difficulty and ar
     assert.deepEqual(native, []);
     await w.submit();
     await until(() => saved().stages[1].tasks.includes(11));
-    assert.deepEqual(native, ["- [ ] Проверить [created:: 2026-11-12]"]);
+    assert.deepEqual(native, ["- [ ] Проверить"]);
     assert.equal(taskStore.records.get(11).name, "Проверить");
     assert.equal(taskStore.records.get(9).name, "Проверить");
     assert.equal(taskStore.records.get(10).name, "Проверить");

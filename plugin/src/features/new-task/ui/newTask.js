@@ -48,7 +48,7 @@ export async function newTask(stage, day = null) {
   }
 
   const today = todayYmd();
-  const initial = taskLine.setDue(taskLine.create(found.name, today), day);
+  const initial = taskLine.setDue(taskLine.create(found.name), day);
   const edited = await api.editTaskLineModal(
     day && day < today ? taskLine.place(initial, day, true) : initial,
   );

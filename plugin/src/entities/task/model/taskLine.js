@@ -1,16 +1,14 @@
-// Build the native task lines used by the Tasks editor and Master.md operations.
+// Build the native task lines used by the Tasks editor.
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { ANY, FIELD, withField } from "#/shared/lib/lineItem.js";
 import { requireTasks } from "#/shared/host/index.js";
 import { Task } from "./task.js";
 
-const DATES = ["due", "scheduled", "start"];
-
-export const create = (text, today) => `- [ ] ${text} [created:: ${today}]`;
+export const create = text => `- [ ] ${text}`;
 
 export function setDue(line, date) {
   if (!new Task(line).isOpen) return line;
-  return withField(withField(line, "scheduled", null), "due", date || null);
+  return withField(line, "due", date || null);
 }
 
 // Keep the old plan only when an open occurrence moves off a day that has already started.
@@ -61,7 +59,7 @@ export function fromEditor(result, id) {
   return { name: new Task(lines[0]).words, line: lines.map(line => withName(line, id)).join("\n") };
 }
 
-export const pause = line => DATES.reduce((current, key) => withField(current, key, null), line);
+export const pause = line => withField(line, "due", null);
 
 export const resume = (line, today) =>
   withField(pause(line), "due", new Task(line).firstDay(today) ?? today);
@@ -76,12 +74,12 @@ export function backdateDone(toggled, date, today) {
 
     if (task.isDone) return place(line, date, true);
     if (!task.isOpen) return line;
-    const fields = task.fields, anchor = fields.due ?? fields.scheduled ?? fields.start;
+    const anchor = task.date;
     const delta = task.repeatRule?.backdateShift(anchor, date, today);
 
     if (!delta) return line;
     return line.replace(FIELD, (match, key, day) =>
-      DATES.includes(key) ? `[${key}:: ${addDays(day, delta)}]` : match);
+      key === "due" ? `[${key}:: ${addDays(day, delta)}]` : match);
   }).join("\n");
 }
 

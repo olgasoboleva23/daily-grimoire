@@ -249,7 +249,7 @@ test("restore shows the previous dates of real copies and returns a date or null
   const RestoreWindow = (await import("#/pages/calendar/ui/RestoreTaskWindow/index.vue")).default;
   const windows = testWindows();
   const props = { today: "2026-12-02", task: { name: "Тренировка", rec: { archived: [
-    "- [ ] 1 [due:: 2026-12-01]", "- [ ] 1 [scheduled:: 2026-12-05]",
+    "- [ ] 1 [due:: 2026-12-01]", "- [ ] 1 [due:: 2026-12-05]",
   ] } } };
   try {
     for (const later of [true, false]) {

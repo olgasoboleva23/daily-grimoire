@@ -66,7 +66,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   let variant;
 
   try {
-    variant = new Task(taskLine.create(id, ""), { id }, record)
+    variant = new Task(taskLine.create(id), { id }, record)
       .nextVariantAfter(back.line, tables.copies(id));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
