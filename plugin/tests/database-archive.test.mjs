@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { archiveTask, restoreTask, TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import { readTaskEdit } from "#/features/edit-task/index.js";
-import { fixtureTaskRows } from "./stubs/task-data.mjs";
+import { fixtureGroups } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 
 const taskStore = useTaskStore();
@@ -24,7 +24,7 @@ test("archive keeps closed history and independent plans, restore schedules a fr
     tables.setRecord(2, { name: "Тренировка" });
     tables.setRecord(3, { name: "Помыть голову" });
     tables.setRecord(4, { name: "Восстановление", subtasks: [2] });
-    tables.replace([], fixtureTaskRows([...copies[0], `    ${history}`, ...copies[1], separate]));
+    tables.replace([], fixtureGroups([...copies[0], `    ${history}`, ...copies[1], separate]));
     return true;
   });
   const [root, child, done, , , sunday] = taskStore.tasks;

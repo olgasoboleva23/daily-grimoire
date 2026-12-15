@@ -3,7 +3,7 @@ export * as taskContract from "./contract/task.js";
 
 export { TasksPluginLine } from "./model/tasksPluginLine.js";
 
-export { withSubtasks } from "./model/taskGroup.js";
+export { TaskGroup } from "./model/taskGroup.js";
 
 export { SubtaskDrafts } from "./model/subtaskDrafts.js";
 

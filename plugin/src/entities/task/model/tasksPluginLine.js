@@ -13,7 +13,7 @@ export const fieldsOf = line =>
   Object.fromEntries([...line.matchAll(FIELD)].map(m => [m[1], m[2]]));
 
 // a line with one field set (replaced in place, or added at the end); null drops it
-export function withField(line, key, value) {
+function withField(line, key, value) {
   const text = value === null ? "" : ` [${key}:: ${value}]`;
   let found = false;
   const out = line.replace(SPACED, (m, k) => k !== key || found ? m : (found = true, text));

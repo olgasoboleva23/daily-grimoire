@@ -6,7 +6,7 @@ import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
   Task, SubtaskDrafts, TasksPluginLine, VariantProblem, TaskOperations,
-  saveRecords, taskContract, withSubtasks,
+  saveRecords, taskContract, TaskGroup,
 } from "#/entities/task/index.js";
 
 // Reuse a matching definition by name. A Pool entry needs only a definition.
@@ -16,7 +16,7 @@ export const saveNewTask = (...args) =>
 
 function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject = false } = {}) {
   const parsed = tables.allRecords();
-  const final = new Task(result.split("\n", 1)[0]).words || name;
+  const final = new TasksPluginLine(result.split("\n", 1)[0]).words || name;
   const finalKey = Task.nameKey(final);
   const selected = parsed[oldId];
 
@@ -54,7 +54,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (patch.steps && id !== oldId)
     patch.steps = patch.steps.map(({ id: _id, ...step }) => step);
 
-  const native = back.line.split("\n").map(line => new Task(line));
+  const native = TasksPluginLine.parse(back.line);
   const plan = native.find(task => task.isOpen);
 
   if (plan?.rule) patch.recurrence_rule = plan.rule;
@@ -82,7 +82,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (variant !== null) patch.current_variant = variant;
   if (!saveRecords(patches, null, tables)) return false;
   const treeRecords = tables.allRecords();
-  tables.replace([], back.line.split("\n").flatMap(line => withSubtasks(line, id, treeRecords)));
+  tables.replace([], native.map(item => TaskGroup.fromRecord(item.dates, id, treeRecords)));
   if (!inProject && native.some(task => task.isDone)) tables.archiveIfUnused(id, true);
   return saved();
 }

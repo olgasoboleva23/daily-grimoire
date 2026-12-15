@@ -1,108 +1,82 @@
-// One occurrence and its children. The same ID can appear independently on another date.
-import { Task } from "./task.js";
-import { TasksPluginLine, withField } from "./tasksPluginLine.js";
-
-
-export class TaskGroup extends Task {
-  constructor({ raw, task_id }, children = []) {
-    super(raw, { id: task_id });
+// Link a calendar family by occurrence ID. New children receive IDs when their parent is saved.
+export class TaskGroup {
+  constructor(row, children = []) {
+    this.row = row;
     this.children = children;
   }
 
-  get indent() { return this.line.match(/^\s*/)[0]; }
+  get taskId() { return this.row.task_id; }
+  get date() { return this.row.date; }
+  get doneOn() { return this.row.completed_on; }
+  get isDone() { return !!this.doneOn; }
+  get isOpen() { return !this.doneOn && !this.row.skipped_on; }
 
-  static at(lines, index) {
-    const items = Task.itemsFrom("", lines.map(row => row.raw).join("\n"));
-    const byLine = new Map(items.map(item => [item.line, item]));
+  static at(rows, index) {
+    const nodes = new Map(rows.map(row => [row.id, new TaskGroup(row)]));
+    for (const node of nodes.values()) nodes.get(node.row.parent)?.children.push(node);
+
+    const selected = nodes.get(rows[index].id);
     const parents = [];
-    let item = byLine.get(index);
+    let parent = nodes.get(selected.row.parent);
 
-    while (item && byLine.has(item.parent)) {
-      parents.push(item.parent);
-      item = byLine.get(item.parent);
+    while (parent) {
+      parents.push(parent);
+      parent = nodes.get(parent.row.parent);
     }
-
-    const start = item?.line ?? index;
-    const nodes = new Map([[start, new TaskGroup(lines[start])]]);
-    let end = start + 1;
-
-    for (; end < lines.length; end++) {
-      const parent = nodes.get(byLine.get(end)?.parent);
-
-      if (!parent) break;
-      const child = new TaskGroup(lines[end]);
-      parent.children.push(child);
-      nodes.set(end, child);
-    }
-
-    return { start, end, selected: nodes.get(index), parents: parents.map(i => nodes.get(i)) };
+    return { selected, parents };
   }
 
-  static fromRecord(line, id, records, ancestors = new Set()) {
-    const group = new TaskGroup({ raw: line, task_id: id });
+  static fromRecord(dates, taskId, records, ancestors = new Set()) {
+    const group = new TaskGroup({ ...dates, task_id: taskId });
+    const path = new Set([...ancestors, taskId]);
 
-    if (!id || ancestors.has(id)) return group;
-    const path = new Set([...ancestors, id]);
-
-    for (const child of records[id]?.subtasks ?? []) {
-      if (records[child] && !records[child].archived && !path.has(child))
-        group.children.push(TaskGroup.fromRecord(group.childLine(child), child, records, path));
+    for (const id of records[taskId]?.subtasks ?? []) {
+      if (records[id] && !records[id].archived && !path.has(id))
+        group.children.push(TaskGroup.fromRecord(dates, id, records, path));
     }
-
     return group;
   }
 
-  childLine(id) {
-    let line = this.indent + "    - [ ] " + id;
-
-    if (this.date) line = TasksPluginLine.setDue(line, this.date);
-    if (this.isDone) return TasksPluginLine.place(line, this.doneOn, true);
-    if (this.isSkipped) return withField(line.replace("[ ]", "[-]"), "cancelled", this.skippedOn);
-    return line;
+  flatten(parent = null) {
+    if (this.isOpen && !this.date) return this.children.flatMap(child => child.flatten());
+    return [{ row: this.row, parent }, ...this.children.flatMap(child => child.flatten(this.row))];
   }
 
-  toRows(removeIndent = 0) {
-    const children = this.children.flatMap(ch => ch.toRows(removeIndent));
-
-    return [{ raw: this.line.slice(removeIndent), task_id: this.id }, ...children];
+  copy(dates = {}) {
+    return new TaskGroup({ ...this.row, ...dates }, this.children.map(child => child.copy()));
   }
 
-  copy(raw = this.line) {
-    return new TaskGroup({ raw, task_id: this.id }, this.children.map(ch => ch.copy()));
-  }
-
-  history() { return this.isOpen ? this.children.flatMap(ch => ch.history()) : [this]; }
+  history() { return this.isOpen ? this.children.flatMap(child => child.history()) : [this]; }
 
   followParent(parent, close) {
     if (!this.isOpen) return [];
-    if (close && parent.isDone) {
-      this.line = TasksPluginLine.place(this.line, parent.doneOn, true);
-    } else if (close && parent.isSkipped) {
-      this.line = withField(this.line.replace("[ ]", "[-]"), "cancelled", parent.skippedOn);
-    } else this.line = TasksPluginLine.setDue(this.line, parent.date);
+    if (close) {
+      this.row.completed_on = parent.doneOn;
+      this.row.skipped_on = parent.row.skipped_on;
+    } else this.row.date = parent.date;
     const completed = this.children.flatMap(child => child.followParent(parent, close));
 
-    return close && parent.isDone ? [this.id, ...completed] : completed;
+    return close && parent.isDone ? [this.taskId, ...completed] : completed;
   }
 
   syncChildren(records) {
-    const ids = records[this.id]?.subtasks ?? [];
-    const existing = new Map(this.children.map(child => [child.id, child]));
-    const detached = [...existing.values()].filter(child => !ids.includes(child.id))
+    const ids = records[this.taskId]?.subtasks ?? [];
+    const existing = new Map(this.children.map(child => [child.taskId, child]));
+    const detached = [...existing.values()].filter(child => !ids.includes(child.taskId))
       .flatMap(child => child.history());
     this.children = ids.filter(id => records[id] && (!records[id].archived ||
       (existing.has(id) && !existing.get(id).isOpen)))
-      .map(id => existing.get(id) ?? TaskGroup.fromRecord(this.childLine(id), id, records));
+      .map(id => existing.get(id) ?? TaskGroup.fromRecord({ date: this.date }, id, records));
     return detached;
   }
 
-  updatedOccurrence(task, records, { moved, sync }) {
-    const group = this.copy(task.line);
+  updatedOccurrence(dates, records, { moved, sync }) {
+    const group = this.copy(dates);
 
-    if (moved && task.isOpen) group.children = group.children.filter(child => child.isOpen);
-    const detached = sync && task.isOpen ? group.syncChildren(records) : [];
-    const closing = this.isOpen && !task.isOpen;
-    const completed = group.children.flatMap(child => child.followParent(task, closing));
+    if (moved && group.isOpen) group.children = group.children.filter(child => child.isOpen);
+    const detached = sync && group.isOpen ? group.syncChildren(records) : [];
+    const closing = this.isOpen && !group.isOpen;
+    const completed = group.children.flatMap(child => child.followParent(group, closing));
 
     return { group, detached, completed };
   }
@@ -126,8 +100,8 @@ export class TaskGroup extends Task {
 
   outcome(records, moved) {
     if (!this.isOpen || this.children.some(node => node.isOpen)) return null;
-    const present = new Set(this.children.map(node => node.id));
-    const expected = records[this.id]?.subtasks ?? [];
+    const present = new Set(this.children.map(node => node.taskId));
+    const expected = records[this.taskId]?.subtasks ?? [];
     const missing = expected.some(id => !records[id]?.archived && !present.has(id));
 
     if (moved || missing || this.children.some(node => !node.isDone)) return { status: "skipped" };
@@ -136,5 +110,3 @@ export class TaskGroup extends Task {
     return { status: "done", date };
   }
 }
-
-export const withSubtasks = (line, id, records) => TaskGroup.fromRecord(line, id, records).toRows();

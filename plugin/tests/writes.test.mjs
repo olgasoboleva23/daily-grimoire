@@ -1,6 +1,6 @@
 import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { seedRecords } from "./stubs/records.mjs";
-import { seedTasks, fixtureTaskRows } from "./stubs/task-data.mjs";
+import { seedTasks, fixtureGroups } from "./stubs/task-data.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
@@ -26,7 +26,7 @@ const lines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") 
 const definitions = () => Object.fromEntries(taskStore.records);
 const replaceLine = line => TaskOperations.transaction(tables => {
   if (line.includes("repeat:: every week")) tables.setRecord(1, { ...tables.record(1), recurrence_rule: "every week" });
-  tables.replace(TaskOccurrence.all(), fixtureTaskRows([line]));
+  tables.replace(TaskOccurrence.all(), fixtureGroups([line], TaskOccurrence.all()));
   return true;
 });
 

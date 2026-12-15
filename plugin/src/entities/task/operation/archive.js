@@ -8,8 +8,7 @@ import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/inde
 import { TaskOperations } from "./task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
-import { withSubtasks } from "../model/taskGroup.js";
-import { TasksPluginLine } from "../model/tasksPluginLine.js";
+import { TaskGroup } from "../model/taskGroup.js";
 
 const changed = () => say(tr("planning.tasks.taskChanged"));
 
@@ -56,12 +55,7 @@ export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
   const { archived, ...restored } = record;
 
   tables.setRecord(t.id, restored, record);
-  if (date) {
-    const line = TasksPluginLine.format(t.id, { date }, record.recurrence_rule);
-
-    tables.replace([], withSubtasks(line, t.id, tables.allRecords()));
-  }
-
+  if (date) tables.replace([], [TaskGroup.fromRecord({ date }, t.id, tables.allRecords())]);
   return true;
 });
 

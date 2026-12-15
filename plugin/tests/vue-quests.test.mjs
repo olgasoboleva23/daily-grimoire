@@ -1,5 +1,5 @@
 import "./stubs/dom.mjs";
-import { seedTasks } from "./stubs/task-data.mjs";
+import { activeLines, seedTasks } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { TaskOperations } from "#/entities/task/index.js";
@@ -8,7 +8,7 @@ import { test, before } from "node:test";
 import assert from "node:assert/strict";
 
 let QuestsCard, loadQuests;
-const activeLines = () => TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw));
+
 const dv = day => ({ current: () => ({ date: { toFormat: () => day } }) });
 const tick = () => new Promise(r => setImmediate(r));
 
@@ -136,13 +136,13 @@ test("a pending completion protects edited, reparented and replaced occurrences"
         const row = TaskOccurrence.find(target.src.dbId);
         if (change === "edit") TaskOccurrence.update(row.id, { date: "2026-11-10" });
         else if (change === "reparent") {
-          const newParent = tables.insert({ raw: "- [ ] 3 [due:: 2026-11-09]", task_id: 3 }, null, 3);
+          const newParent = tables.insert({ date: "2026-11-09", task_id: 3 }, null, 3);
           TaskOccurrence.update(row.id, { parent: newParent });
         } else {
           tables.replace([row], []);
           if (change === "replace by two identical copies") {
-            tables.insert({ raw: child, task_id: 2 }, row.parent, 3);
-            tables.insert({ raw: child, task_id: 2 }, row.parent, 4);
+            tables.insert({ date: row.date, task_id: 2 }, row.parent, 3);
+            tables.insert({ date: row.date, task_id: 2 }, row.parent, 4);
           }
         }
         return true;

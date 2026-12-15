@@ -4,6 +4,8 @@ import { Goal } from "#/entities/goal/model/goal.js";
 import { goals } from "#/shared/db/tables.js";
 import { MASTER } from "#/shared/config/index.js";
 import { TaskOperations } from "#/entities/task/operation/task.js";
+import { TasksPluginLine } from "#/entities/task/model/tasksPluginLine.js";
+import { TaskGroup } from "#/entities/task/model/taskGroup.js";
 import { Task } from "#/entities/task/model/task.js";
 import { TaskStore } from "#/entities/task/model/store/task.js";
 import { useTaskStore } from "#/entities/task/model/store/task.js";
@@ -15,7 +17,20 @@ export const fixtureTaskId = raw => {
   const match = /^\s*- \[.\] (\d+)(?=\s|$)/.exec(raw);
   return match ? Number(match[1]) : null;
 };
-export const fixtureTaskRows = lines => lines.map(raw => ({ raw, task_id: fixtureTaskId(raw) }));
+export const fixtureTaskRows = lines => Task.itemsFrom(MASTER, lines.join("\n")).map(item => ({
+  id: item.line + 1, task_id: fixtureTaskId(item.raw), parent: item.parent == null ? null : item.parent + 1,
+  ...new TasksPluginLine(item.raw).dates,
+}));
+export function fixtureGroups(lines, before = []) {
+  const groups = new Map(), roots = [];
+  for (const row of fixtureTaskRows(lines)) {
+    const group = new TaskGroup({ ...row, id: before.find(r => r.task_id === row.task_id)?.id });
+    groups.set(row.id, group);
+    (groups.get(row.parent)?.children ?? roots).push(group);
+  }
+  return roots;
+}
+export const activeLines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line);
 export const fixtureTaskItems = (path, text, ids) => Task.itemsFrom(path, text).map((item, index) =>
   ({ ...item, id: ids ? ids[index] : fixtureTaskId(item.raw) }));
 export const setMaster = (text, ids) => { taskStore.masterItems = fixtureTaskItems(MASTER, text, ids); };
@@ -43,7 +58,7 @@ export function seedTasks(records = {}, text = "", rowIds) {
       let raw = item.raw;
       if (task.isDone && !task.doneOn) raw += " [completion:: 2026-11-02]";
       if (task.isSkipped && !task.date) raw += " [due:: " + task.skippedOn + "]";
-      const key = tables.insert({ raw, task_id: id }, parent, position++);
+      const key = tables.insert({ ...new TasksPluginLine(raw).dates, task_id: id }, parent, position++);
       ids.set(item.line, key);
     }
     return true;

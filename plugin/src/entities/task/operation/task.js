@@ -1,4 +1,3 @@
-import { TasksPluginLine } from "../model/tasksPluginLine.js";
 // Merge task records, reorder siblings and move the areas changed by Settings.
 import { t as tr } from "#/shared/i18n/index.js";
 import { TaskStep } from "../model/taskStep.js";
@@ -65,14 +64,8 @@ export class TaskOperations extends RecordOperations {
     TaskOperations.saveRecord(id, record, before);
   }
 
-  // Native Tasks output only lives for the duration of an edit.
-  insert({ raw, task_id }, parent, position, id = null) {
-    const task = new Task(raw);
-    const date = task.date, completed_on = task.doneOn, skipped_on = task.skippedOn;
-
-    if (task.isOpen && !date) return null;
-    if (task.isDone !== !!completed_on || task.isSkipped !== !!skipped_on)
-      throw new Error("Task completion or skip date is missing");
+  insert({ task_id, date, completed_on = null, skipped_on = null }, parent, position, id = null) {
+    if (!date && !completed_on) return null;
     const fields = { task_id, parent, position, date, completed_on, skipped_on };
 
     if (id != null) {
@@ -147,62 +140,43 @@ export class TaskOperations extends RecordOperations {
     return family.sort((a, b) => a.position - b.position || a.id - b.id);
   }
 
-  // The Tasks API uses indented lines. Derive only the selected family for this edit.
-  lines(rows, records) {
-    return rows.map(row => ({
-      ...row, raw: (row.parent == null ? "" : "    ") + TasksPluginLine.format(row.task_id, row,
-        row.parent == null ? records[row.task_id]?.recurrence_rule : null),
-    }));
-  }
-
-  // Keep row identities when Tasks edits one occurrence or produces its next repeat. Match
-  // unchanged copies and dates first, so the completed Friday retains its own id.
-  replace(before, lines) {
+  // A move can produce both the original day's skip and another plan. Keep the old
+  // occurrence ID on its original date. A fresh repeat always gets its own ID.
+  replace(before, groups) {
+    const entries = groups.flatMap(group => group.flatten());
     const position = before[0]?.position ?? (
       (TaskOccurrence.select({ position: occurrences.position })
-        .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - lines.length
+        .orderBy(occurrences.position).limit(1).get()?.position ?? 0) - entries.length
     );
-    const reusable = new Set(before);
-    lines = lines.filter(({ raw }) => {
-      const task = new Task(raw);
+    const reusable = new Map(before.map(row => [row.id, row]));
+    const chosen = new Map();
 
-      return !task.isOpen || task.date;
-    });
-    const tasks = lines.map(({ raw, task_id }) => new Task(raw, { id: task_id }));
-    const chosen = new Array(lines.length);
+    for (const sameDate of [true, false]) {
+      for (const { row } of entries) {
+        const original = reusable.get(row.id);
 
-    for (const matches of [
-      (row, task) => row.task_id === task.id && row.raw === task.line,
-      (row, task) => row.task_id === task.id && row.date === task.date,
-      (row, task) => row.task_id === task.id,
-    ]) tasks.forEach((task, i) => {
-      if (chosen[i]) return;
-      const row = [...reusable].find(r => matches(r, task));
-
-      if (row) { chosen[i] = row; reusable.delete(row); }
-    });
+        if (!original || (sameDate && original.date !== row.date)) continue;
+        chosen.set(row, row.id);
+        reusable.delete(row.id);
+      }
+    }
     for (const row of before) {
-      if (!this.changes.rows.has(row.id))
-        this.changes.rows.set(row.id, TaskOccurrence.find(row.id));
-      if (reusable.has(row)) TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
+      if (!this.changes.rows.has(row.id)) this.changes.rows.set(row.id, row);
+      if (reusable.has(row.id)) TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
     }
 
-    if (before.length && lines.length > before.length)
+    if (before.length && entries.length > before.length)
       TaskOccurrence.updateTable().set({
-        position: sql`${occurrences.position} + ${lines.length - before.length}`,
+        position: sql`${occurrences.position} + ${entries.length - before.length}`,
       }).where(gt(occurrences.position, before.at(-1).position)).run();
-    const parents = [], ids = [];
+    const saved = new Map();
 
-    for (const [i, row] of lines.entries()) {
-      const indent = row.raw.length - row.raw.trimStart().length;
-
-      while (parents.length && parents.at(-1).indent >= indent) parents.pop();
-      const id = this.insert(row, parents.at(-1)?.id ?? null, position + i, chosen[i]?.id);
-
-      if (id != null) { parents.push({ id, indent }); ids.push(id); }
+    for (const [i, { row, parent }] of entries.entries()) {
+      const id = this.insert(row, saved.get(parent) ?? null, position + i, chosen.get(row));
+      saved.set(row, id);
     }
 
-    return ids.map(id => TaskOccurrence.find(id));
+    return [...saved.values()].map(id => TaskOccurrence.find(id));
   }
 
   static index() {

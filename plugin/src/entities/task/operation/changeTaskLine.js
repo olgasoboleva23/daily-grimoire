@@ -7,7 +7,8 @@ import { say } from "#/shared/ui/notice.js";
 import { Task } from "../model/task.js";
 import { VariantProblem } from "../model/variant.js";
 import { TaskOperations, saveRecords } from "./task.js";
-import { withSubtasks } from "../model/taskGroup.js";
+import { TasksPluginLine } from "../model/tasksPluginLine.js";
+import { TaskGroup } from "../model/taskGroup.js";
 import { changeSubtasks } from "./subtasks.js";
 
 
@@ -23,11 +24,13 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
     && TaskOccurrence.copies(id).some(copy => !copy.completed_on && !copy.skipped_on))))
     return say(tr("planning.tasks.recordChanged"));
   const family = src.card ? [{ task_id: id, raw: t.line }]
-    : tables.lines(tables.group(src.dbId), all);
+    : tables.group(src.dbId);
   const index = family.findIndex(row => row.id === src.dbId);
   const row = family[index];
+  const line = row && (src.card ? t.line : TasksPluginLine.format(id, row,
+    row.parent == null ? record.recurrence_rule : null));
 
-  if (!row || row.task_id !== id || row.raw.trimStart() !== (expected?.line ?? t.line).trimStart()
+  if (!row || row.task_id !== id || line.trimStart() !== (expected?.line ?? t.line).trimStart()
     || (row.parent ?? undefined) !== src.parent
     || (expected ? !RecordOperations.matches(record, expected.record)
       : new Task("", null, record).current_variant !== t.current_variant))
@@ -36,16 +39,16 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
   const patches = {};
 
   try {
-    const result = fn(row.raw);
-    const output = result ? result.split("\n").map(line => new Task(line)) : [];
+    const result = fn(row.parent == null ? line : "    " + line);
+    const output = result ? TasksPluginLine.parse(result) : [];
     const plan = output.find(task => task.isOpen);
 
     if (expected && src.parent == null && t.isOpen && plan && plan.rule !== t.rule)
       patch.recurrence_rule = plan.rule;
 
-    if (record?.archived && (t.isOpen || result?.split("\n").some(l => new Task(l).isOpen)))
+    if (record?.archived && (t.isOpen || plan))
       throw new VariantProblem(tr("planning.tasks.restoreFirst"));
-    const next = new Task(row.raw, src, updated).nextVariantAfter(result,
+    const next = new Task(line, src, updated).nextVariantAfter(result,
       TaskOccurrence.copies(id).filter(r => r.id !== row.id && r.parent == null));
     const rotate = key => {
       const value = new Task("", null, all[key]);
@@ -62,15 +65,15 @@ export function changeTaskLine(t, fn, patch, { expected, isProjectTask, skip }, 
     else if (row.parent != null && t.isOpen && result && new Task(result).isDone) rotate(id);
     const records = { ...all, [id]: updated };
     const span = src.card ? {
-      lines: output.flatMap(task => withSubtasks(task.line, id, records)), completed: [],
-    } : changeSubtasks(family, index, result, records, {
+      groups: output.map(item => TaskGroup.fromRecord(item.dates, id, records)), completed: [],
+    } : changeSubtasks(family, index, output.map(item => item.dates), records, {
       unlinkChildren: patch.composition_mode && record?.subtasks?.length
         && !updated.subtasks?.length,
       sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record?.subtasks),
-      skip, path: src.path,
+      skip,
     });
     span.completed.forEach(rotate);
-    const saved = tables.replace(src.card ? [] : family.slice(span.start, span.end), span.lines);
+    const saved = tables.replace(src.card ? [] : family, span.groups);
 
     if (Object.keys(patch).length) patches[id] = { ...patches[id], ...patch };
     if (Object.keys(patches).length && !saveRecords(patches, null, tables)) return false;

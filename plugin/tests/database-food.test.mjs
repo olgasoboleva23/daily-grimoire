@@ -37,7 +37,7 @@ test("food edits persist alongside the same task occurrence across reopening", a
   await seedMarket({ products: { 1: { name: "Tea", type: "food" } } });
   const key = await TaskOperations.transaction(tables => {
     tables.setRecord(1, { name: "Test" });
-    return tables.insert({ raw: "- [ ] 1 [due:: 2026-12-11]", task_id: 1 }, null, 3);
+    return tables.insert({ date: "2026-12-11", task_id: 1 }, null, 3);
   });
   assert.equal(taskStore.records.get(1).name, "Test");
   const row = await TaskOperations.read(tables => TaskOccurrence.find(key));

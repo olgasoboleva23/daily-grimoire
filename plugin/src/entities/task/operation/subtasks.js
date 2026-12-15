@@ -1,52 +1,46 @@
-// Let Tasks generate the next repeat when a changed child resolves its parent.
+// Tasks generates the next repeat only when a closed child also finishes the parent.
 import { TaskGroup } from "../model/taskGroup.js";
-import { Task } from "../model/task.js";
 import { TasksPluginLine } from "../model/tasksPluginLine.js";
+import { MASTER } from "#/shared/config/paths.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
-function closeParent(parent, outcome, path) {
-  const toggled = TasksPluginLine.toggle(parent.line, parent.id, path);
-  const done = toggled.split("\n").map(line => new Task(line)).find(t => t.isDone);
+function closeParent(parent, outcome, rule) {
+  const line = TasksPluginLine.format(parent.taskId, parent.row, rule);
+  const toggled = TasksPluginLine.toggle(line, parent.taskId, MASTER);
+  const done = TasksPluginLine.parse(toggled).find(t => t.isDone);
   const today = done?.doneOn ?? todayYmd();
+  let result = toggled;
 
   if (outcome.status === "skipped")
-    return TasksPluginLine.skipLines(toggled, parent.isOverdue(today) ? today : null);
-  return outcome.date && outcome.date !== today
-    ? TasksPluginLine.backdateDone(toggled, outcome.date, today) : toggled;
+    result = TasksPluginLine.skipLines(toggled, parent.date < today ? today : null);
+  else if (outcome.date && outcome.date !== today)
+    result = TasksPluginLine.backdateDone(toggled, outcome.date, today);
+  return TasksPluginLine.parse(result).map(item => item.dates);
 }
 
-export function changeSubtasks(lines, index, replacement, records, options) {
-  const { sync, skip, path, unlinkChildren } = options;
-  const { raw, task_id } = lines[index];
-  const updated = replacement === null ? [] : replacement.split("\n");
+export function changeSubtasks(rows, index, updated, records, { sync, skip, unlinkChildren }) {
   const completed = [], detached = [];
-
-  if (!/^\s/.test(raw) && !/^\s/.test(lines[index + 1]?.raw ?? "") && !sync &&
-    !records[task_id]?.subtasks?.length)
-    return { start: index, end: index + 1,
-      lines: updated.map(raw => ({ raw, task_id })), completed };
-
-  const { start, end, selected, parents } = TaskGroup.at(lines, index);
+  const { selected, parents } = TaskGroup.at(rows, index);
 
   // Switching type unlinks the children of this open occurrence, including unfinished ones.
   if (unlinkChildren && selected.isOpen) detached.push(...selected.children.splice(0));
 
   // Tasks can return both a closed occurrence and its next repeat or moved copy.
-  function replacements(group, updatedLines, { sync, nextRepeat }) {
-    if (!updatedLines.length) {
+  function replacements(group, updates, { sync, nextRepeat }) {
+    if (!updates.length) {
       detached.push(...group.children.flatMap(child => child.history()));
       return [];
     }
 
-    const tasks = updatedLines.map(line => new Task(line));
-    const finishes = tasks.some(task => !task.isOpen);
-    const moved = !nextRepeat && tasks.some(task => task.isSkipped)
-      && tasks.some(task => task.isOpen && task.date !== group.date);
 
-    return tasks.map(task => {
-      if (task.isOpen && finishes && !moved)
-        return TaskGroup.fromRecord(task.line, group.id, records);
-      const result = group.updatedOccurrence(task, records, { sync, moved });
+    const finishes = updates.some(row => row.completed_on || row.skipped_on);
+    const moved = !nextRepeat && updates.some(row => row.skipped_on)
+      && updates.some(row => !row.completed_on && !row.skipped_on && row.date !== group.date);
+
+    return updates.map(row => {
+      if (!row.completed_on && !row.skipped_on && finishes && !moved)
+        return TaskGroup.fromRecord(row, group.taskId, records);
+      const result = group.updatedOccurrence(row, records, { sync, moved });
 
       detached.push(...result.detached);
       completed.push(...result.completed);
@@ -55,24 +49,20 @@ export function changeSubtasks(lines, index, replacement, records, options) {
   }
 
   let child = selected;
-  const selectedLines = updated.map(line => selected.indent + line.trimStart());
-  let nodes = replacements(selected, selectedLines, { sync, nextRepeat: skip });
+  let nodes = replacements(selected, updated, { sync, nextRepeat: skip });
 
   for (const parent of parents) {
     const { outcome, detached: movedChildren } = parent.replaceChild(child, nodes, records);
 
     detached.push(...movedChildren);
     if (outcome) {
-      const result = closeParent(parent, outcome, path);
+      const result = closeParent(parent, outcome, records[parent.taskId]?.recurrence_rule);
 
-      if (outcome.status === "done") completed.push(parent.id);
-      nodes = replacements(parent, result.split("\n"), { nextRepeat: true });
+      if (outcome.status === "done") completed.push(parent.taskId);
+      nodes = replacements(parent, result, { nextRepeat: true });
     } else nodes = [parent];
     child = parent;
   }
 
-  const baseIndent = child.indent.length;
-  const outside = detached.flatMap(n => n.toRows(Math.max(0, n.indent.length - baseIndent)));
-
-  return { start, end, lines: [...nodes.flatMap(n => n.toRows()), ...outside], completed };
+  return { groups: [...nodes, ...detached], completed };
 }

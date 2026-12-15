@@ -16,9 +16,9 @@ test("Friday's outcome follows its own children even when Sunday has the same ta
     ["    - [-] 2 [due:: 2026-11-13] [cancelled:: 2026-11-13]", { status: "skipped" }],
     ["    - [x] 2 [due:: 2026-11-13] [completion:: 2026-11-14]", { status: "done", date: "2026-11-14" }],
   ]) {
-    const { start, end, selected, parents: [friday] } = TaskGroup.at(fixtureTaskRows(lines), 1);
-    assert.deepEqual([start, end], [0, 3]);
-    assert.deepEqual(friday.replaceChild(selected, [new TaskGroup({ raw: training, task_id: 2 })], records), { outcome, detached: [] });
+    const { selected, parents: [friday] } = TaskGroup.at(fixtureTaskRows(lines), 1);
+    assert.deepEqual(friday.children.map(c => c.taskId), [2, 3]);
+    assert.deepEqual(friday.replaceChild(selected, [new TaskGroup(fixtureTaskRows([training])[0])], records), { outcome, detached: [] });
   }
   assert.deepEqual(TaskGroup.at(fixtureTaskRows(lines), 3).parents, []);
 });

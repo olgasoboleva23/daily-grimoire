@@ -1,7 +1,7 @@
 import "./stubs/dom.mjs";
 import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { testDatabase } from "./stubs/database.mjs";
-import { seedTasks, fixtureTaskRows } from "./stubs/task-data.mjs";
+import { seedTasks, fixtureGroups } from "./stubs/task-data.mjs";
 // Recurring-task writes keep the next variant in SQLite and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
@@ -41,7 +41,7 @@ const update = patch => TaskOperations.transaction(tables => {
   return true;
 });
 const replaceLines = text => TaskOperations.transaction(tables => {
-  tables.replace(TaskOccurrence.all(), fixtureTaskRows(text ? text.split("\n") : []));
+  tables.replace(TaskOccurrence.all(), fixtureGroups(text ? text.split("\n") : [], TaskOccurrence.all()));
   return true;
 });
 

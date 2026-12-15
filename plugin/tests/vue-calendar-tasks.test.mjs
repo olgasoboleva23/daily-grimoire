@@ -1,6 +1,5 @@
 import "./stubs/dom.mjs";
-import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
-import { seedTasks } from "./stubs/task-data.mjs";
+import { activeLines, seedTasks } from "./stubs/task-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
 import { TaskOperations } from "#/entities/task/index.js";
 import { test, before } from "node:test";
@@ -17,7 +16,7 @@ before(async () => {
   ({ TaskText } = await import("#/entities/task/index.js"));
   [TaskRow, TaskCard] = await Promise.all(["TaskRow.vue", "TaskCard/index.vue"].map(load));
 });
-const activeText = () => TaskOperations.read(tables => tables.lines(TaskOccurrence.all(), tables.allRecords()).map(row => row.raw).join("\n"));
+const activeText = () => activeLines().join("\n");
 const info = over => ({ key: "k7", area: "body", difficulty: "medium", text: "walk <fast>", label: "🌺 walk <fast>",
   sticker: "app://x/levi.png", canSkip: false, ...over });
 const global = { provide: { calendar: { task: () => null, ctx: { TASKS: {}, view: "week" } } } };
