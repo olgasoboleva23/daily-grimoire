@@ -1,9 +1,9 @@
 import { Task } from "../model/task.js";
-import * as taskLine from "../model/taskLine.js";
+import { TasksPluginLine } from "../model/tasksPluginLine.js";
 import { editTaskLine } from "./changeTaskLine.js";
 
 export const taskFromPool = (t, day, done) =>
-  editTaskLine(t, line => taskLine.place(line, day, done));
+  editTaskLine(t, line => TasksPluginLine.place(line, day, done));
 
 export async function placeTask(t, day, done, today) {
   if (t.isPool) return taskFromPool(t, day, done);
@@ -11,12 +11,12 @@ export async function placeTask(t, day, done, today) {
     const current = new Task(line);
 
     if (done && current.isOpen && current.isRecurring)
-      return taskLine.backdateDone(taskLine.toggle(line, t.id, t.src.path), day, today);
-    return taskLine.withMoveHistory(line, taskLine.place(line, day, done), today);
+      return TasksPluginLine.backdateDone(TasksPluginLine.toggle(line, t.id, t.src.path), day, today);
+    return TasksPluginLine.withMoveHistory(line, TasksPluginLine.place(line, day, done), today);
   });
 }
 
 export const setDue = (t, date) =>
-  editTaskLine(t, line => taskLine.withMoveHistory(line, taskLine.setDue(line, date)));
+  editTaskLine(t, line => TasksPluginLine.withMoveHistory(line, TasksPluginLine.setDue(line, date)));
 
-export const toggleTaskLine = taskLine.toggle;
+export const toggleTaskLine = TasksPluginLine.toggle;

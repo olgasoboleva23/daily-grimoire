@@ -7,11 +7,27 @@ import * as contract from "../contract/task.js";
 import { VariantProblem } from "./variant.js";
 import { RepeatRule } from "./repeatRule.js";
 import { parseNote } from "#/shared/lib/noteLines.js";
-import { LineItem, lineOf } from "#/shared/lib/lineItem.js";
+import { TasksPluginLine } from "./tasksPluginLine.js";
+import { Model } from "#/shared/lib/model.js";
+
+const lineOf = t => `- [${t.status}] ${t.text}`;
 
 const settingsStore = useSettingsStore();
 
-export class Task extends LineItem {
+export class Task extends Model {
+  constructor(line, src = null, rec = null) {
+    super(rec, src?.id ?? null);
+    this.native = line;
+    this.src = src;
+  }
+  get rec() { return this.record; }
+  get fields() { return new TasksPluginLine(this.line).fields; }
+  get words() { return new TasksPluginLine(this.line).words; }
+  get isOpen() { return this.status === " "; }
+  get isDone() { return /^[xX]$/.test(this.status ?? ""); }
+  get name() { return this.rec?.name ?? this.words; }
+  get key() { return this.id ?? this.words.toLowerCase(); }
+
   // a pool item: its id, no checkbox
   static of(t) { return new Task(t.pool ? `- ${t.id}` : lineOf(t), t, t.rec ?? null); }
 
@@ -54,28 +70,17 @@ export class Task extends LineItem {
     return tasks;
   }
 
-  static nativeLine(id, row, rule) {
-    const status = row.completed_on ? "x" : row.skipped_on ? "-" : " ";
-    const fields = { repeat: rule, due: row.date, completion: row.completed_on,
-      cancelled: row.skipped_on };
-    let line = `- [${status}] ${id}`;
-
-    for (const [key, value] of Object.entries(fields))
-      if (value) line += ` [${key}:: ${value}]`;
-    return line;
-  }
-
   static card(id, rec, path, plan = undefined) {
     return new Task(null, { id, path, card: true, plan, pool: !!rec.pool }, rec);
   }
 
   get line() {
-    return this.native ?? Task.nativeLine(this.id, this.src.row ?? {}, this.rule);
+    return this.native ?? TasksPluginLine.format(this.id, this.src.row ?? {}, this.rule);
   }
   set line(value) { this.native = value; }
 
   get status() {
-    if (this.native != null) return super.status;
+    if (this.native != null) return new TasksPluginLine(this.native).status;
     const row = this.src.row;
 
     return row?.completed_on ? "x" : row?.skipped_on ? "-" : " ";
@@ -122,7 +127,7 @@ export class Task extends LineItem {
     if (this.native != null) return this.fields.due ?? null;
     return this.src.row?.date ?? this.src.plan?.date ?? null;
   }
-  get doneOn() { return this.native == null ? this.src.row?.completed_on ?? null : super.doneOn; }
+  get doneOn() { return this.native == null ? this.src.row?.completed_on ?? null : this.fields.completion ?? null; }
   get skippedOn() {
     return this.native == null ? this.src.row?.skipped_on ?? null : this.fields.cancelled ?? null;
   }

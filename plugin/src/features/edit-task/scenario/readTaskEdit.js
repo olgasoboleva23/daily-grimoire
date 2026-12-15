@@ -1,5 +1,5 @@
 import { TaskOccurrence } from "#/entities/task/index.js";
-import { Task, TaskOperations } from "#/entities/task/index.js";
+import { TasksPluginLine, Task, TaskOperations } from "#/entities/task/index.js";
 
 export function readTaskEdit(t) {
   return TaskOperations.read(tables => {
@@ -9,7 +9,7 @@ export function readTaskEdit(t) {
     if (!record || record.archived || (t.isPool && !record.pool)) return null;
     const task = new Task(t.line, t.src, record);
     const row = t.src.card ? null : TaskOccurrence.find(t.src.dbId);
-    const line = row ? Task.nativeLine(row.task_id, row,
+    const line = row ? TasksPluginLine.format(row.task_id, row,
       row.parent == null ? record.recurrence_rule : null) : t.line;
 
     if (!t.src.card && (!row || !new Task(line, { id: row.task_id }).sameAs(task))) return null;

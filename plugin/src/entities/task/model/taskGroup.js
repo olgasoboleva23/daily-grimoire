@@ -1,7 +1,7 @@
 // One occurrence and its children. The same ID can appear independently on another date.
 import { Task } from "./task.js";
-import * as taskLine from "./taskLine.js";
-import { withField } from "#/shared/lib/lineItem.js";
+import { TasksPluginLine, withField } from "./tasksPluginLine.js";
+
 
 export class TaskGroup extends Task {
   constructor({ raw, task_id }, children = []) {
@@ -55,8 +55,8 @@ export class TaskGroup extends Task {
   childLine(id) {
     let line = this.indent + "    - [ ] " + id;
 
-    if (this.date) line = taskLine.setDue(line, this.date);
-    if (this.isDone) return taskLine.place(line, this.doneOn, true);
+    if (this.date) line = TasksPluginLine.setDue(line, this.date);
+    if (this.isDone) return TasksPluginLine.place(line, this.doneOn, true);
     if (this.isSkipped) return withField(line.replace("[ ]", "[-]"), "cancelled", this.skippedOn);
     return line;
   }
@@ -76,10 +76,10 @@ export class TaskGroup extends Task {
   followParent(parent, close) {
     if (!this.isOpen) return [];
     if (close && parent.isDone) {
-      this.line = taskLine.place(this.line, parent.doneOn, true);
+      this.line = TasksPluginLine.place(this.line, parent.doneOn, true);
     } else if (close && parent.isSkipped) {
       this.line = withField(this.line.replace("[ ]", "[-]"), "cancelled", parent.skippedOn);
-    } else this.line = taskLine.setDue(this.line, parent.date);
+    } else this.line = TasksPluginLine.setDue(this.line, parent.date);
     const completed = this.children.flatMap(child => child.followParent(parent, close));
 
     return close && parent.isDone ? [this.id, ...completed] : completed;

@@ -5,7 +5,7 @@ import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
-  Task, SubtaskDrafts, taskLine, VariantProblem, TaskOperations,
+  Task, SubtaskDrafts, TasksPluginLine, VariantProblem, TaskOperations,
   saveRecords, taskContract, withSubtasks,
 } from "#/entities/task/index.js";
 
@@ -36,7 +36,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
     && (pick.composition_mode || pick.subtasks?.length))))
     return say(tr("planning.tasks.recordChanged"));
   const id = old ?? tables.addRecord({ name: final });
-  const back = taskLine.fromEditor(result, id);
+  const back = TasksPluginLine.fromEditor(result, id);
 
   const prepared = SubtaskDrafts.prepare(pick, tables, final);
 
@@ -72,7 +72,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   let variant;
 
   try {
-    variant = new Task(taskLine.create(id), { id }, record)
+    variant = new Task(TasksPluginLine.create(id), { id }, record)
       .nextVariantAfter(back.line, TaskOccurrence.copies(id));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;

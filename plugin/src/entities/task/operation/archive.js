@@ -9,7 +9,7 @@ import { TaskOperations } from "./task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { withSubtasks } from "../model/taskGroup.js";
-import { Task } from "../model/task.js";
+import { TasksPluginLine } from "../model/tasksPluginLine.js";
 
 const changed = () => say(tr("planning.tasks.taskChanged"));
 
@@ -57,7 +57,7 @@ export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
 
   tables.setRecord(t.id, restored, record);
   if (date) {
-    const line = Task.nativeLine(t.id, { date }, record.recurrence_rule);
+    const line = TasksPluginLine.format(t.id, { date }, record.recurrence_rule);
 
     tables.replace([], withSubtasks(line, t.id, tables.allRecords()));
   }

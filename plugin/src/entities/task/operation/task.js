@@ -1,3 +1,4 @@
+import { TasksPluginLine } from "../model/tasksPluginLine.js";
 // Merge task records, reorder siblings and move the areas changed by Settings.
 import { t as tr } from "#/shared/i18n/index.js";
 import { TaskStep } from "../model/taskStep.js";
@@ -149,7 +150,7 @@ export class TaskOperations extends RecordOperations {
   // The Tasks API uses indented lines. Derive only the selected family for this edit.
   lines(rows, records) {
     return rows.map(row => ({
-      ...row, raw: (row.parent == null ? "" : "    ") + Task.nativeLine(row.task_id, row,
+      ...row, raw: (row.parent == null ? "" : "    ") + TasksPluginLine.format(row.task_id, row,
         row.parent == null ? records[row.task_id]?.recurrence_rule : null),
     }));
   }

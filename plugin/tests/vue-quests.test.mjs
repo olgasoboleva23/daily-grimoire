@@ -66,7 +66,7 @@ test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empt
 test("two pending checkboxes finish the selected copies after a repeat shifts their family", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { deferTick } = await import("#/features/complete-task/index.js");
-  const { useTaskStore, pendingTasks, taskLine } = await import("#/entities/task/index.js");
+  const { useTaskStore, pendingTasks, TasksPluginLine } = await import("#/entities/task/index.js");
   const taskStore = useTaskStore();
   const day = "2026-11-09", next = "2026-11-10";
   const daily = `- [ ] 1 [repeat:: every day] [due:: ${day}]`;
@@ -77,7 +77,7 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
   const { app } = await testDatabase(t);
   await seedTasks(records, text);
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: { executeToggleTaskDoneCommand(line) {
-    const done = taskLine.place(line, day, true);
+    const done = TasksPluginLine.place(line, day, true);
     return line.includes("[repeat::") ? line.replace(day, next) + "\n" + done : done;
   } } };
   const [first, , second] = taskStore.tasks;
@@ -91,9 +91,9 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
   t.mock.timers.tick(1000);
   await tick();
   assert.deepEqual((await activeLines()), [
-    daily.replace(day, next), taskLine.place(daily, day, true),
+    daily.replace(day, next), TasksPluginLine.place(daily, day, true),
     parent.replace(day, next), child.replace(day, next),
-    taskLine.place(parent, day, true), taskLine.place(child, day, true), other, child,
+    TasksPluginLine.place(parent, day, true), TasksPluginLine.place(child, day, true), other, child,
   ]);
   assert.ok(canCancel, "the shifted copy keeps its cancel button until its own timeout");
 });
@@ -101,7 +101,7 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
 test("two sibling checkboxes queued together close their parent once", async t => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const { deferTick } = await import("#/features/complete-task/index.js");
-  const { useTaskStore, taskLine } = await import("#/entities/task/index.js");
+  const { useTaskStore, TasksPluginLine } = await import("#/entities/task/index.js");
   const taskStore = useTaskStore();
   const lines = ["- [ ] 1", "    - [ ] 2", "    - [ ] 3"].map(line => line + " [due:: 2026-11-09]");
   const text = lines.join("\n"), day = "2026-11-09";
@@ -109,12 +109,12 @@ test("two sibling checkboxes queued together close their parent once", async t =
   const { app } = await testDatabase(t);
   await seedTasks(records, text);
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
-    executeToggleTaskDoneCommand: line => taskLine.place(line, day, true),
+    executeToggleTaskDoneCommand: line => TasksPluginLine.place(line, day, true),
   } };
   taskStore.tasks.slice(1).forEach(deferTick);
   t.mock.timers.tick(5000);
   await tick();
-  assert.deepEqual((await activeLines()), lines.map(line => taskLine.place(line, day, true)));
+  assert.deepEqual((await activeLines()), lines.map(line => TasksPluginLine.place(line, day, true)));
 });
 
 test("a pending completion protects edited, reparented and replaced occurrences", async t => {

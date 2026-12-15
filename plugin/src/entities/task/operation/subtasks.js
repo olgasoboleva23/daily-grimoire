@@ -1,18 +1,18 @@
 // Let Tasks generate the next repeat when a changed child resolves its parent.
 import { TaskGroup } from "../model/taskGroup.js";
 import { Task } from "../model/task.js";
-import * as taskLine from "../model/taskLine.js";
+import { TasksPluginLine } from "../model/tasksPluginLine.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 function closeParent(parent, outcome, path) {
-  const toggled = taskLine.toggle(parent.line, parent.id, path);
+  const toggled = TasksPluginLine.toggle(parent.line, parent.id, path);
   const done = toggled.split("\n").map(line => new Task(line)).find(t => t.isDone);
   const today = done?.doneOn ?? todayYmd();
 
   if (outcome.status === "skipped")
-    return taskLine.skipLines(toggled, parent.isOverdue(today) ? today : null);
+    return TasksPluginLine.skipLines(toggled, parent.isOverdue(today) ? today : null);
   return outcome.date && outcome.date !== today
-    ? taskLine.backdateDone(toggled, outcome.date, today) : toggled;
+    ? TasksPluginLine.backdateDone(toggled, outcome.date, today) : toggled;
 }
 
 export function changeSubtasks(lines, index, replacement, records, options) {

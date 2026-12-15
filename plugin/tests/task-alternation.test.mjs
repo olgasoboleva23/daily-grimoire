@@ -5,7 +5,7 @@ import { seedTasks, fixtureTaskRows } from "./stubs/task-data.mjs";
 // Recurring-task writes keep the next variant in SQLite and retain native Tasks lines.
 import { test, before as beforeTests } from "node:test";
 import assert from "node:assert/strict";
-import { archiveTask, Task, TaskOperations, taskLine } from "#/entities/task/index.js";
+import { archiveTask, Task, TaskOperations, TasksPluginLine } from "#/entities/task/index.js";
 import { database } from "#/shared/db/connection.js";
 import { DATABASE } from "#/shared/config/index.js";
 import { Notice } from "obsidian";
@@ -56,7 +56,7 @@ test("Skip, reopening and date edits preserve the queue", async t => {
   const v = await setup(t);
   await makeActions({ today: "2026-11-11", TASKS: v.api }).skip(v.task);
   assert.equal(rec().current_variant, "Core");
-  assert.equal(currentLines(), taskLine.skipLines(completed));
+  assert.equal(currentLines(), TasksPluginLine.skipLines(completed));
   assert.equal(new Task(done, null, record).nextVariantAfter(before), null);
   assert.equal(new Task(before, null, record).nextVariantAfter(next), null);
 });
@@ -160,7 +160,7 @@ test("Open tasks use the current name; training history always uses the common n
   assert.equal(new Task(before, null, { ...record, current_variant: "Arms" }).text, "Training · Arms");
   assert.equal(new Task(done, null, record).text, "Training");
   assert.equal(new Task(done, null, { ...record, current_variant: "Arms" }).text, "Training");
-  assert.equal(new Task(taskLine.skipLines(done), null, record).text, "Training");
+  assert.equal(new Task(TasksPluginLine.skipLines(done), null, record).text, "Training");
 });
 
 test("Task editing reads disk values and saves the selected variant in SQLite", async t => {
@@ -172,7 +172,7 @@ test("Task editing reads disk values and saves the selected variant in SQLite", 
   assert.equal(read.preset.area, "body");
   assert.equal(read.preset.current_variant, "Core");
   assert.equal(read.variants, true);
-  const edited = taskLine.withName(read.line, read.record.name);
+  const edited = TasksPluginLine.withName(read.line, read.record.name);
 
   await saveTaskEdit(v.task, read, { ...read.preset, current_variant: "Arms" }, edited);
   assert.equal(currentLines(), `${before}\n${done}`);
@@ -489,7 +489,7 @@ test("Friday's two child checkboxes complete only their occurrence, advance the 
   const lines = [parent, `    - [ ] 2 [due:: ${friday}]`, `    - [ ] 3 [due:: ${friday}]`, hair];
   const api = await setupSubtasks(t, records, lines);
   api.executeToggleTaskDoneCommand = line => {
-    const checked = taskLine.place(line, friday, true);
+    const checked = TasksPluginLine.place(line, friday, true);
     return new Task(line).isRecurring ? line.replace(friday, nextFriday) + "\n" + checked : checked;
   };
   const { tickTask } = await import("#/features/complete-task/index.js");
@@ -523,7 +523,7 @@ test("washing hair stays done when training is skipped or moved; each action ope
     await t.test(action, async t => {
       const api = await setupSubtasks(t, records, lines);
       api.executeToggleTaskDoneCommand = line => {
-        const checked = taskLine.place(line, day, true);
+        const checked = TasksPluginLine.place(line, day, true);
         return new Task(line).isRecurring ? line.replace(day, next) + "\n" + checked : checked;
       };
       const actions = makeActions({ today: day, TASKS: api });
@@ -563,7 +563,7 @@ test("add Training to Fitness with an archived child, then finish both active ch
     [parent, hair, `    - [ ] 139 [due:: ${day}]`, separate]);
 
   api.executeToggleTaskDoneCommand = line => {
-    const checked = taskLine.place(line, day, true);
+    const checked = TasksPluginLine.place(line, day, true);
     return new Task(line).isRecurring ? line.replace(day, "2026-12-16") + "\n" + checked : checked;
   };
   const { tickTask } = await import("#/features/complete-task/index.js");

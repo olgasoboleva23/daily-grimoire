@@ -2,7 +2,7 @@
 import { Notice } from "obsidian";
 import { isProjectTask } from "#/entities/project/index.js";
 import {
-  SubtaskDrafts, taskLine, changeTaskLine, taskContract, saveRecords,
+  SubtaskDrafts, TasksPluginLine, changeTaskLine, taskContract, saveRecords,
   TaskOperations,
 } from "#/entities/task/index.js";
 
@@ -10,7 +10,7 @@ export async function saveTaskEdit(t, { record, line }, pick, edited) {
   if (!t.isPool && !edited) return;
   return TaskOperations.transaction(tables => {
     const { id } = t;
-    const name = t.isPool ? pick.name || t.name : taskLine.fromEditor(edited, id).name || t.name;
+    const name = t.isPool ? pick.name || t.name : TasksPluginLine.fromEditor(edited, id).name || t.name;
     const prepared = SubtaskDrafts.prepare(pick, tables, name);
 
     if (!prepared.valid) return void new Notice(prepared.problem);
@@ -29,9 +29,9 @@ export async function saveTaskEdit(t, { record, line }, pick, edited) {
       return saved && tables.changes.capture(tables, isProjectTask);
     }
 
-    const back = taskLine.fromEditor(edited, id);
+    const back = TasksPluginLine.fromEditor(edited, id);
     patch.name = name;
-    return changeTaskLine(t, current => taskLine.withMoveHistory(current, back.line), patch,
+    return changeTaskLine(t, current => TasksPluginLine.withMoveHistory(current, back.line), patch,
       { expected: { line, record }, isProjectTask }, tables);
   });
 }

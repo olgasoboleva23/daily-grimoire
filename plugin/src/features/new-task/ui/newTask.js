@@ -4,7 +4,7 @@ import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { addTaskToStage, useProjectStore } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import {
-  Task, useTaskStore, taskContract, taskLine, openTaskWindow, pickTask,
+  useTaskStore, taskContract, TasksPluginLine, openTaskWindow, pickTask,
 } from "#/entities/task/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -51,9 +51,9 @@ export async function newTask(stage, day = null) {
 
   const today = todayYmd();
   const rule = useTaskStore().records.get(found.id)?.recurrence_rule;
-  const initial = taskLine.setDue(Task.nativeLine(found.name, {}, rule), day);
+  const initial = TasksPluginLine.setDue(TasksPluginLine.format(found.name, {}, rule), day);
   const edited = await api.editTaskLineModal(
-    day && day < today ? taskLine.place(initial, day, true) : initial,
+    day && day < today ? TasksPluginLine.place(initial, day, true) : initial,
   );
 
   if (!edited) return null;
@@ -64,7 +64,7 @@ export async function newTask(stage, day = null) {
   if (!id) return null;
   if (stage) await addTaskToStage(stage.project, stage, id,
     change => { setLink = change; });
-  const name = taskLine.fromEditor(edited, id).name || found.name;
+  const name = TasksPluginLine.fromEditor(edited, id).name || found.name;
 
   undoNotice(tr("planning.tasks.created"), name, async () => {
     if (!setLink) return undo();

@@ -1,6 +1,6 @@
 // Open the task fields and native Tasks editor, then save against the snapshot taken before either.
 import { t as tr } from "#/shared/i18n/index.js";
-import { Task, taskLine, openTaskWindow } from "#/entities/task/index.js";
+import { Task, TasksPluginLine, openTaskWindow } from "#/entities/task/index.js";
 import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { readTaskEdit } from "../scenario/readTaskEdit.js";
@@ -19,7 +19,7 @@ export async function editTask(t) {
   if (!t.isPool) {
     const task = new Task(read.line, t.src, read.record ?? t.rec);
 
-    edited = await api.editTaskLineModal(taskLine.withName(task.line, task.name));
+    edited = await api.editTaskLineModal(TasksPluginLine.withName(task.line, task.name));
   }
 
   const undo = await saveTaskEdit(t, read, pick, edited);
