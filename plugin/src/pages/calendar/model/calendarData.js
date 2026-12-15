@@ -1,7 +1,7 @@
 // Calendar history and entries for the days and panels drawn by the calendar.
 import { t as tr } from "#/shared/i18n/index.js";
 import { calendarDate } from "../lib/calendarDate.js";
-import { Task } from "#/entities/task/index.js";
+import { Task, TaskOccurrence } from "#/entities/task/index.js";
 import { addDays, diffDays, weekday } from "#/shared/lib/dates.js";
 
 function progress(entries) {
@@ -14,24 +14,16 @@ function progress(entries) {
 const ORDER = { open: 0, overdue: 0, ghost: 1, done: 2, skipped: 3 };
 
 const TIMES = ["morning", "evening", "other"];
-const slot = t => Task.daytimeRank(t.daytime);
+const slot = t => Task.daytimeRank(t.task.daytime);
 
 // Sort independent tasks. Children already follow the occurrence or projected repeat's order.
 function chain(list) {
   const children = new Map(), roots = [], out = [];
-  const byPath = new Map();
+  const byId = new Map(list.filter(entry => entry.kind !== "ghost")
+    .map(entry => [entry.t.id, entry]));
 
   for (const entry of list) {
-    if (entry.kind === "ghost") continue;
-    const { path, line } = entry.t.src;
-
-    if (!byPath.has(path)) byPath.set(path, new Map());
-    byPath.get(path).set(line, entry);
-  }
-
-  for (const entry of list) {
-    const src = entry.t.src;
-    const lead = entry.follows ?? (src.parent != null && byPath.get(src.path)?.get(src.parent));
+    const lead = entry.follows ?? byId.get(entry.t.parentId);
 
     if (!lead) roots.push(entry);
     else {
@@ -52,9 +44,9 @@ function chain(list) {
 
   roots.sort((a, b) => ORDER[a.kind] - ORDER[b.kind]
     || slot(a.t) - slot(b.t)
-    || (a.t.rec?.position ?? Infinity) - (b.t.rec?.position ?? Infinity)
+    || (a.t.task.record.position ?? Infinity) - (b.t.task.record.position ?? Infinity)
     || 0);
-  for (const root of roots) draw(root, null, root.t.dayGroup);
+  for (const root of roots) draw(root, null, root.t.task.dayGroup);
 
   return out;
 }
@@ -70,7 +62,7 @@ const doneText = h => tr("planning.calendar.doneHistory", {
 //   missed   open tasks whose day has passed, most recent first
 //   backlog  No date: open one-offs with no date (not a project's: those are in Projects), by
 //            area, then task order
-//   pool     the pool's records, each { id, pool: true, rec, path } with its Task: by area, then
+//   pool     reusable tasks by area, then
 //            the longest since last done (never done first)
 //   regulars open 🔁 tasks (an undated one is paused) but dated birthdays (a yearly rule, in Ahead):
 //            by area, dated before paused, the longest overdue, then the longest since last done
@@ -80,14 +72,15 @@ const doneText = h => tr("planning.calendar.doneHistory", {
 export class CalendarData {
   /**
    * @param {{
-   *   tasks: any[], poolLines: any[], catalog?: any[], days: string[], today: string,
+   *   tasks: TaskOccurrence[], catalog: Task[], days: string[], today: string,
    *   areaOrder?: string[],
-   *   inProject?: Set<string>, records?: Map<string, any>, area?: string
+   *   inProject?: Set<number>, area?: string
    * }} args
    */
-  constructor({ tasks: allTasks, poolLines, catalog, days, today, areaOrder = [],
-    inProject = new Set(),
-    records = new Map(), area }) {
+  constructor({ tasks: allTasks, catalog, days, today, areaOrder = [],
+    inProject = new Set(), area }) {
+    const byTask = new Map(catalog.map(task => [task.id, task]));
+
     this.today = today;
     this.inProject = inProject;
     this.areaOrder = areaOrder;
@@ -96,41 +89,43 @@ export class CalendarData {
     const ahead = new Map(), last = days.at(-1);
     const outsideProjects = t => !inProject.has(t.id);
     // Children can appear on different days or under a different area filter than their parent.
-    const parentLines = new Set(allTasks.filter(t => t.src.parent != null)
-      .map(t => `${t.src.path}\n${t.src.parent}`));
-    const isParent = t => !!t.rec?.subtasks?.length
-      || parentLines.has(`${t.src.path}\n${t.src.line}`);
+    const parents = new Set(allTasks.map(t => t.parentId).filter(id => id != null));
+    const isParent = t => !!t.task.record.subtasks?.length || parents.has(t.id);
     const variantDates = new Map();
     const countVariant = (t, date, entry = null) => {
-      if (!variantDates.has(t.id)) variantDates.set(t.id, []);
-      variantDates.get(t.id).push({ date, entry });
+      if (!variantDates.has(t.taskId)) variantDates.set(t.taskId, []);
+      variantDates.get(t.taskId).push({ date, entry });
     };
 
     const projectRepeat = (date, t, follows, seen) => {
-      const entry = { t, kind: "ghost", follows, isParent: !!t.rec?.subtasks?.length };
-      const visible = !area || t.area === area;
+      const entry = { t, kind: "ghost", follows, isParent: !!t.task.record.subtasks?.length };
+      const visible = !area || t.task.area === area;
 
       if (visible) {
         this.byDay[date]?.push(entry);
-        if (t.variants.length) countVariant(t, date, this.byDay[date] ? entry : null);
+        if (t.task.variants.length) countVariant(t, date, this.byDay[date] ? entry : null);
       }
 
-      for (const id of t.rec?.subtasks ?? []) {
-        const rec = records.get(id);
+      for (const id of t.task.record.subtasks ?? []) {
+        const task = byTask.get(id);
 
-        if (!rec || rec.archived || seen.has(id)) continue;
-        const child = new Task(`- [ ] ${id}`, { ...t.src, id }, rec);
+        if (!task || seen.has(id)) continue;
+        const child = new TaskOccurrence({ task_id: id, date }, task);
         projectRepeat(date, child, visible ? entry : null, new Set([...seen, id]));
       }
     };
 
     // A child still appears in its own area on the parent's projected dates.
     for (const t of allTasks) {
-      if (!t.isOpen || !t.date || (area && t.area !== area && !t.rec?.subtasks?.length)) continue;
-      if (t.variants.length) countVariant(t, t.date);
-      for (const g of t.repeatRule?.datesBetween(t.date, last) ?? [])
-        if (g > today && (this.byDay[g] || t.variants.length || t.rec?.subtasks?.length))
-          projectRepeat(g, t, null, new Set([t.id]));
+      if (!t.isOpen || !t.date) continue;
+      if (area && t.task.area !== area && !t.task.record.subtasks?.length) continue;
+      if (t.task.variants.length) countVariant(t, t.date);
+      if (!t.isRecurring) continue;
+      for (const g of t.task.repeatRule.datesBetween(t.date, last)) {
+        if (g <= today) continue;
+        if (this.byDay[g] || t.task.variants.length || t.task.record.subtasks?.length)
+          projectRepeat(g, t, null, new Set([t.taskId]));
+      }
     }
 
     // Open occurrences and earlier previews each consume one place if completed as planned.
@@ -139,14 +134,13 @@ export class CalendarData {
       dates.forEach(({ entry }, offset) => {
         if (!entry) return;
         const { t } = entry;
-        entry.t = new Task(t.line, t.src, t.rec);
+        entry.t = new TaskOccurrence(t.record, t.task);
         entry.t.variantOffset = offset;
       });
     }
 
-    const tasks = area ? allTasks.filter(t => t.area === area) : allTasks;
+    const tasks = area ? allTasks.filter(t => t.task.area === area) : allTasks;
 
-    if (area) poolLines = poolLines.filter(t => t.area === area);
     for (const t of tasks) {
       if (t.isDone) {
         if (t.doneOn) this.byDay[t.doneOn]?.push({ t, kind: "done", isParent: isParent(t) });
@@ -161,26 +155,26 @@ export class CalendarData {
       if (!d) continue;
 
       this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open", isParent: isParent(t) });
-      if (d > sunday && outsideProjects(t) && (!ahead.has(t.key) || d < ahead.get(t.key).date))
-        ahead.set(t.key, t);
+      if (d > sunday && outsideProjects(t.task)
+        && (!ahead.has(t.taskId) || d < ahead.get(t.taskId).date))
+        ahead.set(t.taskId, t);
     }
 
     this.ahead = [...ahead.values()]
-      .sort((a, b) => a.date.localeCompare(b.date) || this.rank(a) - this.rank(b));
+      .sort((a, b) => a.date.localeCompare(b.date) || this.rank(a.task) - this.rank(b.task));
 
     for (const d of days) this.byDay[d] = chain(this.byDay[d]);
 
-    this.doneBy = Task.historyOf(tasks.filter(t => t.isDone && t.doneOn));
-    this.skipsBy = Task.historyOf(tasks.filter(t => t.isSkipped));
+    this.doneBy = TaskOccurrence.historyOf(tasks.filter(t => t.isDone && t.doneOn));
+    this.skipsBy = TaskOccurrence.historyOf(tasks.filter(t => t.isSkipped));
     this.missed = tasks.filter(t => t.isOverdue(today))
       .sort((a, b) => b.date.localeCompare(a.date));
 
-    const cards = (catalog ?? [...tasks.filter(t => t.isOpen), ...poolLines])
-      .filter(t => !area || t.area === area);
+    const cards = area ? catalog.filter(t => t.area === area) : catalog;
     const available = cards.filter(outsideProjects);
 
-    this.all = [...tasks, ...cards.filter(t => t.src.card || t.isPool)];
-    this.backlog = available.filter(t => !t.isPool && !t.isRecurring && !t.date)
+    this.all = [...tasks, ...cards];
+    this.backlog = available.filter(t => !t.isPool && !t.isRecurring && !t.plan)
       .sort((a, b) => this.rank(a) - this.rank(b));
     this.pool = available.filter(t => t.isPool).sort((a, b) =>
       this.rank(a) - this.rank(b) || this.lastDone(a).localeCompare(this.lastDone(b)));
@@ -199,7 +193,7 @@ export class CalendarData {
         .sort((a, b) => this.rank(a) - this.rank(b));
 
       return {
-        all, nodate: all.filter(t => !t.rec.pool), ahead: [], pool: all.filter(t => t.rec.pool),
+        all, nodate: all.filter(t => !t.isPool), ahead: [], pool: all.filter(t => t.isPool),
       };
     }
 
@@ -208,7 +202,7 @@ export class CalendarData {
     return {
       all: this.independent.filter(matches),
       nodate: noDate.filter(matches),
-      ahead: this.ahead.filter(matches),
+      ahead: this.ahead.filter(t => matches(t.task)),
       pool: this.pool.filter(matches),
     };
   }
@@ -217,7 +211,7 @@ export class CalendarData {
     return (!taskArea || t.area === taskArea)
       && (recurrence === "any" || t.isRecurring === (recurrence === "regular"))
       && (taskStatus === "archived" ? t.isArchived
-        : !t.isArchived && (t.isPool || t.isOpen) && t.isPaused === (taskStatus === "paused"));
+        : !t.isArchived && t.isPaused === (taskStatus === "paused"));
   }
 
   // Both drop highlighting and the saved order use the roots of this day's displayed chains.
@@ -233,7 +227,7 @@ export class CalendarData {
   balance(areas) {
     const entries = Object.values(this.byDay).flat();
 
-    return areas.map(area => ({ area, ...progress(entries.filter(e => e.t.area === area)) }));
+    return areas.map(area => ({ area, ...progress(entries.filter(e => e.t.task.area === area)) }));
   }
 
   dayProgress(day) { return progress(this.byDay[day]); }
@@ -243,7 +237,7 @@ export class CalendarData {
     return {
       done: es.filter(e => e.kind === "done").length,
       total: es.length,
-      stars: es.reduce((s, e) => s + e.t.hpStars, 0),
+      stars: es.reduce((s, e) => s + e.t.task.hpStars, 0),
     };
   }
 
@@ -279,10 +273,10 @@ export class CalendarData {
     return i < 0 ? this.areaOrder.length : i;
   }
 
-  lastDone(t) { return this.doneBy.get(t.key)?.last ?? "0000"; }
+  lastDone(t) { return this.doneBy.get(t.id)?.last ?? "0000"; }
   sortRegulars(list) {
-    const next = t => t.date, today = this.today;
-    const late = t => t.overdueDays(today) || -1;
+    const next = t => t.plan?.date, today = this.today;
+    const late = t => t.plan?.overdueDays(today) || -1;
 
     return list.filter(t => !(t.isBirthday && next(t)))
       .sort((a, b) => this.rank(a) - this.rank(b) || !next(a) - !next(b) || late(b) - late(a)
@@ -290,19 +284,19 @@ export class CalendarData {
   }
 
   backlogMeta(t) {
-    const history = this.doneBy.get(t.key);
+    const history = this.doneBy.get(t.id);
 
     return history ? doneText(history) : "";
   }
   poolMeta(t) {
-    const h = this.doneBy.get(t.key);
+    const h = this.doneBy.get(t.id);
 
     return h ? tr("planning.calendar.doneDaysAgo", {
       history: doneText(h), days: diffDays(this.today, h.last),
     }) : tr("planning.calendar.neverDone");
   }
   regularHistory(t) {
-    const h = this.doneBy.get(t.key), s = this.skipsBy.get(t.key);
+    const h = this.doneBy.get(t.id), s = this.skipsBy.get(t.id);
 
     const skipped = s && tr("planning.calendar.skippedHistory", { count: s.count });
 

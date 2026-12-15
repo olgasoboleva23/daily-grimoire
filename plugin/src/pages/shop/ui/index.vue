@@ -11,7 +11,7 @@ import { openWindow } from "#/shared/ui/Window/index.ts";
 const taskStore = useTaskStore();
 const shopStore = useShopStore();
 
-const earnedGold = computed(() => Task.earned(taskStore.tasks));
+const earnedGold = computed(() => Task.earned(taskStore.occurrences));
 const balance = computed(() => Purchase.balance(earnedGold.value, shopStore.purchases ?? []));
 </script>
 

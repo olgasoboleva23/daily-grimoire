@@ -104,7 +104,7 @@ test("ruleText", () => {
 
 
 test("vitals: HP loses 2 a star for each missed task, gets 1 a star back for each done today", () => {
-  const T = (l, difficulty) => new Task(l, null, { difficulty });
+  const T = (l, difficulty) => ({ task: new Task({ difficulty }, 1) });
   const v = vitals({
     missed: [T("- [ ] 1 [due:: 2026-10-24]", "hard"), T("- [ ] 2 [due:: 2026-10-22]", "easy")],
     doneToday: [T("- [x] 3 [completion:: 2026-10-31]", "medium")],

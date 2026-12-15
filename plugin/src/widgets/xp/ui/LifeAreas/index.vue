@@ -13,7 +13,7 @@ const taskStore = useTaskStore();
 const settingsStore = useSettingsStore();
 
 const props = defineProps({ day: { type: String, required: true } });
-const data = computed(() => new LifeAreaReport(taskStore.tasks, props.day));
+const data = computed(() => new LifeAreaReport(taskStore.occurrences, props.day));
 const chart = shallowRef(null), error = ref(null);
 onErrorCaptured(e => { error.value = e.message; console.error(e); return false; });
 // The tab's palette is available once its shadow DOM has mounted.

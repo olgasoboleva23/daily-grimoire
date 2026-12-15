@@ -7,8 +7,9 @@ import { confirm, openWindow } from "#/shared/ui/Window/index.ts";
 import RestoreTaskWindow from "./RestoreTaskWindow/index.vue";
 import ArchiveTaskWindow from "./ArchiveTaskWindow.vue";
 
-export async function archive(task) {
-  const choices = task.rec.subtasks?.length && await archiveChoices(task);
+export async function archive(target) {
+  const task = target.task ?? target;
+  const choices = task.record.subtasks?.length && await archiveChoices(task);
   const children = choices?.eligible.length
     ? await openWindow(ArchiveTaskWindow, { name: task.name, ...choices }) : [];
 

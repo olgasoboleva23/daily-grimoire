@@ -134,7 +134,7 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
   } };
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: TASKS };
   const ctx = { TASKS };
-  const calendar = { task: () => taskStore.tasks[0], ctx, actions: makeActions(ctx) };
+  const calendar = { task: () => taskStore.occurrences[0], ctx, actions: makeActions(ctx) };
   const windows = testWindows();
   const row = mount(TaskRow, {
     props: { task: info(), kind: "open" }, global: { provide: { calendar } },
@@ -201,7 +201,7 @@ test("archiving from a panel waits before writing; choosing a restore date leave
   const records = { 1: { name: "Тренировка", area: "body" } };
   await testDatabase(t);
   await seedTasks(records, line + "\n" + history);
-  const task = taskStore.tasks[0], ctx = { TASKS: null, today: "2026-12-02" };
+  const task = taskStore.occurrences[0], ctx = { TASKS: null, today: "2026-12-02" };
   const actions = makeActions(ctx);
   const calendar = { task: () => task, ctx, actions };
   const windows = testWindows();

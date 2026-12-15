@@ -1,3 +1,4 @@
+import { TaskOccurrence } from "../model/taskOccurrence.js";
 // The records available in task search.
 import { Task } from "../model/task.js";
 
@@ -5,11 +6,11 @@ import { Task } from "../model/task.js";
 // how many lines with its id are done and when last; by `areaOrder` (area keys, the rest after),
 // then the most done and the most recent first.
 export function taskChoices(tasks, records, areaOrder) {
-  const done = Task.historyOf(tasks.filter(t => t.id && t.isDone));
+  const done = TaskOccurrence.historyOf(tasks.filter(t => t.id && t.isDone));
   const rank = area => areaOrder.indexOf(area) >>> 0;
 
   return [...records].filter(([, record]) => !record.archived).map(([id, r]) => {
-    const picks = new Task("", null, r).picks;
+    const picks = new Task(r, id).picks;
 
     return { id, name: r.name ?? String(id), area: picks.area, picks,
       done: done.get(id)?.count ?? 0, last: done.get(id)?.last || null };

@@ -1,3 +1,5 @@
+
+import { activeLines } from "./stubs/task-data.mjs";
 import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { seedRecords } from "./stubs/records.mjs";
 import { seedTasks, fixtureGroups } from "./stubs/task-data.mjs";
@@ -10,19 +12,18 @@ import { Purchase } from "#/entities/shop/model/purchase.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
 import {
-  TaskOperations, deleteArchived, archiveTask, editTaskLine, restoreTask, saveRecords, taskFromPool, useTaskStore,
+  TaskOperations, deleteArchived, archiveTask, restoreTask, saveRecords, useTaskStore,
 } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
 import { makeActions } from "#/pages/calendar/ui/actions.js";
-import { deleteTaskLine } from "#/features/edit-task/scenario/deleteTask.js";
 import { CalendarData } from "#/pages/calendar/model/calendarData.js";
 import { app } from "#/shared/host/index.js";
 import { Stage } from "#/entities/project/index.js";
 
 const taskStore = useTaskStore();
 
-const lines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line).join("\n");
+const lines = () => activeLines().join("\n");
 const definitions = () => Object.fromEntries(taskStore.records);
 const replaceLine = line => TaskOperations.transaction(tables => {
   if (line.includes("repeat:: every week")) tables.setRecord(1, { ...tables.record(1), recurrence_rule: "every week" });
@@ -54,15 +55,15 @@ test("new plans appear first and an extra date keeps the same task ID", async t 
   const id = await saveNewTask("old", PICK, "- [ ] old [due:: 2026-11-03]");
   await saveNewTask("new", PICK, "- [ ] new [due:: 2026-11-04]");
   await saveNewTask("old", PICK, "- [ ] old [due:: 2026-11-05]", id);
-  assert.deepEqual(taskStore.tasks.map(task => task.name), ["old", "new", "old"]);
-  assert.equal(taskStore.catalog.find(task => task.id === id).date, "2026-11-03");
+  assert.deepEqual(taskStore.occurrences.map(task => task.task.name), ["old", "new", "old"]);
+  assert.equal(taskStore.catalog.find(task => task.id === id).plan?.date ?? null, "2026-11-03");
 });
 
 test("restore without a date keeps the rule, history and variant queue", async t => {
   const record = { name: "walk", recurrence_rule: "every day", variants: ["A","B"], current_variant: "B" };
   const history = "- [x] 1 [repeat:: every day] [completion:: 2026-11-01]";
   await setup(t, "- [ ] 1 [due:: 2026-11-02]\n" + history, { 1: record });
-  const active = taskStore.tasks[0];
+  const active = taskStore.occurrences[0];
   assert.ok(await archiveTask(active));
   assert.equal(lines(), history);
   assert.ok(await restoreTask(taskStore.archived[0], null));
@@ -93,7 +94,22 @@ test("SQLite allocates independent task IDs after a definition is removed", asyn
 
 const PICK = { difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" };
 
-test("editing a task: the picks and the new name go to its record, its dates to its line", async t => {
+test("moving today's occurrence in the editor keeps the original ID on the skipped date", async t => {
+  await setup(t, "- [ ] 139 [due:: 2026-11-02]", { 139: { name: "Training" } });
+  const [original] = taskStore.occurrences;
+  const undo = await saveTaskEdit(original, await readTaskEdit(original), PICK,
+    "- [ ] Training [due:: 2026-11-05]");
+  const [plan, skip] = taskStore.occurrences;
+  assert.equal(skip.id, original.id);
+  assert.equal(skip.skippedOn, "2026-11-02");
+  assert.equal(plan.date, "2026-11-05");
+  assert.notEqual(plan.id, original.id);
+  assert.ok(await undo());
+  assert.equal(taskStore.catalog[0].plan.id, original.id);
+  assert.equal(taskStore.occurrences.length, 1);
+});
+
+test("editing a task: the picks and the new name go to its record, its dates to its occurrence", async t => {
   const rec = { name: "walk" };
   await setup(t, "- [ ] 1 [due:: 2026-11-03]", { 1: rec });
   const item = taskStore.catalog[0];
@@ -204,7 +220,7 @@ test("a new task: a new name gets a new id, a past name its old one; the line go
   let undo;
   assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk [due:: 2026-11-07]", 4,
     revert => { undo = revert; }), 4);
-  assert.equal(taskStore.tasks[0].date, "2026-11-07");
+  assert.equal(taskStore.occurrences[0].date, "2026-11-07");
   assert.equal(Object.keys(definitions()).length, 2);
   await undo();
   assert.equal(lines(), beforeWalk);
@@ -240,7 +256,7 @@ test("a pool item dropped on a day: its id in a new open line", async t => {
     await makeActions({ today: "2026-11-02" }).place(taskStore.pool[0], "2026-11-04", false);
     assert.equal(lines(), "- [ ] 1 [due:: 2026-11-04]");
     await parts[1].onclick();
-    assert.equal(taskStore.catalog.find(task => task.id === 9).date, null);
+    assert.equal(taskStore.catalog.find(task => task.id === 9).plan?.date ?? null, null);
     assert.equal(definitions()[1].pool, true);
   } finally { delete globalThis.document; }
 });
@@ -274,8 +290,8 @@ test("a recurring task with no predecessor on the day can move among one-offs", 
   const day = "2026-11-02", recs = { 1: { name: "a" }, 2: { name: "b" }, 3: { name: "c" }, 4: { name: "d", after_id: 99 } };
   const copies = [1, 2, 3, "4 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   await setup(t, copies.join("\n"), recs);
-  const tasks = taskStore.tasks;
-  const model = new CalendarData({ tasks, poolLines: [], days: [day], today: day, areaOrder: [] });
+  const tasks = taskStore.occurrences;
+  const model = new CalendarData({ tasks, catalog: taskStore.catalog, days: [day], today: day, areaOrder: [] });
   await makeActions({ today: day, model }).reorder(tasks[3], tasks[0], false, day);   // d before a
   assert.deepEqual(Object.fromEntries(Object.entries(definitions()).map(([k, r]) => [k, r.position])),
     { 1: 1, 2: 2, 3: 3, 4: 0 });
@@ -286,8 +302,8 @@ test("a drop on a task outside the group does nothing", async t => {
     3: { name: "c", daytime: "evening" } };
   const copies = [1, 2, "3 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   await setup(t, copies.join("\n"), recs);
-  const tasks = taskStore.tasks;
-  const model = new CalendarData({ tasks, poolLines: [], days: [day], today: day, areaOrder: [] });
+  const tasks = taskStore.occurrences;
+  const model = new CalendarData({ tasks, catalog: taskStore.catalog, days: [day], today: day, areaOrder: [] });
   const before = definitions();
   await makeActions({ today: day, model }).reorder(tasks[0], tasks[2], false, day);
   assert.deepEqual(definitions(), before);
@@ -344,16 +360,20 @@ test("removing one plan preserves other dates and history, the last returns one 
   const dates = ["2026-11-03", "2026-11-06"];
   const records = { 1: { name: "walk", variants: ["near", "far"], current_variant: "far" } };
   const { io } = await setup(t, [...dates.map(day => "- [ ] 1 [due:: " + day + "]"), history].join("\n"), records);
-  const [first, last, done] = taskStore.tasks;
+  const [first, last, done] = taskStore.occurrences;
+  assert.equal(first.task, taskStore.catalog[0]);
+  assert.equal(first.task, last.task);
+  assert.equal(last.task, done.task);
+  assert.notEqual(first.id, last.id);
   io.failing = 1;
-  await assert.rejects(deleteTaskLine(first), /disk/);
-  assert.equal(taskStore.catalog[0].date, dates[0]);
-  assert.ok(await deleteTaskLine(first));
-  assert.equal(taskStore.catalog[0].date, dates[1]);
-  assert.ok(await deleteTaskLine(last));
+  await assert.rejects(TaskOperations.unschedule(first), /disk/);
+  assert.equal(taskStore.catalog[0].plan?.date ?? null, dates[0]);
+  assert.ok(await TaskOperations.unschedule(first));
+  assert.equal(taskStore.catalog[0].plan?.date ?? null, dates[1]);
+  assert.ok(await TaskOperations.unschedule(last));
   assert.equal(lines(), history);
-  assert.equal(taskStore.tasks[0].src.dbId, done.src.dbId);
-  assert.deepEqual(taskStore.catalog.map(t => [t.id, t.date]), [[1, null]]);
+  assert.equal(taskStore.occurrences[0].id, done.id);
+  assert.deepEqual(taskStore.catalog.map(t => [t.id, t.plan]), [[1, null]]);
   assert.deepEqual(definitions(), records);
 });
 
@@ -363,7 +383,7 @@ test("archiving Pool keeps its history and protects against stale placement unti
   await setup(t, history, records);
   const task = taskStore.pool[0];
   assert.ok(await archiveTask(task));
-  assert.equal(await taskFromPool(task, "2026-11-04", false), false);
+  assert.equal(await TaskOperations.schedule(task, "2026-11-04", false), false);
   assert.equal(lines(), history);
   assert.ok(await restoreTask(taskStore.archived[0], null));
   assert.deepEqual(definitions(), records);
@@ -374,7 +394,7 @@ test("Missed? completes on its own day; Undo restores the original recurring tas
     const seen = [], day = "2026-11-01";
     const before = `- [ ] 1 [repeat:: every day] [due:: ${day}]`;
     await setup(t, before, { 1: { name: "walk" } });
-    const task = taskStore.tasks[0];
+    const task = taskStore.occurrences[0];
     const TASKS = { executeToggleTaskDoneCommand(line, path) {
       seen.push(path);
       return line.replace("2026-11-01", "2026-11-03") + "\n"
@@ -393,7 +413,7 @@ test("a task placed on a day says where, and Undo puts it back", async t => {
   try {
     const before = "- [ ] 1 [due:: 2026-11-02]";
     await setup(t, before, { 1: { name: "walk" } });
-    await makeActions({ today: "2026-11-02" }).place(taskStore.tasks[0], "2026-11-05", false);
+    await makeActions({ today: "2026-11-02" }).place(taskStore.occurrences[0], "2026-11-05", false);
     assert.equal(lines(), "- [ ] 1 [due:: 2026-11-05]\n- [-] 1 [due:: 2026-11-02] [cancelled:: 2026-11-02]");
     assert.equal(parts[0], "↪ Nov 5 walk  ");
     await parts[1].onclick();
@@ -413,7 +433,7 @@ test("placing a repeat in the past after Tasks is switched off keeps it open and
     registry["obsidian-tasks-plugin"] = { apiV1: api };
     const actions = makeActions({ today: "2026-11-02", TASKS: api });
     delete registry["obsidian-tasks-plugin"];
-    assert.ok(!await actions.place(taskStore.tasks[line], "2026-11-01", true));
+    assert.ok(!await actions.place(taskStore.occurrences[line], "2026-11-01", true));
     assert.match(Notice.last, /Enable.*Tasks/);
     assert.equal(lines(), before);
     assert.deepEqual(definitions(), records);
@@ -427,7 +447,7 @@ test("with Tasks off a one-off can still be completed in the past and a repeat s
     const once = "- [ ] 2 [due:: 2026-11-02]";
     await setup(t, [repeat, once].join("\n"), { 1: {}, 2: {} });
     const actions = makeActions({ today: "2026-11-02" });
-    const [training, walk] = taskStore.tasks;
+    const [training, walk] = taskStore.occurrences;
     assert.ok(await actions.place(walk, "2026-11-01", true));
     assert.ok(await actions.place(training, "2026-11-04", false));
     assert.equal(lines(), "- [ ] 1 [repeat:: every week] [due:: 2026-11-04]\n"
@@ -443,7 +463,7 @@ test("archiving a partially finished group keeps completed history and schedules
   const records = { 1: { name: "Физуха", subtasks: [2, 3] },
     2: { name: "Тренировка" }, 3: { name: "Помыть голову" } };
   await setup(t, [parent, workout, hair, separate].join("\n"), records);
-  assert.ok(await archiveTask(taskStore.tasks[0]));
+  assert.ok(await archiveTask(taskStore.occurrences[0]));
   assert.equal(lines(), [hair.trimStart(), separate].join("\n"));
   assert.ok(await restoreTask(taskStore.archived[0], "2026-12-11"));
   assert.equal(lines(), [parent.replace("12-04", "12-11"), workout.replace("12-04", "12-11"),
@@ -451,33 +471,45 @@ test("archiving a partially finished group keeps completed history and schedules
 });
 
 test("completing an inbox family records the actual day and Undo restores the cards", async t => {
-  const { placeTask } = await import("#/entities/task/index.js");
   const today = "2026-11-02";
   await setup(t, "", { 1: { name: "Clean", subtasks: [2] }, 2: { name: "Sweep" } });
   const calendar = () => new CalendarData({
-    tasks: taskStore.tasks, catalog: taskStore.catalog, poolLines: [], days: [today], today,
+    tasks: taskStore.occurrences, catalog: taskStore.catalog, days: [today], today,
   });
   assert.deepEqual(calendar().backlog.map(t => t.id), [1, 2]);
-  const undo = await placeTask(taskStore.catalog[0], today, true, today);
+  const undo = await TaskOperations.schedule(taskStore.catalog[0], today, true, today);
   assert.deepEqual(taskStore.archived.map(t => t.id), [1, 2]);
-  assert.deepEqual(calendar().byDay[today].map(({ t, kind }) => [t.id, t.date, kind]),
+  assert.deepEqual(calendar().byDay[today].map(({ t, kind }) => [t.taskId, t.date, kind]),
     [[1, null, "done"], [2, null, "done"]]);
   assert.ok(await undo());
   assert.deepEqual(calendar().backlog.map(t => t.id), [1, 2]);
 });
 
+test("pausing from Pool targets the earliest plan and Undo restores its ID", async t => {
+  const next = "- [ ] 139 [repeat:: every week] [due:: 2026-11-04]";
+  const first = "- [ ] 139 [repeat:: every week] [due:: 2026-11-03]";
+  await setup(t, [next, first].join("\n"), { 139: { name: "Training", pool: true } });
+  const [later, earlier] = taskStore.occurrences;
+  assert.equal(taskStore.pool[0].plan, earlier);
+  const undo = await TaskOperations.pauseOrResume(taskStore.pool[0], "2026-11-02");
+  assert.equal(taskStore.pool[0].plan.id, later.id);
+  assert.equal(lines(), next);
+  assert.ok(await undo());
+  assert.equal(taskStore.pool[0].plan.id, earlier.id);
+  assert.equal(lines(), [next, first].join("\n"));
+});
+
 test("pause skips a started day, drops a future plan and resumes from the rule", async t => {
-  const { pauseOrResume } = await import("#/pages/calendar/scenario/planTask.js");
   const today = "2026-11-02";
   for (const date of ["2026-11-01", today, "2026-11-03"]) {
     await setup(t, "- [ ] 1 [repeat:: every week on Friday] [due:: " + date + "]", { 1: { name: "Gym" } });
-    const undo = await pauseOrResume(taskStore.tasks[0], today);
+    const undo = await TaskOperations.pauseOrResume(taskStore.occurrences[0], today);
     assert.equal(taskStore.catalog[0].isPaused, true);
-    assert.deepEqual(taskStore.tasks.map(t => [t.date, t.skippedOn]), date > today ? [] : [[date, today]]);
-    const resumeUndo = await pauseOrResume(taskStore.catalog[0], today);
-    assert.equal(taskStore.catalog[0].date, "2026-11-06");
+    assert.deepEqual(taskStore.occurrences.map(t => [t.date, t.skippedOn]), date > today ? [] : [[date, today]]);
+    const resumeUndo = await TaskOperations.pauseOrResume(taskStore.catalog[0], today);
+    assert.equal(taskStore.catalog[0].plan?.date ?? null, "2026-11-06");
     assert.ok(await resumeUndo());
     assert.ok(await undo());
-    assert.deepEqual(taskStore.tasks.map(t => [t.date, t.isOpen]), [[date, true]]);
+    assert.deepEqual(taskStore.occurrences.map(t => [t.date, t.isOpen]), [[date, true]]);
   }
 });

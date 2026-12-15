@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
 import { vault } from "./stubs/vault.mjs";
-import { TaskOperations, useTaskStore, setDue } from "#/entities/task/index.js";
+import { TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import {
   createProject, saveProject, addStage, addTaskToStage, newProject, editProject, addLink,
   removeLink, readProject, readStage, renameStage,
@@ -79,7 +79,7 @@ test("addTaskToStage lists the ID once and refuses a missing ID or changed stage
 test("setDue puts the task on a day", async t => {
   await testDatabase(t);
   await seedTasks({ 1: { name: "walk" } }, "- [ ] 1");
-  await setDue(taskStore.catalog[0], "2026-11-12");
+  await TaskOperations.schedule(taskStore.catalog[0], "2026-11-12");
   assert.equal(activeLines()[0], "- [ ] 1 [due:: 2026-11-12]");
 });
 

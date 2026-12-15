@@ -1,6 +1,6 @@
 import { TaskSubtask } from "#/entities/task/model/taskSubtask.js";
 import { TaskStep } from "#/entities/task/model/taskStep.js";
-import { TaskDefinition } from "#/entities/task/model/taskDefinition.js";
+import { Task } from "#/entities/task/model/task.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eq } from "drizzle-orm";
@@ -10,23 +10,23 @@ import { testDatabase } from "./stubs/database.mjs";
 
 test("SQLite keeps steps and subtasks mutually exclusive, including when changing mode", async t => {
   await testDatabase(t);
-  await TaskDefinition.transaction(() => {
-    TaskDefinition.insert().values({ name: "Task", id: 1 }).run();
-    TaskDefinition.insert().values({ name: "Task", id: 2 }).run();
-    TaskDefinition.insert().values({ name: "Task", id: 3, composition_mode: "steps" }).run();
+  await Task.transaction(() => {
+    Task.insert().values({ name: "Task", id: 1 }).run();
+    Task.insert().values({ name: "Task", id: 2 }).run();
+    Task.insert().values({ name: "Task", id: 3, composition_mode: "steps" }).run();
     TaskSubtask.insert().values({ task_id: 1, position: 0, child_id: 2 }).run();
     TaskStep.insert().values({ task_id: 3, position: 0, name: "Wipe the shelf" }).run();
     return true;
   });
 
-  await assert.rejects(TaskDefinition.transaction(() =>
+  await assert.rejects(Task.transaction(() =>
     TaskStep.insert().values({ task_id: 1, position: 0, name: "Wipe the shelf" }).run()),
   /composition mode does not match steps/);
-  await assert.rejects(TaskDefinition.transaction(() =>
+  await assert.rejects(Task.transaction(() =>
     TaskSubtask.insert().values({ task_id: 3, position: 0, child_id: 2 }).run()),
   /composition mode does not match subtasks/);
-  await assert.rejects(TaskDefinition.transaction(() =>
-    TaskDefinition.updateTable().set({ composition_mode: "steps" }).where(eq(tasks.id, 1)).run()),
+  await assert.rejects(Task.transaction(() =>
+    Task.updateTable().set({ composition_mode: "steps" }).where(eq(tasks.id, 1)).run()),
   /remove previous task composition/);
 
   const record = { name: "Clean", composition_mode: "steps", steps: [
@@ -57,7 +57,7 @@ test("removing and reordering siblings preserves their subtask link IDs", async 
     return true;
   });
 
-  const links = () => TaskDefinition.read(() => TaskSubtask.select({
+  const links = () => Task.read(() => TaskSubtask.select({
     id: subtasks.id, child: subtasks.child_id,
   }).where(eq(subtasks.task_id, 1)).orderBy(subtasks.position).all());
   const [first, , last] = await links();

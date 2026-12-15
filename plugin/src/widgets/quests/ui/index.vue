@@ -21,7 +21,7 @@ const taskStore = useTaskStore();
     :card="{ title: t('widgets.quests.title'), meta: ['scroll'] }"
     :load="loadQuests"
     :dataview="[]"
-    :stores="[() => settingsStore.areas, () => taskStore.tasks]"
+    :stores="[() => settingsStore.areas, () => taskStore.occurrences]"
   >
     <div class="ui-quests">
       <UiEmpty

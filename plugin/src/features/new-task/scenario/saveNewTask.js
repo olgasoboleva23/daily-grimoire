@@ -1,12 +1,11 @@
-import { TaskOccurrence } from "#/entities/task/index.js";
-// Create a task record and its native line together, with stale checks and rollback.
+// Save the definition and any calendar dates together.
 import { t as tr } from "#/shared/i18n/index.js";
 import { isProjectTask } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
   Task, SubtaskDrafts, TasksPluginLine, VariantProblem, TaskOperations,
-  saveRecords, taskContract, TaskGroup,
+  TaskOccurrence, taskContract, TaskGroup,
 } from "#/entities/task/index.js";
 
 // Reuse a matching definition by name. A Pool entry needs only a definition.
@@ -16,7 +15,8 @@ export const saveNewTask = (...args) =>
 
 function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject = false } = {}) {
   const parsed = tables.allRecords();
-  const final = new TasksPluginLine(result.split("\n", 1)[0]).words || name;
+  const native = TasksPluginLine.parse(result);
+  const final = native[0]?.words || name;
   const finalKey = Task.nameKey(final);
   const selected = parsed[oldId];
 
@@ -36,7 +36,7 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
     && (pick.composition_mode || pick.subtasks?.length))))
     return say(tr("planning.tasks.recordChanged"));
   const id = old ?? tables.addRecord({ name: final });
-  const back = TasksPluginLine.fromEditor(result, id);
+
 
   const prepared = SubtaskDrafts.prepare(pick, tables, final);
 
@@ -54,7 +54,6 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (patch.steps && id !== oldId)
     patch.steps = patch.steps.map(({ id: _id, ...step }) => step);
 
-  const native = TasksPluginLine.parse(back.line);
   const plan = native.find(task => task.isOpen);
 
   if (plan?.rule) patch.recurrence_rule = plan.rule;
@@ -64,23 +63,23 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (!checked.valid) return void new Notice(checked.problem);
   const patches = { [id]: patch };
   const saved = () => {
-    if (onSaved) onSaved(tables.changes.capture(tables, isProjectTask));
+    if (onSaved) onSaved(tables.changes.capture(isProjectTask));
     return id;
   };
 
-  if (pick.pool) return saveRecords(patches, null, tables) && saved();
+  if (pick.pool) return tables.saveRecords(patches) && saved();
   let variant;
 
   try {
-    variant = new Task(TasksPluginLine.create(id), { id }, record)
-      .nextVariantAfter(back.line, TaskOccurrence.copies(id));
+    variant = new Task(record, id)
+      .nextVariantAfter(native.map(item => item.dates), TaskOccurrence.copies(id));
   } catch (error) {
     if (!(error instanceof VariantProblem)) throw error;
     return void say(error.message);
   }
 
   if (variant !== null) patch.current_variant = variant;
-  if (!saveRecords(patches, null, tables)) return false;
+  if (!tables.saveRecords(patches)) return false;
   const treeRecords = tables.allRecords();
   tables.replace([], native.map(item => TaskGroup.fromRecord(item.dates, id, treeRecords)));
   if (!inProject && native.some(task => task.isDone)) tables.archiveIfUnused(id, true);

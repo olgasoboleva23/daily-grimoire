@@ -80,13 +80,13 @@ test("two pending checkboxes finish the selected copies after a repeat shifts th
     const done = TasksPluginLine.place(line, day, true);
     return line.includes("[repeat::") ? line.replace(day, next) + "\n" + done : done;
   } } };
-  const [first, , second] = taskStore.tasks;
+  const [first, , second] = taskStore.occurrences;
   deferTick(first);
   t.mock.timers.tick(1000);
   deferTick(second);
   t.mock.timers.tick(4000);
   await tick();
-  const shifted = taskStore.tasks.find(task => task.id === 3);
+  const shifted = taskStore.occurrences.find(task => task.taskId === 3);
   const canCancel = pendingTasks.has(shifted.sourceKey);
   t.mock.timers.tick(1000);
   await tick();
@@ -111,7 +111,7 @@ test("two sibling checkboxes queued together close their parent once", async t =
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
     executeToggleTaskDoneCommand: line => TasksPluginLine.place(line, day, true),
   } };
-  taskStore.tasks.slice(1).forEach(deferTick);
+  taskStore.occurrences.slice(1).forEach(deferTick);
   t.mock.timers.tick(5000);
   await tick();
   assert.deepEqual((await activeLines()), lines.map(line => TasksPluginLine.place(line, day, true)));
@@ -127,13 +127,13 @@ test("a pending completion protects edited, reparented and replaced occurrences"
       const { app } = await testDatabase(t);
       const original = change === "remove second identical copy" ? [parent, child, child] : [parent, child];
       await seedTasks({ 1: {}, 2: {}, 3: {} }, original.join("\n"));
-      const target = taskStore.tasks.at(-1);
+      const target = taskStore.occurrences.at(-1);
       let toggled = 0;
       app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
         executeToggleTaskDoneCommand: line => { toggled++; return line.replace("[ ]", "[x]"); },
       } };
       await TaskOperations.transaction(tables => {
-        const row = TaskOccurrence.find(target.src.dbId);
+        const row = TaskOccurrence.find(target.id);
         if (change === "edit") TaskOccurrence.update(row.id, { date: "2026-11-10" });
         else if (change === "reparent") {
           const newParent = tables.insert({ date: "2026-11-09", task_id: 3 }, null, 3);

@@ -36,7 +36,7 @@ export async function pickExistingTask(accept, unavailable = () => "", create = 
 
 export function pickTask(project = null) {
   const choices = taskChoices(
-    taskStore.tasks, taskStore.records, settingsStore.areas.map(a => a.key),
+    taskStore.occurrences, taskStore.records, settingsStore.areas.map(a => a.key),
   );
 
   return Search.pickGrouped(app, tr("planning.tasks.findPastTask"),

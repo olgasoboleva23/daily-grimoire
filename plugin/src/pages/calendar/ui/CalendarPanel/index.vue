@@ -20,7 +20,8 @@ const lists = computed(() => model.value.panelLists(state, taskStore.archived));
 const projects = computed(() => {
   const archived = state.taskStatus === "archived";
   const source = archived ? taskStore.archived
-    : [...Stage.index(taskStore.tasks, taskStore.catalog).values()].map(entry => entry.t);
+    : [...Stage.index(taskStore.occurrences, taskStore.catalog).values()]
+      .filter(entry => !entry.done).map(({ t }) => t.task ?? t);
   const tasks = source.filter(t => model.value.matchesPanelFilters(t, state));
 
   return panelProjects(projectStore.projects ?? [], tasks);
@@ -35,7 +36,7 @@ const groups = computed(() => {
 const meta = t => {
   if (t.isPool) return model.value.poolMeta(t);
   if (t.isRecurring || t.isArchived) return "";
-  return t.date ? `📅 ${t.date}` : model.value.backlogMeta(t);
+  return t.plan ? `📅 ${t.plan.date}` : model.value.backlogMeta(t);
 };
 
 const flipped = reactive(new Set());

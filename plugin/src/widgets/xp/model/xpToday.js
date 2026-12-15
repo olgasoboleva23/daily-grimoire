@@ -14,7 +14,7 @@ export class XpToday {
     const xpByDay = new Map();
 
     for (const t of tasks.filter(t => t.isDone && t.doneOn))
-      xpByDay.set(t.doneOn, (xpByDay.get(t.doneOn) ?? 0) + t.xp);
+      xpByDay.set(t.doneOn, (xpByDay.get(t.doneOn) ?? 0) + t.task.xp);
 
     const days = Array.from({ length: diffDays(nextMonth, start) }, (_, i) => addDays(start, i));
     // the 7 days ending on the selected day (not the month's first week: its future days would

@@ -1,4 +1,8 @@
 import "./stubs/dom.mjs";
+import { statusOf, lineOf } from "./stubs/task-data.mjs";
+
+import { activeLines } from "./stubs/task-data.mjs";
+
 import { TaskOccurrence } from "#/entities/task/model/taskOccurrence.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedTasks, fixtureGroups } from "./stubs/task-data.mjs";
@@ -32,10 +36,12 @@ async function setup(t, text = before) {
     editTaskLineModal: async () => completed.replaceAll("] 1 ", "] Training "),
   };
   v.app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: api };
-  return { ...v, api, task: taskStore.tasks[0] };
+  return { ...v, api, task: taskStore.occurrences[0] };
 }
+const dates = result => TasksPluginLine.parse(result).map(item => item.dates);
+const occurrence = (line, rec) => new TaskOccurrence({ ...dates(line)[0], id: 5, task_id: 1 }, new Task(rec, 1));
 const rec = () => taskStore.records.get(1);
-const currentLines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line).join("\n");
+const currentLines = () => activeLines().join("\n");
 const update = patch => TaskOperations.transaction(tables => {
   tables.setRecord(1, { ...tables.record(1), ...patch });
   return true;
@@ -46,10 +52,10 @@ const replaceLines = text => TaskOperations.transaction(tables => {
 });
 
 test("The completion chooses the next variant, wrapping at the end", () => {
-  assert.equal(new Task(before, null, record).nextVariantAfter(completed), "Arms");
-  assert.equal(new Task(before, null, { ...record, current_variant: "Arms" }).nextVariantAfter(completed), "Core");
-  assert.equal(new Task(before, null, { ...record, variants: ["Core", "Arms", "Legs"], current_variant: "Arms" }).nextVariantAfter(completed), "Legs");
-  assert.throws(() => new Task(before, null, { ...record, current_variant: "Missing" }).nextVariantAfter(completed), /variant/i);
+  assert.equal(new Task(record).nextVariantAfter(dates(completed)), "Arms");
+  assert.equal(new Task({ ...record, current_variant: "Arms" }).nextVariantAfter(dates(completed)), "Core");
+  assert.equal(new Task({ ...record, variants: ["Core", "Arms", "Legs"], current_variant: "Arms" }).nextVariantAfter(dates(completed)), "Legs");
+  assert.throws(() => new Task({ ...record, current_variant: "Missing" }).nextVariantAfter(dates(completed)), /variant/i);
 });
 
 test("Skip, reopening and date edits preserve the queue", async t => {
@@ -57,8 +63,8 @@ test("Skip, reopening and date edits preserve the queue", async t => {
   await makeActions({ today: "2026-11-11", TASKS: v.api }).skip(v.task);
   assert.equal(rec().current_variant, "Core");
   assert.equal(currentLines(), TasksPluginLine.skipLines(completed));
-  assert.equal(new Task(done, null, record).nextVariantAfter(before), null);
-  assert.equal(new Task(before, null, record).nextVariantAfter(next), null);
+  assert.equal(new Task(record).nextVariantAfter(dates(before)), null);
+  assert.equal(new Task(record).nextVariantAfter(dates(next)), null);
 });
 
 test("moving a recurring occurrence keeps only the chosen open date, its queue and guarded Undo", async t => {
@@ -131,7 +137,7 @@ test("A failed save and two simultaneous clicks cannot advance the queue twice",
 test("Backdated calendar completion keeps Wednesday and advances the same queue", async t => {
   const v = await setup(t);
   await makeActions({ today: "2026-11-11", TASKS: v.api }).place(v.task, "2026-11-10", true);
-  assert.equal(new Task(currentLines().split("\n")[0]).date, "2026-11-11");
+  assert.equal(new TasksPluginLine(currentLines().split("\n")[0]).date, "2026-11-11");
   assert.equal(rec().current_variant, "Arms");
 });
 
@@ -156,25 +162,24 @@ test("a corrupt database replacement keeps the previous completion and queue", a
 });
 
 test("Open tasks use the current name; training history always uses the common name", () => {
-  assert.equal(new Task(before, null, record).text, "Training · Core");
-  assert.equal(new Task(before, null, { ...record, current_variant: "Arms" }).text, "Training · Arms");
-  assert.equal(new Task(done, null, record).text, "Training");
-  assert.equal(new Task(done, null, { ...record, current_variant: "Arms" }).text, "Training");
-  assert.equal(new Task(TasksPluginLine.skipLines(done), null, record).text, "Training");
+  assert.equal(new Task(record).text, "Training · Core");
+  assert.equal(new Task({ ...record, current_variant: "Arms" }).text, "Training · Arms");
+  assert.equal(occurrence(done, record).text, "Training");
+  assert.equal(occurrence(done, { ...record, current_variant: "Arms" }).text, "Training");
+  assert.equal(occurrence(TasksPluginLine.skipLines(done), record).text, "Training");
 });
 
 test("Task editing reads disk values and saves the selected variant in SQLite", async t => {
   const v = await setup(t, `${before}\n${done}`);
   await update({ area: "body" });
   const read = await readTaskEdit(v.task);
-  assert.equal(read.line, before);
+  assert.equal(read.line, before.replace("] 1 ", "] Training "));
   assert.equal(read.record.name, "Training");
   assert.equal(read.preset.area, "body");
   assert.equal(read.preset.current_variant, "Core");
   assert.equal(read.variants, true);
-  const edited = TasksPluginLine.withName(read.line, read.record.name);
 
-  await saveTaskEdit(v.task, read, { ...read.preset, current_variant: "Arms" }, edited);
+  await saveTaskEdit(v.task, read, { ...read.preset, current_variant: "Arms" }, read.line);
   assert.equal(currentLines(), `${before}\n${done}`);
   assert.equal(rec().current_variant, "Arms");
   assert.equal(rec().name, "Training");
@@ -260,7 +265,7 @@ test("dated workouts alternate before completion and keep their order after comp
   await update({ recurrence_rule: null, variants: ["Legs", "Arms"], current_variant: "Arms" });
   const plan = day => saveNewTask("Training", {}, `- [ ] Training [due:: ${day}]`, 1);
   const sunday = "2026-12-13", wednesday = "2026-12-16", friday = "2026-12-18";
-  const labels = () => Object.fromEntries(taskStore.tasks.filter(t => t.isOpen)
+  const labels = () => Object.fromEntries(taskStore.occurrences.filter(t => t.isOpen)
     .map(t => [t.date, t.text]));
   await plan(sunday);
   await plan(friday);
@@ -270,7 +275,7 @@ test("dated workouts alternate before completion and keep their order after comp
   assert.equal(rec().current_variant, "Arms");
 
   v.api.executeToggleTaskDoneCommand = line => line.replace("[ ]", "[x]") + ` [completion:: ${sunday}]`;
-  await tick(taskStore.tasks.find(t => t.date === sunday));
+  await tick(taskStore.occurrences.find(t => t.date === sunday));
   assert.equal(rec().current_variant, "Legs");
   assert.deepEqual(labels(), { [wednesday]: planned[wednesday], [friday]: planned[friday] });
   await Notice.last.querySelector("button").onclick();
@@ -328,7 +333,7 @@ test("Two backdated clicks on an unchanged upcoming date advance the queue only 
   const actions = makeActions({ today: "2026-11-11", TASKS: v.api });
   await Promise.all([actions.place(v.task, "2026-11-10", true), actions.place(v.task, "2026-11-10", true)]);
   assert.equal(rec().current_variant, "Arms");
-  assert.equal(currentLines().split("\n").filter(l => new Task(l).isDone).length, 1);
+  assert.equal(currentLines().split("\n").filter(l => new TasksPluginLine(l).isDone).length, 1);
 });
 
 test("a newer database arriving during completion wins and the pending change rolls back", async t => {
@@ -379,7 +384,7 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
     return find("помыть")[0];
   };
   for (const adding of [true, false]) {
-    const editing = editTask(taskStore.tasks[0]);
+    const editing = editTask(taskStore.occurrences[0]);
     const form = await windows.next();
     if (adding) await form.wrapper.get('[aria-label="From tasks"]').trigger("click");
     const links = form.wrapper.findAll(".ui-field").find(row => row.text().includes("Subtasks"));
@@ -388,7 +393,7 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
     if (!adding) await form.wrapper.get('[aria-label="Simple"]').trigger("click");
     await form.submit();
     await editing;
-    assert.equal(taskStore.tasks.some(child => child.id === 2 && child.src.parent != null), adding);
+    assert.equal(taskStore.occurrences.some(child => child.taskId === 2 && child.parentId != null), adding);
     assert.deepEqual(taskStore.records.get(1).subtasks ?? [], adding ? [2] : []);
     assert.deepEqual(taskStore.records.get(3), records[3]);
   }
@@ -405,11 +410,11 @@ test("a new task and its subtasks save and undo together in the calendar and Poo
     }, "- [ ] Swimming [due:: 2026-11-14]", null, fn => { undo = fn; });
     assert.ok(id);
     assert.deepEqual(taskStore.records.get(id).subtasks, [1]);
-    assert.equal(taskStore.tasks.some(task => task.date === "2026-11-14"), !pool);
+    assert.equal(taskStore.occurrences.some(task => task.date === "2026-11-14"), !pool);
     assert.ok(await undo());
     assert.equal(taskStore.records.get(1).after ?? null, null);
     assert.deepEqual([...taskStore.records.keys()], [1]);
-    assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line), [before]);
+    assert.deepEqual(activeLines(), [before]);
   }
 });
 
@@ -422,7 +427,7 @@ test("a new child is a draft until the parent is saved, then shares its day and 
   t.mock.method(Search, "pick", async (_app, _title, find) => find("Stretch")[0]);
   await setupSubtasks(t);
   for (const save of [false, true]) {
-    const editing = editTask(taskStore.tasks[0]);
+    const editing = editTask(taskStore.occurrences[0]);
     const parent = await windows.next();
     await parent.wrapper.get('[aria-label="From tasks"]').trigger("click");
     await parent.wrapper.findAll("button").find(b => b.text() === "Choose a task…").trigger("click");
@@ -441,10 +446,10 @@ test("a new child is a draft until the parent is saved, then shares its day and 
     if (save) {
       assert.deepEqual(taskStore.records.get(1).subtasks, [2]);
       assert.equal(taskStore.records.get(2).name, "Stretch");
-      assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line), [before, "    - [ ] 2 [due:: 2026-11-11]"]);
+      assert.deepEqual(activeLines(), [before, "    - [ ] 2 [due:: 2026-11-11]"]);
       assert.ok(await Notice.last.querySelector("button").onclick());
     }
-    assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line), [before]);
+    assert.deepEqual(activeLines(), [before]);
     assert.deepEqual(Object.fromEntries(taskStore.records), { 1: record });
   }
 });
@@ -459,24 +464,24 @@ test("new dated and Pool parents save drafted children with their parent and und
     const records = Object.fromEntries(taskStore.records);
     const child = [...taskStore.records].find(([, record]) => record.name === name)[0];
     assert.deepEqual(records[id].subtasks, [1, child]);
-    assert.equal(taskStore.tasks.some(task => task.id === child && task.date === "2026-11-14" && task.src.parent != null), !pool);
+    assert.equal(taskStore.occurrences.some(task => task.taskId === child && task.date === "2026-11-14" && task.parentId != null), !pool);
     assert.ok(await undo());
     assert.deepEqual(Object.fromEntries(taskStore.records), { 1: record });
-    assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line), [before]);
+    assert.deepEqual(activeLines(), [before]);
   }
 });
 
 test("a cycle rejected during a lead edit preserves the native line and all records", async t => {
   const all = { 1: { ...record }, 2: { name: "Swimming", subtasks: [1] } };
   await setupSubtasks(t, all);
-  const task = taskStore.tasks[0];
+  const task = taskStore.occurrences[0];
   const read = await readTaskEdit(task);
   const undo = await saveTaskEdit(task, read, {
     ...read.preset, subtasks: [2],
   }, "- [ ] Modified [due:: 2026-11-11]");
   assert.ok(!undo);
   assert.deepEqual(Object.fromEntries(taskStore.records), all);
-  assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line), [before]);
+  assert.deepEqual(activeLines(), [before]);
 });
 
 test("Friday's two child checkboxes complete only their occurrence, advance the repeat and undo together", async t => {
@@ -490,24 +495,24 @@ test("Friday's two child checkboxes complete only their occurrence, advance the 
   const api = await setupSubtasks(t, records, lines);
   api.executeToggleTaskDoneCommand = line => {
     const checked = TasksPluginLine.place(line, friday, true);
-    return new Task(line).isRecurring ? line.replace(friday, nextFriday) + "\n" + checked : checked;
+    return new TasksPluginLine(line).rule ? line.replace(friday, nextFriday) + "\n" + checked : checked;
   };
   const { tickTask } = await import("#/features/complete-task/index.js");
   for (const manual of [true, false]) {
     let initialUndo;
     if (!manual) {
-      initialUndo = await tickTask(taskStore.tasks[2]);
-      assert.deepEqual(taskStore.tasks.map(task => task.status), [" ", " ", "x", " "]);
+      initialUndo = await tickTask(taskStore.occurrences[2]);
+      assert.deepEqual(taskStore.occurrences.map(task => statusOf(task)), [" ", " ", "x", " "]);
     }
-    const undo = await tickTask(taskStore.tasks[manual ? 0 : 1]);
-    assert.deepEqual(taskStore.tasks.map(task => [task.id, task.status, task.date]), [
+    const undo = await tickTask(taskStore.occurrences[manual ? 0 : 1]);
+    assert.deepEqual(taskStore.occurrences.map(task => [task.taskId, statusOf(task), task.date]), [
       [1, " ", nextFriday], [2, " ", nextFriday], [3, " ", nextFriday],
       [1, "x", friday], [2, "x", friday], [3, "x", friday], [3, " ", sunday],
     ]);
     assert.equal(taskStore.records.get(2).current_variant, "Legs");
     assert.ok(await undo());
     if (initialUndo) assert.ok(await initialUndo());
-    assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line), lines);
+    assert.deepEqual(activeLines(), lines);
     assert.deepEqual(Object.fromEntries(taskStore.records), records);
   }
 });
@@ -524,19 +529,19 @@ test("washing hair stays done when training is skipped or moved; each action ope
       const api = await setupSubtasks(t, records, lines);
       api.executeToggleTaskDoneCommand = line => {
         const checked = TasksPluginLine.place(line, day, true);
-        return new Task(line).isRecurring ? line.replace(day, next) + "\n" + checked : checked;
+        return new TasksPluginLine(line).rule ? line.replace(day, next) + "\n" + checked : checked;
       };
       const actions = makeActions({ today: day, TASKS: api });
-      const training = taskStore.tasks[1];
+      const training = taskStore.occurrences[1];
       assert.ok(training.canSkip);
       if (action === "skip") await actions.skip(training);
       else await actions.place(training, sun, false);
-      assert.deepEqual(taskStore.tasks.filter(t => t.date === day).map(t => [t.id, t.status]),
+      assert.deepEqual(taskStore.occurrences.filter(t => t.date === day).map(t => [t.taskId, statusOf(t)]),
         [[1, "-"], [2, "-"], [3, "x"]]);
-      assert.deepEqual(taskStore.tasks.filter(t => t.date === next).map(t => [t.id, t.status]),
+      assert.deepEqual(taskStore.occurrences.filter(t => t.date === next).map(t => [t.taskId, statusOf(t)]),
         [[1, " "], [2, " "], [3, " "]]);
-      assert.deepEqual(taskStore.tasks.filter(t => t.date === sun).map(t => [t.id, t.src.parent]),
-        action === "skip" ? [[3, undefined]] : [[2, undefined], [3, undefined]]);
+      assert.deepEqual(taskStore.occurrences.filter(t => t.date === sun).map(t => [t.taskId, t.parentId]),
+        action === "skip" ? [[3, null]] : [[2, null], [3, null]]);
     });
   }
 });
@@ -553,24 +558,24 @@ test("add Training to Fitness with an archived child, then finish both active ch
   };
   const api = await setupSubtasks(t, records, [parent, hair, separate, "- [ ] 140"]);
   assert.ok(await archiveTask(taskStore.catalog.find(task => task.id === 140)));
-  const task = taskStore.tasks[0], read = await readTaskEdit(task);
+  const task = taskStore.occurrences[0], read = await readTaskEdit(task);
   const ids = [140, 66, 139];
   const undo = await saveTaskEdit(task, read, { ...read.preset, subtasks: ids }, parent);
 
   assert.equal(typeof undo, "function");
   assert.deepEqual(taskStore.records.get(214).subtasks, ids);
-  assert.deepEqual(taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line),
+  assert.deepEqual(activeLines(),
     [parent, hair, `    - [ ] 139 [due:: ${day}]`, separate]);
 
   api.executeToggleTaskDoneCommand = line => {
     const checked = TasksPluginLine.place(line, day, true);
-    return new Task(line).isRecurring ? line.replace(day, "2026-12-16") + "\n" + checked : checked;
+    return new TasksPluginLine(line).rule ? line.replace(day, "2026-12-16") + "\n" + checked : checked;
   };
   const { tickTask } = await import("#/features/complete-task/index.js");
-  for (const n of [1, 2]) assert.ok(await tickTask(taskStore.tasks[n]));
-  assert.deepEqual(taskStore.tasks.filter(x => x.date === day).map(x => [x.id, x.status]),
+  for (const n of [1, 2]) assert.ok(await tickTask(taskStore.occurrences[n]));
+  assert.deepEqual(taskStore.occurrences.filter(x => x.date === day).map(x => [x.taskId, statusOf(x)]),
     [[214, "x"], [66, "x"], [139, "x"]]);
-  assert.deepEqual(taskStore.tasks.filter(x => x.date === "2026-12-16").map(x => x.id),
+  assert.deepEqual(taskStore.occurrences.filter(x => x.date === "2026-12-16").map(x => x.taskId),
     [214, 66, 139]);
 });
 
@@ -588,21 +593,21 @@ test("the checkbox and its repeating parent use their stored IDs even when descr
   app.plugins.plugins["obsidian-tasks-plugin"] = { apiV1: {
     executeToggleTaskDoneCommand(line) {
       calls.push(line);
-      return new Task(line).isRecurring
+      return new TasksPluginLine(line).rule
         ? `- [ ] 140 [repeat:: every week] [due:: ${next}]\n- [x] 140 шагов [completion:: ${day}]`
         : `    - [x] 140 [due:: ${day}] [completion:: ${day}]`;
     },
   } };
-  const child = taskStore.tasks[1];
-  assert.deepEqual([child.id, child.name], [9, "140 шагов"]);
+  const child = taskStore.occurrences[1];
+  assert.deepEqual([child.taskId, child.task.name], [9, "140 шагов"]);
   const { tickTask } = await import("#/features/complete-task/index.js");
   const undo = await tickTask(child);
   assert.deepEqual(calls, [`    - [ ] 9 [due:: ${day}]`, `- [ ] 7 [repeat:: every week] [due:: ${day}]`]);
-  assert.deepEqual(taskStore.tasks.map(t => [t.id, t.words, t.status]), [
+  assert.deepEqual(taskStore.occurrences.map(t => [t.taskId, new TasksPluginLine(lineOf(t)).words, statusOf(t)]), [
     [7, "7", " "], [9, "9", " "], [7, "7", "x"], [9, "9", "x"], [140, "140", " "],
   ]);
   assert.equal(await undo(), true);
-  assert.deepEqual(taskStore.tasks.map(t => [t.id, t.date]), [[7, day], [9, day], [140, "2026-12-15"]]);
+  assert.deepEqual(taskStore.occurrences.map(t => [t.taskId, t.date]), [[7, day], [9, day], [140, "2026-12-15"]]);
 });
 
 test("create a task with a sticker step, reopen it, cancel or confirm a type change", async t => {
@@ -631,7 +636,7 @@ test("create a task with a sticker step, reopen it, cancel or confirm a type cha
   const saved = taskStore.records.get(id).steps;
   assert.ok(saved[0].id);
   assert.deepEqual(saved, [{ id: saved[0].id, name: "Sweep the floor", sticker: "broom.webp" }]);
-  const task = taskStore.tasks.find(task => task.id === id);
+  const task = taskStore.occurrences.find(task => task.taskId === id);
   const { editTask } = await import("#/features/edit-task/index.js");
   for (const save of [false, true]) {
     const editing = editTask(task);
@@ -658,8 +663,8 @@ test("switching a parent to steps confirms unlinking and keeps the child definit
   t.after(() => windows.restore());
   await setupSubtasks(t, { 1: { ...record, subtasks: [2] }, 2: { name: "Stretch", pool: true } },
     [before, "    - [ ] 2 [due:: 2026-11-11]"]);
-  const childId = taskStore.tasks.find(task => task.id === 2).src.dbId;
-  const editing = editTask(taskStore.tasks[0]);
+  const childId = taskStore.occurrences.find(task => task.taskId === 2).id;
+  const editing = editTask(taskStore.occurrences[0]);
   const form = await windows.next();
   const switchType = () => form.wrapper.get('[aria-label="From steps"]').trigger("click");
   await switchType();
@@ -673,10 +678,10 @@ test("switching a parent to steps confirms unlinking and keeps the child definit
   await editing;
   assert.equal(taskStore.records.get(1).composition_mode, "steps");
   assert.deepEqual(taskStore.records.get(2), { name: "Stretch", pool: true });
-  const child = taskStore.tasks.find(task => task.id === 2);
-  assert.equal(child.src.dbId, childId);
+  const child = taskStore.occurrences.find(task => task.taskId === 2);
+  assert.equal(child.id, childId);
   assert.equal(child.date, "2026-11-11");
-  assert.equal(child.src.parent, undefined);
+  assert.equal(child.parentId, null);
   assert.ok(await Notice.last.querySelector("button").onclick());
   assert.deepEqual(taskStore.records.get(1).subtasks, [2]);
 });

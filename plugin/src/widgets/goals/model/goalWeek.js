@@ -6,10 +6,10 @@ export class GoalWeek {
   static datesByGoal(tasks) {
     const dates = new Map();
 
-    for (const task of tasks) {
-      if (!task.isDone || !task.doneOn || !task.goal) continue;
-      if (!dates.has(task.goal)) dates.set(task.goal, []);
-      dates.get(task.goal).push(task.doneOn);
+    for (const item of tasks) {
+      if (!item.isDone || !item.doneOn || !item.task.goal) continue;
+      if (!dates.has(item.task.goal)) dates.set(item.task.goal, []);
+      dates.get(item.task.goal).push(item.doneOn);
     }
 
     return dates;

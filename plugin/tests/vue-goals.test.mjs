@@ -1,5 +1,5 @@
 import "./stubs/dom.mjs";
-import { TaskDefinition } from "#/entities/task/model/taskDefinition.js";
+import { Task } from "#/entities/task/model/task.js";
 import { RecordModel } from "#/shared/lib/recordModel.js";
 import { seedTasks, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { tasks as taskTable, goals as goalTable } from "#/shared/db/tables.js";
@@ -83,7 +83,7 @@ test("deleting a linked goal asks first and preserves the task's stored key", as
     await addGoal({ key: "swim", ...record, name: "Swim again" });
     const { taskId, linkedTaskId } = await RecordModel.read(() => ({
       linkedTaskId: Goal.select({ id: goalTable.task_id }).get().id,
-      taskId: TaskDefinition.select({ id: taskTable.id }).get().id,
+      taskId: Task.select({ id: taskTable.id }).get().id,
     }));
     assert.equal(typeof taskId, "number");
     assert.equal(linkedTaskId, taskId);

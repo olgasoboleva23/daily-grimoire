@@ -3,15 +3,18 @@ import isEqual from "lodash/isEqual.js";
 import { eq } from "drizzle-orm";
 import { task_occurrences as occurrences } from "#/shared/db/index.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
-import { TaskDefinition } from "../model/taskDefinition.js";
+import { Task } from "../model/task.js";
 
 export class TaskUndo {
+  constructor(operations) { this.operations = operations; }
+
   records = new Map();
   rows = new Map();
 
   // An Undo records only the affected definitions and occurrences. External/project references
   // and later edits are rechecked in the same write that restores their previous values.
-  capture(operations, checkProject) {
+  capture(checkProject) {
+    const { operations } = this;
     const records = [...this.records].map(([id, before]) => [id, before, operations.record(id)]);
     const rows = [...this.rows].map(([id, before]) => [id, before, TaskOccurrence.find(id)]);
     const signature = row => row &&
@@ -55,7 +58,7 @@ export class TaskUndo {
 
     return async () => {
       if (done) return false;
-      const restored = await TaskDefinition.transaction(() => !done && restore());
+      const restored = await Task.transaction(() => !done && restore());
 
       if (restored) done = true;
       return restored;

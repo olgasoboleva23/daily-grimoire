@@ -65,14 +65,14 @@ export function useNotify(plugin, open) {
   const refresh = () => {
     if (!taskStore.ready) return;
     const daily = new DailyNotificationSchedule(
-      taskStore.tasks, todayYmd(), (goalStore.goals ?? []),
+      taskStore.occurrences, todayYmd(), (goalStore.goals ?? []),
     );
 
     summary(daily);
     schedule(daily);
   };
 
-  const sources = [() => taskStore.ready, () => taskStore.tasks, () => goalStore.goals];
+  const sources = [() => taskStore.ready, () => taskStore.occurrences, () => goalStore.goals];
   plugin.register(watch(sources, refresh, { immediate: true }));
   useNewDay(plugin, refresh);
 }

@@ -230,7 +230,7 @@ test("watches: the task files reload it from the plugin's store, at once, not th
   const { useTaskStore } = await import("#/entities/task/index.js");
   const taskStore = useTaskStore();
   const s = slow(), el = document.body.appendChild(document.createElement("div"));
-  const host = new VueHost(el, { view: View(), load: s.load, stores: [() => taskStore.tasks] });
+  const host = new VueHost(el, { view: View(), load: s.load, stores: [() => taskStore.occurrences] });
   host.load();
   s.loads[0].ok({ n: 1 }); await settle();
   bus.fire("dataview:metadata-change", "update", { path: "00 System/Data/Tasks/Master.md" });

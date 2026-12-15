@@ -22,9 +22,9 @@ export class Stage extends RecordModel {
     const lines = new Map();
 
     for (const task of tasks) {
-      const id = task.id;
+      const id = task.taskId;
 
-      if (!id || task.isArchived || !(task.isOpen || task.isDone)) continue;
+      if (!id || task.task.isArchived || !(task.isOpen || task.isDone)) continue;
       if (!lines.has(id) || (task.isOpen && lines.get(id).done)) {
         lines.set(id, { id, t: task, done: task.isDone });
       }

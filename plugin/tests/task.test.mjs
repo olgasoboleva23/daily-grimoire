@@ -1,62 +1,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Task, TasksPluginLine, taskChoices } from "#/entities/task/index.js";
+import { TaskOccurrence, Task, TasksPluginLine, taskChoices } from "#/entities/task/index.js";
 import { fieldsOf } from "#/entities/task/model/tasksPluginLine.js";
 
-const T = line => new Task(line);
-
-test("what a line is: its dates from the line, its own part from the record of its id", () => {
-  const rec = { name: "gym", difficulty: "medium", area: "body", daytime: "evening", goal: "workout", sticker: "fairy.webp", after: 3 };
-  const t = new Task("- [ ] 12 [repeat:: every week on Monday, Friday when done] [due:: 2026-10-28]", { id: 12 }, rec);
-  assert.equal(t.status, " ");
-  assert.ok(t.isOpen && !t.isDone && !t.isSkipped);
-  assert.equal(t.id, 12);
-  assert.equal(t.rec, rec);
-  assert.equal(t.area, "body");
-  assert.equal(t.difficulty, "medium");
-  assert.equal(t.daytime, "evening");
-  assert.equal(t.goal, "workout");
-  assert.equal(t.rule, "every week on Monday, Friday when done");
-  assert.ok(t.isRecurring && t.whenDone && !t.isBirthday && !t.isPaused);
-  assert.equal(t.date, "2026-10-28");
-  assert.equal(t.overdueDays("2026-10-30"), 2);
-  assert.equal(t.sticker, "fairy.webp");
-  assert.equal(t.text, "gym");
-  assert.equal(t.key, 12);
-  assert.equal(Task.of({ status: "x", text: "12 [completion:: 2026-10-29]", rec }).text, "gym");
-
-  const plain = T("- [x] call bank [due:: 2026-10-22] [completion:: 2026-10-21]");
-  assert.ok(plain.isDone && !plain.isRecurring);
-  assert.equal(plain.date, "2026-10-22");
-  assert.equal(plain.doneOn, "2026-10-21");
-  assert.equal(plain.area, null);
-  assert.equal(plain.difficulty, null);
-  assert.equal(plain.daytime, null);
-  assert.equal(plain.sticker, null);
-
-  assert.ok(T("- [ ] stretch [repeat:: every day]").isPaused);
-  assert.ok(T("- [ ] #area/occasions birthday [repeat:: every year] [due:: 2027-04-23]").isBirthday);
-  const skipped = T("- [-] stretch [repeat:: every 2 days when done] [due:: 2026-10-28] [cancelled:: 2026-10-28]");
-  assert.ok(skipped.isSkipped && !skipped.isOpen && !skipped.isDone);
-  assert.equal(skipped.skippedOn, "2026-10-28");
-  assert.equal(skipped.rule, "every 2 days when done");
+test("two calendar dates share one task and keep independent IDs and history", () => {
+  const task = new Task({ name: "gym", difficulty: "medium", area: "body", daytime: "evening",
+    goal: "workout", sticker: "fairy.webp", recurrence_rule: "every week on Monday, Friday when done" }, 12);
+  const first = new TaskOccurrence({ id: 31, task_id: 12, date: "2026-10-28" }, task);
+  const second = new TaskOccurrence({ id: 45, task_id: 12, date: "2026-10-30", completed_on: "2026-10-31" }, task);
+  assert.equal(first.task, second.task);
+  assert.deepEqual([first.id, second.id, first.taskId], [31, 45, 12]);
+  assert.equal(first.overdueDays("2026-10-30"), 2);
+  assert.equal(second.overdueDays("2026-10-31"), 0);
+  assert.equal(second.doneOn, "2026-10-31");
+  assert.equal(first.text, "gym");
+  assert.ok(first.isOpen && second.isDone && first.task.whenDone);
+  assert.equal(first.task.sticker, "fairy.webp");
+  assert.equal(first.task.goal, "workout");
 });
 
-test("Task.of wraps a Dataview task", () => {
-  const src = { status: "x", text: "#⭐easy walk [completion:: 2026-10-27]", path: "Tasks.md", line: 3 };
-  const t = Task.of(src);
-  assert.ok(t.isDone);
-  assert.equal(t.src, src);
-  assert.equal(t.text, "walk");
+test("the editor receives a name and the checkbox receives the stored task ID", () => {
+  const row = { date: "2026-11-04", task_id: 12 };
+  assert.equal(TasksPluginLine.format("140 шагов", row), "- [ ] 140 шагов [due:: 2026-11-04]");
+  assert.equal(TasksPluginLine.format(row.task_id, row), "- [ ] 12 [due:: 2026-11-04]");
 });
 
-test("key", () => {
-  assert.equal(T("#⭐easy #area/base Water plants [due:: 2026-10-01] [completion:: 2026-10-02]").key, "water plants");
-  // a raw file line and the task text must give the same key
-  assert.equal(T("- [ ] #⭐easy water plants [due:: 2026-10-26]").key, T("#⭐easy water plants").key);
-  assert.equal(T("  - [x] Water plants [completion:: 2026-10-02]").key, "water plants");
-  assert.equal(T("- [ ] #goal/x workout ![[mikasa.png|28]] [repeat:: every day] [due:: 2026-10-28]").key, "workout");
-  assert.equal(new Task("- [-] workout [repeat:: every day] [due:: 2026-10-28] [cancelled:: 2026-10-28]").key, "workout");
+test("task names ignore checkbox, tags, stickers and native fields", () => {
+  assert.equal(Task.nameKey("  - [x] #goal/x Workout ![[cat.png]] [repeat:: every day]"), "workout");
+  assert.equal(Task.nameKey("Water plants [due:: 2026-10-01]"), "water plants");
 });
 
 test("setDue", () => {
@@ -75,27 +46,24 @@ test("place", () => {
 });
 
 test("picks, named, unnamed", () => {
-  const t = new Task("- [ ] 7 [repeat:: every day]", null,
+  const t = new Task(
     { name: "meditate", difficulty: "easy", area: "mind", daytime: "morning", sticker: "bloom.gif" });
   assert.deepEqual(t.picks, { difficulty: "easy", area: "mind", daytime: "morning", sticker: "bloom.gif" });
   const line = "- [x] 7 [repeat:: every week on Monday when done] [due:: 2026-11-02] [completion:: 2026-11-02]";
-  const named = TasksPluginLine.withName(line, "meditate daily");
+  const [completed] = TasksPluginLine.parse(line);
+  const named = TasksPluginLine.format("meditate daily", completed.dates, completed.rule);
   assert.equal(named, "- [x] meditate daily [repeat:: every week on Monday when done] [due:: 2026-11-02] [completion:: 2026-11-02]");
-  assert.deepEqual(TasksPluginLine.fromEditor(named, 7), { name: "meditate daily", line });
-  assert.deepEqual(TasksPluginLine.fromEditor("- [ ] meditate more [due:: 2026-11-03]", 7), { name: "meditate more", line: "- [ ] 7 [due:: 2026-11-03]" });
+  const [edited] = TasksPluginLine.parse("- [ ] 140 steps [due:: 2026-11-03]");
+  assert.equal(edited.words, "140 steps");
+  assert.equal(TasksPluginLine.format(7, edited.dates), "- [ ] 7 [due:: 2026-11-03]");
 });
 
-test("named on a line without a checkbox gives the line back", () => {
-  assert.equal(TasksPluginLine.withName("just a note", "x"), "just a note");
-});
+test("resuming a task starts on the first day allowed by its rule", () => {
+  const resume = recurrence_rule => new Task({ recurrence_rule }, 7).firstDay("2026-10-27");
 
-test("pause / resume", () => {
-  const line = "- [ ] mask [repeat:: every 3 days when done] [due:: 2026-10-22]";
-  assert.equal(TasksPluginLine.pause(line), "- [ ] mask [repeat:: every 3 days when done]");
-  assert.equal(TasksPluginLine.resume(TasksPluginLine.pause(line), "2026-10-27"), "- [ ] mask [repeat:: every 3 days when done] [due:: 2026-10-27]");
-  // weekday rule: the next allowed day from today (2026-10-27 is a Tuesday)
-  assert.equal(TasksPluginLine.resume("- [ ] gym [repeat:: every week on Monday, Wednesday, Friday when done]", "2026-10-27"), "- [ ] gym [repeat:: every week on Monday, Wednesday, Friday when done] [due:: 2026-10-28]");
-  assert.equal(TasksPluginLine.resume("- [ ] code [repeat:: every week on Tuesday, Thursday]", "2026-10-27"), "- [ ] code [repeat:: every week on Tuesday, Thursday] [due:: 2026-10-27]");
+  assert.equal(resume("every 3 days when done"), "2026-10-27");
+  assert.equal(resume("every week on Monday, Wednesday, Friday when done"), "2026-10-28");
+  assert.equal(resume("every week on Tuesday, Thursday"), "2026-10-27");
 });
 
 test("backdateDone", () => {
@@ -112,23 +80,23 @@ test("backdating a weekday completion across the weekend agrees with the calenda
   const nextLine = "- [ ] 1 [repeat:: every weekday when done] [due:: 2026-12-01]";
   const doneLine = "- [x] 1 [repeat:: every weekday when done] [completion:: 2026-11-30]";
   const friday = "2026-11-27", monday = "2026-11-30";
-  const calendar = new Task(nextLine).repeatRule.datesBetween(friday, monday);
+  const calendar = new TasksPluginLine(nextLine).repeatRule.datesBetween(friday, monday);
   const [next, done] = TasksPluginLine.backdateDone(nextLine + "\n" + doneLine, friday, monday).split("\n");
 
   assert.deepEqual(calendar, [monday]);
-  assert.equal(new Task(next).fields.due, calendar[0]);
-  assert.equal(new Task(done).doneOn, friday);
+  assert.equal(new TasksPluginLine(next).fields.due, calendar[0]);
+  assert.equal(new TasksPluginLine(done).doneOn, friday);
 });
 
 test("skipLines", () => {
   const ticked = "- [ ] stretch [repeat:: every 3 days when done] [due:: 2026-10-29]\n- [x] stretch [repeat:: every 3 days when done] [due:: 2026-10-25] [completion:: 2026-10-26]";
   const skipped = TasksPluginLine.skipLines(ticked);
   assert.equal(skipped, "- [ ] stretch [repeat:: every 3 days when done] [due:: 2026-10-29]\n- [-] stretch [repeat:: every 3 days when done] [due:: 2026-10-25] [cancelled:: 2026-10-26]");
-  assert.equal(new Task(skipped.split("\n")[1]).key, new Task(ticked.split("\n")[0]).key);   // still the same task for history
+  assert.equal(new TasksPluginLine(skipped.split("\n")[1]).words, new TasksPluginLine(ticked.split("\n")[0]).words);   // still the same task for history
 });
 
 test("skipLines of a missed copy: the next one on the first day from today its rule allows, today included", () => {
-  const T = l => new Task(l);
+  const T = l => new TasksPluginLine(l).repeatRule;
   // Tasks moved "every day when done" to tomorrow and the weekday rule to the next Wednesday: from today instead
   assert.equal(TasksPluginLine.skipLines("- [ ] walk [repeat:: every day when done] [due:: 2026-11-08]\n- [x] walk [repeat:: every day when done] [due:: 2026-11-04] [completion:: 2026-11-07]", "2026-11-07"),
     "- [ ] walk [repeat:: every day when done] [due:: 2026-11-07]\n- [-] walk [repeat:: every day when done] [due:: 2026-11-04] [cancelled:: 2026-11-07]");
@@ -142,18 +110,16 @@ test("skipLines of a missed copy: the next one on the first day from today its r
   assert.equal(T("- [ ] x [repeat:: every year] [due:: 2026-11-01]").firstDay("2026-11-07"), null);
 });
 
-test("pause state, skipping and overdue are the task's own", () => {
-  const open = new Task("- [ ] walk [repeat:: every day] [due:: 2026-10-20]"), paused = new Task("- [ ] walk [repeat:: every week on Monday]");
-  assert.equal(open.isPaused, false); assert.equal(paused.isPaused, true);
-  assert.equal(TasksPluginLine.togglePause(open.line, "2026-10-28"), "- [ ] walk [repeat:: every day]");                          // pause: dates go
-  assert.equal(TasksPluginLine.togglePause(paused.line, "2026-10-28"), "- [ ] walk [repeat:: every week on Monday] [due:: 2026-11-02]"); // resume: its next day
-  assert.equal(open.canSkip, true);                                                              // a dated 🔁 one
-  assert.equal(paused.canSkip, false);
-  assert.equal(new Task("- [ ] call [due:: 2026-10-20]").canSkip, false);                              // not a repeat
-  assert.equal(open.isOverdue("2026-10-28"), true);
-  assert.equal(open.isOverdue("2026-10-20"), false);
-  assert.equal(new Task("- [x] call [due:: 2026-10-20] [completion:: 2026-10-21]").isOverdue("2026-10-28"), false);
-  assert.equal(paused.isOverdue("2026-10-28"), false);
+test("pause depends on open plans, children follow the parent's recurrence", () => {
+  const task = new Task({ name: "walk", recurrence_rule: "every day" }, 3);
+  assert.equal(task.isPaused, true);
+  task.plan = new TaskOccurrence({ id: 9, task_id: 3, date: "2026-10-20" }, task);
+  assert.equal(task.isPaused, false);
+  assert.ok(task.plan.canSkip && task.plan.isOverdue("2026-10-28"));
+  assert.equal(task.plan.isOverdue("2026-10-20"), false);
+  const child = new TaskOccurrence({ ...task.plan.record, id: 10, parent: 2 }, task);
+  assert.equal(child.rule, null);
+  assert.equal(child.canSkip, true);
 });
 
 test("taskChoices: one per task, by area, the most done first; the picks of its record", () => {
@@ -167,7 +133,7 @@ test("taskChoices: one per task, by area, the most done first; the picks of its 
     "- [ ] 2 [due:: 2026-11-01]", "- [x] 2 [completion:: 2026-09-01]",
   ].map((line, index) => {
     const id = [1, 1, 2, 2][index];
-    return new Task(line, { id }, recs[id]);
+    return new TaskOccurrence({ id: index+1, task_id: id, ...new TasksPluginLine(line).dates }, new Task(recs[id], id));
   }), new Map(Object.entries(recs).map(([id, rec]) => [Number(id), rec])),
   ["body", "base"]);
   assert.deepEqual(c.map(x => [x.id, x.name, x.area, x.done, x.last]), [
@@ -178,29 +144,23 @@ test("taskChoices: one per task, by area, the most done first; the picks of its 
   assert.deepEqual(c[1].picks, { difficulty: "medium", area: "base", daytime: "evening", sticker: "cat.png" });
 });
 
-test("an unbound numeric description stays an ordinary task name", () => {
-  const t = T("- [ ] 99 [due:: 2026-11-09]");
-  assert.equal(t.id, null);
-  assert.equal(t.text, "99");
-  assert.equal(t.key, "99");
-  assert.equal(t.goal, null);
-  assert.equal(t.sticker, null);
-  assert.deepEqual([t.area, t.difficulty, t.daytime, t.rec], [null, null, null, null]);
-  assert.equal(T("- [ ] t12x walk").id, null);   // not an id: its words lowercased are its key
-  assert.equal(T("- [ ] t12x walk").key, "t12x walk");
+test("numeric descriptions stay ordinary task names", () => {
+  assert.equal(new TasksPluginLine("- [ ] 99 [due:: 2026-11-09]").words, "99");
+  assert.equal(new TasksPluginLine("- [ ] t12x walk").words, "t12x walk");
 });
 
-test("sameAs: the same copy of a task (words, status, day), not its done copy or another day's", () => {
-  const open = new Task("- [ ] workout [repeat:: every day] [due:: 2026-10-28]");
-  assert.ok(open.sameAs(new Task("  - [ ] #⭐easy workout [repeat:: every day] [due:: 2026-10-28]")));
-  assert.ok(!open.sameAs(new Task("- [x] workout [repeat:: every day] [due:: 2026-10-28] [completion:: 2026-10-28]")));
-  assert.ok(!open.sameAs(new Task("- [ ] workout [repeat:: every day] [due:: 2026-10-29]")));
+test("an edit targets its own occurrence even if two dates match", () => {
+  const row = { id: 4, task_id: 1, date: "2026-10-28" };
+  const item = new TaskOccurrence(row, new Task({ name: "Workout" }, 1));
+  assert.ok(item.matches(row));
+  assert.ok(!item.matches({ ...row, id: 5 }));
+  assert.ok(!item.matches({ ...row, completed_on: row.date }));
+  assert.ok(!item.matches({ ...row, date: "2026-10-29" }));
 });
 
-test("Task.of a pool item (a record with pool: true): its id as the line, its record", () => {
-  const rec = { name: "take out trash", area: "base", pool: true };
-  const t = Task.of({ id: 3, pool: true, rec, path: "tasks.json" });
-  assert.equal(t.line, "- 3");
+test("a pool card shows the task name and area", () => {
+  const t = new Task({ name: "take out trash", area: "base", pool: true }, 3);
+  assert.ok(t.isPool);
   assert.equal(t.text, "take out trash");
   assert.equal(t.area, "base");
 });
@@ -210,8 +170,8 @@ test("fieldsOf reads every field, a rule with words up to its ]", () => {
     { repeat: "every week on Monday, Friday", due: "2026-11-09" });
 });
 
-test("TasksPluginLine.create: an open line with its text", () => {
-  assert.equal(TasksPluginLine.create(5), "- [ ] 5");
+test("TasksPluginLine.format: an open line with its text", () => {
+  assert.equal(TasksPluginLine.format(5, {}), "- [ ] 5");
 });
 
 test("Task.nameKey: a name's words, lowercased, spaces folded (an id-like name stays a name)", () => {

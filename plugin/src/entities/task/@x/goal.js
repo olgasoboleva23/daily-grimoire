@@ -1,1 +1,1 @@
-export { TaskDefinition } from "../model/taskDefinition.js";
+export { Task } from "../model/task.js";

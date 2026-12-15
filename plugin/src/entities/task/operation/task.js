@@ -1,4 +1,4 @@
-// Merge task records, reorder siblings and move the areas changed by Settings.
+// Read task definitions and change their calendar dates and composition in one transaction.
 import { t as tr } from "#/shared/i18n/index.js";
 import { TaskStep } from "../model/taskStep.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
@@ -8,11 +8,17 @@ import {
   goals, tasks, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import { TaskDefinition } from "../model/taskDefinition.js";
 import { Task } from "../model/task.js";
 import { TaskUndo } from "./taskUndo.js";
 import { ProjectStageTask } from "#/entities/project/@x/task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
+
+import { todayYmd } from "#/shared/lib/dates.js";
+import { TasksUnavailable } from "#/shared/host/index.js";
+import { TaskGroup } from "../model/taskGroup.js";
+import { VariantProblem } from "../model/variant.js";
+import { TasksPluginLine } from "../model/tasksPluginLine.js";
+import { changeSubtasks } from "./subtasks.js";
 
 const fields = [
   "name", "area", "difficulty", "daytime", "sticker",
@@ -20,12 +26,141 @@ const fields = [
 ];
 
 export class TaskOperations extends RecordOperations {
-  static read(select) { return TaskDefinition.read(() => select(new TaskOperations())); }
+  static read(select) { return Task.read(() => select(new TaskOperations())); }
   static transaction(change, scope = "tasks") {
-    return TaskDefinition.transaction(() => change(new TaskOperations()), scope);
+    return Task.transaction(() => change(new TaskOperations()), scope);
   }
 
-  changes = new TaskUndo();
+  changes = new TaskUndo(this);
+
+  static schedule(target, date, done = false, today = undefined) {
+    const item = target.isPool ? target : target.plan ?? target;
+
+    if (done && item.isRecurring && item.isOpen)
+      return this.complete(item, { day: date, today: today ?? todayYmd() });
+
+    return this.transaction(action => action.change(item, row => {
+      if (done) return [{ date: row.date, completed_on: date, skipped_on: null }];
+      return this.move(row, [{ date, completed_on: null, skipped_on: null }], today);
+    }));
+  }
+
+  static move(row, dates, today = undefined) {
+    const [next] = dates;
+
+    if (dates.length !== 1 || !row.date || row.completed_on || row.skipped_on
+      || !next.date || next.completed_on || next.skipped_on
+      || next.date === row.date) return dates;
+    const day = today ?? todayYmd();
+
+    return row.date > day ? dates : [next, { date: row.date, skipped_on: day }];
+  }
+
+  static unschedule(item) {
+    if (!item?.isOpen || !item.id) return false;
+    return this.transaction(action => action.change(item, () => []));
+  }
+
+  static pauseOrResume(target, today) {
+    const item = target.plan ?? target;
+
+    return this.transaction(action => action.change(item, row => {
+      if (target.isPaused) return [{ date: target.firstDay(today) ?? today }];
+      return row.date > today ? [] : [{ date: row.date, skipped_on: today }];
+    }));
+  }
+
+  static complete(target, { day = null, today = null, api = undefined, skip = false } = {}) {
+    return this.transaction(action => action.change(target, (row, rule) => {
+      const result = TasksPluginLine.toggle(row, rule, api);
+      let updated = result;
+
+      if (skip) updated = TasksPluginLine.skipLines(result, target.isOverdue(today) ? today : null);
+      else if (day) updated = TasksPluginLine.backdateDone(result, day, today);
+      return TasksPluginLine.parse(updated).map(item => item.dates);
+    }, {}, { skip }));
+  }
+
+  // Read the selected family before running the action. A panel card without a plan has
+  // only a task ID. A Pool card can create another plan even when it already has one.
+  change(target, apply, patch = {}, { expected, isProjectTask, skip = false } = {}) {
+    const task = target.task ?? target;
+    const id = task.id;
+    const occurrence = target instanceof TaskOccurrence ? target : task.isPool ? null : task.plan;
+    const family = occurrence ? this.group(occurrence.id) : [];
+    const index = family.findIndex(row => row.id === occurrence?.id);
+    const row = occurrence ? family[index] : { task_id: id, date: null };
+    const record = this.record(id);
+    const changed = () => this.say(tr("planning.tasks.recordChanged"));
+
+    if (!record || !row || row.task_id !== id) return changed();
+    if (expected && !RecordOperations.matches(record, expected.record)) return changed();
+    if (occurrence) {
+      if (!occurrence.matches(row) || (row.parent == null && task.rule !==
+        (record.recurrence_rule ?? null))
+        || task.currentVariant !== new Task(record, id).currentVariant)
+        return changed();
+    } else if (!RecordOperations.matches(record, task.record) || (!record.pool &&
+      TaskOccurrence.copies(id).some(copy => !copy.completed_on && !copy.skipped_on)))
+      return changed();
+
+    const open = !row.completed_on && !row.skipped_on;
+
+    try {
+      const output = apply(row, row.parent == null ? task.rule : null);
+
+      if (record.archived && (open || output.some(r => !r.completed_on && !r.skipped_on)))
+        throw new VariantProblem(tr("planning.tasks.restoreFirst"));
+
+      const updated = new Task({ ...record, ...patch }, id);
+      const patches = {};
+      const copies = open && updated.variants.length && updated.isRecurring
+        ? TaskOccurrence.copies(id).filter(r => r.id !== row.id && r.parent == null) : [];
+      const next = open ? updated.nextVariantAfter(output, copies) : null;
+      const records = family.length > 1 || updated.record.subtasks?.length
+        ? this.allRecords() : {};
+
+      records[id] = updated.record;
+      const rotate = key => {
+        const value = new Task(records[key], key);
+
+        if (!value.variants.length) return;
+        const pos = value.variants.indexOf(value.currentVariant);
+
+        if (pos < 0) throw new VariantProblem(tr("planning.tasks.chooseVariant"));
+        patches[key] = { current_variant: value.variants[(pos + 1) % value.variants.length] };
+      };
+
+      if (next !== null) patch.current_variant = next;
+      else if (row.parent != null && open && output.some(r => r.completed_on)) rotate(id);
+      const { groups, completed } = occurrence
+        ? changeSubtasks(family, index, output, records, {
+          unlinkChildren: patch.composition_mode && record.subtasks?.length
+            && !updated.record.subtasks?.length,
+          sync: "subtasks" in patch && !RecordOperations.matches(patch.subtasks, record.subtasks),
+          skip,
+        })
+        : { groups: output.map(dates => TaskGroup.fromRecord(dates, id, records)), completed: [] };
+
+      completed.forEach(rotate);
+      const saved = this.replace(family, groups);
+
+      if (Object.keys(patch).length) patches[id] = { ...patches[id], ...patch };
+      if (Object.keys(patches).length && !this.saveRecords(patches)) return false;
+      if (open) {
+        const alreadyDone = new Set(family.filter(r => r.completed_on).map(r => r.id));
+
+        for (const copy of saved)
+          if (copy.completed_on && !alreadyDone.has(copy.id))
+            this.archiveIfUnused(copy.task_id, true);
+      }
+
+      return this.changes.capture(isProjectTask);
+    } catch (error) {
+      if (!(error instanceof VariantProblem || error instanceof TasksUnavailable)) throw error;
+      return this.say(error.message);
+    }
+  }
 
   record(id) {
     const row = id && TaskOperations.show(id);
@@ -52,7 +187,7 @@ export class TaskOperations extends RecordOperations {
   }
 
   addRecord(record) {
-    const { id } = TaskDefinition.insert().values({ name: record.name })
+    const { id } = Task.insert().values({ name: record.name })
       .returning({ id: tasks.id }).get();
     this.changes.records.set(id, undefined);
     if (Object.keys(record).length > 1) this.setRecord(id, record);
@@ -85,12 +220,12 @@ export class TaskOperations extends RecordOperations {
   }
 
   canArchive(id, exceptParent = null) {
-    const record = TaskDefinition.find(id);
+    const record = Task.find(id);
 
     return record && !record.is_archived && !record.is_pool && !record.recurrence_rule
       && !this.isProjectTask(id)
       && !this.referencedBy(id).some(owner => owner !== exceptParent
-        && !TaskDefinition.find(owner).is_archived)
+        && !Task.find(owner).is_archived)
       && !TaskOccurrence.copies(id).some(row => !row.completed_on && !row.skipped_on
         && (exceptParent == null || !row.parent
           || TaskOccurrence.find(row.parent)?.task_id !== exceptParent));
@@ -160,6 +295,7 @@ export class TaskOperations extends RecordOperations {
         reusable.delete(row.id);
       }
     }
+
     for (const row of before) {
       if (!this.changes.rows.has(row.id)) this.changes.rows.set(row.id, row);
       if (reusable.has(row.id)) TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
@@ -179,19 +315,26 @@ export class TaskOperations extends RecordOperations {
     return [...saved.values()].map(id => TaskOccurrence.find(id));
   }
 
+  static calendar() {
+    return Task.read(() => ({
+      records: new Map(TaskOperations.index().map(({ id, ...record }) => [id, record])),
+      rows: TaskOccurrence.all(),
+    }));
+  }
+
   static index() {
-    return TaskDefinition.read(() => TaskOperations.#rows());
+    return Task.read(() => TaskOperations.#rows());
   }
 
   static show(id) {
-    return TaskDefinition.read(() => TaskOperations.#rows(id)[0]);
+    return Task.read(() => TaskOperations.#rows(id)[0]);
   }
 
   static #rows(id = undefined) {
     const byTask = column => id === undefined ? undefined : eq(column, id);
     const results = new Map();
 
-    const rows = TaskDefinition.select({ ...getTableColumns(tasks), goal: goals.key })
+    const rows = Task.select({ ...getTableColumns(tasks), goal: goals.key })
       .leftJoin(goals, eq(goals.task_id, tasks.id)).where(byTask(tasks.id)).orderBy(tasks.id).all();
 
     for (const row of rows) {
@@ -280,7 +423,7 @@ export class TaskOperations extends RecordOperations {
   }
 
   static saveRecord(id, record, before) {
-    if (record == null) return TaskDefinition.delete().where(eq(tasks.id, id)).run();
+    if (record == null) return Task.delete().where(eq(tasks.id, id)).run();
     const row = {};
 
     for (const field of fields) row[field] = record[field] ?? null;
@@ -296,7 +439,7 @@ export class TaskOperations extends RecordOperations {
       TaskSubtask.delete().where(eq(subtasks.task_id, id)).run();
     if (before?.steps?.length && !orderedSteps.length)
       TaskStep.delete().where(eq(steps.task_id, id)).run();
-    TaskDefinition.insert().values({ id, ...row })
+    Task.insert().values({ id, ...row })
       .onConflictDoUpdate({ target: tasks.id, set: row }).run();
 
     if (children.length && children !== before?.subtasks)
@@ -308,12 +451,11 @@ export class TaskOperations extends RecordOperations {
     return true;
   }
 
-  saveRecords = (patch, expected = null, tables = null) => {
-    if (!tables) return TaskOperations.transaction(edit => this.saveRecords(patch, expected, edit));
+  saveRecords(patch, expected = null) {
     const editsLinks = Object.values(patch).some(change => change === null || change.subtasks);
     const ids = new Set([...Object.keys(patch), ...Object.keys(expected ?? {})]);
-    const before = editsLinks ? tables.allRecords()
-      : Object.fromEntries([...ids].map(id => [id, tables.record(Number(id))]));
+    const before = editsLinks ? this.allRecords()
+      : Object.fromEntries([...ids].map(id => [id, this.record(Number(id))]));
     const all = { ...before };
 
     if (expected && Object.entries(expected).some(([id, rec]) =>
@@ -346,33 +488,33 @@ export class TaskOperations extends RecordOperations {
       }
     }
 
-    for (const key of Object.keys(patch)) tables.setRecord(Number(key), all[key], before[key]);
+    for (const key of Object.keys(patch)) this.setRecord(Number(key), all[key], before[key]);
     return true;
-  };
+  }
 
-  moveAreas = moves => {
+  static moveAreas(moves) {
     if (!moves.size) return 0;
     const cases = [...moves].map(([from, to]) => sql`when ${from} then ${to}`);
     const children = TaskSubtask.select({ id: subtasks.child_id })
       .where(eq(subtasks.task_id, tasks.id));
 
-    TaskDefinition.updateTable()
+    Task.updateTable()
       .set({ area: sql`case ${tasks.area} ${sql.join(cases, sql` `)} end` })
       .where(and(inArray(tasks.area, [...moves.keys()]), notExists(children))).run();
-    return TaskDefinition.changedRows();
-  };
+    return Task.changedRows();
+  }
 
-  reorderTasks = (siblings, t, to, after) => {
+  static reorderTasks(siblings, t, to, after) {
     const target = siblings.indexOf(to);
 
     if (target < 0) return;
     siblings.splice(target + (after ? 1 : 0), 0, t);
-    const order = siblings.map((item, position) => [item.id, { position }]);
+    const order = siblings.map((item, position) => [item.taskId, { position }]);
 
-    return this.saveRecords(Object.fromEntries(order));
-  };
+    return saveRecords(Object.fromEntries(order));
+  }
 }
 
-export const {
-  moveAreas, reorderTasks, saveRecords,
-} = new TaskOperations();
+export const { moveAreas, reorderTasks } = TaskOperations;
+
+export const saveRecords = patch => TaskOperations.transaction(action => action.saveRecords(patch));

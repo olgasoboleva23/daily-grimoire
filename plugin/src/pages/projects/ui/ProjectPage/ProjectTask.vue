@@ -9,7 +9,7 @@ import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { Menu } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
-import { TaskText, setDue } from "#/entities/task/index.js";
+import { TaskText, TaskOperations } from "#/entities/task/index.js";
 import { app, tasksApi } from "#/shared/host/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
@@ -26,7 +26,7 @@ const canTick = computed(() => !!tasksApi());
 const picker = ref(null);
 
 async function schedule(t, day) {
-  undoNotice(`📅 ${day}`, t.text, await setDue(t, day));
+  undoNotice(`📅 ${day}`, t.text, await TaskOperations.schedule(t, day));
 }
 
 function dateMenu(e) {

@@ -13,6 +13,7 @@ export class TaskGroup {
 
   static at(rows, index) {
     const nodes = new Map(rows.map(row => [row.id, new TaskGroup(row)]));
+
     for (const node of nodes.values()) nodes.get(node.row.parent)?.children.push(node);
 
     const selected = nodes.get(rows[index].id);
@@ -23,6 +24,7 @@ export class TaskGroup {
       parents.push(parent);
       parent = nodes.get(parent.row.parent);
     }
+
     return { selected, parents };
   }
 
@@ -34,6 +36,7 @@ export class TaskGroup {
       if (records[id] && !records[id].archived && !path.has(id))
         group.children.push(TaskGroup.fromRecord(dates, id, records, path));
     }
+
     return group;
   }
 

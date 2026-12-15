@@ -9,7 +9,7 @@ const settingsStore = useSettingsStore();
 export class LevelToday {
   constructor(all, day, today, log, period) {
     const total = all.filter(t => t.isDone && t.doneOn && t.doneOn <= day)
-      .reduce((sum, t) => sum + t.xp, 0);
+      .reduce((sum, t) => sum + t.task.xp, 0);
     const v = vitals({
       missed: all.filter(t => t.isOverdue(today)),
       doneToday: all.filter(t => t.doneOn === today),

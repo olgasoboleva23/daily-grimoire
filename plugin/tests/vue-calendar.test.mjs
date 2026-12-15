@@ -1,8 +1,10 @@
 import "./stubs/dom.mjs";
+import { fixtureCatalog, fixtureItem, fixtureOccurrences } from "./stubs/task-data.mjs";
+
 import { fixtureTaskItems, setMaster, setTaskRecords } from "./stubs/task-data.mjs";
 import { calendarTaskInfo } from "#/pages/calendar/lib/calendar.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
-import { Task, cancelPendingTaskActions } from "#/entities/task/index.js";
+import { TasksPluginLine, Task, cancelPendingTaskActions } from "#/entities/task/index.js";
 import { useProjectStore } from "#/entities/project/index.js";
 import { Platform } from "obsidian";
 import { test, before, mock } from "node:test";
@@ -41,7 +43,7 @@ before(async () => {
 
 let n = 0;
 // the store's tasks, from a readable spec (idTask)
-const task = (status, spec) => Task.of({ status, ...idTask(spec), path: "00 System/Data/Tasks/Master.md", line: n++ });
+const task = (status, spec) => fixtureItem({ status, ...idTask(spec), path: "00 System/Data/Tasks/Master.md", line: n++ });
 const TASKS = () => { n = 0; return [
   task(" ", "#area/body walk ![[leaf.webp]] [due:: 2026-11-04]"),
   task(" ", "#area/body #time/morning stretch [repeat:: every day] [due:: 2026-11-04]"),
@@ -58,7 +60,7 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
     state: st, today: TODAY, days, base: state.baseDate(st, TODAY), view: st.view,
     get shown() { return { repeats: st.showRepeats, done: st.showDone, skipped: st.showSkipped }; },
     everything: null, TASKS: tasksApi, infos: new Map(),
-    model: new data.CalendarData({ ...source, days, today: TODAY }),
+    model: new data.CalendarData({ ...source, catalog: fixtureCatalog(source), days, today: TODAY }),
     settingsStore: { areas: [{ key: "body", label: "🌺 Body", icon: "🌺", color: "#e8609a" }], areaIcons: {}, areaMap: {}, areaColors: {} },
   });
   ctx.areas = new CalendarAreaGrouping(ctx.settingsStore);
@@ -114,7 +116,7 @@ test("week and month add open Tasks with the selected day on desktop and phone",
         assert.ok(button);
         const line = new Promise(resolve => { capture = resolve; });
         button.click();
-        const task = new Task(await line);
+        const task = new TasksPluginLine(await line);
 
         assert.equal(task.date, day);
         assert.equal(task.doneOn, doneOn);
@@ -127,7 +129,7 @@ test("week and month add open Tasks with the selected day on desktop and phone",
 
 test("a parent in the No date panel keeps its Other group and shows its role next to the name", () => {
   const records = new Map([[1, { name: "Физуха", subtasks: [2] }], [2, { name: "Тренировка" }]]);
-  const tasks = Task.occurrences(fixtureTaskItems("Master.md", "- [ ] 1"), records);
+  const tasks = fixtureOccurrences(fixtureTaskItems("Master.md", "- [ ] 1"), records);
   const { el } = mount({ taskList: "nodate" }, {}, { tasks, records, poolLines: [] });
   const panel = el.querySelector(".ui-cal__backlog-grid");
   assert.match(panel.textContent, /Other/);
@@ -140,7 +142,7 @@ test("a family keeps its occurrence order and counts a completed child even when
     [2, { name: "Тренировка · Arms" }], [3, { name: "Помыть голову" }]]);
   const lines = [`- [ ] 1 [due:: ${TODAY}]`, `    - [ ] 2 [due:: ${TODAY}]`,
     `    - [x] 3 [due:: ${TODAY}] [completion:: ${TODAY}]`];
-  const tasks = Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
+  const tasks = fixtureOccurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
   for (const phone of [false, true]) {
     Platform.isMobile = phone;
     try {
@@ -155,7 +157,7 @@ test("a family keeps its occurrence order and counts a completed child even when
       assert.equal(family.querySelector(".ui-cal__family-count").textContent.trim(), "1/2");
       family.querySelector(".ui-cal__branch input").click();
       t.mock.timers.tick(5000);
-      assert.deepEqual(ticked.map(task => task.id), [2]);
+      assert.deepEqual(ticked.map(task => task.taskId), [2]);
       await vue.nextTick();
     } finally { Platform.isMobile = false; }
   }
@@ -164,7 +166,7 @@ test("a family keeps its occurrence order and counts a completed child even when
 test("week and month show the saved steps as read-only branches of one calendar task", async t => {
   const steps = [{ id: 9, name: "Clear the table" }, { id: 3, name: "Sweep", sticker: "broom.webp" }];
   const records = new Map([[1, { name: "Kitchen", composition_mode: "steps", steps }]]);
-  const tasks = Task.occurrences(fixtureTaskItems("Master.md", `- [ ] 1 [due:: ${TODAY}]`), records);
+  const tasks = fixtureOccurrences(fixtureTaskItems("Master.md", `- [ ] 1 [due:: ${TODAY}]`), records);
   t.after(() => { Platform.isMobile = false; });
   for (const phone of [false, true]) {
     Platform.isMobile = phone;
@@ -624,7 +626,7 @@ test("phone arrows move to the next visible task in the same time group", async 
     dated("#area/body #time/evening Evening")];
   const source = { tasks, poolLines: [] };
   const { el, moved, view } = mount({ showRepeats: false }, {}, { ...source, area: "body" });
-  view.ctx.everything = new data.CalendarData({ ...source, days: view.ctx.days, today: TODAY });
+  view.ctx.everything = new data.CalendarData({ ...source, catalog: fixtureCatalog(source), days: view.ctx.days, today: TODAY });
   const up = "Move up one row", down = "Move down one row";
   let drawer = await menu(row(el, "First"));
   assert.equal(button(drawer, up), null);
@@ -800,7 +802,7 @@ test("phone: a pool task goes on a day from the calendar; Missed completes on th
   phone(t);
   const { el, view, placed } = mount({ taskList: "pool" }, {}, {
     tasks: [task(" ", "late chore [due:: 2026-11-02]"), task(" ", "move chore [due:: 2026-11-01]")],
-    poolLines: [Task.of({ id: 900, pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
+    poolLines: [fixtureItem({ id: 900, pool: true, rec: { name: "pool chore" }, path: "Pool.md" })],
   });
   const completed = [];
   view.actions.doneOnItsDay = t => completed.push([t.text, t.date]);
@@ -873,7 +875,7 @@ test("Projects tab: a GroupCard per project with open tasks (a Done one too), a 
   await vue.nextTick();
   assert.doesNotMatch(panel.textContent, /pick venue/);
   assert.match(el.querySelector("[data-part=panel] .ui-tabs__tab--on").textContent, /^Projects · 1$/);
-  const day = mount({ date: "2026-11-10" }, {}, { tasks: taskStore.tasks, poolLines: [] });
+  const day = mount({ date: "2026-11-10" }, {}, { tasks: taskStore.occurrences, poolLines: [] });
   assert.match(day.el.querySelector(".ui-cal__task--open").textContent, /pick venue/);
   setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
 });

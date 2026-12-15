@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Task } from "#/entities/task/index.js";
+import { Task, TaskOccurrence } from "#/entities/task/index.js";
 import { GoalWeek } from "#/widgets/goals/model/goalWeek.js";
 import * as contract from "#/entities/goal/contract/goal.js";
 import { Goal } from "#/entities/goal/index.js";
@@ -47,7 +47,8 @@ test("reminders", () => {
     { text: "call 0:15 at night", goal: null },
     { text: "buy apples", goal: null },
   ];
-  const dated = tasks.map(t => ({ ...t, isOpen: true, date: "2026-11-10" }));
+  const dated = tasks.map(({ text, goal }, id) => new TaskOccurrence(
+    { task_id: id, date: "2026-11-10" }, new Task({ name: text, goal }, id)));
   assert.deepEqual(new DailyNotificationSchedule(dated, "2026-11-10", goals).reminders, [
     { at: "00:00", title: "In 30 minutes", body: "call 0:15 at night" },
     { at: "09:30", title: "In 30 minutes", body: "meeting 10:00" },
@@ -225,7 +226,7 @@ test("CycleLog.recent: the current cycle so far, then the finished ones, newest 
 });
 
 test("the morning summary: today's open tasks and the overdue ones as the calendar's Missed? counts them", async () => {
-  const t = (status, due, goal = null) => new Task(`- [${status}] t1 [due:: ${due}]`, null, { goal });
+  const t = (status, due, goal = null) => new TaskOccurrence({ date: due, completed_on: status === "x" ? due : null, skipped_on: status === "-" ? due : null }, new Task({ goal }, 1));
   const tasks = [t(" ", "2026-11-10"), t(" ", "2026-11-08"), t(" ", "2026-11-07", "workout"),
     t("-", "2026-11-06"), t("x", "2026-11-05"), t(" ", "2026-11-12")];
   assert.deepEqual(new DailyNotificationSchedule(tasks, "2026-11-10", []).dayCounts, { due: 1, overdue: 2 });   // a skipped copy isn't overdue

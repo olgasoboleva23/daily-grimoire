@@ -1,12 +1,10 @@
 // Tasks generates the next repeat only when a closed child also finishes the parent.
 import { TaskGroup } from "../model/taskGroup.js";
 import { TasksPluginLine } from "../model/tasksPluginLine.js";
-import { MASTER } from "#/shared/config/paths.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 
 function closeParent(parent, outcome, rule) {
-  const line = TasksPluginLine.format(parent.taskId, parent.row, rule);
-  const toggled = TasksPluginLine.toggle(line, parent.taskId, MASTER);
+  const toggled = TasksPluginLine.toggle(parent.row, rule);
   const done = TasksPluginLine.parse(toggled).find(t => t.isDone);
   const today = done?.doneOn ?? todayYmd();
   let result = toggled;
@@ -31,7 +29,6 @@ export function changeSubtasks(rows, index, updated, records, { sync, skip, unli
       detached.push(...group.children.flatMap(child => child.history()));
       return [];
     }
-
 
     const finishes = updates.some(row => row.completed_on || row.skipped_on);
     const moved = !nextRepeat && updates.some(row => row.skipped_on)

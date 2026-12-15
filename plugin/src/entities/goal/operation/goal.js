@@ -5,7 +5,7 @@ import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ok } from "#/shared/lib/check.js";
 import { nextPosition, goals, tasks } from "#/shared/db/index.js";
 import * as contract from "../contract/goal.js";
-import { TaskDefinition } from "#/entities/task/@x/goal.js";
+import { Task } from "#/entities/task/@x/goal.js";
 import { Goal } from "../model/goal.js";
 
 class GoalOperations extends RecordOperations {
@@ -26,7 +26,7 @@ class GoalOperations extends RecordOperations {
 
       if (taskId !== undefined && taskId !== before?.taskId) {
         if (taskId != null) {
-          const available = TaskDefinition.select({ id: tasks.id })
+          const available = Task.select({ id: tasks.id })
             .where(and(eq(tasks.id, taskId), eq(tasks.is_archived, false))).get();
           const taken = Goal.select({ id: goals.id })
             .where(and(eq(goals.task_id, taskId), ne(goals.key, value.key))).get();

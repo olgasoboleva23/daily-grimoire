@@ -17,7 +17,7 @@ const props = defineProps({
 });
 const cycleStore = useCycleStore();
 const data = computed(() =>
-  new LevelToday(taskStore.tasks, props.day, props.today, cycleStore.log, cycleStore.period));
+  new LevelToday(taskStore.occurrences, props.day, props.today, cycleStore.log, cycleStore.period));
 </script>
 
 <template>

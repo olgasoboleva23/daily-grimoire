@@ -13,7 +13,7 @@ const ui = inject("ui");
 const view = { state: props.state,
   open: (key, e) => ui.go("projects", { open: key }, e) };
 provide("projects", view);
-const stageEntries = computed(() => Stage.index(taskStore.tasks, taskStore.catalog));
+const stageEntries = computed(() => Stage.index(taskStore.occurrences, taskStore.catalog));
 const open = computed(() => projectStore.projects?.has(view.state.open));
 </script>
 

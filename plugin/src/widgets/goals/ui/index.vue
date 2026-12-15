@@ -18,7 +18,7 @@ const props = defineProps({
   today: { type: String, required: true },
 });
 const goalStore = useGoalStore();
-const dates = computed(() => GoalWeek.datesByGoal(taskStore.tasks));
+const dates = computed(() => GoalWeek.datesByGoal(taskStore.occurrences));
 const goals = computed(() => (goalStore.goals ?? []).map(goal =>
   new GoalWeek(goal, dates.value.get(goal.key) ?? [], props.day, props.today)));
 </script>

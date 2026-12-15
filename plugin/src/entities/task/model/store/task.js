@@ -1,69 +1,43 @@
 import { Store } from "#/shared/lib/store.js";
 import { Task } from "../task.js";
-import { TaskDefinition } from "../taskDefinition.js";
 import { TaskOccurrence } from "../taskOccurrence.js";
 import { TaskOperations } from "../../operation/task.js";
-import { DATABASE, MASTER } from "#/shared/config/paths.js";
 
 export class TaskStore extends Store {
   constructor() {
     super({
-      state: { ready: false, masterItems: [], records: new Map(), pool: [], archived: [] },
+      state: { ready: false, records: new Map(), rows: [] },
       getters: {
-        tasks: ({ masterItems, records }) => Task.occurrences(masterItems, records),
-        catalog: state => TaskStore.catalog(state.records, state.tasks),
+        models: ({ records, rows }) => TaskStore.link(records, rows),
+        occurrences: state => state.models.occurrences,
+        catalog: state => state.models.tasks.filter(task => !task.isArchived),
+        archived: state => state.models.tasks.filter(task => task.isArchived),
+        pool: state => state.catalog.filter(task => task.isPool),
       },
     });
   }
 
   watch() {
-    TaskDefinition.watch(data => { Object.assign(this.state, data); },
-      () => { this.state.ready = false; }, () => ({
-        ...TaskStore.fromRows(TaskOperations.index()),
-        masterItems: TaskStore.occurrenceItems(TaskOccurrence.all()), ready: true,
-      }));
+    Task.watch(data => { Object.assign(this.state, data, { ready: true }); },
+      () => { this.state.ready = false; }, TaskOperations.calendar);
   }
 
-  static occurrenceItems(rows) {
-    return rows.map(row => ({
-      id: row.task_id, path: MASTER, line: row.id, dbId: row.id, parent: row.parent ?? undefined,
-      occurrence: "occ:" + row.id, row,
-    }));
-  }
+  static link(records, rows) {
+    const tasks = new Map([...records].map(([id, record]) => [id, new Task(record, id)]));
+    const occurrences = rows.map(row => new TaskOccurrence(row, tasks.get(row.task_id)))
+      .filter(item => !(item.isOpen && item.task.isArchived));
+    const planned = occurrences.filter(item => item.isOpen && item.date)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+    const offsets = new Map();
 
-  // One card per active task. A card with no open plan can be scheduled or completed directly.
-  static catalog(records, tasks) {
-    const next = new Map();
-
-    for (const task of tasks) {
-      if (!task.isOpen) continue;
-      const old = next.get(task.id);
-
-      if (!old || task.date < old.date) next.set(task.id, task);
+    for (const item of planned) {
+      item.task.plan ??= item;
+      if (!item.task.variants.length) continue;
+      item.variantOffset = offsets.get(item.taskId) ?? 0;
+      offsets.set(item.taskId, item.variantOffset + 1);
     }
 
-    const cards = [];
-
-    for (const [id, rec] of records) {
-      if (rec.archived) continue;
-      const plan = next.get(id);
-
-      cards.push(plan && !rec.pool ? plan : Task.card(id, rec, MASTER, plan));
-    }
-
-    return cards;
-  }
-
-  static fromRows(rows) {
-    const records = new Map(), pool = [], archived = [];
-
-    for (const { id, ...rec } of rows) {
-      records.set(id, rec);
-      if (rec.archived) archived.push(Task.card(id, rec, DATABASE));
-      else if (rec.pool) pool.push(Task.card(id, rec, MASTER));
-    }
-
-    return { records, pool, archived };
+    return { tasks: [...tasks.values()], occurrences };
   }
 }
 

@@ -6,4 +6,4 @@ import { todayYmd } from "#/shared/lib/dates.js";
 const taskStore = useTaskStore();
 
 export const logPurchase = (name, price) =>
-  buy(name, price, todayYmd(), () => Task.earned(taskStore.tasks));
+  buy(name, price, todayYmd(), () => Task.earned(taskStore.occurrences));

@@ -1,4 +1,6 @@
 import "./stubs/dom.mjs";
+import { activeLines } from "./stubs/task-data.mjs";
+
 import { seedTasks } from "./stubs/task-data.mjs";
 import { seedProjects } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
@@ -161,7 +163,7 @@ test("A filter that matches nothing shows UiEmpty 'No <status> projects'", () =>
 
 // the project's page
 const saved = () => projectStore.projects.get(1);
-const taskLines = () => taskStore.tasks.map(task => (task.src.parent ? "    " : "") + task.line).join("\n");
+const taskLines = () => activeLines().join("\n");
 const until = async ok => { for (let i = 0; i < 50 && !ok(); i++) await new Promise(r => setTimeout(r, 2)); };
 const stages = el => [...el.querySelectorAll(".ui-project__stage")];
 const texts = (el, sel) => [...el.querySelectorAll(sel)].map(e => e.textContent.trim());
@@ -284,7 +286,7 @@ test("+ task labels same-named tasks by project and attaches the selected ID", a
     "Проверить · Проект Б", "Проверить · Проект А", "＋ Create “Проверить” in “Проект Б”",
   ]);
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8, 10]);
-  assert.equal(taskStore.catalog.find(task => task.id === 10).date, null);
+  assert.equal(taskStore.catalog.find(task => task.id === 10).plan?.date ?? null, null);
   assert.equal(taskStore.records.get(10).difficulty, "medium");
   await Notice.last.querySelector("button").onclick();
   assert.deepEqual(saved().stages[1].tasks, [4, 5, 6, 7, 8]);

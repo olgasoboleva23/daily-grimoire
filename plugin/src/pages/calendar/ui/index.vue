@@ -28,7 +28,7 @@ const data = shallowRef(build());
 const { redraw, catchUp } = useRedraw(owner,
   () => !!root.value?.isConnected && root.value.isShown(), () => { data.value = build(); });
 owner.register(watch([
-  () => taskStore.ready, () => taskStore.tasks, () => taskStore.pool,
+  () => taskStore.ready, () => taskStore.occurrences, () => taskStore.catalog,
   () => projectStore.inProject, () => settingsStore.areaIcons, () => settingsStore.areaColors,
   () => state.date, () => state.view, () => state.area,
   () => state.showDone, () => state.showSkipped, () => state.showRepeats,
@@ -54,10 +54,10 @@ provide("calendar", view);
 function build() {
   if (!taskStore.ready) return { say: tr("planning.calendar.readingTasks") };
   const today = todayYmd(), days = shownDays(state, today);
-  const { tasks, pool: poolLines } = taskStore;
+  const { occurrences: tasks, catalog } = taskStore;
   // the data, all of it or one area's tasks and pool items
   const data = (area) => new CalendarData({
-    tasks, poolLines, catalog: taskStore.catalog, area, records: taskStore.records,
+    tasks, catalog, area,
     days, today, areaOrder: Object.keys(settingsStore.areaIcons), inProject: projectStore.inProject,
   });
   const ctx = {

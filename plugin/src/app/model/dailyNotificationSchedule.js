@@ -20,7 +20,7 @@ export class DailyNotificationSchedule {
     const out = [];
 
     for (const t of this.due) {
-      const goal = t.goal && this.goals.find(g => g.key === t.goal);
+      const goal = t.task.goal && this.goals.find(g => g.key === t.task.goal);
 
       if (goal) {
         out.push({ at: goal.remind, title: goal.name, body: goal.plan || goal.min || goal.name });

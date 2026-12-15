@@ -35,7 +35,7 @@ for (const [label, wrap] of [
   ["course", rec => new Course(rec, 1)],
   ["medicine", rec => new CourseMedicine(rec, "EX")],
   ["dish", rec => new Dish(rec, 1, new Map())],
-  ["task", rec => new Task("- [ ] 1", { id: 1 }, rec)],
+  ["task", rec => new Task(rec, 1)],
   ["market item", rec => new MarketItem(rec, 1)],
 ]) {
   test(`${label} serializes the stored record, independently of its display fields`, () => {

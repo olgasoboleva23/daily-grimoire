@@ -1,4 +1,6 @@
 import "./stubs/dom.mjs";
+import { lineOf } from "./stubs/task-data.mjs";
+
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { archiveTask, restoreTask, TaskOperations, useTaskStore } from "#/entities/task/index.js";
@@ -27,33 +29,33 @@ test("archive keeps closed history and independent plans, restore schedules a fr
     tables.replace([], fixtureGroups([...copies[0], `    ${history}`, ...copies[1], separate]));
     return true;
   });
-  const [root, child, done, , , sunday] = taskStore.tasks;
-  const ids = taskStore.tasks.map(task => task.src.dbId);
+  const [root, child, done, , , sunday] = taskStore.occurrences;
+  const ids = taskStore.occurrences.map(task => task.id);
 
   io.failing = 1;
   await assert.rejects(archiveTask(root), /disk/);
-  assert.deepEqual(taskStore.tasks.map(task => task.src.dbId), ids);
+  assert.deepEqual(taskStore.occurrences.map(task => task.id), ids);
   assert.equal(taskStore.archived.length, 0);
 
   assert.equal(await archiveTask(root), true);
-  assert.deepEqual(taskStore.tasks.map(task => [task.src.dbId, task.line]), [
-    [done.src.dbId, history], [sunday.src.dbId, separate],
+  assert.deepEqual(taskStore.occurrences.map(task => [task.id, lineOf(task)]), [
+    [done.id, history], [sunday.id, separate],
   ]);
   assert.equal(await readTaskEdit(child), null);
   const [archived] = taskStore.archived;
   assert.equal(archived.rule, "every week");
   io.failing = 1;
   await assert.rejects(restoreTask(archived, "2026-12-18"), /disk/);
-  assert.equal(taskStore.archived[0].id, root.id);
+  assert.equal(taskStore.archived[0].id, root.taskId);
   assert.equal(await restoreTask(archived, "2026-12-18"), true);
-  const newId = taskStore.tasks[0].src.dbId;
+  const newId = taskStore.occurrences[0].id;
   assert.ok(newId > Math.max(...ids));
-  assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date, task.src.parent]), [
-    [1, "2026-12-18", undefined], [2, "2026-12-18", newId], [3, "2026-12-18", newId],
-    [3, dates[0], undefined], [3, "2026-12-06", undefined],
+  assert.deepEqual(taskStore.occurrences.map(task => [task.taskId, task.date, task.parentId]), [
+    [1, "2026-12-18", null], [2, "2026-12-18", newId], [3, "2026-12-18", newId],
+    [3, dates[0], null], [3, "2026-12-06", null],
   ]);
-  assert.deepEqual(taskStore.tasks[0].variants, variants);
-  assert.equal(taskStore.tasks[0].current_variant, "Arms");
+  assert.deepEqual(taskStore.occurrences[0].task.variants, variants);
+  assert.equal(taskStore.occurrences[0].task.currentVariant, "Arms");
   assert.deepEqual(taskStore.records.get(4).subtasks, [2]);
 });
 
@@ -72,7 +74,7 @@ test("Pool-only archive restores with a date or back to Pool", async t => {
   assert.equal(taskStore.pool[0].id, 1);
   assert.equal(await archiveTask(taskStore.pool[0]), true);
   assert.equal(await restoreTask(taskStore.archived[0], "2026-12-18"), true);
-  assert.deepEqual(taskStore.tasks.map(task => [task.id, task.date]), [[1, "2026-12-18"]]);
+  assert.deepEqual(taskStore.occurrences.map(task => [task.taskId, task.date]), [[1, "2026-12-18"]]);
 });
 
 test("archiving a group protects a separately planned child and a shared child", async t => {
@@ -96,7 +98,7 @@ test("archiving a group protects a separately planned child and a shared child",
   assert.deepEqual(taskStore.archived.map(task => task.id), [1, 2]);
   assert.ok(await deleteArchived(taskStore.archived[0]));
   assert.deepEqual([...taskStore.records.keys()], [2, 3, 4, 5]);
-  assert.deepEqual(taskStore.tasks.map(t => [t.id, t.date, t.doneOn, t.src.parent]), [
-    [3, "2026-12-17", null, undefined], [2, null, "2026-12-10", undefined],
+  assert.deepEqual(taskStore.occurrences.map(t => [t.taskId, t.date, t.doneOn, t.parentId]), [
+    [3, "2026-12-17", null, null], [2, null, "2026-12-10", null],
   ]);
 });

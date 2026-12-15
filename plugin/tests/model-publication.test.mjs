@@ -6,7 +6,7 @@ import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
 import { CycleBoundary } from "#/entities/cycle/model/cycleBoundary.js";
 import { useTaskStore } from "#/entities/task/index.js";
-import { TaskDefinition } from "#/entities/task/model/taskDefinition.js";
+import { Task } from "#/entities/task/model/task.js";
 import { cycle_boundaries, tasks } from "#/shared/db/tables.js";
 import { testDatabase } from "./stubs/database.mjs";
 
@@ -77,8 +77,8 @@ test("a listener error cannot undo a durable save or prevent later listeners fro
 test("an invalid task date leaves the preceding database and task store intact", async t => {
   const { image } = await testDatabase(t);
   const before = image(), records = taskStore.records;
-  await assert.rejects(TaskDefinition.transaction(() => {
-    const { id } = TaskDefinition.insert().values({ name: "Test" }).returning({ id: tasks.id }).get();
+  await assert.rejects(Task.transaction(() => {
+    const { id } = Task.insert().values({ name: "Test" }).returning({ id: tasks.id }).get();
     TaskOccurrence.insert().values({
       task_id: id, date: "2026-02-30", position: 0,
     }).run();
@@ -86,5 +86,5 @@ test("an invalid task date leaves the preceding database and task store intact",
   }), /constraint|Failed to run/i);
   assert.equal(image(), before);
   assert.equal(taskStore.records, records);
-  assert.deepEqual(await TaskDefinition.all(), []);
+  assert.deepEqual(await Task.all(), []);
 });

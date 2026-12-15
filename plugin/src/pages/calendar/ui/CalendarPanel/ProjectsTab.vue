@@ -16,7 +16,7 @@ defineProps({ projects: { type: Array, required: true } });
         v-for="{ t } in s.entries"
         :key="t.sourceKey"
         :task="t"
-        :meta="t.date && !t.isArchived ? `📅 ${t.date}` : ''"
+        :meta="t.plan?.date && !t.isArchived ? `📅 ${t.plan?.date}` : ''"
       />
     </template>
   </GroupCard>

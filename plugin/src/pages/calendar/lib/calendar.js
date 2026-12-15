@@ -7,7 +7,7 @@ const weekdays = new Set(["mon", "tue", "wed", "thu", "fri", "sat", "sun"]);
 export const SHOWN = 8;   // No date: the first 8 until "show all"
 
 export function panelProjects(projects, tasks) {
-  const index = new Map(tasks.filter(t => t.isOpen || t.isArchived)
+  const index = new Map(tasks
     .map(t => [t.id, { id: t.id, t, done: false }]));
 
   return [...projects].filter(([, p]) => new Project(p).inCalendar).map(([key, p]) => {
@@ -49,12 +49,13 @@ export function calendarTaskInfo(t, ctx, app) {
   if (!ctx.infos.has(t)) {
     const canSkip = ctx.actions.canSkip(t);
 
-    const steps = (t.rec?.steps ?? []).map(({ id, name, sticker }) =>
-      ({ id, text: name, label: name, sticker: t.stickerUrl(sticker, app) }));
+    const task = t.task ?? t;
+    const steps = (task.record.steps ?? []).map(({ id, name, sticker }) =>
+      ({ id, text: name, label: name, sticker: task.stickerUrl(sticker, app) }));
 
     ctx.infos.set(t, { ...t.info(ctx.settingsStore, app), steps,
-      canArchive: !!t.id && !!t.rec && !t.isArchived && (t.isOpen || t.isPool),
-      archived: t.isArchived,
+      canArchive: !!task.id && !task.isArchived && !t.isDone && !t.isSkipped,
+      archived: task.isArchived,
       canSkip, canPause: t.isOpen && t.isRecurring && !!t.date, canUnplan: t.isOpen && !!t.date });
   }
 

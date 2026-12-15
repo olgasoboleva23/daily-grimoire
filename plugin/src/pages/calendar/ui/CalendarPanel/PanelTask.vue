@@ -13,14 +13,17 @@ const props = defineProps({
 });
 const view = inject("calendar"), flipped = inject("flipped"), pick = inject("pick");
 const info = computed(() => view.info(props.task));
-const parent = computed(() => !!props.task.rec?.subtasks?.length);
-const variants = computed(() => props.task.isRecurring && props.task.variants.length);
+const definition = computed(() => props.task.task ?? props.task);
+const plan = computed(() => props.task.task ? props.task : props.task.plan);
+const parent = computed(() => !!definition.value.record.subtasks?.length);
+const variants = computed(() => props.task.isRecurring && definition.value.variants.length);
 const paused = computed(() => flipped.has(info.value.key)
   ? !props.task.isPaused : props.task.isPaused);
 const resumeTitle = tr("planning.calendar.resumeHint");
 const model = computed(() => view.ctx.everything ?? view.ctx.model);
 const when = computed(() => {
-  const { date, plannedVariant } = props.task;
+  const date = plan.value?.date;
+  const plannedVariant = plan.value?.plannedVariant ?? definition.value.currentVariant;
 
   const when = date ? calendarDate(date, { day: "numeric", month: "short" })
     : tr("planning.calendar.pausedMark");
@@ -40,7 +43,7 @@ const pause = () => {
 
 <template>
   <div
-    v-if="task.isArchived"
+    v-if="definition.isArchived"
     class="ui-task-card"
     :data-area="info.area"
     :style="{ '--area': info.color }"
@@ -66,14 +69,14 @@ const pause = () => {
     :paused="task.isRecurring && paused"
   >
     <template #text>
-      <TaskText :task="variants ? { ...info, text: task.name } : info" />
-      <template v-if="variants"> · {{ task.variants.join(" ↔ ") }}</template>
+      <TaskText :task="variants ? { ...info, text: definition.name } : info" />
+      <template v-if="variants"> · {{ definition.variants.join(" ↔ ") }}</template>
       <small v-if="parent">{{ tr("planning.calendar.compositeTask") }}</small>
     </template>
     <template v-if="task.isRecurring" #meta>
       <span v-if="meta">{{ meta }} · </span>{{ ruleText(task.rule) }} ·
-      <span :class="{ 'ui-cal__late': task.date && task.date < view.ctx.today }">{{ when }}</span>
-      · {{ model.regularHistory(task) }}
+      <span :class="{ 'ui-cal__late': plan && plan.date < view.ctx.today }">{{ when }}</span>
+      · {{ model.regularHistory(definition) }}
     </template>
     <template v-if="task.isRecurring" #extra>
       <TaskAction

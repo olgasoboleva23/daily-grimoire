@@ -15,7 +15,7 @@ const changed = () => say(tr("planning.tasks.taskChanged"));
 export const archiveChoices = task => TaskOperations.read(tables => {
   const eligible = [], kept = [];
 
-  for (const id of task.rec.subtasks ?? []) {
+  for (const id of task.record.subtasks ?? []) {
     const child = tables.record(id);
 
     if (!child || child.archived) continue;
@@ -26,10 +26,11 @@ export const archiveChoices = task => TaskOperations.read(tables => {
   return { eligible, kept };
 });
 
-export const archiveTask = (t, children = []) => TaskOperations.transaction(tables => {
+export const archiveTask = (target, children = []) => TaskOperations.transaction(tables => {
+  const t = target.task ?? target;
   const record = tables.record(t.id);
 
-  if (!record || record.archived || !RecordOperations.matches(record, t.rec)) return changed();
+  if (!record || record.archived || !RecordOperations.matches(record, t.record)) return changed();
   for (const root of TaskOccurrence.copies(t.id)) {
     if (root.completed_on || root.skipped_on) continue;
     const family = tables.descendants(root.id);
@@ -50,7 +51,7 @@ export const archiveTask = (t, children = []) => TaskOperations.transaction(tabl
 export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
 
-  if (!record?.archived || !RecordOperations.matches(record, t.rec)) return changed();
+  if (!record?.archived || !RecordOperations.matches(record, t.record)) return changed();
   if (date !== null && !isDate(date)) return say(tr("planning.tasks.chooseDay"));
   const { archived, ...restored } = record;
 
@@ -62,7 +63,7 @@ export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
 export const deleteArchived = t => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
 
-  if (!record?.archived || !RecordOperations.matches(record, t.rec)) return changed();
+  if (!record?.archived || !RecordOperations.matches(record, t.record)) return changed();
   for (const row of TaskOccurrence.copies(t.id))
     TaskOccurrence.updateTable().set({ parent: null }).where(eq(occurrences.parent, row.id)).run();
   TaskOccurrence.delete().where(eq(occurrences.task_id, t.id)).run();

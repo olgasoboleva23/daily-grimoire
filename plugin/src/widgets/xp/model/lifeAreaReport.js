@@ -16,9 +16,9 @@ export class LifeAreaReport {
       .filter(t => t.isDone && t.doneOn && t.doneOn >= since && t.doneOn <= day);
 
     for (const t of done) {
-      const area = areaMap[t.area];
+      const area = areaMap[t.task.area];
 
-      if (area) scores[area] += t.xp;
+      if (area) scores[area] += t.task.xp;
     }
 
     this.scores = scores;

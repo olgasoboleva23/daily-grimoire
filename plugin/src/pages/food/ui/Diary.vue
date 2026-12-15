@@ -73,7 +73,7 @@ const training = computed(() => {
   const id = d.value.taskId;
 
   if (!id) return null;
-  const done = taskStore.tasks.filter(t => t.id === id && t.isDone);
+  const done = taskStore.occurrences.filter(t => t.taskId === id && t.isDone);
 
   const name = taskStore.records.get(id)?.name ?? String(id);
 

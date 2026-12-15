@@ -1,21 +1,23 @@
-import { TaskOccurrence } from "#/entities/task/index.js";
-import { TasksPluginLine, Task, TaskOperations } from "#/entities/task/index.js";
+import { TasksPluginLine, Task, TaskOperations, TaskOccurrence } from "#/entities/task/index.js";
 
-export function readTaskEdit(t) {
-  return TaskOperations.read(tables => {
-    if (!t.id) return null;
-    const record = tables.record(t.id);
+export function readTaskEdit(target) {
+  const task = target.task ?? target;
+  const item = target instanceof TaskOccurrence ? target : task.isPool ? null : task.plan;
 
-    if (!record || record.archived || (t.isPool && !record.pool)) return null;
-    const task = new Task(t.line, t.src, record);
-    const row = t.src.card ? null : TaskOccurrence.find(t.src.dbId);
-    const line = row ? TasksPluginLine.format(row.task_id, row,
-      row.parent == null ? record.recurrence_rule : null) : t.line;
+  return TaskOperations.read(operations => {
+    const record = operations.record(task.id);
 
-    if (!t.src.card && (!row || !new Task(line, { id: row.task_id }).sameAs(task))) return null;
-    const preset = { ...task.picks, pool: !!record?.pool };
+    if (!record || record.archived || (target.isPool && !record.pool)) return null;
+    const current = new Task(record, task.id);
+    const row = item && TaskOccurrence.find(item.id);
 
-    if (t.isPool) preset.name = task.name;
-    return { preset, variants: t.isPool || task.isOpen, record, line: t.isPool ? null : line };
+    if (item && !item.matches(row)) return null;
+    const preset = { ...current.picks, pool: current.isPool };
+
+    if (target.isPool) preset.name = current.name;
+    const line = target.isPool ? null : TasksPluginLine.format(current.name, row ?? {},
+      row?.parent == null ? current.rule : null);
+
+    return { preset, variants: !item || item.isOpen, record, line };
   });
 }

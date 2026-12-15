@@ -1,4 +1,6 @@
 import "./stubs/dom.mjs";
+import { fixtureItem, fixtureOccurrences } from "./stubs/task-data.mjs";
+
 import { DEFAULT } from "#/pages/calendar/lib/tabState.js";
 import { CalendarAreaGrouping } from "#/pages/calendar/model/calendarAreaGrouping.js";
 import { test, before } from "node:test";
@@ -27,8 +29,9 @@ function draw(active = "Core", recs = records, paused = false) {
   const settingsStore = { areas: [], areaIcons: { body: "🌺" }, areaMap: { body: "Body" }, areaColors: {} };
   const context = (id, all, pause) => {
     const task = { id: 1, status: " ", text: line().slice(6).replace(pause ? / \[due:: [^\]]+\]/ : /$^/, ""), rec: { ...all[1], current_variant: id }, path: MASTER, line: 0 };
+    const tasks = [task, { ...task, line: 1, status: "x", text: "1 [completion:: 2026-11-09]" }].map(fixtureItem);
     return { today: DAY, TASKS: {}, settingsStore, areas: new CalendarAreaGrouping(settingsStore), infos: new Map(), records: new Map([[1, all[1]]]),
-      model: new CalendarData({ tasks: [task, { ...task, line: 1, status: "x", text: "1 [completion:: 2026-11-09]" }].map(Task.of), poolLines: [], days: [DAY], today: DAY }),
+      model: new CalendarData({ tasks, catalog: [tasks[0].task], days: [DAY], today: DAY }),
       actions: { canSkip: () => !pause } };
   };
   const state = reactive({ ...DEFAULT, recurrence: "regular" });

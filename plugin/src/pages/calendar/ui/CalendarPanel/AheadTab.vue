@@ -24,7 +24,7 @@ const months = computed(() => {
     const cards = groups.at(-1).cards;
     const day = cards.at(-1)?.task.date === t.date
       ? null : calendarDate(t.date, { day: "numeric", month: "short", weekday: "short" });
-    const area = t.isBirthday ? tr("planning.calendar.birthday") : areas.title(t.area);
+    const area = t.task.isBirthday ? tr("planning.calendar.birthday") : areas.title(t.task.area);
 
     cards.push({
       task: t, date: day && `📅 ${day}`,

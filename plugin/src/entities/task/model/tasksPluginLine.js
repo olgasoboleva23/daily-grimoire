@@ -1,5 +1,6 @@
 // The Tasks plugin exchanges a checkbox, a description and native fields with Daily Grimoire.
-import { addDays, todayYmd } from "#/shared/lib/dates.js";
+import { MASTER } from "#/shared/config/paths.js";
+import { addDays } from "#/shared/lib/dates.js";
 import { requireTasks } from "#/shared/host/index.js";
 import { RepeatRule } from "./repeatRule.js";
 
@@ -63,28 +64,9 @@ export class TasksPluginLine {
     return line;
   }
 
-  static create = text => `- [ ] ${text}`;
-
   static setDue(line, date) {
     if (!new TasksPluginLine(line).isOpen) return line;
     return withField(line, "due", date || null);
-  }
-
-  // Keep the old plan only when an open occurrence moves off a day that has already started.
-  static withMoveHistory(line, updated, today) {
-    const before = new TasksPluginLine(line);
-
-    if (!before.isOpen || !before.date || updated.includes("\n")) return updated;
-    const after = new TasksPluginLine(updated);
-
-    if (!after.isOpen || !after.date || after.date === before.date) return updated;
-
-    const movedOn = today ?? todayYmd();
-
-    if (before.date > movedOn) return updated;
-    const skipped = withField(line.replace(/^(\s*- \[) /, "$1-"), "cancelled", movedOn);
-
-    return `${updated}\n${skipped}`;
   }
 
   // Place one copy. The Tasks plugin produces the next copy when completing a recurring task.
@@ -96,35 +78,13 @@ export class TasksPluginLine {
     return done ? withField(base, "completion", date) : this.setDue(base, date);
   }
 
-  static withName(line, name) {
-    const box = line.match(ANY)?.[0];
+  static toggle(row, rule, api) {
+    const line = this.format(row.task_id, row, rule);
 
-    return box ? [`${box} ${name}`, ...line.match(FIELD) ?? []].join(" ") : line;
+    return requireTasks(api).executeToggleTaskDoneCommand(
+      row.parent == null ? line : "    " + line, MASTER,
+    );
   }
-
-  static toggle(line, id, path, api) {
-    const tasks = requireTasks(api);
-
-    if (id == null) return tasks.executeToggleTaskDoneCommand(line, path);
-    const result = tasks.executeToggleTaskDoneCommand(TasksPluginLine.withName(line, id), path);
-
-    return result.split("\n").map(raw => TasksPluginLine.withName(raw, id)).join("\n");
-  }
-
-  // Completing a recurring task in the editor returns two lines. Restore the ID on both.
-  static fromEditor(result, id) {
-    const lines = result.split("\n").filter(line => ANY.test(line));
-
-    return { name: new TasksPluginLine(lines[0]).words, line: lines.map(line => TasksPluginLine.withName(line, id)).join("\n") };
-  }
-
-  static pause = line => withField(line, "due", null);
-
-  static resume = (line, today) =>
-    withField(this.pause(line), "due", new TasksPluginLine(line).repeatRule?.firstDay(today) ?? today);
-
-  static togglePause = (line, today) =>
-    !new TasksPluginLine(line).date ? this.resume(line, today) : this.pause(line);
 
   // Move completion and the "when done" copy together, respecting weekly weekdays.
   static backdateDone(toggled, date, today) {

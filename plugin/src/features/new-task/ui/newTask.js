@@ -64,7 +64,7 @@ export async function newTask(stage, day = null) {
   if (!id) return null;
   if (stage) await addTaskToStage(stage.project, stage, id,
     change => { setLink = change; });
-  const name = TasksPluginLine.fromEditor(edited, id).name || found.name;
+  const name = TasksPluginLine.parse(edited)[0]?.words || found.name;
 
   undoNotice(tr("planning.tasks.created"), name, async () => {
     if (!setLink) return undo();

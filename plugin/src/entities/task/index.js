@@ -17,12 +17,7 @@ export { TaskOccurrence } from "./model/taskOccurrence.js";
 
 export { TaskOperations } from "./operation/task.js";
 
-export { editTaskLine, changeTaskLine } from "./operation/changeTaskLine.js";
-
 export { archiveChoices, archiveTask, restoreTask, deleteArchived } from "./operation/archive.js";
-
-export { placeTask, setDue, taskFromPool,
-  toggleTaskLine } from "./operation/master.js";
 
 export { moveAreas, reorderTasks, saveRecords } from "./operation/task.js";
 

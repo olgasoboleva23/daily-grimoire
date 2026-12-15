@@ -18,8 +18,8 @@ export const xpLegend = levels => levels.map(({ name, cls, max }, i) =>
 const HP_MAX = 50;
 
 export function vitals({ missed, doneToday }) {
-  const damage = missed.reduce((sum, task) => sum + 2 * task.hpStars, 0);
-  const heal = doneToday.reduce((sum, task) => sum + task.hpStars, 0);
+  const damage = missed.reduce((sum, item) => sum + 2 * item.task.hpStars, 0);
+  const heal = doneToday.reduce((sum, item) => sum + item.task.hpStars, 0);
 
   return { hp: Math.max(0, Math.min(HP_MAX, HP_MAX - damage + heal)), hpMax: HP_MAX, damage, heal };
 }

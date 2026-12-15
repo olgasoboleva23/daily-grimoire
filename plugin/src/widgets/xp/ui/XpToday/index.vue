@@ -9,7 +9,7 @@ import { XpToday } from "../../model/xpToday.js";
 const taskStore = useTaskStore();
 
 const props = defineProps({ day: { type: String, required: true } });
-const data = computed(() => new XpToday(taskStore.tasks, props.day));
+const data = computed(() => new XpToday(taskStore.occurrences, props.day));
 </script>
 
 <template>

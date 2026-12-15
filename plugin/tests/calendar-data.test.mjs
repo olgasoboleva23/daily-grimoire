@@ -1,3 +1,5 @@
+
+import { fixtureCatalog, fixtureItem, fixtureOccurrences } from "./stubs/task-data.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { weekOf } from "#/shared/lib/dates.js";
@@ -8,13 +10,14 @@ import { idTask } from "./stubs/idTask.mjs";
 
 // the store's tasks: { status, text, path, line, rec }, from a readable spec (idTask)
 let n = 0;
-const task = (status, spec) => Task.of({ status, ...idTask(spec), path: "Tasks/Master.md", line: n++ });
+const task = (status, spec) => fixtureItem({ status, ...idTask(spec), path: "Tasks/Master.md", line: n++ });
 // a pool record's item
-const poolItem = spec => { const { id, rec } = idTask(spec); return Task.of({ id, pool: true, rec, path: "tasks.json" }); };
+const poolItem = spec => { const { id, rec } = idTask(spec); return fixtureItem({ id, pool: true, rec, path: "tasks.json" }); };
 const texts = list => list.map(t => t.text);
 const TODAY = "2026-10-28";   // a Wednesday
 const AREAS = ["body", "mind", "base"];
-const data = (tasks, { poolLines = [], days = weekOf(TODAY) } = {}) => new CalendarData({ tasks, poolLines, days, today: TODAY, areaOrder: AREAS });
+const calendar = source => new CalendarData({ ...source, catalog: fixtureCatalog(source) });
+const data = (tasks, { poolLines = [], days = weekOf(TODAY) } = {}) => calendar({ tasks, poolLines, days, today: TODAY, areaOrder: AREAS });
 
 const canReorder = (a, b) => a.canReorder(b);
 
@@ -35,7 +38,7 @@ test("days: open on their date, done on their ✅ date, 🔁 repeats faded in th
   assert.ok(!Object.values(m.byDay).flat().some(e => e.t.text === "call bank"));
   assert.deepEqual(texts(m.backlog), ["plan trip"]);
   assert.deepEqual(texts(m.regulars), ["stretch", "mask"]);
-  assert.deepEqual([...m.doneBy.keys()], [m.byDay["2026-10-27"][0].t.id]);   // by id
+  assert.deepEqual([...m.doneBy.keys()], [m.byDay["2026-10-27"][0].t.taskId]);   // by id
   assert.deepEqual([...m.skipsBy.keys()], [m.regulars[0].id]);
 });
 
@@ -88,17 +91,17 @@ test("day totals and hidden counts include the children of a group once", () => 
     `    - [-] 3 [due:: ${friday}] [cancelled:: ${friday}]`,
     `- [ ] 3 [due:: ${sunday}]`,
   ];
-  const tasks = Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
+  const tasks = fixtureOccurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
   const model = data(tasks);
   const shown = { done: false, skipped: false, repeats: true };
 
   assert.deepEqual(model.dayProgress(today), { done: 2, planned: 2 });
   assert.deepEqual(model.dayLoad(today), { done: 2, total: 2, stars: 3 });
-  assert.deepEqual(model.dayParts(today, shown).done.map(e => e.t.id), [2, 3]);
+  assert.deepEqual(model.dayParts(today, shown).done.map(e => e.t.taskId), [2, 3]);
   assert.deepEqual(model.dayProgress(friday), { done: 1, planned: 2 });
-  assert.deepEqual(model.dayParts(friday, shown).skipped.map(e => e.t.id), [3]);
+  assert.deepEqual(model.dayParts(friday, shown).skipped.map(e => e.t.taskId), [3]);
   assert.deepEqual(model.dayProgress(sunday), { done: 0, planned: 1 });
-  assert.deepEqual(model.dayParts(today, { ...shown, done: true }).groups[0].rows.map(e => e.t.id),
+  assert.deepEqual(model.dayParts(today, { ...shown, done: true }).groups[0].rows.map(e => e.t.taskId),
     [1, 2, 3]);
 });
 
@@ -109,7 +112,7 @@ test("pool records become pool items with their own Task", () => {
   assert.ok(m.pool[0].isPool);
   assert.equal(m.pool[0].text, "take out trash");
   assert.equal(m.pool[0].area, "base");
-  assert.equal(m.pool[0].line, `- ${item.id}`);
+  assert.equal(m.pool[0].id, item.id);
   assert.ok(m.all.includes(m.pool[0]));   // a data-task key finds pool items too
 });
 
@@ -153,28 +156,28 @@ test("Regulars: by area, dated before paused, the most overdue first; birthdays 
 
 test("meta lines", () => {
   const m = data([task("x", "run [completion:: 2026-06-08]"), task("x", "run [completion:: 2026-05-01]"), task("-", "run [cancelled:: 2026-10-01]")]);
-  assert.equal(m.backlogMeta(task(" ", "run")), "done 2× · last Jun 8");
-  assert.equal(m.backlogMeta(task(" ", "new thing")), "");
+  assert.equal(m.backlogMeta(task(" ", "run").task), "done 2× · last Jun 8");
+  assert.equal(m.backlogMeta(task(" ", "new thing").task), "");
   assert.equal(m.poolMeta(poolItem("run")), "done 2× · last Jun 8 · 142 d ago");
-  assert.equal(m.poolMeta(task(" ", "walk")), "never done");
-  assert.equal(m.regularHistory(task(" ", "run [repeat:: every day]")), "done 2× · last Jun 8 · skipped 1×");
-  assert.equal(data([]).regularHistory(task(" ", "walk [repeat:: every day]")), "never done");
+  assert.equal(m.poolMeta(task(" ", "walk").task), "never done");
+  assert.equal(m.regularHistory(task(" ", "run [repeat:: every day]").task), "done 2× · last Jun 8 · skipped 1×");
+  assert.equal(data([]).regularHistory(task(" ", "walk [repeat:: every day]").task), "never done");
 });
 
-test("a task's key finds the same task again: by its line, after lines moved, never another task", async () => {
-  const at = (line, status, spec) => Task.of({ status, ...idTask(spec), path: "Tasks/Master.md", line });
+test("a task's key finds the same task again: by its ID, after reordering, never another task", async () => {
+  const at = (line, status, spec) => fixtureItem({ status, ...idTask(spec), path: "Tasks/Master.md", line });
   const workout = at(10, " ", "#area/body workout [due:: 2026-10-30]"), skipped = at(11, "-", "#area/body workout [due:: 2026-10-28] [cancelled:: 2026-10-28]");
   const key = workout.sourceKey;
   assert.equal(Task.findBySourceKey(key, [workout, skipped]), workout);
-  // a new task on top of the file: every line one lower
-  const moved = [at(0, " ", "new thing"), at(11, " ", "#area/body workout [due:: 2026-10-30]"), at(12, "-", "#area/body workout [due:: 2026-10-28] [cancelled:: 2026-10-28]")];
+  // inserting another task leaves occurrence IDs stable
+  const moved = [at(0, " ", "new thing"), at(10, " ", "#area/body workout [due:: 2026-10-30]"), at(11, "-", "#area/body workout [due:: 2026-10-28] [cancelled:: 2026-10-28]")];
   assert.equal(Task.findBySourceKey(key, moved), moved[1]);                 // the open one, not the skipped one with the same text
   assert.equal(Task.findBySourceKey(skipped.sourceKey, moved), moved[2]);
   // gone (deleted or renamed): nothing, rather than a neighbour
-  assert.equal(Task.findBySourceKey(key, [at(10, " ", "#area/body stretch")]), null);
+  assert.equal(Task.findBySourceKey(key, [at(15, " ", "#area/body stretch")]), null);
   // a pool item (a record, no line): by its id
   const pool = poolItem("#area/base take out trash");
-  assert.equal(Task.findBySourceKey(pool.sourceKey, [Task.of({ ...pool.src })])?.id, pool.id);
+  assert.equal(Task.findBySourceKey(pool.sourceKey, [new Task(pool.record, pool.id)])?.id, pool.id);
   assert.equal(Task.findBySourceKey(pool.sourceKey, [poolItem("dust")]), null);
   assert.equal(Task.findBySourceKey("nonsense", [workout]), null);
 });
@@ -236,7 +239,7 @@ test("Ahead: open dates after this week, ordered by date and area, including rec
 
 test("a day's parts: a nested occurrence stands under its parent on the same day, in its time group", () => {
   const lead = task(" ", "#time/evening треня [repeat:: every week] [due:: 2026-10-28]");
-  const after = t => (t.src.parent = lead.src.line, t);
+  const after = t => (t.record.parent = lead.id, t);
   const m = data([
     lead,
     task(" ", "#time/evening stretch [repeat:: every day] [due:: 2026-10-28]"),
@@ -253,7 +256,7 @@ test("a day's parts: a nested occurrence stands under its parent on the same day
 
 test("calendarTaskInfo: what a part shows of a task — its key, area, text, label, its sticker as an image, whether it can be skipped; once per draw", async () => {
   const { calendarTaskInfo } = await import("#/pages/calendar/lib/calendar.js");
-  const t = Task.of({ ...idTask("#⭐easy #area/body stretch ![[fist.webp|28]] [repeat:: every day] [due:: 2026-11-03]"), status: " ", path: "Tasks/Master.md", line: 4 });
+  const t = fixtureItem({ ...idTask("#⭐easy #area/body stretch ![[fist.webp|28]] [repeat:: every day] [due:: 2026-11-03]"), status: " ", path: "Tasks/Master.md", line: 4 });
   let lookups = 0;
   const app = {
     metadataCache: { getFirstLinkpathDest: (name, from) => (lookups++, name === "fist.webp" ? { path: `Assets/${name}` } : null) },
@@ -274,37 +277,38 @@ test("a day's open task goes before or after another only in its own group and f
   const other = task(" ", "plants [repeat:: every week] [due:: 2026-10-28]");
   const follower = task(" ", "c [due:: 2026-10-28]");
 
-  const elsewhere = Task.of({ ...task(" ", "d [due:: 2026-10-28]").src, path: "Daily Notes/2026-10-28.md" });
+  const elsewhere = task(" ", "d [due:: 2026-10-28]");
   assert.equal(canReorder(a, b), true);
   assert.equal(canReorder(morning, morning2), true);
   const oneOff = task(" ", "#time/morning coffee [due:: 2026-10-28]");
   assert.equal(canReorder(morning, oneOff), true);
   assert.equal(canReorder(a, a), false);
-  assert.equal(canReorder(a, Task.of({ ...a.src })), false);   // the same task from a later draw (by id)
+  assert.equal(canReorder(a, task(" ", "a [due:: 2026-10-28]")), false);   // the same task from a later draw (by id)
   assert.equal(canReorder(a, morning), false);
   assert.equal(canReorder(morning, evening), false);
   assert.equal(canReorder(evening, other), false);
   const withoutLead = data([a, follower]);
   assert.deepEqual(withoutLead.reorderTargets(TODAY, follower), [a]);
   assert.deepEqual(withoutLead.reorderTargets(TODAY, a), [follower]);
-  follower.src.parent = b.src.line;
+  follower.record.parent = b.id;
   const withLead = data([a, b, follower]);
   assert.deepEqual(withLead.reorderTargets(TODAY, follower), []);
   assert.deepEqual(withLead.reorderTargets(TODAY, a), [b]);
   assert.equal(canReorder(task(" ", "x #time/morning [due:: 2026-10-28]"), task(" ", "y [due:: 2026-10-28]")), false);
   assert.equal(canReorder(a, elsewhere), true);   // another file: the order is not in the line
-  assert.equal(canReorder(a, Task.of({ status: " ", text: "x [due:: 2026-10-28]", path: b.src.path, line: 99 })), false);   // no id
+  assert.equal(canReorder(a, fixtureItem({ status: " ", text: "x [due:: 2026-10-28]", line: 99 })), false);   // no id
 });
 
 test("a day's open tasks go by their record's order, those without one after, in file order", () => {
   const [a, b, c, d] = ["a", "b", "c", "d"].map(x => task(" ", `${x} [due:: 2026-10-28]`));
-  b.rec.position = 0; a.rec.position = 1;
+  b.task.record.position = 0; a.task.record.position = 1;
   assert.deepEqual(texts(data([a, c, b, d]).byDay[TODAY].map(e => e.t)), ["b", "a", "c", "d"]);
 });
 
 test("canReorder: a subtask only among its siblings (same parent)", () => {
   const parent = task(" ", "plan");
-  const sub = Task.of({ ...task(" ", "step").src, parent: parent.src.line }), sub2 = Task.of({ ...task(" ", "step 2").src, parent: parent.src.line });
+  const sub = task(" ", "step"), sub2 = task(" ", "step 2");
+  sub.record.parent = sub2.record.parent = parent.id;
   assert.equal(canReorder(sub, sub2), true);
   assert.equal(canReorder(parent, sub), false);
   assert.equal(canReorder(sub, parent), false);
@@ -315,7 +319,7 @@ test("a day's one-offs sort by time and then by their saved order", () => {
   const plain = task(" ", "plain [due:: 2026-10-28]");
   const early = task(" ", "early #time/morning [due:: 2026-10-28]");
   const early2 = task(" ", "early2 #time/morning [due:: 2026-10-28]");
-  early2.rec.position = 0;
+  early2.task.record.position = 0;
   assert.deepEqual(texts(data([late, plain, early, early2]).byDay[TODAY].map(e => e.t)), ["early2", "early", "plain", "late"]);
 });
 
@@ -332,11 +336,11 @@ test("bottom tabs list independent tasks while the calendar dates still include 
   const next = task(" ", "launch [due:: 2026-11-10]");
   const routine = task(" ", "review [repeat:: every week] [due:: 2026-10-30]");
   const pool = poolItem("plan launch");
-  const m = new CalendarData({
+  const m = calendar({
     tasks: [plan, draft, next, routine, task(" ", "buy tape"),
       task(" ", "concert [due:: 2026-11-10]"), task(" ", "walk [repeat:: every day]")],
     poolLines: [pool, poolItem("cook")], days: weekOf(TODAY), today: TODAY,
-    inProject: new Set([plan.id, draft.id, next.id, routine.id]),
+    inProject: new Set([plan.taskId, draft.taskId, next.taskId, routine.taskId]),
   });
   assert.deepEqual(texts(m.backlog), ["buy tape"]);
   assert.deepEqual(texts(m.ahead), ["concert"]);
@@ -349,12 +353,12 @@ test("links spanning three time groups follow the dated root regardless of input
   const head = task(" ", `#time/evening workout [due:: ${TODAY}]`);
   const middle = task(" ", `wash [due:: ${TODAY}]`);
   const last = task(" ", `#time/morning dry [due:: ${TODAY}]`);
-  middle.src.parent = head.src.line;
-  last.src.parent = middle.src.line;
+  middle.record.parent = head.id;
+  last.record.parent = middle.id;
   const model = data([last, middle, head]);
   const parts = model.dayParts(TODAY, { repeats: true, done: true });
   assert.deepEqual(parts.groups.map(g => g.time), ["evening"]);
-  assert.deepEqual(parts.groups[0].rows.map(row => row.t.id), [head.id, middle.id, last.id]);
+  assert.deepEqual(parts.groups[0].rows.map(row => row.t.taskId), [head.taskId, middle.taskId, last.taskId]);
 });
 
 test("a Friday projection shows its children, while Sunday's independent copy has no parent", () => {
@@ -363,19 +367,20 @@ test("a Friday projection shows its children, while Sunday's independent copy ha
     [2, { name: "Тренировка", area: "body" }], [3, { name: "Помыть голову", position: 1 }]]);
   const lines = ["- [ ] 1 [repeat:: every week on Friday] [due:: 2026-11-13]",
     "    - [ ] 2 [due:: 2026-11-13]", "    - [ ] 3 [due:: 2026-11-13]", "- [ ] 3 [due:: 2026-11-15]"];
-  const source = { tasks: Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), recs),
+  const source = { tasks: fixtureOccurrences(fixtureTaskItems("Master.md", lines.join("\n")), recs),
     records: recs, poolLines: [], days: dates, today: dates[0] };
-  const model = new CalendarData(source);
-  const body = new CalendarData({ ...source, area: "body" });
+  const model = calendar(source);
+  const body = calendar({ ...source, area: "body" });
   for (const day of [dates[0], dates[2]]) {
     const rows = model.byDay[day];
-    assert.deepEqual(body.byDay[day].map(e => e.t.id), [2]);
-    assert.deepEqual(rows.map(e => e.t.id), [1, 2, 3]);
+    assert.deepEqual(body.byDay[day].map(e => e.t.taskId), [2]);
+    assert.deepEqual(rows.map(e => e.t.taskId), [1, 2, 3]);
     assert.equal(rows[2].follows, rows[0]);
     assert.equal(model.dayParts(day, { repeats: false }).repeats.length, 2);
     assert.equal(model.dayLoad(day).total, 2);
   }
   assert.equal(model.byDay[dates[1]][0].follows, undefined);
+  assert.equal(model.byDay[dates[2]][2].t.task, model.byDay[dates[1]][0].t.task);
   assert.equal(model.dayProgress(dates[2]).planned, 0);
 });
 
@@ -385,8 +390,8 @@ test("Training previews advance from the current variant on each projected worko
   const training = Object.freeze({ name: "Training", variants: ["Legs", "Arms", "Core"], current_variant: "Arms", area: "body" });
   const records = new Map([[1, { name: "Fitness", subtasks: [2] }], [2, training]]);
   const preview = (lines, days) => {
-    const tasks = Task.occurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
-    const model = new CalendarData({ tasks, records, poolLines: [], today, days, area: "body" });
+    const tasks = fixtureOccurrences(fixtureTaskItems("Master.md", lines.join("\n")), records);
+    const model = calendar({ tasks, records, poolLines: [], today, days, area: "body" });
     return days.map(day => model.byDay[day].map(e => e.t.text));
   };
   for (const lines of [[`- [ ] 2 ${rule}`],
