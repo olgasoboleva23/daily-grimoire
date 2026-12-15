@@ -47,7 +47,7 @@ function later(label, action) {
     @run="later(tr('planning.calendar.removingDate'), view.actions.unplan)"
   >↩</TaskAction>
   <TaskAction
-    :label="tr('common.actions.edit')"
+    :label="tr('planning.calendar.edit')"
     :title="editTitle"
     @run="edit"
   >

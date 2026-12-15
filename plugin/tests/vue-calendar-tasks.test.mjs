@@ -55,7 +55,7 @@ test("TaskRow: a day's row — checkbox in the week, 🔁 for a repeat, buttons 
   assert.doesNotMatch(ghost, /checkbox|ui-task__btns|draggable="true"/);
   const month = await openActions(TaskRow, { task: info(), kind: "open", compact: true, tick: true },
     { provide: { calendar: { ctx: { TASKS: {}, view: "month" } } } });
-  assert.match(month, /aria-label="To the calendar"/);
+  assert.match(month, /aria-label="Move"/);
   // ticking a goal's checkbox plays the goal's sound
   assert.match(html(TaskRow, { task: info({ goal: true }), kind: "open", tick: true }), /<input type="checkbox"[^>]* data-goal="true"/);
 });
@@ -66,7 +66,7 @@ test("TaskCard: a panel card, its meta line, its buttons (a pool item: pick a da
   assert.match(card, /<div class="ui-task-card__meta ui-task__content">waiting 3 d<\/div>/);
   assert.match(card, /aria-label="Task actions"/);
   const pool = await openActions(TaskCard, { task: info({ pool: true }), meta: "never done" });
-  assert.match(pool, /aria-label="To the calendar"/);
+  assert.match(pool, /aria-label="Move"/);
   assert.match(pool, /aria-label="edit pool task"/);
   assert.doesNotMatch(pool, /skip this time/);
 });

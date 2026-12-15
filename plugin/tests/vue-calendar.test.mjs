@@ -408,7 +408,7 @@ test("in the desktop month, a task keeps the month open and a hidden-task count 
   assert.equal(st.view, "week");
 });
 
-test("«To the calendar» selects a day from its date or workload and returns to the week", async () => {
+test("«Move» selects a day from its date or workload and returns to the week", async () => {
   const { el, st, placed } = mount();
   for (const [day, selector, done] of [[TODAY, ".ui-cal__num", false], ["2026-11-03", ".ui-cal__load", true]]) {
     await chooseMove(row(el, "walk"));
@@ -603,7 +603,7 @@ async function expandGroup(root, selector) {
 }
 async function chooseMove(root) {
   const actions = await menu(root);
-  const move = button(actions, "To the calendar");
+  const move = button(actions, "Move");
   if (!Platform.isMobile) assert.equal(document.activeElement, move);
   move.click();
   await vue.nextTick();
@@ -706,7 +706,7 @@ test("phone: the first tap starts a separate cancellable action for each task", 
   button(row(el, "walk"), "complete task").click();
   const write = row(el, "write");
   const actions = await menu(write);
-  button(actions, "Remove from calendar").click();
+  button(actions, "Unschedule").click();
   await vue.nextTick();
   assert.match(write.querySelector(".ui-task-undo button").getAttribute("aria-label"), /Removing the date/);
   write.querySelector(".ui-task-undo button").click();
@@ -730,7 +730,7 @@ test("removing a date on desktop starts one five-second wait", async t => {
   const { el, unplanned } = mount();
   const walk = row(el, "walk");
   await menu(walk);
-  button(walk, "Remove from calendar").click();
+  button(walk, "Unschedule").click();
   await vue.nextTick();
   assert.match(walk.textContent, /5s.*Cancel/);
   assert.deepEqual(unplanned, []);
@@ -903,6 +903,21 @@ test("Projects tab: two stages with one name both show", async () => {
   setMaster(""); setTaskRecords({}); projectStore.projects = new Map();
 });
 
+test("desktop archive menu focuses Restore and sends the selected task to the delete confirmation", async t => {
+  setTaskRecords({ 710: { name: "Body routine", area: "body", archived: true } });
+  t.after(() => setTaskRecords({}));
+  const { el, view } = mount({ taskStatus: "archived" });
+  const calls = [];
+  view.actions.removeForever = task => calls.push(task.id);
+  const archived = card(el, "Body routine");
+  const actions = await menu(archived);
+  assert.equal(document.activeElement, button(actions, "Restore"));
+  button(actions, "Delete forever").click();
+  await vue.nextTick();
+  assert.deepEqual(calls, [710]);
+  assert.equal(document.activeElement, button(archived, "Task actions"));
+});
+
 test("the lower panel keeps its selections and counts across lists, including archived projects", async t => {
   phone(t);
   setTaskRecords({
@@ -950,7 +965,10 @@ test("the lower panel keeps its selections and counts across lists, including ar
   const rows = panel.querySelectorAll(".ui-task-card");
   assert.equal(rows.length, 1);
   assert.match(rows[0].textContent, /Body routine/);
-  rows[0].querySelector("button").click();
+  const drawer = await menu(rows[0]);
+  assert.deepEqual([...drawer.querySelectorAll("small")].map(b => b.textContent), ["Restore", "Delete forever"]);
+  button(drawer, "Restore").click();
+  await vue.nextTick();
   assert.deepEqual(calls, [[710, "function"]]);
 
   toggle().click(); await vue.nextTick();
@@ -962,7 +980,8 @@ test("the lower panel keeps its selections and counts across lists, including ar
   assert.equal(pill("Projects").textContent, "Projects · 1");
   const project = panel.querySelector(".ui-cal__backlog-grid");
   assert.match(project.textContent, /Visible.*Stage.*Visible project job/);
-  project.querySelector("button").click();
+  button(await menu(project), "Restore").click();
+  await vue.nextTick();
   assert.deepEqual(calls.at(-1), [713, "function"]);
   pill("Tasks").click(); await vue.nextTick();
   assert.equal(pill("Pool").getAttribute("aria-pressed"), "true");

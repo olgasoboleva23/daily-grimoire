@@ -1,12 +1,11 @@
 <script setup>
 import { t as tr } from "#/shared/i18n/index.js";
 import { computed, inject } from "vue";
-import { TaskText } from "#/entities/task/index.js";
-import UiButton from "#/shared/ui/UiButton/index.vue";
-import { PendingTask } from "#/entities/task/index.js";
+import { TaskText, PendingTask } from "#/entities/task/index.js";
 import { calendarDate } from "../../lib/calendarDate.js";
 import { ruleText } from "../../lib/calendar.js";
 import TaskAction from "../TaskAction.vue";
+import TaskMenu from "../TaskMenu.vue";
 import TaskCard from "../TaskCard/index.vue";
 
 const props = defineProps({
@@ -42,21 +41,22 @@ const pause = () => {
 <template>
   <div
     v-if="task.isArchived"
-    class="ui-task-card ui-row ui-wrap ui-gap-m"
+    class="ui-task-card"
     :data-area="info.area"
     :style="{ '--area': info.color }"
   >
     <PendingTask :task-key="info.key">
-      <div class="ui-task-card__text ui-task__content ui-grow">
+      <div class="ui-task-card__text ui-task__content">
         <TaskText :task="info" />
         <small v-if="parent">{{ tr("planning.calendar.compositeTask") }}</small>
       </div>
-      <UiButton kind="chip" @click="view.actions.restore(task, pick)">
-        {{ tr("planning.calendar.restoreTask") }}
-      </UiButton>
-      <UiButton kind="chip" @click="view.actions.removeForever(task)">
-        {{ tr("planning.calendar.deleteForever") }}
-      </UiButton>
+      <TaskMenu :task="info" @restore="view.actions.restore(task, pick)">
+        <TaskAction
+          :title="tr('planning.calendar.deleteForever')"
+          :label="tr('planning.calendar.deleteForever')"
+          @run="view.actions.removeForever(task)"
+        >🗑️</TaskAction>
+      </TaskMenu>
     </PendingTask>
   </div>
   <TaskCard

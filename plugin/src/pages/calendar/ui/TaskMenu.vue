@@ -7,12 +7,13 @@ import UiDrawer from "#/shared/ui/UiDrawer/index.vue";
 import TaskAction from "./TaskAction.vue";
 
 const props = defineProps({ task: { type: Object, required: true } });
+defineEmits(["restore"]);
 const view = inject("calendar");
 const tabRoot = inject("tabRoot", null);
 const mobile = Platform.isMobile;
 const pick = inject("pick", null);
 const open = ref(false), trigger = ref(null), panel = ref(null);
-const moveButton = ref(null);
+const firstButton = ref(null);
 
 function close() {
   open.value = false;
@@ -71,7 +72,7 @@ watch(open, (visible, _, cleanup) => {
     root.removeEventListener("scroll", positionMenu, true);
     win.removeEventListener("resize", positionMenu);
   });
-  moveButton.value.$el.focus({ preventScroll: true });
+  firstButton.value.$el.focus({ preventScroll: true });
 }, { flush: "post" });
 
 function move() {
@@ -113,7 +114,15 @@ provide("closeTaskMenu", dismiss);
       @keydown.esc.stop.prevent="!mobile && dismiss()"
     >
       <TaskAction
-        ref="moveButton"
+        v-if="task.archived"
+        ref="firstButton"
+        :title="tr('planning.calendar.restore')"
+        :label="tr('planning.calendar.restore')"
+        @run="$emit('restore')"
+      >↩</TaskAction>
+      <TaskAction
+        v-else
+        ref="firstButton"
         :title="tr('planning.calendar.toCalendar')"
         :label="tr('planning.calendar.toCalendar')"
         @click.stop
