@@ -1,29 +1,28 @@
 // Generated from app/schema.sql by npm run db:generate.
 /* eslint-disable padding-line-between-statements -- Formatted by esbuild. */
 import { sqliteTable, integer, text, real } from "drizzle-orm/sqlite-core";
-const course_day_notes = sqliteTable("course_day_notes", {
+const course_doses = sqliteTable("course_doses", {
   id: integer().primaryKey(),
-  course_id: integer().notNull(),
+  medicine_id: integer().notNull(),
   date: text().notNull(),
-  note: text().notNull()
-});
-const course_marks = sqliteTable("course_marks", {
-  id: integer().primaryKey(),
-  course_id: integer().notNull(),
-  date: text().notNull(),
-  dose_key: text().notNull(),
-  mark: text().notNull()
+  daytime: text().notNull(),
+  mark: text()
 });
 const course_medicines = sqliteTable("course_medicines", {
   id: integer().primaryKey(),
   course_id: integer().notNull(),
   position: integer().notNull(),
   name: text().notNull(),
-  code: text(),
   dose: text(),
   meal: text(),
-  times: text({ mode: "json" }),
-  ranges: text({ mode: "json" })
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
+});
+const course_schedules = sqliteTable("course_schedules", {
+  id: integer().primaryKey(),
+  medicine_id: integer().notNull(),
+  daytime: text().notNull(),
+  day_from: integer().notNull(),
+  day_to: integer().notNull()
 });
 const cycle_boundaries = sqliteTable("cycle_boundaries", {
   id: integer().primaryKey(),
@@ -125,7 +124,6 @@ const journals = sqliteTable("journals", {
 const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
   start: text().notNull(),
-  notes: text(),
   is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const notes = sqliteTable("notes", {
@@ -137,7 +135,8 @@ const notes = sqliteTable("notes", {
   title: text(),
   text: text(),
   link: text(),
-  at: text()
+  at: text(),
+  date: text()
 });
 const preferences = sqliteTable("preferences", {
   id: integer().primaryKey(),
@@ -253,9 +252,9 @@ const weight_measurements = sqliteTable("weight_measurements", {
   kg: real().notNull()
 });
 export {
-  course_day_notes,
-  course_marks,
+  course_doses,
   course_medicines,
+  course_schedules,
   cycle_boundaries,
   dish_ingredient_alternatives,
   dish_ingredients,

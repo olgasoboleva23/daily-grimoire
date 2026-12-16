@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 11.
+-- Daily Grimoire SQLite schema, version 12.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE tasks (
@@ -257,6 +257,7 @@ CREATE TABLE notes (
   text TEXT,
   link TEXT,
   at TEXT,
+  date TEXT CHECK(date IS NULL OR date(date, '+0 days') IS date),
   CHECK(length(trim(coalesce(title,'') || coalesce(text,'') || coalesce(link,''))) > 0),
   CHECK ((owner_kind IS NULL) = (owner_id IS NULL))
 );
@@ -321,32 +322,115 @@ CREATE TABLE journal_entry_reasons (
 
 
 CREATE TABLE medication_courses (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL CHECK(date(start, '+0 days') IS start), notes TEXT,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  start TEXT NOT NULL CHECK(date(start, '+0 days') IS start),
   is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
 );
 CREATE TABLE course_medicines (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL, name TEXT NOT NULL, code TEXT, dose TEXT,
+  position INTEGER NOT NULL, name TEXT NOT NULL CHECK(length(trim(name)) > 0), dose TEXT,
   meal TEXT CHECK(meal IN ('before','after','sleep','any')),
-  times TEXT CHECK(times IS NULL OR (json_valid(times) AND json_type(times)='array')),
-  ranges TEXT CHECK(ranges IS NULL OR (json_valid(ranges) AND json_type(ranges)='array')),
-  UNIQUE(course_id, position), UNIQUE(course_id, code)
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
 );
-CREATE TABLE course_marks (
+CREATE UNIQUE INDEX course_medicine_position
+  ON course_medicines(course_id, position) WHERE is_archived = 0;
+CREATE TABLE course_schedules (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
-  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date),
-  dose_key TEXT NOT NULL, mark TEXT NOT NULL CHECK(mark IN ('✅','❌')),
-  UNIQUE(course_id, date, dose_key)
+  medicine_id INTEGER NOT NULL REFERENCES course_medicines(id) ON DELETE CASCADE,
+  daytime TEXT NOT NULL CHECK(daytime IN ('morning','day','evening','any')),
+  day_from INTEGER NOT NULL CHECK(typeof(day_from) = 'integer' AND day_from BETWEEN 1 AND 365),
+  day_to INTEGER NOT NULL CHECK(typeof(day_to) = 'integer' AND day_to BETWEEN day_from AND 365)
 );
-CREATE TABLE course_day_notes (
+CREATE INDEX course_schedule_medicine ON course_schedules(medicine_id);
+CREATE TABLE course_doses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
+  medicine_id INTEGER NOT NULL REFERENCES course_medicines(id) ON DELETE RESTRICT,
   date TEXT NOT NULL CHECK(date(date, '+0 days') IS date),
-  note TEXT NOT NULL, UNIQUE(course_id, date)
+  daytime TEXT NOT NULL CHECK(daytime IN ('morning','day','evening','any')),
+  mark TEXT CHECK(mark IN ('✅','❌')),
+  UNIQUE(medicine_id, date, daytime)
 );
 
+CREATE UNIQUE INDEX course_note ON notes(target_id)
+  WHERE target_kind = 'course' AND date IS NULL;
+CREATE UNIQUE INDEX course_daily_note ON notes(target_id, date)
+  WHERE target_kind = 'course' AND date IS NOT NULL;
+CREATE TRIGGER course_delete_notes AFTER DELETE ON medication_courses
+BEGIN
+  DELETE FROM notes WHERE target_kind = 'course' AND target_id = OLD.id;
+END;
+CREATE TRIGGER course_note_insert BEFORE INSERT ON notes
+WHEN NEW.target_kind = 'course' OR NEW.owner_kind = 'course'
+BEGIN
+  SELECT RAISE(ABORT, 'invalid course note')
+  WHERE NEW.target_kind IS NOT 'course' OR NEW.owner_kind IS NOT 'course'
+    OR NEW.owner_id IS NOT NEW.target_id
+    OR NOT EXISTS (SELECT 1 FROM medication_courses WHERE id = NEW.target_id);
+END;
+CREATE TRIGGER course_note_update BEFORE UPDATE ON notes
+WHEN NEW.target_kind = 'course' OR NEW.owner_kind = 'course'
+BEGIN
+  SELECT RAISE(ABORT, 'invalid course note')
+  WHERE NEW.target_kind IS NOT 'course' OR NEW.owner_kind IS NOT 'course'
+    OR NEW.owner_id IS NOT NEW.target_id
+    OR NOT EXISTS (SELECT 1 FROM medication_courses WHERE id = NEW.target_id);
+END;
+
+CREATE TRIGGER course_archive_medicine BEFORE UPDATE OF is_archived ON course_medicines
+WHEN NEW.is_archived = 1 AND EXISTS (SELECT 1 FROM course_schedules WHERE medicine_id = NEW.id)
+BEGIN
+  SELECT RAISE(ABORT, 'archived medicine has a schedule');
+END;
+CREATE TRIGGER course_schedule_insert AFTER INSERT ON course_schedules
+BEGIN
+  SELECT RAISE(ABORT, 'archived medicine has a schedule')
+    WHERE EXISTS (SELECT 1 FROM course_medicines WHERE id = NEW.medicine_id AND is_archived = 1);
+  SELECT RAISE(ABORT, 'overlapping medicine schedules')
+    WHERE EXISTS (SELECT 1 FROM course_schedules
+      WHERE medicine_id = NEW.medicine_id AND id <> NEW.id
+        AND (daytime = NEW.daytime OR daytime = 'any' OR NEW.daytime = 'any')
+        AND day_from <= NEW.day_to AND day_to >= NEW.day_from);
+END;
+CREATE TRIGGER course_schedule_update AFTER UPDATE ON course_schedules
+BEGIN
+  SELECT RAISE(ABORT, 'archived medicine has a schedule')
+    WHERE EXISTS (SELECT 1 FROM course_medicines WHERE id = NEW.medicine_id AND is_archived = 1);
+  SELECT RAISE(ABORT, 'overlapping medicine schedules')
+    WHERE EXISTS (SELECT 1 FROM course_schedules
+      WHERE medicine_id = NEW.medicine_id AND id <> NEW.id
+        AND (daytime = NEW.daytime OR daytime = 'any' OR NEW.daytime = 'any')
+        AND day_from <= NEW.day_to AND day_to >= NEW.day_from);
+END;
+
+-- Keep past marks independent of subsequent changes to the plan.
+CREATE VIEW course_schedule_dates AS
+  SELECT s.medicine_id, s.daytime,
+    date(c.start, '+' || (s.day_from - 1) || ' days') AS first_date,
+    date(c.start, '+' || (s.day_to - 1) || ' days') AS last_date
+  FROM course_schedules s JOIN course_medicines m ON m.id = s.medicine_id
+  JOIN medication_courses c ON c.id = m.course_id;
+CREATE TRIGGER course_dose_insert BEFORE INSERT ON course_doses
+WHEN NOT EXISTS (SELECT 1 FROM course_schedule_dates
+  WHERE medicine_id = NEW.medicine_id AND daytime = NEW.daytime
+    AND NEW.date BETWEEN first_date AND last_date)
+BEGIN
+  SELECT RAISE(ABORT, 'dose outside schedule');
+END;
+CREATE TRIGGER course_dose_update BEFORE UPDATE OF medicine_id, date, daytime ON course_doses
+WHEN NOT EXISTS (SELECT 1 FROM course_schedule_dates
+  WHERE medicine_id = NEW.medicine_id AND daytime = NEW.daytime
+    AND NEW.date BETWEEN first_date AND last_date)
+BEGIN
+  SELECT RAISE(ABORT, 'dose outside schedule');
+END;
+CREATE TRIGGER course_dose_clear AFTER UPDATE OF mark ON course_doses
+WHEN NEW.mark IS NULL AND NOT EXISTS (SELECT 1 FROM course_schedule_dates
+  WHERE medicine_id = NEW.medicine_id AND daytime = NEW.daytime
+    AND NEW.date BETWEEN first_date AND last_date)
+BEGIN
+  DELETE FROM course_doses WHERE id = NEW.id;
+END;
 
 CREATE TABLE cycle_boundaries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -381,4 +465,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 11;
+PRAGMA user_version = 12;
