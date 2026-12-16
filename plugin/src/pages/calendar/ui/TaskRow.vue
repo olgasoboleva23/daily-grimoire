@@ -9,7 +9,7 @@ import TaskMenu from "./TaskMenu.vue";
 import { computed, inject, ref, watch } from "vue";
 import { TaskText, PendingTask, pendingTasks, deferTaskAction } from "#/entities/task/index.js";
 import TaskButtons from "./TaskButtons.vue";
-import { useDragSource, useReorder } from "./drag.js";
+import { useDragSource } from "./drag.js";
 
 const props = defineProps({
   task: { type: Object, required: true },
@@ -41,12 +41,20 @@ watch(() => pending.value?.seconds, seconds => {
 const drags = computed(() => !Platform.isMobile && props.kind === "open"
   && !pendingTasks.has(key()));
 const source = useDragSource(view, key, () => props.kind === "open" ? props.day : null);
-const onto = useReorder(view, key, () => props.kind === "open" ? props.day : null);
 const sort = inject("daySort", null);
 const handle = computed(() => sort && props.sortable && live.value
   && !previewing.value && !pending.value);
 const mark = computed(() => sort?.target?.to?.sourceKey === key()
-  ? sort.target.after ? "after" : "before" : onto.mark);
+  ? sort.target.after ? "after" : "before" : null);
+
+function startDrag(event) {
+  if (event.target.closest("input, label, button:not(.ui-cal__grip), .ui-task__actions")) {
+    if (drags.value) event.preventDefault();
+    return;
+  }
+
+  if (Platform.isMobile && handle.value) sort.start(event, view.task(key()));
+}
 
 function onTick() {
   const t = view.task(key());
@@ -75,9 +83,12 @@ function onTick() {
     :draggable="drags ? 'true' : null"
     @dragstart="drags ? source.start($event) : $event.preventDefault()"
     @dragend="source.end"
-    @dragover="onto.over"
-    @dragleave="onto.leave"
-    @drop="onto.drop"
+    @pointerdown="startDrag"
+    @pointermove="sort.move"
+    @pointerup="sort.end"
+    @pointercancel="sort.cancel"
+    @lostpointercapture="sort.cancel"
+    @keydown.esc="sort.cancel"
   >
     <PendingTask :task-key="kind === 'ghost' ? null : task.key">
       <UiButton
@@ -85,13 +96,6 @@ function onTick() {
         class="ui-cal__grip"
         kind="text"
         :title="tr('planning.calendar.sortTask', { name: task.text })"
-        @pointerdown.stop.prevent="sort.start($event, view.task(task.key))"
-        @pointermove="sort.move"
-        @pointerup="sort.end"
-        @pointercancel="sort.cancel"
-        @lostpointercapture="sort.cancel"
-        @keydown.esc="sort.cancel"
-        @dragstart.stop.prevent
         @click.stop
       >
         <svg

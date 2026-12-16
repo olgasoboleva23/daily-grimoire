@@ -574,6 +574,7 @@ test("dropped onto another open task of its day and group: before or after it, b
   const { el, moved } = mount();
   const walk = row(el, "walk"), write = row(el, "write"), stretch = row(el, "stretch");
   fire(walk, "dragstart");
+  await settle();
   fire(write, "dragover", { clientY: 1 });   // the rect is 0×0 here: 1 is below its middle
   await vue.nextTick();
   assert.ok(write.classList.contains("ui-cal__task--drop-after"));
@@ -582,12 +583,34 @@ test("dropped onto another open task of its day and group: before or after it, b
   assert.ok(write.classList.contains("ui-cal__task--drop-before"));
   fire(write, "drop", { clientY: -1 });
   await vue.nextTick();
-  assert.deepEqual(moved, [["walk", "write", false, TODAY, undefined]]);
+  assert.deepEqual(moved, [["walk", "write", false, TODAY, "any"]]);
   assert.ok(!write.classList.contains("ui-cal__task--drop-before"));
   fire(walk, "dragstart");
-  fire(stretch, "dragover", { clientY: 1 });   // a 🔁 row: not its group
+  await settle();
+  fire(stretch, "dragover", { clientY: 1 });
   await vue.nextTick();
-  assert.ok(!stretch.classList.contains("ui-cal__task--drop-after"));
+  assert.ok(stretch.classList.contains("ui-cal__task--drop-after"));
+  fire(stretch, "drop", { clientY: 1 });
+  assert.deepEqual(moved.at(-1), ["walk", "stretch", true, TODAY, "morning"]);
+});
+
+test("week row drag offers all four times and can move into an empty section", async () => {
+  const { el, moved, placed } = mount();
+  const walk = row(el, "walk");
+  const day = walk.closest(".ui-cal__day");
+  const times = () => [...day.querySelectorAll(".ui-cal__daytime")].map(g => g.dataset.time);
+
+  fire(walk, "dragstart");
+  await settle();
+  assert.deepEqual(times(), ["morning", "day", "evening", "any"]);
+  const target = day.querySelector('[data-time="day"]');
+
+  fire(target, "dragover", { clientY: 100 });
+  fire(target, "drop", { clientY: 100 });
+  await settle();
+  assert.deepEqual(moved, [["walk", undefined, false, TODAY, "day"]]);
+  assert.deepEqual(placed, []);
+  assert.deepEqual(times(), ["morning", "any"]);
 });
 
 const phone = t => {
@@ -627,15 +650,16 @@ test("phone handle sorts visible roots, moves to an empty time and cancels witho
   const source = { tasks, poolLines: [] };
   const { el, moved, view } = mount({ showRepeats: false }, {}, { ...source, area: "body" });
   view.ctx.everything = new data.CalendarData({ ...source, catalog: fixtureCatalog(source), days: view.ctx.days, today: TODAY });
-  const grip = row(el, "First").querySelector(".ui-cal__grip");
+  const first = row(el, "First");
+  const grip = first.querySelector(".ui-cal__grip");
   let captured;
-  grip.setPointerCapture = id => { captured = id; };
-  grip.hasPointerCapture = id => id === captured;
-  grip.releasePointerCapture = () => { captured = null; };
-  const drag = async (y, event = "pointerup") => {
+  first.setPointerCapture = id => { captured = id; };
+  first.hasPointerCapture = id => id === captured;
+  first.releasePointerCapture = () => { captured = null; };
+  const drag = async (y, event = "pointerup", source = grip) => {
     const pointer = { pointerId: 1, button: 0, isPrimary: true, clientX: 15 };
-    fire(grip, "pointerdown", { ...pointer, clientY: 260 });
-    fire(grip, "pointermove", { ...pointer, clientY: y });
+    fire(source, "pointerdown", { ...pointer, clientY: 260 });
+    fire(first, "pointermove", { ...pointer, clientY: y });
     await vue.nextTick();
     const groups = [...el.querySelectorAll(".ui-cal__daytime")];
     assert.deepEqual(groups.map(g => g.dataset.time), ["morning", "day", "evening", "any"]);
@@ -643,12 +667,12 @@ test("phone handle sorts visible roots, moves to an empty time and cancels witho
       g.getBoundingClientRect = () => ({ left: 0, right: 320, top: i * 80, bottom: i * 80 + 80 });
     });
     row(el, "Last").getBoundingClientRect = () => ({ top: 280, height: 40 });
-    fire(grip, event, { ...pointer, clientY: y });
+    fire(first, event, { ...pointer, clientY: y });
     await vue.nextTick();
   };
   await drag(305);
   await drag(120, "pointercancel");
-  await drag(120);
+  await drag(120, "pointerup", first.querySelector(".ui-task__content"));
   assert.deepEqual(moved, [
     ["First", "Last", true, TODAY, "any"],
     ["First", undefined, false, TODAY, "day"],

@@ -1,7 +1,7 @@
 <script setup>
 import { t as tr } from "#/shared/i18n/index.js";
 import { calendarDate } from "../lib/calendarDate.js";
-import { computed, inject, ref } from "vue";
+import { computed, inject } from "vue";
 import { newTask } from "#/features/new-task/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import DayFill from "./DayFill.vue";
@@ -16,7 +16,6 @@ const props = defineProps({
   allowCreate: Boolean,
 });
 const view = inject("calendar");
-const body = ref(null);
 const weekday = computed(() => calendarDate(props.day, { weekday: "short" }));
 const number = computed(() => Number(props.day.slice(8)));
 const head = computed(() => props.format.month
@@ -51,8 +50,8 @@ const load = computed(() => view.ctx.model.dayLoad(props.day));
       <DayRing v-if="!medal" :done="load.done" :total="load.total" />
       <span>{{ load.done }}/{{ load.total }} · ★{{ load.stars }}</span>
     </div>
-    <div ref="body" class="ui-cal__day-body">
-      <DayFill :scroll-body="body" :day="day" :clip="clip" />
+    <div class="ui-cal__day-body">
+      <DayFill :day="day" :clip="clip" />
       <slot />
     </div>
     <slot name="drop-target" />

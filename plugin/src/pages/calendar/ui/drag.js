@@ -90,47 +90,34 @@ export function useDropZone(view, day) {
   return zone;
 }
 
-// an open task of a day as a reorder target (key: its own, day: its day, none: never): `mark`
-// (before | after) while the dragged task of its group is over it, by the half it's over
-export function useReorder(view, key, day) {
-  const { drag } = view;
-  const row = reactive({ mark: null });
-  const onto = computed(() => {
-    if (!drag.task || !day() || drag.day !== day()) return false;
-    return view.actions.reorderTargets(day(), drag.task).some(t => t.sourceKey === key());
-  });
-  const half = e => {
-    const r = e.currentTarget.getBoundingClientRect();
-
-    return e.clientY > r.top + r.height / 2 ? "after" : "before";
-  };
-
-  row.over = e => {
-    if (!onto.value) return;
-    e.preventDefault();
-    row.mark = half(e);
-  };
-
-  row.leave = () => { row.mark = null; };
-
-  row.drop = e => {
-    if (!onto.value) return;
-    row.mark = null;
-    const t = take(view, e), after = half(e) === "after";
-
-    void move.play({ gain: 0.25 });
-    return view.actions.reorder(t, view.task(key()), after, day());
-  };
-
-  return row;
-}
-
-// The handle sorts one day's roots. Native row dragging between dates stays separate.
+// Desktop uses the same drag for time slots and other dates. On touch screens
+// pointer capture lets the row follow the finger inside the selected day.
 export function useDaySort(view, props) {
   const zones = new Map(), rows = new Map();
   let grip, frame;
+  const native = computed(() => {
+    const { day, task } = view.drag;
+
+    if (props.compact || day !== props.day) return null;
+    return view.ctx.model.canReorder(day, task) ? task : null;
+  });
   const sort = shallowReactive({
-    moving: null, target: null, offset: "",
+    touching: null, target: null, offset: "",
+    get moving() { return this.touching ?? (view.drag.active ? native.value : null); },
+    over(e, time) {
+      if (!native.value) return;
+      e.preventDefault();
+      sort.target = nearest(native.value, time, e.clientY);
+    },
+    leave(e) {
+      if (!e.currentTarget.contains(e.relatedTarget)) sort.target = null;
+    },
+    drop(e, time) {
+      if (!native.value) return;
+      const task = take(view, e);
+
+      return place(task, nearest(task, time, e.clientY));
+    },
     zone(time, el) { if (el) zones.set(time, el); else zones.delete(time); },
     row(entry, el) {
       if (entry.kind !== "open" || entry.follows) return;
@@ -139,17 +126,17 @@ export function useDaySort(view, props) {
     },
     start(e, task) {
       if (grip || !task || e.button !== 0 || !e.isPrimary) return;
-      const button = e.currentTarget;
-      button.setPointerCapture(e.pointerId);
-      grip = { button, task, id: e.pointerId, x: e.clientX, y: e.clientY };
+      const row = e.currentTarget;
+      row.setPointerCapture(e.pointerId);
+      grip = { row, task, id: e.pointerId, x: e.clientX, y: e.clientY };
     },
     move(e) {
       if (!grip || e.pointerId !== grip.id) return;
       if (!sort.moving) {
         if (Math.hypot(e.clientX - grip.x, e.clientY - grip.y) < 5) return;
-        sort.moving = grip.task;
+        sort.touching = grip.task;
         nextTick(track);
-      } else if (!frame) frame = grip.button.ownerDocument.defaultView.requestAnimationFrame(track);
+      } else if (!frame) frame = grip.row.ownerDocument.defaultView.requestAnimationFrame(track);
       grip.x = e.clientX;
       grip.y = e.clientY;
     },
@@ -159,19 +146,16 @@ export function useDaySort(view, props) {
       const target = task && destination(e.clientX, e.clientY);
 
       sort.cancel();
-      if (!target || (!target.to && target.time === task.dayGroup)) return;
-      const { to, after, time } = target;
-
-      return view.actions.reorder(task, to, after, props.day, time);
+      return place(task, target);
     },
     cancel(e) {
       if (!grip || (e?.pointerId != null && e.pointerId !== grip.id)) return;
-      const { button, id } = grip;
+      const { row, id } = grip;
       grip = null;
-      button.ownerDocument.defaultView.cancelAnimationFrame(frame);
+      row.ownerDocument.defaultView.cancelAnimationFrame(frame);
       frame = null;
-      if (button.hasPointerCapture(id)) button.releasePointerCapture(id);
-      sort.moving = sort.target = null;
+      if (row.hasPointerCapture(id)) row.releasePointerCapture(id);
+      sort.touching = sort.target = null;
     },
   });
 
@@ -180,30 +164,42 @@ export function useDaySort(view, props) {
       const box = el.getBoundingClientRect();
 
       if (x < box.left || x > box.right || y < box.top - 2 || y > box.bottom + 2) continue;
-      let to = null, after = false, distance = Infinity;
-
-      for (const { task, el: row } of rows.values()) {
-        if (task === sort.moving || task.dayGroup !== time) continue;
-        const rect = row.getBoundingClientRect();
-        const delta = y - (rect.top + rect.height / 2);
-
-        if (Math.abs(delta) >= distance) continue;
-        distance = Math.abs(delta);
-        to = task;
-        after = delta > 0;
-      }
-
-      return { time, to, after };
+      return nearest(sort.moving, time, y);
     }
 
     return null;
   }
 
+  function nearest(source, time, y) {
+    let to = null, after = false, distance = Infinity;
+
+    for (const { task, el } of rows.values()) {
+      if (task.id === source.id || task.dayGroup !== time) continue;
+      const rect = el.getBoundingClientRect();
+      const delta = y - (rect.top + rect.height / 2);
+
+      if (Math.abs(delta) >= distance) continue;
+      distance = Math.abs(delta);
+      to = task;
+      after = delta > 0;
+    }
+
+    return { time, to, after };
+  }
+
+  function place(task, target) {
+    if (!target || (!target.to && target.time === task.dayGroup)) return;
+    const { to, after, time } = target;
+
+    if (!Platform.isMobile) void move.play({ gain: 0.25 });
+    return view.actions.reorder(task, to, after, props.day, time);
+  }
+
   function track() {
     if (!grip || !sort.moving) return;
-    const { x, y, button } = grip;
-    const win = button.ownerDocument.defaultView;
-    const body = Platform.isMobile ? view.page : props.scrollBody;
+    const { x, y, row } = grip;
+    const win = row.ownerDocument.defaultView;
+    const body = view.page;
     const rect = body.getBoundingClientRect();
     const top = Math.max(rect.top, 0), bottom = Math.min(rect.bottom, win.innerHeight);
     const scroll = body.scrollTop;
@@ -215,6 +211,7 @@ export function useDaySort(view, props) {
     frame = body.scrollTop !== scroll ? win.requestAnimationFrame(track) : null;
   }
 
+  watch(native, task => { if (!task) sort.target = null; });
   watch(() => view.ctx, () => sort.cancel());
   onBeforeUnmount(sort.cancel);
   onDeactivated(sort.cancel);

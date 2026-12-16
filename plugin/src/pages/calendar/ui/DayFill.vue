@@ -18,7 +18,6 @@ const props = defineProps({
   day: { type: String, required: true },
   compact: { type: Boolean, default: false },
   clip: Boolean,
-  scrollBody: { type: Object, default: null },
 });
 defineEmits(["pick"]);
 const view = inject("calendar");
@@ -45,6 +44,9 @@ const groups = computed(() => parts.value.groups.map(({ time, rows }) => {
       }"
       :data-time="group.time"
       :aria-label="LABELS[group.time]"
+      @dragover="sort.over($event, group.time)"
+      @dragleave="sort.leave"
+      @drop="sort.drop($event, group.time)"
     >
       <DaytimeArt v-if="group.time !== 'any'" :time="group.time" />
       <span v-if="!group.roots.length">{{ tr("planning.calendar.dropHere") }}</span>
@@ -62,7 +64,7 @@ const groups = computed(() => parts.value.groups.map(({ time, rows }) => {
       </DayTaskList>
     </section>
   </DayTaskList>
-  <Teleport v-if="sort.moving" :to="view.calendarEl.value">
+  <Teleport v-if="sort.touching" :to="view.calendarEl.value">
     <div
       class="ui-cal__drag-preview ui-row"
       aria-hidden="true"

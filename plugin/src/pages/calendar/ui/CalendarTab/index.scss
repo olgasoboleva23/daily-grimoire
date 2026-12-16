@@ -188,6 +188,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       display: flex;
       gap: 0;
       min-height: $tap;
+      touch-action: none;
       padding-block: $space-2xs;
       border-bottom: 0;
       border-radius: 0 $radius-m $radius-m 0;
@@ -318,7 +319,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
 
     & + & { margin-top: $space-xs; }
     &[data-time="morning"] { --daytime-wash: var(--ui-morning-wash); }
-    &[data-time="day"] { --daytime-wash: var(--ui-emphasis); }
+    &[data-time="day"] { --daytime-wash: var(--ui-secondary); }
     &[data-time="evening"] { --daytime-wash: var(--ui-secondary-strong); }
     &[data-time="any"] { --daytime-wash: var(--ui-border); }
     &--empty {
@@ -351,43 +352,23 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
     &-art-hill { fill: var(--ui-primary-soft); opacity: 0.8; }
     &-art-hill--near { fill: var(--ui-sky-start); opacity: 0.6; }
     &-art--day {
-      inset: 0;
-      width: 100%;
-      max-width: none;
-      max-height: none;
-      opacity: 1;
-      mask: none;
+      width: auto;
+      max-width: 100%;
+      max-height: $tap * 2 + $btn-m;
+      aspect-ratio: 3;
+      opacity: 0.3;
+      mask-image: linear-gradient(90deg, transparent, black(0.13) 17%, black(0.8) 57%, black(1) 95%);
       overflow: hidden;
       border-radius: inherit;
 
       &::before, &::after {
         content: "";
         position: absolute;
-        background: var(--ui-day-horizon) no-repeat;
+        inset: 0;
+        background: var(--ui-day-horizon) no-repeat right center / contain;
       }
-      &::before {
-        inset: auto 0 0;
-        width: 100%;
-        aspect-ratio: 3;
-        max-height: 100%;
-        background-size: 100% auto;
-        background-position: right bottom;
-        mask-image: linear-gradient(95deg, transparent 30%, black(0.14) 45%, black(1) 72%, black(0.65)),
-          linear-gradient(0deg, black(1), transparent 54%);
-        mask-composite: intersect;
-        opacity: 0.56;
-      }
-      &::after {
-        top: min(12%, $space-xl);
-        right: min(22%, $pill-w);
-        width: min(16%, $btn-l);
-        max-height: 86%;
-        aspect-ratio: 1;
-        background-position: 79.7% 22.1%;
-        background-size: 902% auto;
-        mask-image: radial-gradient(closest-side, black(1) 87%, transparent);
-        opacity: 0.68;
-      }
+      &::before { filter: blur($space-xs); opacity: 0.76; }
+      &::after { mask-image: linear-gradient(90deg, transparent 18%, black(1) 59%); }
     }
     &-art--morning {
       width: auto;
@@ -406,14 +387,11 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
 
   button.ui-btn.ui-cal__grip {
     @include center;
-    touch-action: none;
     user-select: none;
     width: $space-5xl;
     min-height: $space-5xl;
     flex: none;
     color: fade(var(--ui-primary-strong), 75%);
-
-    &:hover { color: var(--ui-primary-strong); }
   }
   &__task {
     &:has(> .ui-cal__grip) {
@@ -443,7 +421,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       // room for the checkbox (~16px wide, then a gap)
       // stylelint-disable-next-line declaration-property-value-disallowed-list
       &:has(> input.task-list-item-checkbox) { padding-left: 22px; }
-      > input.task-list-item-checkbox { position: absolute; left: 0; top: 1px; margin: 0; }
+      > input.task-list-item-checkbox { position: absolute; left: 0; top: 50%; translate: 0 -50%; margin: 0; }
     }
   }
   /* stickers from ![[...]] in the task text */
