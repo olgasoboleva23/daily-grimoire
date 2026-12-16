@@ -28,6 +28,7 @@ export class Preference extends RecordModel {
         this.insert().values({ kind: this.kind, key, value: encoded })
           .onConflictDoUpdate({
             target: [preferences.kind, preferences.key], set: { value: encoded },
+            setWhere: sql`${preferences.value} IS NOT excluded.value`,
           }).run();
       }
 

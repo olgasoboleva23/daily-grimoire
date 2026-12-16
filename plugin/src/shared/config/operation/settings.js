@@ -1,4 +1,3 @@
-import isEqual from "lodash/isEqual.js";
 import { DishType } from "../dishType.js";
 import { SettingsContract } from "../contract.js";
 import { Setting } from "../setting.js";
@@ -9,12 +8,11 @@ class SettingsOperations {
   }
 
   static patchConfig({ dishTypes, ...preferences }) {
-    const current = SettingsOperations.readConfig();
-    const merged = { ...current, ...preferences };
+    const merged = { ...Setting.all(), ...preferences,
+      dishTypes: Array.isArray(dishTypes) ? dishTypes : DishType.all() };
 
-    if (Array.isArray(dishTypes)) merged.dishTypes = dishTypes;
     SettingsContract.stored(merged);
-    if (!isEqual(current.dishTypes, merged.dishTypes)) DishType.replace(merged.dishTypes);
+    if (Array.isArray(dishTypes)) DishType.replace(dishTypes);
     Setting.patch(preferences);
     return merged;
   }

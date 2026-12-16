@@ -1,3 +1,4 @@
+import { database } from "#/shared/db/connection.js";
 import { DishType } from "#/shared/config/dishType.js";
 import { FinanceRule } from "#/entities/ledger/model/financeRule.js";
 import { Pomodoro } from "#/widgets/pomodoro/model/pomodoro.js";
@@ -220,6 +221,22 @@ test("dish type edits are independent, normalized, validated and saved in displa
       assert.ok(SettingsContract.update({ ...v, dishTypes: [...v.dishTypes, row] }, new Map(), settingsStore).problem);
     }
   } finally { applyConfig(); }
+});
+
+test("renaming a recipe tab changes just its name and preserves unrelated settings", async t => {
+  await testDatabase(t);
+  const first = { key: "tea", name: "Tea" }, second = { key: "cake", name: "Cake" };
+  await saveConfig({ theme: "winx", dishTypes: [first, second] });
+  await database.write(db => {
+    db.run(`CREATE TRIGGER keep_positions BEFORE UPDATE OF position ON dish_types
+      BEGIN SELECT RAISE(ABORT, 'Renaming a tab reordered tabs'); END;
+      CREATE TRIGGER keep_theme BEFORE UPDATE ON preferences WHEN OLD.key = 'theme'
+      BEGIN SELECT RAISE(ABORT, 'Renaming a tab touched the theme'); END;`);
+    return true;
+  });
+  const renamed = { ...first, name: "Hot tea" };
+  await saveConfig({ theme: "winx", dishTypes: [renamed, second] });
+  assert.deepEqual((await storedConfig()).dishTypes, [renamed, second]);
 });
 
 test("a preference key can have an independent JSON value in each kind", async t => {

@@ -1,5 +1,5 @@
 // Removing a tab leaves its key and ID available to existing recipes.
-import { and, eq, isNotNull } from "drizzle-orm";
+import { inArray, isNotNull } from "drizzle-orm";
 import { RecordModel } from "../lib/recordModel.js";
 import { dish_types } from "../db/tables.js";
 
@@ -15,24 +15,22 @@ export class DishType extends RecordModel {
 
   static replace(rows) {
     return this.write(() => {
-      // Releasing the old positions allows two tabs to swap their UNIQUE positions.
-      DishType.updateTable().set({ position: null })
-        .where(isNotNull(dish_types.position)).run();
-      for (const [position, { id, key, name, ...extra }] of rows.entries()) {
+      const stored = this.select().all();
+      const byKey = new Map(stored.map(row => [row.key, row]));
+      // Release only moved or removed tabs before assigning their unique positions.
+      const released = stored.filter(row => row.position != null
+        && rows[row.position]?.key !== row.key);
+
+      if (released.length) this.updateTable().set({ position: null })
+        .where(inArray(dish_types.id, released.map(row => row.id))).run();
+
+      // A renamed key reuses or creates its tab. Recipes keep their original key.
+      for (const [position, { id: _id, key, name, ...extra }] of rows.entries()) {
         const fields = { name, position, ...(Object.keys(extra).length && { extra }) };
+        const current = byKey.get(key);
 
-        // Renaming a key reuses or creates its tab. Recipes keep their original key.
-        if (id) {
-          const updated = DishType.updateTable().set(fields)
-            .where(and(eq(dish_types.id, id), eq(dish_types.key, key)))
-            .returning({ id: dish_types.id }).get();
-
-          if (updated) continue;
-        }
-
-        DishType.insert().values({ key, ...fields }).onConflictDoUpdate({
-          target: dish_types.key, set: fields,
-        }).run();
+        if (current) this.updateChanged(current.id, fields, current);
+        else this.insert().values({ key, ...fields }).run();
       }
 
       return true;
