@@ -19,9 +19,9 @@ definitions:
             code: { type: string }
             dose: { type: string, default: '' }
             meal: { type: string, default: any }
-            morning: { type: boolean }
-            day: { type: boolean }
-            evening: { type: boolean }
+            morning: &timeSlot { type: boolean }
+            day: *timeSlot
+            evening: *timeSlot
             ranges:
               type: [string, array]
               items:
@@ -29,8 +29,8 @@ definitions:
                 additionalProperties: false
                 required: [from, to]
                 properties:
-                  from: { type: number }
-                  to: { type: number }
+                  from: &day { type: number }
+                  to: *day
       start: &text { type: string, transform: [trim], default: '' }
       notes: *text
   date: { type: string, format: date, errorMessage: { format: app.validation.courseDate } }

@@ -4,9 +4,11 @@ import { check, parse } from "#/shared/lib/check.js";
 import { amount } from "#/shared/lib/format.js";
 import * as schema from "./weight.yaml";
 
-/** @param {unknown} json */
-export const validateRecords = json => parse(schema.records, json);
+export class WeightContract {
+  /** @param {unknown} json */
+  static validateRecords = json => parse(schema.records, json);
 
-/** @param {unknown} typed */
-export const weight = typed => check(schema.weight,
-  typeof typed === "string" || typeof typed === "number" ? amount(typed) : typed);
+  /** @param {unknown} typed */
+  static measurement = typed => check(schema.weight,
+    typeof typed === "string" || typeof typed === "number" ? amount(typed) : typed);
+}

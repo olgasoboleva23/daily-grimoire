@@ -1,7 +1,7 @@
 import { inRanges, parseRanges, rangesProblem } from "#/shared/lib/ranges.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Course, contract, CourseOperations } from "#/entities/course/index.js";
+import { Course, CourseContract, CourseOperations } from "#/entities/course/index.js";
 import { database } from "#/shared/db/connection.js";
 import { query } from "./stubs/query.mjs";
 import { markDose, setCourseArchived, setDayNote } from "#/entities/course/index.js";
@@ -108,8 +108,7 @@ test("time checkboxes: every selected time is one dose; none is one unrestricted
   ];
 
   for (const [checked, keys] of cases) {
-    const { value } = contract.course({ meds: [{ name: "Тест", ranges: "1", ...checked }] });
-    const rec = contract.courseOf(value, "2026-11-13");
+    const { value: rec } = CourseContract.create({ meds: [{ name: "Тест", ranges: "1", ...checked }] }, "2026-11-13");
     const data = new MedsSheet(new Course(rec), "2026-11-13");
 
     assert.deepEqual(data.columns.map(c => c.key), keys);
@@ -120,13 +119,13 @@ test("time checkboxes: every selected time is one dose; none is one unrestricted
 });
 
 test("course times reopen as checkboxes and keep the existing mark keys after saving", () => {
-  const values = contract.formValues(REC);
+  const values = CourseContract.formValues(REC);
 
   assert.deepEqual([values.meds[0].morning, values.meds[0].day, values.meds[0].evening],
     [false, false, false]);
   assert.deepEqual([values.meds[1].morning, values.meds[1].day, values.meds[1].evening],
     [true, false, true]);
-  const saved = contract.edited(REC, contract.course(values).value);
+  const saved = CourseContract.update(values, REC).value;
 
   assert.deepEqual(saved.meds.map(m => m.times), [[], ["morning", "evening"]]);
   const before = new MedsSheet(asCourse(REC), "2026-11-08");
@@ -137,12 +136,12 @@ test("course times reopen as checkboxes and keep the existing mark keys after sa
   for (const field of ["name", "meds", "taken"]) assert.deepEqual(foodAfter[field], foodBefore[field]);
   assert.deepEqual([foodAfter.course.start, foodAfter.course.days],
     [foodBefore.course.start, foodBefore.course.days]);
-  assert.deepEqual(contract.formValues(saved), { ...values, meds: values.meds.map(({ days: _, ...m }, i) =>
+  assert.deepEqual(CourseContract.formValues(saved), { ...values, meds: values.meds.map(({ days: _, ...m }, i) =>
     ({ ...m, times: saved.meds[i].times })) });
 });
 
-test("courseOf / edited: the window's values as a record, the marks kept through an edit", () => {
-  assert.deepEqual(contract.courseOf(contract.course({ meds: [{ name: "Мастодинон 30 капель" }] }).value, "2026-11-10"), {
+test("CourseContract.create / update: the window's values as a record, the marks kept through an edit", () => {
+  assert.deepEqual(CourseContract.create({ meds: [{ name: "Мастодинон 30 капель" }] }, "2026-11-10").value, {
     start: "2026-11-10",
     meds: [{
       name: "Мастодинон 30 капель", code: "МА", dose: "", times: [], meal: "any",
@@ -150,21 +149,21 @@ test("courseOf / edited: the window's values as a record, the marks kept through
     }],
     notes: "", marks: {}, dayNotes: {},
   });
-  const meds = contract.formValues(REC).meds.map(m => ({ ...m, dose: "3 капли" }));
-  const rec = contract.edited(REC, contract.course({ meds, start: "", notes: "x" }).value);
+  const meds = CourseContract.formValues(REC).meds.map(m => ({ ...m, dose: "3 капли" }));
+  const rec = CourseContract.update({ meds, start: "", notes: "x" }, REC).value;
 
   assert.deepEqual([rec.start, rec.notes, rec.meds[0].dose], ["2026-11-07", "x", "3 капли"]);
   assert.deepEqual([rec.marks, rec.dayNotes], [REC.marks, REC.dayNotes]);
 });
 
-test("courseOf / edited: a code per medicine, unique, kept through a rename", () => {
+test("CourseContract.create / update: a code per medicine, unique, kept through a rename", () => {
   const three = [{ name: "Мастодинон" }, { name: "Магний" }, { name: "Масло" }];
-  const rec = contract.courseOf(contract.course({ meds: three }).value, "2026-11-08");
+  const rec = CourseContract.create({ meds: three }, "2026-11-08").value;
 
   assert.deepEqual(rec.meds.map(m => m.code), ["МА", "МГ", "МС"]);
-  const again = contract.edited(rec, contract.course({ meds: [
+  const again = CourseContract.update({ meds: [
     { name: "Магний цитрат", code: "МГ" }, { name: "Мастодинон", code: "МА" }, { name: "Мелатонин" },
-  ] }).value);
+  ] }, rec).value;
 
   assert.deepEqual(again.meds.map(m => m.code), ["МГ", "МА", "МЕ"]);
 });
@@ -200,9 +199,9 @@ test("renaming a medicine updates its labels while table and Food retain its mar
     ],
     marks: { "2026-11-13": { "НО🌙": "✅", "ВА🌙": "❌" } },
   };
-  const values = contract.formValues(original);
+  const values = CourseContract.formValues(original);
   values.meds[0].name = "Валериана форте";
-  const renamed = contract.edited(original, contract.course(values).value);
+  const renamed = CourseContract.update(values, original).value;
   const data = new MedsSheet(asCourse(renamed), "2026-11-13");
   assert.deepEqual(data.columns.map(c => [c.key, c.code]), [["НО🌙", "ВА"], ["ВА🌙", "ВЛ"]]);
   assert.deepEqual(data.rows[0].marks.map(cell => cell.mark), ["✅", "❌"]);
@@ -236,19 +235,19 @@ test("ranges: the first part that isn't days 1-365 is the problem; the window na
   assert.equal(rangesProblem("1-30, 5-3"), "5-3");
   assert.equal(rangesProblem("0-5"), "0-5");
   assert.equal(rangesProblem("1-100000"), "1-100000");
-  assert.match(contract.course({ meds: [{ name: "Аевит", ranges: "1-30" }, { name: "Магний", ranges: "x" }] }).problem,
+  assert.match(CourseContract.schedule({ meds: [{ name: "Аевит", ranges: "1-30" }, { name: "Магний", ranges: "x" }] }).problem,
     /«Магний».*«x»/);
-  assert.equal(contract.course({ meds: [{ name: "Аевит", ranges: "1-30" }] }).valid, true);
+  assert.equal(CourseContract.schedule({ meds: [{ name: "Аевит", ranges: "1-30" }] }).valid, true);
 });
 
 test("ranges: the grid is blank on the days a medicine is not taken; the course runs to the last", () => {
-  const rec = contract.courseOf(contract.course({ meds: [{ name: "Тест", ranges: "1-2, 4-5" }] }).value, "2026-11-08");
+  const rec = CourseContract.create({ meds: [{ name: "Тест", ranges: "1-2, 4-5" }] }, "2026-11-08").value;
   const data = new MedsSheet(new Course(rec), "2026-11-08");
 
   assert.deepEqual(data.rows.map(r => r.marks[0]?.mark), ["☐", "☐", undefined, "☐", "☐"]);
   assert.equal(data.days, 5);
   assert.deepEqual(rec.meds[0].ranges, [{ from: 1, to: 2 }, { from: 4, to: 5 }]);
-  assert.equal(contract.formValues(rec).meds[0].ranges, "1-2, 4-5");
+  assert.equal(CourseContract.formValues(rec).meds[0].ranges, "1-2, 4-5");
   assert.equal(data.due, 1);
   const food = forFood(new Course(rec, 1));
 
@@ -258,6 +257,6 @@ test("ranges: the grid is blank on the days a medicine is not taken; the course 
 test("ranges: a medicine with one range 1..N is shown as such in the window", () => {
   const old = { start: "2026-11-08", notes: "", marks: {}, dayNotes: {}, meds: [{ name: "Тест", code: "ТЕ", ranges: [{ from: 1, to: 3 }] }] };
 
-  assert.equal(contract.formValues(old).meds[0].ranges, "1-3");
+  assert.equal(CourseContract.formValues(old).meds[0].ranges, "1-3");
   assert.equal(new MedsSheet(new Course(old), "2026-11-08").days, 3);
 });

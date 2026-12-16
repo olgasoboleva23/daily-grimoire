@@ -9,7 +9,7 @@ import { todayYmd } from "#/shared/lib/dates.js";
 import {
   medication_courses, course_medicines, course_marks, course_day_notes,
 } from "#/shared/db/index.js";
-import * as contract from "../contract/course.js";
+import { CourseContract } from "../contract/course.js";
 import { Course } from "../model/course.js";
 
 export class CourseOperations extends RecordOperations {
@@ -49,10 +49,8 @@ export class CourseOperations extends RecordOperations {
     });
   }
 
-  createCourse = values => this.apply(contract.course(values), value => {
-    const { start, meds, notes } = contract.courseOf(value, todayYmd());
-
-    return Course.transaction(() => {
+  createCourse = values => this.apply(CourseContract.create(values, todayYmd()),
+    ({ start, meds, notes }) => Course.transaction(() => {
       const { id } = Course.insert().values({ start, notes })
         .returning({ id: medication_courses.id }).get();
 
@@ -60,8 +58,7 @@ export class CourseOperations extends RecordOperations {
         CourseMedicine.insert()
           .values({ ...medicine, course_id: id, position }).run();
       return id;
-    });
-  });
+    }));
 
   saveCourse = async (id, values, before) => {
     let status = "gone";
@@ -69,28 +66,24 @@ export class CourseOperations extends RecordOperations {
       const course = CourseOperations.show(id);
 
       if (!course) return this.say(this.missingRecordMessage);
-      if (!RecordOperations.matches(contract.formValues(course.record), before)) {
+      if (!RecordOperations.matches(CourseContract.formValues(course.record), before)) {
         status = "changed";
         return this.say(t("widgets.course.changed"));
       }
 
       status = null;
-      return this.apply(contract.course(values),
+      return this.apply(CourseContract.update(values, course.record),
         value => this.saveSchedule(course, value));
     });
 
     return saved ? "saved" : status;
   };
 
-  saveSchedule(course, value) {
+  saveSchedule(course, { start, meds, notes }) {
     const { id } = course;
-    const { start, meds, notes } = contract.edited(course.record, value);
     const existing = new Map(course.record.meds.map(row => [row.id, row]));
-    const kept = meds.flatMap(m => m.id == null ? [] : [m.id]);
-
-    if (kept.some(key => !existing.has(key)) || new Set(kept).size !== kept.length)
-      return this.say(t("widgets.course.missingMedicine"));
-    const removed = [...existing.keys()].filter(key => !kept.includes(key));
+    const kept = new Set(meds.map(m => m.id));
+    const removed = [...existing.keys()].filter(key => !kept.has(key));
     const moved = meds.filter((m, i) => m.id != null && existing.get(m.id).position !== i);
 
     if (removed.length)
@@ -121,7 +114,7 @@ export class CourseOperations extends RecordOperations {
     const saved = await Course.transaction(() => {
       const course = CourseOperations.show(courseId);
       const result = this.checkRecord(course,
-        current => contract.mark(current, { date, key, mark }));
+        current => CourseContract.markDose(current, { date, key, mark }));
 
       if (!result.valid) return this.say(result.problem);
       const columns = { id: course_marks.id, mark: course_marks.mark };
@@ -164,7 +157,7 @@ export class CourseOperations extends RecordOperations {
     return Course.transaction(() => {
       const course = CourseOperations.show(courseId);
       const result = this.checkRecord(course,
-        current => contract.dayNote(current, { date, text }));
+        current => CourseContract.setDayNote(current, { date, text }));
 
       if (!result.valid) return this.say(result.problem);
       const note = result.value.text;

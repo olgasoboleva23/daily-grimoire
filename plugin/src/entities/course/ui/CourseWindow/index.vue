@@ -1,14 +1,14 @@
 <!-- A medication course's window, new or edit (opened by open.js): the Medicines stacked, each
      its Name, Dose, Утром / Днём / Вечером (none ticked: once at any time), Meal, Days; + one
      more, × one off; then Start and Notes. Create / Save greyed until every medicine has a name.
-     Days that don't read (contract.course): the notice, the window stays with what was typed. New
+     Invalid days keep the window open with the entered values. New
      resolves the new course's id (createCourse); edit "saved", "changed" or "gone" (saveCourse,
      against `before`: the values as read when the window opened; the notices are the write's) -->
 <script setup>
 import { t } from "#/shared/i18n/index.js";
 import cloneDeep from "lodash/cloneDeep.js";
 import { say } from "#/shared/ui/notice.js";
-import * as contract from "../../contract/course.js";
+import { CourseContract } from "../../contract/course.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiField from "#/shared/ui/UiField/index.vue";
@@ -41,7 +41,7 @@ const ready = computed(() => groupsFilled(v.meds, ["name"]));
 const { busy, run } = useWrite(emit);
 
 const save = () => run(() => {
-  const result = contract.course(v);
+  const result = CourseContract.schedule(v);
 
   if (!result.valid) return void say(result.problem);
   return props.id ? saveCourse(props.id, v, props.before) : createCourse(v);

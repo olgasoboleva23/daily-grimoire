@@ -4,7 +4,7 @@ import { eq } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { cycle_boundaries } from "#/shared/db/tables.js";
-import * as contract from "../contract/cycle.js";
+import { CycleContract } from "../contract/cycle.js";
 import { CycleBoundary } from "../model/cycleBoundary.js";
 import { cycleDateLimits } from "../model/cycleLog.js";
 
@@ -15,12 +15,12 @@ class CycleOperations extends RecordOperations {
       .returning({ id: cycle_boundaries.id }).get());
   }
 
-  markDay = async (kind, date) => this.apply(contract.day(kind, date), async value =>
+  markDay = async (kind, date) => this.apply(CycleContract.day(kind, date), async value =>
     await this.model.transaction(() => this.insertBoundary(value))
       || this.say(t("widgets.cycle.duplicate")));
 
   saveCycleDate = async (boundary, date) =>
-    this.apply(contract.day(boundary.kind, date), async value => {
+    this.apply(CycleContract.day(boundary.kind, date), async value => {
       const saved = await this.model.transaction(() => {
         const limits = cycleDateLimits(this.model.all(), boundary, todayYmd());
 

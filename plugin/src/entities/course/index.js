@@ -3,7 +3,7 @@ export { Course } from "./model/course.js";
 
 export { CourseMedicine, MEAL_TEXT } from "./model/courseMedicine.js";
 
-export * as contract from "./contract/course.js";
+export { CourseContract } from "./contract/course.js";
 
 export { useCourseStore } from "./model/store/courses.js";
 

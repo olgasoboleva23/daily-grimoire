@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedCourses, readCourses as storedCourses } from "./stubs/courses.mjs";
 import {
-  createCourse, contract, markDose, Course, CourseOperations,
+  createCourse, CourseContract, markDose, Course, CourseOperations,
   saveCourse, setDayNote,
 } from "#/entities/course/index.js";
 import { pickCourse } from "#/pages/meds/index.js";
@@ -59,7 +59,7 @@ test("markDose: a corrupt replacement database rejects a write and leaves its by
 
 test("saveCourse updates the dose and keeps the recorded marks and day notes", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await CourseOperations.show(1)).record);
+  const values = CourseContract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const meds = values.meds.map(m => m.code === "МГ" ? { ...m, dose: "1 таблетка" } : m);
 
@@ -73,7 +73,7 @@ test("saveCourse updates the dose and keeps the recorded marks and day notes", a
 test("saveCourse reports a deleted course and leaves the file unchanged", async t => {
   await stored(t, { 1: REC, 2: REC });
   Notice.last = "";
-  const values = contract.formValues((await CourseOperations.show(1)).record);
+  const values = CourseContract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const remaining = { 2: REC };
   await seedCourses(remaining);
@@ -85,7 +85,7 @@ test("saveCourse reports a deleted course and leaves the file unchanged", async 
 
 test("saveCourse rejects a stale edit and keeps the newer dose", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await CourseOperations.show(1)).record);
+  const values = CourseContract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const newer = structuredClone(REC);
   newer.meds[1].dose = "новая доза";
@@ -98,7 +98,7 @@ test("saveCourse rejects a stale edit and keeps the newer dose", async t => {
 
 test("saveCourse preserves marks and day notes added since reading the course", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await CourseOperations.show(1)).record);
+  const values = CourseContract.formValues((await CourseOperations.show(1)).record);
   const before = values;
 
   await markDose(1, "2026-11-08", "МГ🌙", "✅");
@@ -154,7 +154,7 @@ for (const [label, action] of [
   ["nonexistent calendar date", () => setDayNote(1, "2026-11-07a", "text")],
   ["invalid new course", () => createCourse({ meds: [{ name: "Test", ranges: "x" }] })],
   ["invalid course edit", async () => saveCourse(1, { meds: [{ name: "Test", ranges: "x" }] },
-    contract.formValues((await CourseOperations.show(1)).record))],
+    CourseContract.formValues((await CourseOperations.show(1)).record))],
 ]) {
   test(`course operation refuses ${label} and preserves the database`, async t => {
     const { image } = await stored(t, { 1: REC });
@@ -192,7 +192,7 @@ test("mark row identity survives updates, collisions and stale clicks after a re
 
 test("editing a course reorders the same medicine rows and assigns an ID to an added medicine", async t => {
   await stored(t, { 1: REC });
-  const values = contract.formValues((await CourseOperations.show(1)).record);
+  const values = CourseContract.formValues((await CourseOperations.show(1)).record);
   const [first, second] = values.meds;
   assert.equal(await saveCourse(1, { ...values, meds: [second, { name: "Чай" }, first] }, values), "saved");
   const { meds } = (await CourseOperations.show(1)).record;

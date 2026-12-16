@@ -1,8 +1,8 @@
 // Tab and picker choices, dose mark order and time labels for the Medication page.
 import { d, t } from "#/shared/i18n/index.js";
-import { contract } from "#/entities/course/index.js";
+import { CourseContract } from "#/entities/course/index.js";
 
-const { MARKS } = contract;
+const { MARKS } = CourseContract;
 
 export const next = mark => MARKS[(MARKS.indexOf(mark) + 1) % MARKS.length];
 

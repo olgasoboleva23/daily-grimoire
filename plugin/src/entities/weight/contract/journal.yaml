@@ -1,4 +1,5 @@
 definitions:
+  reasons: { type: array, items: { type: string } }
   dailyEntry:
     type: object
     required: [level, reasons]
@@ -8,7 +9,7 @@ definitions:
         minimum: 0
         maximum: 3
         errorMessage: app.validation.journalLevel
-      reasons: { type: array, items: { type: string } }
+      reasons: { $ref: '#/definitions/reasons' }
   entry:
     allOf:
       - { $ref: '#/definitions/dailyEntry' }
@@ -21,13 +22,20 @@ definitions:
     required: [name, reasons, lag, entries]
     properties:
       name: { type: string, pattern: '\S', errorMessage: app.validation.journalTitle }
-      reasons: { type: array, items: { type: string } }
+      reasons: { $ref: '#/definitions/reasons' }
       lag: { type: number }
       entries:
         type: object
         propertyNames: { format: date }
         additionalProperties: { $ref: '#/definitions/dailyEntry' }
       deleted: { type: boolean }
+  create:
+    allOf:
+      - { $ref: '#/definitions/journal' }
+      - type: object
+        properties:
+          name: &trim { type: string, transform: [trim] }
+          reasons: { type: array, items: *trim }
   records:
     type: object
     additionalProperties: { $ref: '#/definitions/journal' }

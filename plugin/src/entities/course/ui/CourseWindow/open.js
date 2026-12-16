@@ -6,7 +6,7 @@ import { t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
 import { openUi } from "#/shared/host/index.js";
-import * as contract from "../../contract/course.js";
+import { CourseContract } from "../../contract/course.js";
 import { CourseOperations } from "../../operation/course.js";
 import CourseWindow from "./index.vue";
 
@@ -21,7 +21,7 @@ export async function openEditCourse(id) {
   const course = await CourseOperations.show(id);
 
   if (!course) return void say(t("widgets.course.missing"));
-  const values = contract.formValues(course.record);
+  const values = CourseContract.formValues(course.record);
 
   return openWindow(CourseWindow, { id, values, before: values });
 }
