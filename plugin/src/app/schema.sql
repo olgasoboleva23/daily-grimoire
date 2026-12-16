@@ -44,6 +44,45 @@ CREATE INDEX task_occurrences_date ON task_occurrences(date);
 CREATE INDEX task_occurrences_parent ON task_occurrences(parent);
 CREATE INDEX task_occurrences_position ON task_occurrences(position);
 
+CREATE TRIGGER task_variant_insert AFTER INSERT ON tasks
+WHEN NEW.current_variant IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM json_each(NEW.variants) WHERE type='text' AND value=NEW.current_variant
+)
+BEGIN SELECT RAISE(ABORT, 'current variant must belong to the task'); END;
+CREATE TRIGGER task_variant_update AFTER UPDATE OF current_variant, variants ON tasks
+WHEN NEW.current_variant IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM json_each(NEW.variants) WHERE type='text' AND value=NEW.current_variant
+)
+BEGIN SELECT RAISE(ABORT, 'current variant must belong to the task'); END;
+
+CREATE TRIGGER task_nesting_insert AFTER INSERT ON task_subtasks
+WHEN EXISTS (SELECT 1 FROM task_subtasks WHERE task_id=NEW.child_id OR child_id=NEW.task_id)
+BEGIN SELECT RAISE(ABORT, 'subtasks cannot contain subtasks'); END;
+CREATE TRIGGER task_nesting_update AFTER UPDATE OF task_id, child_id ON task_subtasks
+WHEN EXISTS (SELECT 1 FROM task_subtasks WHERE task_id=NEW.child_id OR child_id=NEW.task_id)
+BEGIN SELECT RAISE(ABORT, 'subtasks cannot contain subtasks'); END;
+
+CREATE TRIGGER occurrence_cycle_insert AFTER INSERT ON task_occurrences
+WHEN NEW.parent IS NOT NULL AND EXISTS (
+  WITH RECURSIVE ancestors(id) AS (
+    SELECT NEW.parent
+    UNION
+    SELECT parent FROM task_occurrences JOIN ancestors USING(id) WHERE parent IS NOT NULL
+  )
+  SELECT 1 FROM ancestors WHERE id=NEW.id
+)
+BEGIN SELECT RAISE(ABORT, 'circular occurrence parent'); END;
+CREATE TRIGGER occurrence_cycle_update AFTER UPDATE OF parent, id ON task_occurrences
+WHEN NEW.parent IS NOT NULL AND EXISTS (
+  WITH RECURSIVE ancestors(id) AS (
+    SELECT NEW.parent
+    UNION
+    SELECT parent FROM task_occurrences JOIN ancestors USING(id) WHERE parent IS NOT NULL
+  )
+  SELECT 1 FROM ancestors WHERE id=NEW.id
+)
+BEGIN SELECT RAISE(ABORT, 'circular occurrence parent'); END;
+
 CREATE TRIGGER task_subtasks_insert BEFORE INSERT ON task_subtasks
 WHEN (SELECT composition_mode FROM tasks WHERE id=NEW.task_id) <> 'subtasks'
 BEGIN SELECT RAISE(ABORT, 'task composition mode does not match subtasks'); END;
@@ -128,6 +167,25 @@ CREATE TABLE dish_ingredient_alternatives (
 );
 CREATE UNIQUE INDEX dish_ingredient_alternatives_target ON dish_ingredient_alternatives(alternative_id);
 
+CREATE TRIGGER dish_alternative_insert AFTER INSERT ON dish_ingredient_alternatives
+WHEN (SELECT dish_id FROM dish_ingredients WHERE id=NEW.ingredient_id)
+  <> (SELECT dish_id FROM dish_ingredients WHERE id=NEW.alternative_id)
+  OR EXISTS (SELECT 1 FROM dish_ingredient_alternatives
+    WHERE alternative_id=NEW.ingredient_id OR ingredient_id=NEW.alternative_id)
+BEGIN SELECT RAISE(ABORT, 'alternatives must belong to a main ingredient of the same dish'); END;
+CREATE TRIGGER dish_alternative_update AFTER UPDATE OF ingredient_id, alternative_id ON dish_ingredient_alternatives
+WHEN (SELECT dish_id FROM dish_ingredients WHERE id=NEW.ingredient_id)
+  <> (SELECT dish_id FROM dish_ingredients WHERE id=NEW.alternative_id)
+  OR EXISTS (SELECT 1 FROM dish_ingredient_alternatives
+    WHERE alternative_id=NEW.ingredient_id OR ingredient_id=NEW.alternative_id)
+BEGIN SELECT RAISE(ABORT, 'alternatives must belong to a main ingredient of the same dish'); END;
+
+CREATE TRIGGER linked_ingredient_dish BEFORE UPDATE OF dish_id ON dish_ingredients
+WHEN NEW.dish_id <> OLD.dish_id AND EXISTS (
+  SELECT 1 FROM dish_ingredient_alternatives
+  WHERE ingredient_id=OLD.id OR alternative_id=OLD.id
+)
+BEGIN SELECT RAISE(ABORT, 'unlink alternatives before moving an ingredient'); END;
 
 CREATE TABLE goals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -143,6 +201,17 @@ CREATE TABLE goals (
   remind TEXT CHECK(remind GLOB '[0-2][0-9]:[0-5][0-9]' AND remind < '24:00'),
   CHECK(days IS NULL OR per_week IS NULL)
 );
+
+CREATE TRIGGER goal_weekdays_insert AFTER INSERT ON goals
+WHEN NEW.days IS NOT NULL AND EXISTS (
+  SELECT 1 FROM json_each(NEW.days) WHERE type <> 'integer' OR value NOT BETWEEN 1 AND 7
+)
+BEGIN SELECT RAISE(ABORT, 'goal days must be weekdays from 1 to 7'); END;
+CREATE TRIGGER goal_weekdays_update AFTER UPDATE OF days ON goals
+WHEN NEW.days IS NOT NULL AND EXISTS (
+  SELECT 1 FROM json_each(NEW.days) WHERE type <> 'integer' OR value NOT BETWEEN 1 AND 7
+)
+BEGIN SELECT RAISE(ABORT, 'goal days must be weekdays from 1 to 7'); END;
 
 CREATE TABLE projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
