@@ -9,7 +9,7 @@ export { Setting } from "./setting.js";
 
 export { THEMES } from "./constants/settings.js";
 
-export * from "./contract.js";
+export { SettingsContract } from "./contract.js";
 
 export * from "./paths.js";
 

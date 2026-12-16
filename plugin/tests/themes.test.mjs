@@ -7,8 +7,7 @@ import { testDatabase } from "./stubs/database.mjs";
 import { database } from "#/shared/db/connection.js";
 import * as sass from "sass";
 import postcss from "postcss";
-import { useSettingsStore, applyConfig, THEMES, DATABASE, saveConfig, THEME_IMAGES } from "#/shared/config/index.js";
-import { settingsValues, toConfig } from "#/features/save-settings/index.js";
+import { SettingsContract, useSettingsStore, applyConfig, THEMES, DATABASE, saveConfig, THEME_IMAGES } from "#/shared/config/index.js";
 import { useTheme } from "#/app/theme.js";
 import { chartColor } from "#/shared/lib/chart.js";
 
@@ -39,7 +38,7 @@ test("theme follows loaded/synced settings, late images, reset and plugin unload
   assert.match(document.body.style.getPropertyValue("--ui-theme-image"), /gothic\.avif/);
 
   for (const { value } of THEMES) {
-    const json = toConfig({ ...settingsValues(settingsStore), theme: value });
+    const json = SettingsContract.toConfig({ ...SettingsContract.formValues(settingsStore), theme: value });
     assert.equal(json.theme, value);
     assert.equal(json.levelCost.base, 100);
     await saveConfig(json);
@@ -111,7 +110,7 @@ test("theme XP names follow the same custom thresholds and survive settings roun
       assert.deepEqual(settingsStore.levels.map(l => l.name), names);
       assert.deepEqual(settingsStore.levels.map(l => l.max), [0, 12, 24, 36, Infinity]);
       assert.equal(settingsStore.levels.find(l => 25 <= l.max).name, names[3]);
-      const saved = toConfig(settingsValues(settingsStore));
+      const saved = SettingsContract.toConfig(SettingsContract.formValues(settingsStore));
       assert.deepEqual(saved.levels, { spark: 12, glow: 24, aura: 36 });
       applyConfig(saved);
       assert.deepEqual(settingsStore.levels.map(l => l.name), names);

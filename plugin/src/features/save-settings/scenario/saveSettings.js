@@ -3,14 +3,14 @@ import { t } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
 import { moveAreas, useTaskStore } from "#/entities/task/index.js";
 import {
-  useSettingsStore, Setting, patchConfig, settingsAreas, settingsProblem, toConfig,
+  useSettingsStore, Setting, patchConfig, SettingsContract,
 } from "#/shared/config/index.js";
 
 const taskStore = useTaskStore();
 const settingsStore = useSettingsStore();
 
 // Area keys that changed with ☑ Apply, from their old keys to the new ones.
-export const areaMoves = (v, areas = settingsAreas(v.areas)) => {
+export const areaMoves = (v, areas = SettingsContract.areas(v.areas)) => {
   const moves = new Map();
 
   v.areas.forEach(({ apply, was }, index) => {
@@ -22,10 +22,10 @@ export const areaMoves = (v, areas = settingsAreas(v.areas)) => {
 export async function saveSettings(values) {
   const scopes = ["settings"];
   const saved = await Setting.transaction(() => {
-    const problem = settingsProblem(values, taskStore.records, settingsStore);
+    const result = SettingsContract.update(values, taskStore.records, settingsStore);
 
-    if (problem) return say(t("app.settings.invalid", { problem }));
-    const patch = toConfig(values);
+    if (!result.valid) return say(t("app.settings.invalid", { problem: result.problem }));
+    const patch = result.value;
     const moved = moveAreas(areaMoves(values, patch.areas));
 
     if (moved) scopes.push("tasks");

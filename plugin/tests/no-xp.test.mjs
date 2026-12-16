@@ -1,9 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { useSettingsStore, applyConfig } from "#/shared/config/index.js";
+import { SettingsContract, useSettingsStore, applyConfig } from "#/shared/config/index.js";
 import { Task, TaskContract } from "#/entities/task/index.js";
 import { vitals } from "#/widgets/xp/lib/xp.js";
-import { settingsValues, toConfig } from "#/features/save-settings/index.js";
 
 const settingsStore = useSettingsStore();
 
@@ -17,7 +16,7 @@ test("No XP keeps experience at zero and allows configuring gold", () => {
     applyConfig({ difficulties: { none: { xp: 50, gold: 2 } } });
     assert.equal(new Task({ difficulty: "none" }, 1).xp, 0);
     assert.equal(settingsStore.difficulties.find(d => d.key === "none").gold, 2);
-    assert.deepEqual(toConfig(settingsValues(settingsStore)).difficulties.none, { xp: 0, gold: 2 });
+    assert.deepEqual(SettingsContract.toConfig(SettingsContract.formValues(settingsStore)).difficulties.none, { xp: 0, gold: 2 });
   } finally {
     applyConfig();
   }

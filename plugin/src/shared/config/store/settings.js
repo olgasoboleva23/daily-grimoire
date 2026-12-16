@@ -1,6 +1,6 @@
 // Open windows share the same reactive configuration across saves and file replacements.
 import { Store } from "#/shared/lib/store.js";
-import { storedSettings } from "../contract.js";
+import { SettingsContract } from "../contract.js";
 import { readConfig } from "../operation/settings.js";
 import { Setting } from "../setting.js";
 import { MARKET_CATEGORIES, THEME_LABELS, UI_LABELS } from "../constants/settings.js";
@@ -11,7 +11,7 @@ class SettingsStore extends Store {
 
   static configuration(values = undefined) {
     const { difficulties, areas, theme, dishTypes, period, promptStart, promptFinal,
-      levels, levelCost } = storedSettings(values);
+      levels, levelCost } = SettingsContract.stored(values);
     const labels = THEME_LABELS[theme] ?? UI_LABELS;
     const startPrompt = new ProjectPrompt(promptStart);
     const finalPrompt = new ProjectPrompt(promptFinal);

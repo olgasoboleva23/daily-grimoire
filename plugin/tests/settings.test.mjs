@@ -11,8 +11,8 @@ import { TaskOperations } from "#/entities/task/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Notice } from "obsidian";
-import { Setting, useSettingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
-import { saveSettings, settingsValues, settingsProblem, toConfig, areaMoves } from "#/features/save-settings/index.js";
+import { Setting, SettingsContract, useSettingsStore, applyConfig, saveConfig } from "#/shared/config/index.js";
+import { saveSettings, areaMoves } from "#/features/save-settings/index.js";
 import { levelInfo } from "#/widgets/xp/lib/xp.js";
 
 const settingsStore = useSettingsStore();
@@ -20,13 +20,13 @@ const storedTasks = () => TaskOperations.read(tables => tables.allRecords());
 
 test("level settings reject invalid costs and allow a constant positive cost", () => {
   applyConfig();
-  const v = settingsValues(settingsStore), records = new Map();
+  const v = SettingsContract.formValues(settingsStore), records = new Map();
 
   for (const base of [0, -1, NaN, Infinity, -Infinity, null, "100"])
-    assert.match(settingsProblem({ ...v, base }, records, settingsStore), /first level/);
+    assert.match(SettingsContract.update({ ...v, base }, records, settingsStore).problem, /first level/);
   for (const step of [-1, NaN, Infinity, -Infinity, null, "25"])
-    assert.match(settingsProblem({ ...v, step }, records, settingsStore), /level increase/);
-  assert.equal(settingsProblem({ ...v, base: 50, step: 0 }, records, settingsStore), null);
+    assert.match(SettingsContract.update({ ...v, step }, records, settingsStore).problem, /level increase/);
+  assert.equal(SettingsContract.update({ ...v, base: 50, step: 0 }, records, settingsStore).valid, true);
 });
 
 test("invalid level costs from config.json use defaults; a zero increase stays zero", () => {
@@ -64,10 +64,10 @@ test("applyConfig: config.json's numbers over the defaults, the maps again; {} p
 
 test("the window's values and back: config.json as the window left it", () => {
   applyConfig({});
-  const v = settingsValues(settingsStore);
+  const v = SettingsContract.formValues(settingsStore);
   assert.deepEqual(v.difficulties[1], { key: "medium", label: "⭐⭐ Medium", xp: 10, gold: 5 });
   assert.deepEqual(v.areas[0], { key: "body", icon: "🌺", title: "Body", name: "Vitality", color: "#e8609a", was: "body", apply: true });
-  const json = toConfig({ ...v, glow: 35,
+  const json = SettingsContract.toConfig({ ...v, glow: 35,
     difficulties: v.difficulties.map(d => d.key === "medium" ? { ...d, xp: 12 } : d) });
   assert.deepEqual(json.difficulties.medium, { xp: 12, gold: 5 });
   assert.deepEqual(json.levels, { spark: 10, glow: 35, aura: 30 });
@@ -76,17 +76,17 @@ test("the window's values and back: config.json as the window left it", () => {
 
 test("what the window can't save: an area with tasks taken off, a bad or doubled key, thresholds out of order", () => {
   applyConfig({});
-  const v = settingsValues(settingsStore), records = new Map([[1, { area: "base" }], [2, { area: "base" }]]);
-  assert.equal(settingsProblem(v, records, settingsStore), null);
-  assert.match(settingsProblem({ ...v, areas: v.areas.filter(a => a.key !== "base") }, records, settingsStore), /Base.*2 tasks/);
-  assert.match(settingsProblem({ ...v, areas: [...v.areas, { key: "body", icon: "x", title: "X" }] }, records, settingsStore), /body.*twice/);
-  assert.match(settingsProblem({ ...v, areas: [...v.areas, { key: "My Area", icon: "x", title: "X" }] }, records, settingsStore), /My Area/);
-  assert.match(settingsProblem({ ...v, glow: 5 }, records, settingsStore), /SPARK.*GLOW.*AURA/);
+  const v = SettingsContract.formValues(settingsStore), records = new Map([[1, { area: "base" }], [2, { area: "base" }]]);
+  assert.equal(SettingsContract.update(v, records, settingsStore).valid, true);
+  assert.match(SettingsContract.update({ ...v, areas: v.areas.filter(a => a.key !== "base") }, records, settingsStore).problem, /Base.*2 tasks/);
+  assert.match(SettingsContract.update({ ...v, areas: [...v.areas, { key: "body", icon: "x", title: "X" }] }, records, settingsStore).problem, /body.*twice/);
+  assert.match(SettingsContract.update({ ...v, areas: [...v.areas, { key: "My Area", icon: "x", title: "X" }] }, records, settingsStore).problem, /My Area/);
+  assert.match(SettingsContract.update({ ...v, glow: 5 }, records, settingsStore).problem, /SPARK.*GLOW.*AURA/);
 });
 
 test("the area renames include only changed keys with Apply", () => {
   applyConfig({});
-  const v = settingsValues(settingsStore);
+  const v = SettingsContract.formValues(settingsStore);
   const areas = v.areas.map(a => a.key === "base" ? { ...a, key: "home" } : a);
   assert.deepEqual(areaMoves({ ...v, areas }), new Map([["base", "home"]]));
   assert.equal(areaMoves({ ...v, areas: areas.map(a => ({ ...a, apply: false })) }).size, 0);
@@ -103,7 +103,7 @@ test("saveSettings writes and applies config, moves checked areas and reports th
     await testDatabase(t);
     await saveConfig(original);
     await seedTasks(records);
-    const values = settingsValues(settingsStore);
+    const values = SettingsContract.formValues(settingsStore);
     const areas = values.areas.map(area => {
       if (area.key === "base") return { ...area, key: "home", apply: true };
       if (area.key === "body") return { ...area, key: "fitness", apply: false };
@@ -112,7 +112,7 @@ test("saveSettings writes and applies config, moves checked areas and reports th
     const next = { ...values, base: 75, step: 0, areas };
 
     assert.deepEqual(await saveSettings(next), { moved: 2 });
-    assert.deepEqual(await Setting.read(readConfig), { ...original, ...toConfig(next) });
+    assert.deepEqual(await Setting.read(readConfig), { ...original, ...SettingsContract.toConfig(next) });
     assert.deepEqual(settingsStore.levelCost, { base: 75, step: 0 });
     assert.equal(settingsStore.areaMap.home, "Sanctuary");
     assert.deepEqual(await storedTasks(), {
@@ -126,7 +126,7 @@ test("a chain of area renames uses each task's original area and skips composite
   const initial = { 1: { name: "A", area: "body" }, 2: { name: "B", area: "base" },
     3: { name: "C", area: "body", subtasks: [2] }, 4: { name: "D", area: "rest" } };
   await seedTasks(initial);
-  const values = settingsValues(settingsStore);
+  const values = SettingsContract.formValues(settingsStore);
   for (const area of values.areas) {
     if (area.was === "body") area.key = "base";
     if (area.was === "base") area.key = "home";
@@ -140,7 +140,7 @@ test("saveSettings reports zero moves when only a setting changes", async t => {
   await testDatabase(t);
   t.after(() => applyConfig());
 
-  assert.deepEqual(await saveSettings({ ...settingsValues(settingsStore), theme: "gothic" }), {
+  assert.deepEqual(await saveSettings({ ...SettingsContract.formValues(settingsStore), theme: "gothic" }), {
     moved: 0,
   });
   assert.equal((await storedConfig()).theme, "gothic");
@@ -164,7 +164,7 @@ test("failed area and settings changes are rolled back together and can be retri
   const { io } = await testDatabase(t);
   await seedTasks(records);
   await saveConfig({ promptStart: "Original" });
-  const values = settingsValues(settingsStore);
+  const values = SettingsContract.formValues(settingsStore);
   values.areas.find(area => area.was === "base").key = "home";
 
   io.failing = 1;
@@ -200,23 +200,24 @@ test("recipe tabs keep their IDs and extra fields after reordering, removal and 
 
 test("dish type edits are independent, normalized, validated and saved in display order", () => {
   applyConfig();
-  const v = settingsValues(settingsStore);
+  const v = SettingsContract.formValues(settingsStore);
   assert.deepEqual(v.dishTypes.map(t => t.key), ["soup", "main", "dessert"]);
   v.dishTypes[0].name = "Changed";
   assert.equal(settingsStore.dishTypes[0].name, "Soups");
   v.dishTypes = [{ key: " #Tea ", name: " Tea " }, { key: "cake", name: "Cake" }];
-  assert.equal(settingsProblem(v, new Map(), settingsStore), null);
-  const saved = toConfig(v);
+  const result = SettingsContract.update(v, new Map(), settingsStore);
+  assert.equal(result.valid, true);
+  const saved = result.value;
   assert.deepEqual(saved.dishTypes, [{ key: "tea", name: "Tea" }, { key: "cake", name: "Cake" }]);
   try {
     applyConfig(saved);
     assert.deepEqual(settingsStore.dishTypes, saved.dishTypes);
-    assert.equal(settingsProblem({ ...v, dishTypes: [] }, new Map(), settingsStore), null);
-    applyConfig(JSON.parse(JSON.stringify(toConfig({ ...v, dishTypes: [] }))));
-    assert.deepEqual(settingsValues(settingsStore).dishTypes, []);
+    assert.equal(SettingsContract.update({ ...v, dishTypes: [] }, new Map(), settingsStore).valid, true);
+    applyConfig(JSON.parse(JSON.stringify(SettingsContract.toConfig({ ...v, dishTypes: [] }))));
+    assert.deepEqual(SettingsContract.formValues(settingsStore).dishTypes, []);
     for (const row of [{ key: "#All", name: "A" }, { key: "other", name: "O" },
       { key: "TEA", name: "Again" }, { key: "#", name: "Empty" }, { key: "ok", name: " " }]) {
-      assert.ok(settingsProblem({ ...v, dishTypes: [...v.dishTypes, row] }, new Map(), settingsStore));
+      assert.ok(SettingsContract.update({ ...v, dishTypes: [...v.dishTypes, row] }, new Map(), settingsStore).problem);
     }
   } finally { applyConfig(); }
 });

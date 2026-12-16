@@ -16,8 +16,8 @@ definitions:
     type: object
     required: [key, name]
     properties:
-      key: { type: string, minLength: 1 }
-      name: { type: string, minLength: 1 }
+      key: &filled { type: string, minLength: 1 }
+      name: *filled
   dishKey:
     not: { enum: [all, other] }
   area:
@@ -26,10 +26,10 @@ definitions:
     additionalProperties: false
     properties:
       key: { type: string }
-      icon: { default: null }
-      title: { default: null }
-      name: { default: null }
-      color: { default: null }
+      icon: &optional { default: null }
+      title: *optional
+      name: *optional
+      color: *optional
   areaInputs:
     type: array
     items:
@@ -53,13 +53,13 @@ definitions:
     allOf:
       - required: [spark, glow, aura]
         properties:
-          spark: { type: number }
-          glow: { type: number }
-          aura: { type: number }
+          spark: &number { type: number }
+          glow: *number
+          aura: *number
       - properties:
           glow: { type: number, exclusiveMinimum: { $data: '1/spark' } }
           aura: { type: number, exclusiveMinimum: { $data: '1/glow' } }
-  finite: { type: number }
+  finite: *number
   costBase:
     type: number
     exclusiveMinimum: 0
