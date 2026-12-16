@@ -20,7 +20,7 @@ definitions:
           additionalProperties: false
           required: [item]
           properties:
-            id: { type: integer, minimum: 1 }
+            id: &ingredientId { type: integer, minimum: 1 }
             item: { type: integer, minimum: 1, errorMessage: { type: app.validation.product, minimum: app.validation.product } }
             amount: &amount
               default: null
@@ -35,8 +35,8 @@ definitions:
                   required: [value]
                   additionalProperties: false
                   properties:
-                    value: { type: number, minimum: 0 }
-                    to: { type: number, minimum: 0 }
+                    value: &quantity { type: number, minimum: 0 }
+                    to: *quantity
                     unit: { $ref: '#/definitions/unit' }
                     approximate: { type: boolean }
             alt:
@@ -45,6 +45,6 @@ definitions:
                 type: [object, 'null']
                 additionalProperties: false
                 properties:
-                  id: { type: integer, minimum: 1 }
+                  id: *ingredientId
                   item: { type: [integer, 'null'], minimum: 1 }
                   amount: *amount

@@ -7,7 +7,7 @@ import isEqual from "lodash/isEqual.js";
 import { Notice } from "obsidian";
 import { serial } from "#/shared/vault/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import * as contract from "../contract/product.js";
+import { ProductContract } from "../contract/product.js";
 import { Product } from "../model/product.js";
 
 export const adding = serial();
@@ -73,10 +73,9 @@ export class ProductOperations extends RecordOperations {
   }
 
   addProduct = async ({ name, marks = [] }) => {
-    const result = contract.product({ name, type: "food", marks });
+    const result = ProductContract.create({ name, type: "food", marks });
 
-    return this.apply(result, value => adding(() => this.#add(contract.catalogRecord(value))),
-      null);
+    return this.apply(result, value => adding(() => this.#add(value)), null);
   };
 
   editProduct = async (id, values, before) => {
@@ -85,12 +84,10 @@ export class ProductOperations extends RecordOperations {
       const current = ProductOperations.#rows(eq(products.id, id))[id];
 
       if (!current || current.deleted || !RecordOperations.matches(current, before)) return false;
-      const result = contract.product(values);
+      const result = ProductContract.update(values, current);
 
       if (result.valid) {
-        const record = contract.catalogRecord(result.value, current);
-
-        ProductOperations.saveRecord(id, record, current);
+        ProductOperations.saveRecord(id, result.value, current);
         return true;
       }
 
@@ -104,8 +101,8 @@ export class ProductOperations extends RecordOperations {
   };
 
   resolveProduct = async (name, type, id) => {
-    if (!id) return this.apply(contract.product({ name, type }),
-      value => this.#add(contract.catalogRecord(value), true));
+    if (!id) return this.apply(ProductContract.create({ name, type }),
+      value => this.#add(value, true));
 
     if (!await Product.find(id)) throw new Error(tr("planning.market.missingRecord", { id }));
     return id;

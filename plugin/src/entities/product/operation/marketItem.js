@@ -7,7 +7,7 @@ import {
 } from "#/shared/db/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import * as contract from "../contract/product.js";
+import { ProductContract } from "../contract/product.js";
 import { Product } from "../model/product.js";
 import { MarketItem } from "../model/marketItem.js";
 
@@ -31,7 +31,7 @@ export class MarketItemOperations extends RecordOperations {
   }
 
   writeShoppingList = async input => {
-    const checked = contract.requests(input);
+    const checked = ProductContract.requests(input);
 
     if (!checked.valid) {
       this.say(checked.problem);

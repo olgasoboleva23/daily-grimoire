@@ -10,7 +10,7 @@ definitions:
         type: string
         enum: [food, care, pet, home, health, other]
         errorMessage: { enum: app.validation.category }
-      marks: { type: array, items: { type: integer, minimum: 1 } }
+      marks: { type: array, items: &positiveId { type: integer, minimum: 1 } }
   requests:
     type: array
     items:
@@ -18,6 +18,6 @@ definitions:
       additionalProperties: false
       required: [item]
       properties:
-        item: { type: integer, minimum: 1 }
+        item: *positiveId
         dish: &text { type: string, default: '', transform: [trim] }
         amount: *text

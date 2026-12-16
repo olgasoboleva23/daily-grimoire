@@ -2,12 +2,14 @@
 import * as schema from "./food.yaml";
 import { check } from "#/shared/lib/check.js";
 
-export const eaten = input => check(schema.eaten, input);
+export class FoodContract {
+  static logEaten = input => check(schema.eaten, input);
 
-export const removal = input => check(schema.removal, input);
+  static removeEaten = input => check(schema.removal, input);
 
-export const note = input => check(schema.note, input);
+  static setNote = input => check(schema.note, input);
 
-export const marks = input => check(schema.marks, input);
+  static saveMarks = input => check(schema.marks, input);
 
-export const trainingTask = input => check(schema.id, input);
+  static setTrainingTask = input => check(schema.id, input);
+}

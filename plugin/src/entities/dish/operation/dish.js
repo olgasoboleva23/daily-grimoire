@@ -12,7 +12,7 @@ import {
 } from "#/shared/db/index.js";
 import { fail } from "#/shared/lib/check.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import * as contract from "../contract/dish.js";
+import { DishContract } from "../contract/dish.js";
 import { Dish } from "../model/dish.js";
 
 const alternative = alias(ingredientTable, "replacement");
@@ -168,16 +168,13 @@ export class DishOperations extends RecordOperations {
     }
   }
 
-  addDish = values => this.#save(() => this.apply(contract.dish(values), value =>
+  addDish = values => this.#save(() => this.apply(DishContract.create(values), value =>
     Dish.transaction(() => DishOperations.saveRecord(undefined, value)), null), null);
 
   editDish = (id, values, { before, offeredTypes } = {}) => {
     const check = current => {
       if (current.deleted) return fail(changed);
-      const keepType = !values.type && current.type && offeredTypes
-        && !offeredTypes.includes(current.type);
-
-      return contract.dish(keepType ? { ...values, type: current.type } : values);
+      return DishContract.update(values, current, offeredTypes);
     };
 
     let problem;
@@ -189,7 +186,7 @@ export class DishOperations extends RecordOperations {
         const result = this.checkRecord(current, check, before ? { before } : {});
 
         if (result.valid) {
-          DishOperations.saveRecord(id, { ...current, ...result.value });
+          DishOperations.saveRecord(id, result.value);
           return true;
         }
 

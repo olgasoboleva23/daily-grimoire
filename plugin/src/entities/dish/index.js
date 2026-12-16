@@ -1,5 +1,5 @@
 // Dish records, resolved ingredients and recipe edits.
-export { UNITS } from "./contract/dish.js";
+export { DishContract } from "./contract/dish.js";
 
 export { Dish } from "./model/dish.js";
 
