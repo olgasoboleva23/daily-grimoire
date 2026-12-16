@@ -62,6 +62,3 @@
     letter-spacing: 1.5px !important;
   }
 }
-
-// Utility pages keep the page colour; only Dashboard, Calendar and Projects have the photo.
-.ui-view:not([data-page="dashboard"], [data-page="calendar"], [data-page="projects"])::before { display: none; }

@@ -13,7 +13,7 @@ $wing: 40px;   // the corner wings' size
   border-radius: $radius-l;
   /* the Kanban card's blue */
   border: $border-width-s solid var(--ui-secondary);
-  background: var(--ui-sky);
+  @include card-background($card-sky);
   box-shadow: 0 0 16px alpha(--ui-secondary, 60%);
   /* the card's fairy wings in two corners */
   @include wings($wing, 3px);

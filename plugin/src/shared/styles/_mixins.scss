@@ -82,6 +82,16 @@ $tap: 44px;         // a row or a field on the phone: a finger's size
   @return string.unquote("color-mix(in srgb, #{$color} #{$amount}, transparent)");
 }
 
+// Only the image behind the card is blurred. Controls and text stay opaque.
+$card-opacity: 74%;
+$card-gradient: linear-gradient(135deg, alpha(--ui-accent-subtle, $card-opacity), alpha(--ui-accent-soft, $card-opacity));
+$card-sky: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui-sky-end, $card-opacity), alpha(--ui-primary-soft, $card-opacity));
+
+@mixin card-background($background: $card-gradient) {
+  background: $background;
+  backdrop-filter: blur(10px);
+}
+
 // the fairy wings in two corners (top left, and mirrored bottom right), on ::before / ::after
 @mixin wings($size, $inset) {
   &::before, &::after {

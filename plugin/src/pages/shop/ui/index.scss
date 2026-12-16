@@ -6,7 +6,17 @@
   &__balance {
     padding: $space-4xl;
     margin-bottom: $space-5xl;
-    background: var(--ui-twilight);
+    position: relative;
+    @include card-background(transparent);
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: $z-under;
+      border-radius: inherit;
+      background: var(--ui-twilight);
+      opacity: $card-opacity;
+    }
     border: $border-width-l solid var(--ui-border);
     border-radius: 18px;
     color: var(--ui-on-background);
@@ -32,7 +42,7 @@
     justify-content: space-between;
     width: 100%;
     padding: $space-2xl $space-4xl;
-    background: var(--ui-accent-subtle);
+    @include card-background(alpha(--ui-accent-subtle, $card-opacity));
     border: $border;
     border-radius: $radius-xl;
     color: var(--ui-text);
@@ -46,7 +56,7 @@
 
 
     &:not(:disabled):hover {
-      background: var(--ui-accent-soft);
+      background: alpha(--ui-accent-soft, $card-opacity);
       transform: translateY(-2px);
       box-shadow: 0 6px 16px alpha(--ui-accent, 30%);
     }
@@ -54,7 +64,7 @@
     &:disabled {
       opacity: 0.55;
       cursor: not-allowed;
-      background: var(--ui-primary-soft);
+      background: alpha(--ui-primary-soft, $card-opacity);
     }
   }
 

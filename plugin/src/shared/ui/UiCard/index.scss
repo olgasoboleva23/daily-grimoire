@@ -8,11 +8,7 @@
   /* ── Card ─────────────────────────────────── */
   .ui-card {
     position: relative;
-    background: linear-gradient(
-      135deg,
-      var(--ui-accent-subtle),
-      var(--ui-accent-soft)
-    );
+    @include card-background;
     border: $border;
     border-radius: $radius-xl;
     overflow: visible;

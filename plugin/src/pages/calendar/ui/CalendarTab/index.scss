@@ -1,23 +1,26 @@
 @use "context";
 /* ── Calendar (week / month) ── */
 
-@use "sass:string";
 @use "mixins" as *;
 
 $medal: 64px;
 $cut: 16px;
 $cut-focus: 30px;
 
-@function octagon($c) {
-  $far: calc(100% - #{$c});
+$today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui-sky-end, $card-opacity) 60%, alpha(--ui-primary-soft, $card-opacity));
 
-  @return string.unquote("polygon(#{$c} 0, #{$far} 0, 100% #{$c}, 100% #{$far}, #{$far} 100%, #{$c} 100%, 0 #{$far}, 0 #{$c})");
+@function octagon($c, $inset: 0px) {
+  $far: calc(100% - #{$c});
+  $end: calc(100% - #{$inset});
+
+  @return $c $inset, $far $inset, $end $c, $end $far, $far $end, $c $end, $inset $far, $inset $c, $c $inset;
 }
 
 @mixin octagon-card($c, $line) {
   isolation: isolate;
   border: none;
-  border-radius: 0;
+  border-radius: $c;
+  corner-shape: bevel;
   background: none;
   box-shadow: none;
 
@@ -31,11 +34,16 @@ $cut-focus: 30px;
     filter: none;
     pointer-events: none;
   }
-  &::before { inset: 0; background: $line; clip-path: octagon($c); }
+  // Cut the centre out of the outline so the page image can show through.
+  &::before {
+    inset: 0;
+    background: $line;
+    clip-path: polygon(evenodd, octagon($c), octagon($c + $border-width-m - 1px, $border-width-m));
+  }
   &::after {
     inset: $border-width-m;
-    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
-    clip-path: octagon($c - 1px);
+    background: $card-gradient;
+    clip-path: polygon(octagon($c - 1px));
   }
 }
 
@@ -105,7 +113,7 @@ $cut-focus: 30px;
   }
   &__week &__day--today::after,
   & &__day--focus#{&}__day--today::after {
-    background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-primary-soft));
+    background: $today;
   }
   & &__head--medal {
     position: absolute;
@@ -155,13 +163,13 @@ $cut-focus: 30px;
   &__cell {
     border-radius: $radius-xl;
     border: $border;
-    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
+    @include card-background;
     transition: box-shadow $fast ease, border-color $fast ease;
     position: relative;
   }
   /* the Missed strip's blue */
   &__day--today,
-  &__cell--today { border-color: var(--ui-secondary); background: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end) 60%, var(--ui-primary-soft)); }
+  &__cell--today { border-color: var(--ui-secondary); background: $today; }
   &__day { min-height: 220px; padding: $space-m $space-s; }
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
@@ -199,7 +207,7 @@ $cut-focus: 30px;
     padding: $space-m $space-xl;
     border: $border-width-m solid var(--ui-emphasis);
     border-radius: $radius-xl;
-    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
+    @include card-background;
     box-shadow: 0 0 14px alpha(--ui-emphasis, 30%);
     color: var(--ui-text);
 
@@ -256,7 +264,7 @@ $cut-focus: 30px;
     padding: $space-m $space-l;
     border-radius: $radius-xl;
     border: $border;
-    background: linear-gradient(135deg, var(--ui-accent-subtle), var(--ui-accent-soft));
+    @include card-background;
     transition: box-shadow $fast ease;
 
     button.ui-cal__more { margin-top: $space-s; padding: $space-2xs $space-xl; border-radius: $pill; border: $border; background: alpha(--ui-surface, 75%); color: var(--ui-primary-strong); font-size: $text-m; cursor: pointer; }
@@ -411,13 +419,13 @@ $cut-focus: 30px;
       padding: $space-s $space-2xs;
       border: $border;
       border-radius: $radius-m;
-      background: var(--ui-accent-subtle);
+      background: alpha(--ui-accent-subtle, $card-opacity);
       font-size: $text-m;
       line-height: 1.15;
 
       strong { font-size: $text-2xl; }
       small { font-size: $text-s; }
-      &.ui-cal__cell--today { background: var(--ui-sky); }
+      &.ui-cal__cell--today { background: $card-sky; }
       &.ui-cal__cell--picked {
         border-color: var(--ui-emphasis-strong);
         box-shadow: 0 0 8px alpha(--ui-emphasis, 80%);
