@@ -13,5 +13,5 @@ export function deleteStage(key, before, { deleteTasks }) {
 
     for (const id of candidates) edit.archiveIfUnused(id);
     return true;
-  }, ["projects", "projectNotes", "tasks"]);
+  }, ["projects", "notes", "tasks"]);
 }

@@ -1,6 +1,5 @@
 // Project journal rows, cover URLs and session prompt text for the Projects page.
 import { t as tr } from "#/shared/i18n/index.js";
-import { JournalEntry } from "../model/journalEntry.js";
 
 export function journalOf(key, { projects, notes, tasks }) {
   const project = projects?.get(key);
@@ -8,7 +7,7 @@ export function journalOf(key, { projects, notes, tasks }) {
   const entries = [];
 
   for (const [id, note] of notes ?? []) {
-    if (!new JournalEntry(note, id).belongsTo(key)) continue;
+    if (note.owner?.kind !== "project" || note.owner.id !== key) continue;
     const { target } = note;
     let name, label;
 

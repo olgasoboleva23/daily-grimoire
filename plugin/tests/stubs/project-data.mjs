@@ -1,9 +1,10 @@
 import { ProjectLink } from "#/entities/project/model/projectLink.js";
 import { Stage } from "#/entities/project/model/stage.js";
 import { ProjectStageTask } from "#/entities/project/model/projectStageTask.js";
-import { JournalEntry } from "#/pages/projects/model/journalEntry.js";
+import { Note } from "#/entities/note/index.js";
 // Replace project fixtures in a single database snapshot.
-import { projects } from "#/shared/db/tables.js";
+import { ne } from "drizzle-orm";
+import { notes, projects } from "#/shared/db/tables.js";
 import { ProjectOperations } from "#/entities/project/operation/project.js";
 import { Project } from "#/entities/project/model/project.js";
 
@@ -27,10 +28,10 @@ export const seedProjects = records => Project.transaction(() => {
   return true;
 });
 
-export const seedProjectNotes = records => JournalEntry.transaction(() => {
-  JournalEntry.delete().run();
+export const seedProjectNotes = records => Note.transaction(() => {
+  Note.delete().where(ne(notes.target_kind, "course")).run();
   for (const [id, { owner, target, ...fields }] of Object.entries(records))
-    JournalEntry.insert().values({ ...fields, id: Number(id), owner_id: owner?.id,
+    Note.insert().values({ ...fields, id: Number(id), owner_id: owner?.id,
       owner_kind: owner?.kind, target_id: target.id, target_kind: target.kind }).run();
   return true;
 });

@@ -1,5 +1,5 @@
 import { Store } from "#/shared/lib/store.js";
-import { JournalEntry } from "../journalEntry.js";
+import { Note } from "#/entities/note/index.js";
 import { JournalOperations } from "../../operation/journal.js";
 
 class ProjectJournalStore extends Store {
@@ -8,7 +8,7 @@ class ProjectJournalStore extends Store {
   }
 
   watch() {
-    JournalEntry.watch(rows => {
+    Note.watch(rows => {
       this.state.notes = rows && new Map(rows.map(row => [row.id, row]));
     }, undefined, JournalOperations.index);
   }

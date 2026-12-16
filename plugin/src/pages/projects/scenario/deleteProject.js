@@ -10,7 +10,7 @@ export async function deleteProject(key, before, trash) {
 
     if (result) removeOwned(key);
     return result;
-  }, ["projects", "projectNotes"]);
+  }, ["projects", "notes"]);
 
   if (!removed) return false;
   await trashProjectCover(removed.unusedCover, trash);
