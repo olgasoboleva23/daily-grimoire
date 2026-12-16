@@ -25,6 +25,7 @@ const done = computed(() => children.value.filter(child => child.kind === "done"
 const row = computed(() => ({
   task: task.value, kind: props.entry.kind, day: props.day,
   compact: props.compact, clip: props.clip, tick: !!view.ctx.TASKS,
+  sortable: !props.child && view.ctx.model.canReorder(props.day, props.entry.t),
   grouped: props.child || family.value,
 }));
 </script>

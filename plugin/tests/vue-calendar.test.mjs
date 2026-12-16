@@ -66,7 +66,7 @@ function mount(over = {}, tasksApi = {}, source = { tasks: TASKS(), poolLines: [
   ctx.areas = new CalendarAreaGrouping(ctx.settingsStore);
   ctx.actions = { ...actions.makeActions(ctx), tick: t => ticked.push(t),
     place: (t, day, done) => placed.push([t.text, day, done]), unplan: t => unplanned.push(t.text),
-    reorder: (t, to, after) => moved.push([t.text, to.text, after]) };
+    reorder: (t, to, after, day, time) => moved.push([t.text, to?.text, after, day, time]) };
   const tab = new Component();   // the tab's Obsidian lifecycle
 
   tab.load();
@@ -582,7 +582,7 @@ test("dropped onto another open task of its day and group: before or after it, b
   assert.ok(write.classList.contains("ui-cal__task--drop-before"));
   fire(write, "drop", { clientY: -1 });
   await vue.nextTick();
-  assert.deepEqual(moved, [["walk", "write", false]]);
+  assert.deepEqual(moved, [["walk", "write", false, TODAY, undefined]]);
   assert.ok(!write.classList.contains("ui-cal__task--drop-before"));
   fire(walk, "dragstart");
   fire(stretch, "dragover", { clientY: 1 });   // a 🔁 row: not its group
@@ -618,7 +618,7 @@ async function menu(root) {
   return Platform.isMobile ? root.closest("[data-v-app]").querySelector('[role="dialog"][aria-label="Task actions"]') : root;
 }
 
-test("phone arrows move to the next visible task in the same time group", async t => {
+test("phone handle sorts visible roots, moves to an empty time and cancels without saving", async t => {
   phone(t);
   const dated = text => task(" ", `${text} [due:: ${TODAY}]`);
   const tasks = [dated("#area/body First"), dated("#area/mind Hidden"),
@@ -627,20 +627,32 @@ test("phone arrows move to the next visible task in the same time group", async 
   const source = { tasks, poolLines: [] };
   const { el, moved, view } = mount({ showRepeats: false }, {}, { ...source, area: "body" });
   view.ctx.everything = new data.CalendarData({ ...source, catalog: fixtureCatalog(source), days: view.ctx.days, today: TODAY });
-  const up = "Move up one row", down = "Move down one row";
-  let drawer = await menu(row(el, "First"));
-  assert.equal(button(drawer, up), null);
-  assert.ok(button(drawer, down));
-  button(drawer, down).click();
-  await vue.nextTick();
-  drawer = await menu(row(el, "Last"));
-  assert.equal(button(drawer, down), null);
-  button(drawer, up).click();
-  assert.deepEqual(moved, [["First", "Last", true], ["Last", "First", false]]);
-  await vue.nextTick();
-  drawer = await menu(row(el, "Evening"));
-  assert.equal(button(drawer, up), null);
-  assert.equal(button(drawer, down), null);
+  const grip = row(el, "First").querySelector(".ui-cal__grip");
+  let captured;
+  grip.setPointerCapture = id => { captured = id; };
+  grip.hasPointerCapture = id => id === captured;
+  grip.releasePointerCapture = () => { captured = null; };
+  const drag = async (y, event = "pointerup") => {
+    const pointer = { pointerId: 1, button: 0, isPrimary: true, clientX: 15 };
+    fire(grip, "pointerdown", { ...pointer, clientY: 260 });
+    fire(grip, "pointermove", { ...pointer, clientY: y });
+    await vue.nextTick();
+    const groups = [...el.querySelectorAll(".ui-cal__daytime")];
+    assert.deepEqual(groups.map(g => g.dataset.time), ["morning", "day", "evening", "any"]);
+    groups.forEach((g, i) => {
+      g.getBoundingClientRect = () => ({ left: 0, right: 320, top: i * 80, bottom: i * 80 + 80 });
+    });
+    row(el, "Last").getBoundingClientRect = () => ({ top: 280, height: 40 });
+    fire(grip, event, { ...pointer, clientY: y });
+    await vue.nextTick();
+  };
+  await drag(305);
+  await drag(120, "pointercancel");
+  await drag(120);
+  assert.deepEqual(moved, [
+    ["First", "Last", true, TODAY, "any"],
+    ["First", undefined, false, TODAY, "day"],
+  ]);
 });
 
 test("phone: compare days without writing, then apply the visible day or cancel", async t => {

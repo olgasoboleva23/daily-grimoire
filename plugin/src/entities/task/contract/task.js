@@ -68,6 +68,21 @@ export class TaskContract {
     return result.valid ? ok({ ...result.value, name }) : result;
   }
 
+  static canReorder(order, rows, moving, daytime) {
+    if (rows.length !== order.length) return false;
+    const current = new Map(rows.map(item => [item.row.id, item]));
+
+    return order.every(item => {
+      const stored = current.get(item.id);
+
+      if (!stored || !item.isOpen || item.date !== moving.date) return false;
+      return (item === moving || item.dayGroup === daytime)
+        && TaskOccurrence.matches(stored.row, item.record)
+        && stored.row.day_position === item.record.day_position
+        && (stored.row.daytime ?? stored.daytime) === item.daytime;
+    });
+  }
+
   static canUnschedule = item => !!(item?.isOpen && item.id);
 
   // An editor checks the whole original record. A calendar click depends only on the
@@ -148,6 +163,9 @@ export class TaskContract {
 
   static canUndoOccurrence(snapshot, before, after, current, children, archived) {
     if (!TaskOccurrence.matches(current, after)) return false;
+    // Undo of a move or a new repeat must not discard the order set later on its new date.
+    if (after && before?.date !== after.date && after.day_position !== current.day_position)
+      return false;
     if (before && TaskOccurrence.isOpen(before) && archived) return false;
     return children.every(child => snapshot.rows.has(child.id));
   }

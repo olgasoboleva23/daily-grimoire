@@ -233,8 +233,10 @@ export class TaskOperations extends RecordOperations {
   }
 
   insert(row, parent, position, original = null) {
-    const { task_id, date, completed_on = null, skipped_on = null } = row;
-    const fields = { task_id, parent, position, date, completed_on, skipped_on };
+    const { task_id, date, completed_on = null, skipped_on = null,
+      daytime = null, day_position = null } = row;
+    const fields = { task_id, parent, position, date, completed_on, skipped_on,
+      daytime, day_position };
 
     if (!TaskOccurrence.needsOccurrence(fields)) return null;
 
@@ -522,16 +524,30 @@ export class TaskOperations extends RecordOperations {
     return Task.changedRows();
   }
 
-  static reorderTasks(siblings, t, to, after) {
-    const target = siblings.indexOf(to);
+  // Reorder occurrences in the destination group. The family order and other dates stay intact.
+  static reorderTasks(siblings, t, to, after, daytime = to?.dayGroup ?? t.dayGroup) {
+    const target = to ? siblings.findIndex(item => item.id === to.id) : siblings.length;
 
-    if (target < 0) return;
-    siblings.splice(target + (after ? 1 : 0), 0, t);
-    const order = new Map(siblings.map((item, position) => [item.taskId, position]));
+    if (target < 0 || (!to && t.dayGroup === daytime)) return false;
+    const order = [...siblings];
 
-    return Task.transaction(() => {
-      for (const [id, position] of order)
-        if (!Task.update(id, { position })) return false;
+    order.splice(target + (to && after ? 1 : 0), 0, t);
+
+    return TaskOperations.transaction(action => {
+      const rows = TaskOccurrence.select({ row: occurrences, daytime: tasks.daytime })
+        .innerJoin(tasks, eq(tasks.id, occurrences.task_id))
+        .where(inArray(occurrences.id, order.map(item => item.id))).all();
+
+      if (!TaskContract.canReorder(order, rows, t, daytime))
+        return action.say(tr("planning.tasks.recordChanged"));
+
+      for (const [day_position, item] of order.entries()) {
+        const fields = { day_position };
+
+        if (item === t && t.dayGroup !== daytime) fields.daytime = daytime;
+        TaskOccurrence.updateChanged(item.id, fields, item.record);
+      }
+
       return true;
     });
   }

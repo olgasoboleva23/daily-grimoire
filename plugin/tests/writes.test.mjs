@@ -286,27 +286,89 @@ test("a purchase costing 1000 is charged in full", async t => {
   assert.equal(await logPurchase("Gum", 1), false);   // 25 − 1000
 });
 
-test("a recurring task can move among one-offs", async t => {
-  const day = "2026-11-02", recs = { 1: { name: "a" }, 2: { name: "b" }, 3: { name: "c" }, 4: { name: "d" } };
-  const copies = [1, 2, 3, "4 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
-  await setup(t, copies.join("\n"), recs);
-  const tasks = taskStore.occurrences;
-  const model = new CalendarData({ tasks, catalog: taskStore.catalog, days: [day], today: day, areaOrder: [] });
-  await makeActions({ today: day, model }).reorder(tasks[3], tasks[0], false, day);   // d before a
-  assert.deepEqual(Object.fromEntries(Object.entries(definitions()).map(([k, r]) => [k, r.position])),
-    { 1: 1, 2: 2, 3: 3, 4: 0 });
+const calendar = day => new CalendarData({
+  tasks: taskStore.occurrences, catalog: taskStore.catalog, days: [day], today: day,
+});
+const orderOn = day => calendar(day).byDay[day].map(e => e.t.id);
+const reorder = (day, task, to, after, time) =>
+  makeActions({ today: day, model: calendar(day) }).reorder(task, to, after, day, time);
+
+test("sorting a recurring occurrence among one-offs affects only this date", async t => {
+  const day = "2026-11-02", other = "2026-11-03";
+  const copies = [1, 2, 2, "3 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
+  copies.push(`- [ ] 1 [due:: ${other}]`, `- [ ] 2 [due:: ${other}]`);
+  await setup(t, copies.join("\n"), { 1: { name: "a" }, 2: { name: "b" }, 3: { name: "c" } });
+  const [a, b, duplicate, recurring, first, second] = taskStore.occurrences;
+  const before = definitions();
+
+  assert.ok(await reorder(day, recurring, a, false));
+  assert.deepEqual(orderOn(day), [recurring.id, a.id, b.id, duplicate.id]);
+  const current = taskStore.occurrences;
+  assert.ok(await reorder(day, current[2], current[3], true));
+  assert.deepEqual(orderOn(day), [recurring.id, duplicate.id, a.id, b.id]);
+  assert.deepEqual(orderOn(other), [first.id, second.id]);
+  assert.deepEqual(definitions(), before);
 });
 
-test("a drop on a task outside the group does nothing", async t => {
-  const day = "2026-11-02", recs = { 1: { name: "a" }, 2: { name: "b" },
-    3: { name: "c", daytime: "evening" } };
-  const copies = [1, 2, "3 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
-  await setup(t, copies.join("\n"), recs);
-  const tasks = taskStore.occurrences;
-  const model = new CalendarData({ tasks, catalog: taskStore.catalog, days: [day], today: day, areaOrder: [] });
-  const before = definitions();
-  await makeActions({ today: day, model }).reorder(tasks[0], tasks[2], false, day);
-  assert.deepEqual(definitions(), before);
+test("moving to an empty group overrides one occurrence and a new repeat inherits its task", async t => {
+  const day = "2026-11-02";
+  await setup(t, "- [ ] 1 [repeat:: every day] [due:: 2026-11-02]",
+    { 1: { name: "walk", daytime: "morning" } });
+  const original = taskStore.occurrences[0];
+
+  assert.ok(await reorder(day, original, null, false, "day"));
+  assert.equal(taskStore.occurrences[0].daytime, "day");
+  assert.equal(await reorder(day, original, null, false, "evening"), false);
+  const moved = taskStore.occurrences[0];
+  assert.ok(await reorder(day, moved, null, false, "any"));
+  const api = { executeToggleTaskDoneCommand: () =>
+    "- [ ] 1 [repeat:: every day] [due:: 2026-11-03]\n"
+    + "- [x] 1 [repeat:: every day] [due:: 2026-11-02] [completion:: 2026-11-02]" };
+  const undo = await TaskOperations.complete(taskStore.occurrences[0], { api });
+  const [repeat, done] = taskStore.occurrences;
+  assert.equal(repeat.daytime, "morning");
+  assert.equal(repeat.record.day_position, null);
+  assert.equal(done.daytime, "any");
+  assert.equal(done.id, original.id);
+  assert.ok(await undo());
+  assert.equal(taskStore.occurrences[0].daytime, "any");
+});
+
+test("an older undo respects a later sort of a new repeat on its own date", async t => {
+  const day = "2026-11-02", next = "2026-11-03";
+  await setup(t, "- [ ] 1 [repeat:: every day] [due:: 2026-11-02]\n- [ ] 2 [due:: 2026-11-03]",
+    { 1: { name: "walk", daytime: "morning" }, 2: { name: "tea", daytime: "morning" } });
+  assert.ok(await reorder(day, taskStore.occurrences[0], null, false, "day"));
+  const api = { executeToggleTaskDoneCommand: () =>
+    "- [ ] 1 [repeat:: every day] [due:: 2026-11-03]\n"
+    + "- [x] 1 [repeat:: every day] [due:: 2026-11-02] [completion:: 2026-11-02]" };
+  const undo = await TaskOperations.complete(taskStore.occurrences[0], { api });
+  const [repeat, done, tea] = taskStore.occurrences;
+  assert.ok(await reorder(next, repeat, tea, true));
+  assert.equal(await undo(), false);
+  assert.deepEqual(orderOn(next), [tea.id, repeat.id]);
+  assert.deepEqual(orderOn(day), [done.id]);
+  assert.equal(taskStore.occurrences.find(item => item.id === done.id).daytime, "day");
+});
+
+test("moving to another group keeps the child's parent and moving dates keeps the chosen time", async t => {
+  const day = "2026-11-02", next = "2026-11-03";
+  await setup(t, "- [ ] 1 [due:: 2026-11-02]\n    - [ ] 2 [due:: 2026-11-02]\n- [ ] 3 [due:: 2026-11-02]",
+    { 1: { name: "plan", subtasks: [2] }, 2: { name: "tea" },
+      3: { name: "walk", daytime: "evening" } });
+  const [root, child, walk] = taskStore.occurrences;
+
+  assert.ok(await reorder(day, root, walk, true));
+  assert.deepEqual(orderOn(day), [walk.id, root.id, child.id]);
+  assert.equal(taskStore.occurrences[1].parentId, root.id);
+  const undo = await TaskOperations.schedule(taskStore.occurrences[0], next, false, day);
+  const plan = taskStore.occurrences.find(item => item.date === next && !item.parentId);
+  assert.equal(plan.daytime, "evening");
+  assert.equal(plan.record.day_position, null);
+  assert.deepEqual(taskStore.occurrences.filter(item => item.isSkipped).map(item => item.id),
+    [root.id, child.id]);
+  assert.ok(await undo());
+  assert.deepEqual(orderOn(day), [walk.id, root.id, child.id]);
 });
 
 test("a corrupt replacement database leaves task creation and the last good task unchanged", async t => {

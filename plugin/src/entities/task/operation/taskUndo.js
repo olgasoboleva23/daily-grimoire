@@ -48,8 +48,10 @@ export class TaskUndo {
         else if (!after) TaskOccurrence.insert().values(before).run();
         else {
           const { parent, date, completed_on, skipped_on } = before;
+          const fields = { parent, date, completed_on, skipped_on };
 
-          TaskOccurrence.updateChanged(id, { parent, date, completed_on, skipped_on }, after);
+          if (before.date !== after.date) fields.day_position = before.day_position;
+          TaskOccurrence.updateChanged(id, fields, after);
         }
       }
 

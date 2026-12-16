@@ -220,7 +220,9 @@ const task_occurrences = sqliteTable("task_occurrences", {
   position: integer().notNull(),
   date: text(),
   completed_on: text(),
-  skipped_on: text()
+  skipped_on: text(),
+  daytime: text(),
+  day_position: integer()
 });
 const task_steps = sqliteTable("task_steps", {
   id: integer().primaryKey(),

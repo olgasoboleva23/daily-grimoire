@@ -31,6 +31,17 @@ test("tasks can share a child but cannot nest or cycle, even through later edits
   await assert.rejects(write("UPDATE task_occurrences SET parent=3 WHERE id=1"), /circular occurrence/);
 });
 
+test("task occurrences accept only known times and non-negative group positions", async t => {
+  await testDatabase(t);
+  await write(`
+    INSERT INTO tasks(name,daytime) VALUES ('Training','morning');
+    INSERT INTO task_occurrences(task_id,position,date) VALUES (1,0,'2026-12-16');
+    UPDATE task_occurrences SET daytime='day', day_position=0;
+  `);
+  await assert.rejects(write("UPDATE task_occurrences SET daytime='noon'"), /CHECK/);
+  await assert.rejects(write("UPDATE task_occurrences SET day_position=-1"), /CHECK/);
+});
+
 test("the chosen variant and goal schedule must agree with the stored options", async t => {
   await testDatabase(t);
   await write(`

@@ -56,7 +56,11 @@ export class TaskGroup {
     if (close) {
       this.row.completed_on = parent.doneOn;
       this.row.skipped_on = parent.row.skipped_on;
-    } else this.row.date = parent.date;
+    } else if (this.date !== parent.date) {
+      this.row.date = parent.date;
+      this.row.day_position = null;
+    }
+
     const completed = this.children.flatMap(child => child.followParent(parent, close));
 
     return close && parent.isDone ? [this.taskId, ...completed] : completed;
@@ -76,6 +80,7 @@ export class TaskGroup {
   updatedOccurrence(dates, records, { moved, sync }) {
     const group = this.copy(dates);
 
+    if (this.date !== group.date) group.row.day_position = null;
     if (moved && group.isOpen) group.children = group.children.filter(child => child.isOpen);
     const detached = sync && group.isOpen ? group.syncChildren(records) : [];
     const closing = this.isOpen && !group.isOpen;

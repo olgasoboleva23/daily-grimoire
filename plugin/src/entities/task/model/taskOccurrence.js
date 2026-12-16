@@ -26,7 +26,8 @@ export class TaskOccurrence extends RecordModel {
   static matches(a, b) {
     if (!a || !b) return a === b;
     return a.id === b.id && a.task_id === b.task_id && a.parent === b.parent && a.date === b.date
-      && a.completed_on === b.completed_on && a.skipped_on === b.skipped_on;
+      && a.completed_on === b.completed_on && a.skipped_on === b.skipped_on
+      && (a.daytime ?? null) === (b.daytime ?? null);
   }
 
   constructor(row, task) {
@@ -36,6 +37,9 @@ export class TaskOccurrence extends RecordModel {
 
   get taskId() { return this.record.task_id; }
   get date() { return this.record.date; }
+  get daytime() { return this.record.daytime ?? this.task.daytime; }
+  get dayGroup() { return this.daytime ?? "any"; }
+  get dayPosition() { return this.record.day_position ?? this.task.record.position ?? Infinity; }
   get parentId() { return this.record.parent; }
   get doneOn() { return this.record.completed_on; }
   get skippedOn() { return this.record.skipped_on; }
@@ -62,11 +66,6 @@ export class TaskOccurrence extends RecordModel {
   get text() { return this.isOpen ? this.task.title(this.plannedVariant) : this.task.name; }
 
   info(settings, app) { return this.task.info(settings, app, this); }
-
-  canReorder(other) {
-    return !!this.taskId && !!other.taskId && this.taskId !== other.taskId
-      && this.parentId === other.parentId && this.task.dayGroup === other.task.dayGroup;
-  }
 
   overdueDays(today) {
     return this.isOpen && this.date ? Math.max(0, diffDays(today, this.date)) : 0;

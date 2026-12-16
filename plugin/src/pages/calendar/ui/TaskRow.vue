@@ -2,6 +2,7 @@
 import { t as tr } from "#/shared/i18n/index.js";
 import { Platform } from "obsidian";
 import TaskAction from "./TaskAction.vue";
+import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCheckbox from "#/shared/ui/UiCheckbox/index.vue";
 import UiIcon from "#/shared/ui/UiIcon.vue";
 import TaskMenu from "./TaskMenu.vue";
@@ -17,6 +18,7 @@ const props = defineProps({
   compact: { type: Boolean, default: false },
   tick: { type: Boolean, default: false },
   grouped: Boolean,
+  sortable: Boolean,
   clip: Boolean,
 });
 const view = inject("calendar");
@@ -40,19 +42,11 @@ const drags = computed(() => !Platform.isMobile && props.kind === "open"
   && !pendingTasks.has(key()));
 const source = useDragSource(view, key, () => props.kind === "open" ? props.day : null);
 const onto = useReorder(view, key, () => props.kind === "open" ? props.day : null);
-const neighbours = computed(() => {
-  if (!Platform.isMobile || props.kind !== "open" || !props.day) return {};
-  const task = view.task(key());
-
-  if (!task) return {};
-  const { model, shown } = view.ctx;
-  const targets = new Set(view.actions.reorderTargets(props.day, task));
-  const rows = model.byDay[props.day].filter(entry =>
-    (entry.t === task || targets.has(entry.t)) && !model.hiddenBy(entry, shown));
-  const index = rows.findIndex(entry => entry.t === task);
-
-  return index < 0 ? {} : { above: rows[index - 1]?.t, below: rows[index + 1]?.t };
-});
+const sort = inject("daySort", null);
+const handle = computed(() => sort && props.sortable && live.value
+  && !previewing.value && !pending.value);
+const mark = computed(() => sort?.target?.to?.sourceKey === key()
+  ? sort.target.after ? "after" : "before" : onto.mark);
 
 function onTick() {
   const t = view.task(key());
@@ -71,7 +65,8 @@ function onTick() {
     :class="[
       'ui-cal__task',
       `ui-cal__task--${kind}`,
-      onto.mark && `ui-cal__task--drop-${onto.mark}`,
+      mark && `ui-cal__task--drop-${mark}`,
+      { 'ui-cal__task--moving': sort?.moving?.sourceKey === task.key },
     ]"
     :style="{
       '--area': task.color ?? undefined,
@@ -85,6 +80,36 @@ function onTick() {
     @drop="onto.drop"
   >
     <PendingTask :task-key="kind === 'ghost' ? null : task.key">
+      <UiButton
+        v-if="handle"
+        class="ui-cal__grip"
+        kind="text"
+        :title="tr('planning.calendar.sortTask', { name: task.text })"
+        @pointerdown.stop.prevent="sort.start($event, view.task(task.key))"
+        @pointermove="sort.move"
+        @pointerup="sort.end"
+        @pointercancel="sort.cancel"
+        @lostpointercapture="sort.cancel"
+        @keydown.esc="sort.cancel"
+        @dragstart.stop.prevent
+        @click.stop
+      >
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <circle
+            v-for="y in [5, 12, 19]"
+            :key="y"
+            cx="12"
+            :cy="y"
+            r="2"
+          />
+        </svg>
+      </UiButton>
       <TaskAction
         v-if="!grouped && Platform.isMobile && live && box"
         :title="tr('planning.calendar.completeTask')"
@@ -141,18 +166,6 @@ function onTick() {
       </div>
       <slot />
       <TaskMenu v-if="actionable && !task.archived && !previewing" :task="task">
-        <TaskAction
-          v-if="neighbours.above"
-          :title="tr('planning.calendar.moveUp')"
-          :label="tr('planning.calendar.moveUp')"
-          @run="view.actions.reorder(view.task(key()), neighbours.above, false, day)"
-        >↑</TaskAction>
-        <TaskAction
-          v-if="neighbours.below"
-          :title="tr('planning.calendar.moveDown')"
-          :label="tr('planning.calendar.moveDown')"
-          @run="view.actions.reorder(view.task(key()), neighbours.below, true, day)"
-        >↓</TaskAction>
         <TaskButtons
           v-if="kind === 'open'"
           :task="task"

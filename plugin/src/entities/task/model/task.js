@@ -48,8 +48,9 @@ export class Task extends RecordModel {
       .some(child => Task.contains(child, target, recordFor, visited));
   }
 
-  static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
-  static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
+  static daytimes = ["morning", "day", "evening", "any"];
+  static daytimeMark(time) { return ({ morning: "🌅 ", day: "☀️ ", evening: "🌙 " })[time] ?? ""; }
+  static daytimeRank(time) { return Task.daytimes.indexOf(time ?? "any"); }
 
   // the key of its goal in the goals table ("workout")
   get goal()       { return this.record?.goal ?? null; }
@@ -90,10 +91,6 @@ export class Task extends RecordModel {
   }
   firstDay(today) { return this.repeatRule?.firstDay(today) ?? null; }
 
-  get dayGroup() {
-    return ["morning", "evening"].includes(this.daytime) ? this.daytime : "other";
-  }
-
   stickerUrl(sticker, app) {
     const file = sticker && app.vault.getFileByPath(sticker.path);
 
@@ -102,13 +99,14 @@ export class Task extends RecordModel {
 
   info(settings, app, occurrence = null) {
     const { area } = this;
-    const text = occurrence?.text ?? this.text;
+    const item = occurrence ?? this;
+    const text = item.text;
 
     return {
       key: occurrence?.sourceKey ?? this.sourceKey, area, color: settings.areaColors[area] ?? null,
       difficulty: this.difficulty, goal: !!this.goal, text,
       pool: !occurrence && this.isPool,
-      daytime: (occurrence ?? this).isRecurring ? null : this.daytime,
+      daytime: item.isRecurring ? null : item.daytime,
       label: `${settings.areaIcons[area] ?? ""} ${text}`.trim(),
       sticker: this.stickerUrl(this.sticker, app),
     };

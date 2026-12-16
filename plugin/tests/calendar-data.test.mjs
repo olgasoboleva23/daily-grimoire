@@ -19,8 +19,6 @@ const AREAS = ["body", "mind", "base"];
 const calendar = source => new CalendarData({ ...source, catalog: fixtureCatalog(source) });
 const data = (tasks, { poolLines = [], days = weekOf(TODAY) } = {}) => calendar({ tasks, poolLines, days, today: TODAY, areaOrder: AREAS });
 
-const canReorder = (a, b) => a.canReorder(b);
-
 test("days: open on their date, done on their ✅ date, 🔁 repeats faded in the future only", () => {
   const m = data([   // the week 26.10 … 01.11
     task(" ", "#area/body walk [due:: 2026-10-30]"),
@@ -268,34 +266,22 @@ test("calendarTaskInfo: what a part shows of a task — its key, area, text, lab
   assert.equal(lookups, 1);
 });
 
-test("a day's open task goes before or after another only in its own group and file", () => {
-  const a = task(" ", "a [due:: 2026-10-28]"), b = task(" ", "b [due:: 2026-10-28]");
-  const morning = task(" ", "tea #time/morning [repeat:: every day] [due:: 2026-10-28]");
-  const morning2 = task(" ", "walk #time/morning [repeat:: every day] [due:: 2026-10-28]");
-  const evening = task(" ", "read #time/evening [repeat:: every day] [due:: 2026-10-28]");
-  const other = task(" ", "plants [repeat:: every week] [due:: 2026-10-28]");
-  const follower = task(" ", "c [due:: 2026-10-28]");
+test("reorder targets are other open roots in the selected time group on this day", () => {
+  const a = task(" ", "tea [due:: 2026-10-28]");
+  const b = task(" ", "tea [due:: 2026-10-28]");
+  const walk = task(" ", "walk #time/morning [repeat:: every day] [due:: 2026-10-28]");
+  const read = task(" ", "read #time/evening [due:: 2026-10-28]");
+  const done = task("x", "eat [completion:: 2026-10-28]");
+  const model = data([a, b, walk, read, done]);
 
-  const elsewhere = task(" ", "d [due:: 2026-10-28]");
-  assert.equal(canReorder(a, b), true);
-  assert.equal(canReorder(morning, morning2), true);
-  const oneOff = task(" ", "#time/morning coffee [due:: 2026-10-28]");
-  assert.equal(canReorder(morning, oneOff), true);
-  assert.equal(canReorder(a, a), false);
-  assert.equal(canReorder(a, task(" ", "a [due:: 2026-10-28]")), false);   // the same task from a later draw (by id)
-  assert.equal(canReorder(a, morning), false);
-  assert.equal(canReorder(morning, evening), false);
-  assert.equal(canReorder(evening, other), false);
-  const withoutLead = data([a, follower]);
-  assert.deepEqual(withoutLead.reorderTargets(TODAY, follower), [a]);
-  assert.deepEqual(withoutLead.reorderTargets(TODAY, a), [follower]);
-  follower.record.parent = b.id;
-  const withLead = data([a, b, follower]);
-  assert.deepEqual(withLead.reorderTargets(TODAY, follower), []);
-  assert.deepEqual(withLead.reorderTargets(TODAY, a), [b]);
-  assert.equal(canReorder(task(" ", "x #time/morning [due:: 2026-10-28]"), task(" ", "y [due:: 2026-10-28]")), false);
-  assert.equal(canReorder(a, elsewhere), true);   // another file: the order is not in the line
-  assert.equal(canReorder(a, fixtureItem({ status: " ", text: "x [due:: 2026-10-28]", line: 99 })), false);   // no id
+  assert.deepEqual(model.reorderTargets(TODAY, a), [b]);
+  assert.deepEqual(model.reorderTargets(TODAY, walk), []);
+  assert.equal(model.canReorder(TODAY, walk), true);
+  assert.deepEqual(model.reorderTargets(TODAY, walk, "evening"), [read]);
+  assert.equal(model.canReorder(TODAY, done), false);
+  assert.equal(model.canReorder("2026-10-29", walk), false);
+  assert.deepEqual(model.dayParts(TODAY, { repeats: true }, true).groups.map(g => g.time),
+    ["morning", "day", "evening", "any"]);
 });
 
 test("a day's open tasks go by their record's order, those without one after, in file order", () => {
@@ -304,13 +290,20 @@ test("a day's open tasks go by their record's order, those without one after, in
   assert.deepEqual(texts(data([a, c, b, d]).byDay[TODAY].map(e => e.t)), ["b", "a", "c", "d"]);
 });
 
-test("canReorder: a subtask only among its siblings (same parent)", () => {
-  const parent = task(" ", "plan");
-  const sub = task(" ", "step"), sub2 = task(" ", "step 2");
-  sub.record.parent = sub2.record.parent = parent.id;
-  assert.equal(canReorder(sub, sub2), true);
-  assert.equal(canReorder(parent, sub), false);
-  assert.equal(canReorder(sub, parent), false);
+test("an area filter can promote a child to a root while keeping hidden roots in the order", () => {
+  const parent = task(" ", "plan [due:: 2026-10-28]");
+  const sub = task(" ", "step #area/body [due:: 2026-10-28]");
+  const hidden = task(" ", "walk #time/morning [due:: 2026-10-28]");
+  const show = task(" ", "run #area/body #time/morning [due:: 2026-10-28]");
+  sub.record.parent = parent.id;
+  hidden.task.record.position = 0;
+  const tasks = [parent, sub, hidden, show];
+  const all = data(tasks);
+  const body = calendar({ tasks, days: [TODAY], today: TODAY, area: "body" });
+
+  assert.equal(all.canReorder(TODAY, sub), false);
+  assert.equal(body.canReorder(TODAY, sub), true);
+  assert.deepEqual(body.reorderTargets(TODAY, sub, "morning", all), [hidden, show]);
 });
 
 test("a day's one-offs sort by time and then by their saved order", () => {
@@ -319,7 +312,24 @@ test("a day's one-offs sort by time and then by their saved order", () => {
   const early = task(" ", "early #time/morning [due:: 2026-10-28]");
   const early2 = task(" ", "early2 #time/morning [due:: 2026-10-28]");
   early2.task.record.position = 0;
-  assert.deepEqual(texts(data([late, plain, early, early2]).byDay[TODAY].map(e => e.t)), ["early2", "early", "plain", "late"]);
+  assert.deepEqual(texts(data([late, plain, early, early2]).byDay[TODAY].map(e => e.t)), ["early2", "early", "late", "plain"]);
+});
+
+test("an occurrence's time sorts that date and its children, without changing the next repeat", () => {
+  const workout = task(" ", "workout #time/morning [repeat:: every day] [due:: 2026-10-28]");
+  const run = task(" ", "run #time/morning [due:: 2026-10-28]");
+  const tea = task(" ", "tea #time/evening [due:: 2026-10-28]");
+  const warmup = task(" ", "warmup [due:: 2026-10-28]");
+  warmup.record.parent = workout.id;
+  workout.record.daytime = "evening";
+
+  const m = data([workout, warmup, tea, run]);
+  const groups = day => m.dayParts(day, { repeats: true }).groups.map(({ time, rows }) =>
+    [time, texts(rows.map(e => e.t))]);
+  assert.deepEqual(texts(m.byDay[TODAY].map(e => e.t)), ["run", "workout", "warmup", "tea"]);
+  assert.deepEqual(groups(TODAY), [["morning", ["run"]], ["evening", ["workout", "warmup", "tea"]]]);
+  assert.deepEqual(m.reorderTargets(TODAY, workout), [tea]);
+  assert.deepEqual(groups("2026-10-29"), [["morning", ["workout"]]]);
 });
 
 test("calendarTaskInfo supplies a daytime mark for one-off cards outside the grouped day", async () => {
