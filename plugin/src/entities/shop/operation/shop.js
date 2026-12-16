@@ -38,17 +38,16 @@ class ShopOperations {
       if (!reward) return say(t("widgets.shop.gone"));
       if (!before || !RecordOperations.matches(reward, before, ShopOperations.#editorFields))
         return say(t("widgets.shop.changed"));
-      return change();
+      return change(reward);
     });
   }
 
   static saveReward(id, values, before) {
-    return ShopOperations.#editReward(id, before, () => {
+    return ShopOperations.#editReward(id, before, reward => {
       const result = ShopContract.reward(values);
 
       if (!result.valid) return say(result.problem);
-      Reward.updateTable().set(result.value).where(eq(rewards.id, id)).run();
-      return true;
+      return Reward.updateChanged(id, result.value, reward);
     });
   }
 

@@ -44,7 +44,9 @@ class GoalOperations extends RecordOperations {
         if (!inserted) return this.say(t("widgets.goals.keyTaken"));
       } else {
         if (!this.current(id, before)) return false;
-        Goal.updateTable().set(values).where(eq(goals.id, id)).run();
+        return Goal.updateChanged(id, values, {
+          ...before, per_week: before.perWeek, task_id: before.taskId,
+        });
       }
 
       return true;
@@ -58,8 +60,7 @@ class GoalOperations extends RecordOperations {
 
   deleteGoal = (id, before) => Goal.transaction(() => {
     if (!this.current(id, before)) return false;
-    Goal.updateTable().set({ is_deleted: true }).where(eq(goals.id, id)).run();
-    return true;
+    return Goal.update(id, { is_deleted: true });
   });
 }
 

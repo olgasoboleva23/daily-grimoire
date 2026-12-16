@@ -111,13 +111,11 @@ export class ProjectOperations extends RecordOperations {
 
   saveProject = (id, patch, before) => this.apply(ProjectContract.update(patch), fields =>
     Project.transaction(() => {
-      const current = this.readProjectFields(id);
+      const current = Project.find(id);
       const check = this.checkRecord(current, ok, before ? { before } : {});
 
       if (!check.valid) return this.say(check.problem);
-      if (Object.keys(fields).length)
-        Project.updateTable().set(fields).where(eq(projects.id, id)).run();
-      return true;
+      return Project.updateChanged(id, fields, current);
     }));
 
   editProject = (id, { cover: file, ...values }, before, upload = importCover) =>

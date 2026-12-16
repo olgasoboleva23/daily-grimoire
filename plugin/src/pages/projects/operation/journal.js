@@ -41,8 +41,7 @@ export class JournalOperations extends RecordOperations {
       () => ProjectJournalContract.update(fields), { before });
 
     if (!check.valid) return this.say(check.problem);
-    JournalEntry.updateTable().set(check.value).where(eq(notes.id, id)).run();
-    return true;
+    return JournalEntry.updateChanged(id, check.value, current);
   });
 
   removeNote = id => JournalEntry.transaction(() => !!JournalEntry.delete()
