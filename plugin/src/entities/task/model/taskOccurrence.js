@@ -22,12 +22,6 @@ export class TaskOccurrence extends RecordModel {
     this.task = task;
   }
 
-  matches(row) {
-    return row?.id === this.id && row.task_id === this.taskId && row.parent === this.parentId
-      && row.date === this.date && row.completed_on === this.doneOn
-      && row.skipped_on === this.skippedOn;
-  }
-
   get taskId() { return this.record.task_id; }
   get date() { return this.record.date; }
   get parentId() { return this.record.parent; }

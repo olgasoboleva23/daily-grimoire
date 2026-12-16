@@ -34,7 +34,7 @@ export async function saveTaskEdit(t, { record }, pick, edited) {
 
     if (plan && t.parentId == null && !t.isDone && !t.isSkipped)
       patch.recurrence_rule = plan.rule ?? undefined;
-    return tables.change(t, row => TaskOperations.move(row, items.map(item => item.dates)),
+    return tables.change(t, row => taskContract.move(row, items.map(item => item.dates)),
       patch, { expected: { record }, isProjectTask });
   });
 }

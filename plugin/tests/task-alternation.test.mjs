@@ -471,6 +471,22 @@ test("new dated and Pool parents save drafted children with their parent and und
   }
 });
 
+test("undoing a drafted subtask keeps the parent's original child and date", async t => {
+  const all = { 1: { ...record, subtasks: [2] }, 2: { name: "Stretch" } };
+  const lines = [before, "    - [ ] 2 [due:: 2026-11-11]"];
+  await setupSubtasks(t, all, lines);
+  const parent = taskStore.occurrences[0];
+  const originalIds = taskStore.occurrences.map(item => item.id);
+  const read = await readTaskEdit(parent);
+  const draft = { name: "Warm up", difficulty: "easy", area: "body" };
+  const undo = await saveTaskEdit(parent, read, { ...read.preset, subtasks: [2, draft] }, read.line);
+  assert.equal(taskStore.occurrences.length, 3);
+  assert.ok(await undo());
+  assert.deepEqual(taskStore.occurrences.map(item => item.id), originalIds);
+  assert.deepEqual(activeLines(), lines);
+  assert.deepEqual(Object.fromEntries(taskStore.records), all);
+});
+
 test("a cycle rejected during a lead edit preserves the native line and all records", async t => {
   const all = { 1: { ...record }, 2: { name: "Swimming", subtasks: [1] } };
   await setupSubtasks(t, all);

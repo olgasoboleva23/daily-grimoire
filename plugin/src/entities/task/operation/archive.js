@@ -1,16 +1,12 @@
 // Plans belong to the calendar. Archiving preserves all closed rows, including child history.
 import { eq } from "drizzle-orm";
-import { t as tr } from "#/shared/i18n/index.js";
-import { isDate } from "#/shared/lib/dates.js";
-import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import * as contract from "../contract/task.js";
 import { say } from "#/shared/ui/notice.js";
 import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/index.js";
 import { TaskOperations } from "./task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { TaskGroup } from "../model/taskGroup.js";
-
-const changed = () => say(tr("planning.tasks.taskChanged"));
 
 export const archiveChoices = task => TaskOperations.read(tables => {
   const eligible = [], kept = [];
@@ -29,12 +25,13 @@ export const archiveChoices = task => TaskOperations.read(tables => {
 export const archiveTask = (target, children = []) => TaskOperations.transaction(tables => {
   const t = target.task ?? target;
   const record = tables.record(t.id);
+  const check = contract.archive(record, t.record, { archived: false });
 
-  if (!record || record.archived || !RecordOperations.matches(record, t.record)) return changed();
+  if (!check.valid) return say(check.problem);
   for (const root of TaskOccurrence.copies(t.id)) {
-    if (root.completed_on || root.skipped_on) continue;
+    if (!contract.isOpen(root)) continue;
     const family = tables.descendants(root.id);
-    const removed = new Set(family.filter(r => !r.completed_on && !r.skipped_on).map(r => r.id));
+    const removed = new Set(family.filter(contract.isOpen).map(r => r.id));
 
     for (const row of family) {
       if (removed.has(row.id)) TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
@@ -50,9 +47,9 @@ export const archiveTask = (target, children = []) => TaskOperations.transaction
 
 export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
+  const check = contract.archive(record, t.record, { archived: true, date });
 
-  if (!record?.archived || !RecordOperations.matches(record, t.record)) return changed();
-  if (date !== null && !isDate(date)) return say(tr("planning.tasks.chooseDay"));
+  if (!check.valid) return say(check.problem);
   const { archived, ...restored } = record;
 
   tables.setRecord(t.id, restored, record);
@@ -62,8 +59,9 @@ export const restoreTask = (t, date) => TaskOperations.transaction(tables => {
 
 export const deleteArchived = t => TaskOperations.transaction(tables => {
   const record = tables.record(t.id);
+  const check = contract.archive(record, t.record, { archived: true });
 
-  if (!record?.archived || !RecordOperations.matches(record, t.record)) return changed();
+  if (!check.valid) return say(check.problem);
   for (const row of TaskOccurrence.copies(t.id))
     TaskOccurrence.updateTable().set({ parent: null }).where(eq(occurrences.parent, row.id)).run();
   TaskOccurrence.delete().where(eq(occurrences.task_id, t.id)).run();

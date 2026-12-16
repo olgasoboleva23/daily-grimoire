@@ -124,7 +124,8 @@ async function createSubtask(name) {
 
 const pickSubtask = selected => pickExistingTask(id => !selected.includes(id)
   && !taskStore.records.get(id)?.subtasks?.length
-  && !Task.contains(id, props.taskId, key => taskStore.records.get(key)), undefined, createSubtask);
+  && !contract.contains(id, props.taskId, key => taskStore.records.get(key)),
+  undefined, createSubtask);
 
 function submit() {
   const { current_variant, ...picks } = v;

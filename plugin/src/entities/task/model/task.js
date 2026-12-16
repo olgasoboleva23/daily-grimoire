@@ -38,13 +38,6 @@ export class Task extends RecordModel {
   get difficulty() { return contract.difficultyOf(this.record); }
   // "morning" | "evening"
   get daytime()    { return this.record?.daytime ?? null; }
-  static contains(id, target, recordFor, visited = new Set()) {
-    if (id === target) return true;
-    if (visited.has(id)) return false;
-    visited.add(id);
-    return (recordFor(id)?.subtasks ?? [])
-      .some(child => Task.contains(child, target, recordFor, visited));
-  }
 
   static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
   static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
@@ -62,9 +55,7 @@ export class Task extends RecordModel {
   get isBirthday() { return this.rule === "every year"; }
   // its sticker's file name
   get sticker()    { return this.record?.sticker ?? null; }
-  get currentVariant(){
-    return this.variants.length ? this.record?.current_variant ?? this.variants[0] : null;
-  }
+  get currentVariant() { return contract.currentVariant(this.record); }
   get variants()   { return this.record?.variants ?? []; }
   static nameKey = name => new TasksPluginLine(name).words.toLowerCase();
 
@@ -135,7 +126,7 @@ export class Task extends RecordModel {
     const result = contract.variants(variants, variant);
 
     if (!result.valid) throw new VariantProblem(result.problem);
-    return variants[(variants.indexOf(variant) + 1) % variants.length];
+    return contract.nextVariant(this.record).value;
   }
 
   static findBySourceKey(key, tasks) {

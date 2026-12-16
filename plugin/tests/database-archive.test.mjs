@@ -102,3 +102,25 @@ test("archiving a group protects a separately planned child and a shared child",
     [3, "2026-12-17", null, null], [2, null, "2026-12-10", null],
   ]);
 });
+
+test("archiving a parent keeps reusable, recurring and project children, including links added after confirmation", async t => {
+  const { seedTasks } = await import("./stubs/task-data.mjs");
+  const { seedProjects } = await import("./stubs/project-data.mjs");
+  const { archiveChoices } = await import("#/entities/task/index.js");
+  await testDatabase(t);
+  await seedTasks({
+    1: { name: "Weekend", subtasks: [2, 3, 4, 5] },
+    2: { name: "Gym", pool: true },
+    3: { name: "Water plants", recurrence_rule: "every week" },
+    4: { name: "Plan trip" },
+    5: { name: "Tidying", pool: false },
+  });
+  const parent = taskStore.catalog[0];
+  const choices = await archiveChoices(parent);
+  assert.deepEqual(choices, { eligible: [4, 5], kept: ["Gym", "Water plants"] });
+  await seedProjects({ 10: { name: "Vacation", stages: [{ id: 11, name: "Planning", tasks: [4] }] } });
+  assert.deepEqual(await archiveChoices(parent), { eligible: [5], kept: ["Gym", "Water plants", "Plan trip"] });
+  assert.ok(await archiveTask(parent, choices.eligible));
+  assert.deepEqual(taskStore.archived.map(task => task.id), [1, 5]);
+  assert.deepEqual(taskStore.catalog.map(task => task.id), [2, 3, 4]);
+});

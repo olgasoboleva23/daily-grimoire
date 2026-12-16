@@ -1,5 +1,5 @@
 // Only the definitions and calendar rows touched by one action belong to its undo.
-import isEqual from "lodash/isEqual.js";
+import * as contract from "../contract/task.js";
 import { eq } from "drizzle-orm";
 import { task_occurrences as occurrences } from "#/shared/db/index.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
@@ -17,28 +17,25 @@ export class TaskUndo {
     const { operations } = this;
     const records = [...this.records].map(([id, before]) => [id, before, operations.record(id)]);
     const rows = [...this.rows].map(([id, before]) => [id, before, TaskOccurrence.find(id)]);
-    const signature = row => row &&
-      [row.task_id, row.date, row.completed_on, row.skipped_on, row.parent];
 
     const restore = () => {
-      const changed = new Map(records.map(([id, before]) => [id, before]));
-
       for (const [id, before, after] of records) {
-        if (!isEqual(operations.record(id), after)) return false;
-        if (!before && (operations.referencedBy(id).some(owner =>
-          !changed.has(owner) || changed.get(owner)?.subtasks?.includes(id))
-          || checkProject && checkProject(id)
-          || TaskOccurrence.copies(id)
-            .some(row => !rows.some(([key]) => key === row.id)))) return false;
+        const links = before ? null : {
+          taskId: id, owners: operations.referencedBy(id),
+          inProject: checkProject?.(id),
+          copies: TaskOccurrence.copies(id),
+        };
+
+        if (!contract.canUndoTask(this, operations.record(id), after, links)) return false;
       }
 
       for (const [id, before, after] of rows) {
-        if (before && !before.completed_on && !before.skipped_on && !changed.has(before.task_id)
-          && operations.record(before.task_id)?.archived) return false;
         const current = TaskOccurrence.find(id);
+        const children = current ? operations.children(id) : [];
+        const archived = before && !this.records.has(before.task_id)
+          && Task.find(before.task_id)?.is_archived;
 
-        if (!isEqual(signature(current), signature(after))) return false;
-        if (current && operations.children(id).some(row => !rows.some(([key]) => key === row.id)))
+        if (!contract.canUndoOccurrence(this, before, after, current, children, archived))
           return false;
       }
 
