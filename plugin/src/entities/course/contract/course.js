@@ -17,8 +17,12 @@ export class CourseContract {
     const result = check(schema.course, input);
 
     if (!result.valid) return result;
-    const { meds } = result.value;
+    const { meds, start } = result.value;
+
+    if (start && !schema.date(start)) return fail(t("app.validation.courseDate"));
     const codes = CourseMedicine.codesOf(meds);
+
+    if (new Set(codes).size !== codes.length) return fail(t("widgets.course.duplicateCode"));
 
     for (const [i, group] of meds.entries()) {
       const { name, dose, meal } = group;

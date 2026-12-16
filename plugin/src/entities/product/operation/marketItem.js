@@ -50,8 +50,7 @@ export class MarketItemOperations extends RecordOperations {
         if (id === undefined) {
           const product = Product.select({ openEntry: entries.id }).leftJoin(entries,
             and(eq(entries.product_id, products.id), isNull(entries.purchased_on)))
-            .where(and(eq(products.id, item), Product.available))
-            .orderBy(entries.id).limit(1).get();
+            .where(and(eq(products.id, item), Product.available)).get();
 
           if (!product) {
             opened.set(item, null);

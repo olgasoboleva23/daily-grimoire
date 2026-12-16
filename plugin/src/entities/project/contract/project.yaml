@@ -18,7 +18,7 @@ definitions:
     properties:
       name: *name
       description: *description
-      status: { type: string, default: active }
+      status: { enum: &statuses [idea, active, paused, done], default: active }
       cover: { type: [string, 'null'], default: null }
   patch:
     type: object
@@ -26,7 +26,7 @@ definitions:
     properties:
       name: *name
       description: &text { type: string }
-      status: *text
+      status: { enum: *statuses }
       cover: { type: [string, 'null'] }
       result: *text
       notes: *text

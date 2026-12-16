@@ -5,7 +5,7 @@ definitions:
     properties:
       difficulty: &optionalText { type: [string, 'null'], default: null }
       area: *optionalText
-      daytime: *optionalText
+      daytime: { enum: [morning, evening, null], default: null }
       sticker: *optionalText
       composition_mode: { enum: [subtasks, steps] }
       steps:

@@ -314,13 +314,14 @@ test("stage deletion retargets journal entries; project deletion checks ownershi
   assert.equal((await allProjects())[2].stages[0].id, 2);
   const owner = { kind: "project", id: 1 };
   const target = { kind: "task", id: 1 };
-  const other = { owner: { kind: "project", id: 2 }, target };
-  await seedProjectNotes({ 1: { owner, target: { kind: "stage", id: 1 } },
-    2: { owner, target }, 3: other, 4: { owner: null, target } });
+  const other = { owner: { kind: "project", id: 2 }, target, text: "Another project" };
+  const independent = { owner: null, target, text: "Independent" };
+  await seedProjectNotes({ 1: { owner, target: { kind: "stage", id: 1 }, text: "Stage" },
+    2: { owner, target, text: "Task" }, 3: other, 4: independent });
   assert.equal(await deleteStage(1, await readStage(1, { id: 1, name: "Work" }), {}), true);
   assert.deepEqual((await JournalOperations.index())[0].target, owner);
   await deleteProject(1, await readProject(1));
-  assert.deepEqual((await JournalOperations.index()), [{ id: 3, ...other }, { id: 4, owner: null, target }]);
+  assert.deepEqual((await JournalOperations.index()), [{ id: 3, ...other }, { id: 4, ...independent }]);
 });
 
 test("renameStage updates the stage matching its ID and original name", async t => {

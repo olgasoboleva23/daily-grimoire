@@ -39,10 +39,10 @@ test("Market refreshes both its catalog and list when a saved database version r
   await seedMarket({ products: { 1: { name: "Tea", type: "food" } },
     list: { 1: { item: 1, done: null } } });
   const saved = image();
-  await seedMarket({ products: { 1: { name: "Green tea", type: "food" } },
-    list: { 2: { item: 1, done: null } } });
+  await seedMarket({ products: { 1: { name: "Green tea", type: "food" }, 2: { name: "Tea", type: "food" } },
+    list: { 2: { item: 2, done: null } } });
   const rows = () => overview().groups.flatMap(g => g.rows.map(r => [r.listId, r.name]));
-  assert.deepEqual(rows(), [[1, "Green tea"], [2, "Green tea"]]);
+  assert.deepEqual(rows(), [[1, "Green tea"], [2, "Tea"]]);
   files[DATABASE] = saved;
   await database.refresh();
   assert.deepEqual(rows(), [[1, "Tea"]]);

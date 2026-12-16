@@ -3,7 +3,8 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL, area TEXT, difficulty TEXT, daytime TEXT, sticker TEXT, recurrence_rule TEXT,
+  name TEXT NOT NULL CHECK(length(trim(name)) > 0), area TEXT, difficulty TEXT,
+  daytime TEXT CHECK(daytime IN ('morning','evening')), sticker TEXT, recurrence_rule TEXT,
   position INTEGER, is_pool INTEGER CHECK(is_pool IN (0,1)), current_variant TEXT,
   composition_mode TEXT NOT NULL DEFAULT 'subtasks' CHECK(composition_mode IN ('subtasks','steps')),
   variants TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(variants) AND json_type(variants)='array'),
@@ -14,7 +15,7 @@ CREATE TABLE task_subtasks (
   task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
   child_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
-  UNIQUE(task_id, position), UNIQUE(task_id, child_id)
+  CHECK(task_id <> child_id), UNIQUE(task_id, position), UNIQUE(task_id, child_id)
 );
 CREATE INDEX task_subtasks_child ON task_subtasks(child_id);
 CREATE TABLE task_steps (
@@ -34,6 +35,7 @@ CREATE TABLE task_occurrences (
   date TEXT CHECK(date(date, '+0 days') IS date),
   completed_on TEXT CHECK(date(completed_on, '+0 days') IS completed_on),
   skipped_on TEXT CHECK(date(skipped_on, '+0 days') IS skipped_on),
+  CHECK(parent <> id),
   CHECK(date IS NOT NULL OR completed_on IS NOT NULL),
   CHECK(completed_on IS NULL OR skipped_on IS NULL)
 );
@@ -62,7 +64,7 @@ BEGIN SELECT RAISE(ABORT, 'remove previous task composition before changing mode
 
 CREATE TABLE products (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
+  name TEXT NOT NULL CHECK(length(trim(name)) > 0),
   type TEXT NOT NULL CHECK(type IN ('food','care','pet','home','health','other')),
   is_archived INTEGER CHECK(is_archived IN (0,1))
 );
@@ -78,8 +80,9 @@ CREATE TABLE product_marks (
 CREATE TABLE shopping_list (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   product_id INTEGER NOT NULL REFERENCES products(id),
-  purchased_on TEXT
+  purchased_on TEXT CHECK(date(purchased_on, '+0 days') IS purchased_on)
 );
+CREATE UNIQUE INDEX shopping_list_open ON shopping_list(product_id) WHERE purchased_on IS NULL;
 CREATE INDEX shopping_list_product ON shopping_list(product_id, purchased_on);
 
 CREATE TABLE shopping_needs (
@@ -95,7 +98,7 @@ CREATE UNIQUE INDEX shopping_needs_request ON shopping_needs(list_id, dish, amou
 -- Recipes store amounts on ingredients, including the ingredients used as alternatives.
 CREATE TABLE dishes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  name TEXT NOT NULL,
+  name TEXT NOT NULL CHECK(length(trim(name)) > 0),
   dish_type_id INTEGER REFERENCES dish_types(id), link TEXT,
   is_archived INTEGER CHECK(is_archived IN (0,1))
 );
@@ -108,8 +111,12 @@ CREATE TABLE dish_ingredients (
   amount_unit TEXT CHECK(amount_unit IN (
     'g','kg','ml','l','pc','tsp','tbsp','glass','clove','pinch','head','can','packet','cup','oz','lb'
   )),
-  is_approximate INTEGER CHECK(is_approximate IN (0,1))
+  is_approximate INTEGER CHECK(is_approximate IN (0,1)),
+  CHECK(amount_value IS NULL OR amount_text IS NULL),
+  CHECK(amount_value IS NOT NULL OR
+    (amount_to IS NULL AND amount_unit IS NULL AND is_approximate IS NULL))
 );
+CREATE INDEX dish_ingredients_dish ON dish_ingredients(dish_id);
 CREATE INDEX dish_ingredients_product ON dish_ingredients(product_id);
 
 
@@ -119,7 +126,7 @@ CREATE TABLE dish_ingredient_alternatives (
   alternative_id INTEGER NOT NULL REFERENCES dish_ingredients(id) ON DELETE CASCADE,
   CHECK(ingredient_id <> alternative_id), UNIQUE(ingredient_id, alternative_id)
 );
-CREATE INDEX dish_ingredient_alternatives_target ON dish_ingredient_alternatives(alternative_id);
+CREATE UNIQUE INDEX dish_ingredient_alternatives_target ON dish_ingredient_alternatives(alternative_id);
 
 
 CREATE TABLE goals (
@@ -129,18 +136,19 @@ CREATE TABLE goals (
   position INTEGER NOT NULL,
   is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0,1)),
   name TEXT NOT NULL,
-  days TEXT CHECK(json_valid(days) OR days IS NULL),
-  per_week INTEGER,
+  days TEXT CHECK(days IS NULL OR (json_valid(days) AND json_type(days)='array')),
+  per_week INTEGER CHECK(per_week IS NULL OR (typeof(per_week)='integer' AND per_week > 0)),
   min TEXT,
   plan TEXT,
-  remind TEXT
+  remind TEXT CHECK(remind GLOB '[0-2][0-9]:[0-5][0-9]' AND remind < '24:00'),
+  CHECK(days IS NULL OR per_week IS NULL)
 );
 
 CREATE TABLE projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   position INTEGER NOT NULL,
-  name TEXT NOT NULL,
-  status TEXT,
+  name TEXT NOT NULL CHECK(length(trim(name)) > 0),
+  status TEXT CHECK(status IN ('idea','active','paused','done')),
   description TEXT,
   cover TEXT,
   result TEXT,
@@ -180,12 +188,14 @@ CREATE TABLE notes (
   text TEXT,
   link TEXT,
   at TEXT,
+  CHECK(length(trim(coalesce(title,'') || coalesce(text,'') || coalesce(link,''))) > 0),
   CHECK ((owner_kind IS NULL) = (owner_id IS NULL))
 );
 
 
 CREATE TABLE food_days (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL UNIQUE, note TEXT NOT NULL DEFAULT ''
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL UNIQUE CHECK(date(date, '+0 days') IS date), note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE food_meals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -195,6 +205,8 @@ CREATE TABLE food_meals (
   CHECK((product_id IS NOT NULL) <> (dish_id IS NOT NULL)),
   UNIQUE(food_day_id, position)
 );
+CREATE INDEX food_meals_product ON food_meals(product_id);
+CREATE INDEX food_meals_dish ON food_meals(dish_id);
 CREATE TABLE food_settings (
   id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id=1),
   training_task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL
@@ -209,7 +221,7 @@ INSERT INTO food_marks(id,position,icon,name) VALUES
 
 CREATE TABLE weight_measurements (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date), kg REAL NOT NULL CHECK(typeof(kg)='real')
+  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date), kg REAL NOT NULL CHECK(typeof(kg)='real' AND kg > 0)
 );
 CREATE INDEX weight_measurements_date ON weight_measurements(date);
 CREATE TABLE journals (
@@ -240,27 +252,30 @@ CREATE TABLE journal_entry_reasons (
 
 
 CREATE TABLE medication_courses (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL, notes TEXT,
+  id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL CHECK(date(start, '+0 days') IS start), notes TEXT,
   is_archived INTEGER CHECK(is_archived IN (0,1))
 );
 CREATE TABLE course_medicines (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
-  position INTEGER NOT NULL, name TEXT NOT NULL, code TEXT, dose TEXT, meal TEXT,
+  position INTEGER NOT NULL, name TEXT NOT NULL, code TEXT, dose TEXT,
+  meal TEXT CHECK(meal IN ('before','after','sleep','any')),
   times TEXT CHECK(times IS NULL OR (json_valid(times) AND json_type(times)='array')),
   ranges TEXT CHECK(ranges IS NULL OR (json_valid(ranges) AND json_type(ranges)='array')),
-  UNIQUE(course_id, position)
+  UNIQUE(course_id, position), UNIQUE(course_id, code)
 );
 CREATE TABLE course_marks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
-  date TEXT NOT NULL, dose_key TEXT NOT NULL, mark TEXT NOT NULL,
+  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date),
+  dose_key TEXT NOT NULL, mark TEXT NOT NULL CHECK(mark IN ('✅','❌')),
   UNIQUE(course_id, date, dose_key)
 );
 CREATE TABLE course_day_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
-  date TEXT NOT NULL, note TEXT NOT NULL, UNIQUE(course_id, date)
+  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date),
+  note TEXT NOT NULL, UNIQUE(course_id, date)
 );
 
 
@@ -275,7 +290,8 @@ CREATE TABLE rewards (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, cost REAL NOT NULL
 );
 CREATE TABLE reward_purchases (
-  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, price REAL NOT NULL, date TEXT NOT NULL
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, price REAL NOT NULL,
+  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date)
 );
 
 CREATE TABLE preferences (

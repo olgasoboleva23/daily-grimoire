@@ -18,7 +18,7 @@ definitions:
             name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: app.validation.medicineName } }
             code: { type: string }
             dose: { type: string, default: '' }
-            meal: { type: string, default: any }
+            meal: { enum: [before, after, sleep, any], default: any }
             morning: &timeSlot { type: boolean }
             day: *timeSlot
             evening: *timeSlot
