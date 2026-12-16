@@ -273,10 +273,10 @@ test("diary export reads saved days beyond the visible week and keeps mark edits
   assert.match(w.get(".ui-food__week").text(), /Oct 26/);
   await w.get('[aria-label="Diary settings"]').trigger("click");
   const { wrapper } = await windows.next();
-  const [marks, panel] = wrapper.findAll(".ui-foldable-panel");
+  const panel = wrapper.get(".ui-foldable-panel");
+  const marks = wrapper.get(".ui-field-list");
   const firstName = () => marks.findAll("textarea")[1];
   await firstName().setValue("Draft");
-  await marks.get("button").trigger("click");
   await panel.get("button").trigger("click");
   const [from, to] = panel.findAll('input[type="date"]');
   await from.setValue("2026-11-02");
@@ -307,7 +307,6 @@ test("diary export reads saved days beyond the visible week and keeps mark edits
   assert.match(csv, /^\uFEFFdate,items,marks,journals,trained,courses,note\r\n2026-11-03,/);
   assert.ok(csv.includes(",true,"));
   assert.ok(csv.endsWith(',"Ужин, ""дома"""\r\n'));
-  await marks.get("button").trigger("click");
   assert.equal(firstName().element.value, "Draft");
   assert.deepEqual((await readFoodSettings()).marks, DEFAULT_MARKS);
   assert.match(w.get(".ui-food__week").text(), /Oct 26/);

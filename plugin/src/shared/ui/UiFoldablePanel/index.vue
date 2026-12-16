@@ -2,14 +2,13 @@
 import { ref } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 
-const props = defineProps({
-  initiallyOpen: Boolean,
+defineProps({
   windowChevron: Boolean,
   title: { type: String, required: true },
   count: { type: Number, default: null },
   buttonClass: { type: String, default: null },
 });
-const open = ref(props.initiallyOpen);
+const open = ref(false);
 </script>
 
 <template>

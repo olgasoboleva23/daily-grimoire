@@ -116,9 +116,10 @@ test("✦ Diary settings: a table of Icon and Name; Save needs both in every lin
     const w = await windows.next();
 
     assert.equal(w.title, "✦ Diary settings");
-    const toggles = w.wrapper.findAll(".ui-foldable-panel__toggle");
-    assert.deepEqual(toggles.map(b => [b.text(), b.attributes("aria-expanded")]),
-      [["Marks", "true"], ["Export", "false"]]);
+    assert.equal(w.wrapper.get(".setting-item-name").text(), "Marks");
+    const toggle = w.wrapper.get(".ui-foldable-panel__toggle");
+    assert.equal(toggle.text(), "Export");
+    assert.equal(toggle.attributes("aria-expanded"), "false");
     assert.deepEqual(w.wrapper.findAll(".ui-field-list__line--head .ui-field-list__cell")
       .map(c => c.text()), ["Icon", "Name", ""]);
     const inputs = () => w.wrapper.findAll("textarea.ui-field-text__input");

@@ -3,7 +3,6 @@
 import { t } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import HistoryExport from "#/shared/ui/HistoryWindow/HistoryExport.vue";
-import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldList from "#/shared/ui/UiFieldList/index.vue";
@@ -20,7 +19,7 @@ const COLUMNS = [
   { key: "icon", name: t("common.fields.icon"), wide: true },
   { key: "name", name: t("common.fields.name"), wide: true },
 ];
-const v = reactive({ marks: props.marks.length ? props.marks.map(m => ({ ...m })) : [{}] });
+const v = reactive({ marks: props.marks.map(m => ({ ...m })) });
 const ready = computed(() => groupsFilled(v.marks, ["icon", "name"]));
 const { busy, run } = useWrite(emit);
 
@@ -36,16 +35,14 @@ const save = () => run(() => saveMarks(v.marks));
     :busy="busy"
     @submit="save"
   >
-    <UiFoldablePanel :title="t('common.fields.marks')" initially-open window-chevron>
-      <UiFieldList v-model="v.marks" start-empty :columns="COLUMNS">
-        <template #icon="{ group }">
-          <UiFieldText v-model="group.icon" placeholder="🍫" />
-        </template>
-        <template #name="{ group }">
-          <UiFieldText v-model="group.name" :placeholder="t('widgets.food.example')" />
-        </template>
-      </UiFieldList>
-    </UiFoldablePanel>
+    <UiFieldList v-model="v.marks" :name="t('common.fields.marks')" :columns="COLUMNS">
+      <template #icon="{ group }">
+        <UiFieldText v-model="group.icon" placeholder="🍫" />
+      </template>
+      <template #name="{ group }">
+        <UiFieldText v-model="group.name" :placeholder="t('widgets.food.example')" />
+      </template>
+    </UiFieldList>
     <HistoryExport name="food" :read-range="readRange" :submit="t('common.export.action')" />
   </UiWindow>
 </template>
