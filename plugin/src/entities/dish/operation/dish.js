@@ -99,9 +99,7 @@ export class DishOperations extends RecordOperations {
 
       if (!old || old.parent !== parent) throw new Error(changedIngredient);
       existing.delete(rowId);
-      if (Object.entries(fields).some(([key, value]) => old.ingredient[key] !== value))
-        DishIngredient.updateTable().set(fields)
-          .where(eq(ingredientTable.id, rowId)).run();
+      DishIngredient.updateChanged(rowId, fields, old.ingredient);
       return rowId;
     };
 
@@ -130,25 +128,30 @@ export class DishOperations extends RecordOperations {
     }
   }
 
-  static saveRecord(id, record) {
-    const { name, type, link = null, deleted = null } = record;
-    let dish_type_id = null;
+  static #typeId(key) {
+    if (key == null) return null;
+    const existing = DishType.select({ id: types.id }).where(eq(types.key, key)).get();
 
-    if (type != null) {
-      const existing = DishType.select({ id: types.id })
-        .where(eq(types.key, type)).get();
-      dish_type_id = existing?.id ?? DishType.insert().values({ key: type })
-        .returning({ id: types.id }).get().id;
+    return existing?.id ?? DishType.insert().values({ key }).returning({ id: types.id }).get().id;
+  }
+
+  static saveRecord(id, record, current) {
+    const { name, type, link = null, deleted = null } = record;
+    const fields = { name, link, is_archived: deleted };
+
+    if (current) {
+      if (type !== current.type) fields.dish_type_id = this.#typeId(type);
+      Dish.updateChanged(id, fields, {
+        ...current, link: current.link ?? null, is_archived: current.deleted ?? null,
+      });
+    } else {
+      id = Dish.insert().values({ id, ...fields, dish_type_id: this.#typeId(type) })
+        .returning({ id: recipeTable.id }).get().id;
     }
 
-    const fields = { name, dish_type_id, link,
-      is_archived: deleted };
-    const row = Dish.insert().values({ id, ...fields })
-      .onConflictDoUpdate({ target: recipeTable.id, set: fields })
-      .returning({ id: recipeTable.id }).get();
-
-    this.#writeIngredients(row.id, record.ingredients);
-    return row.id;
+    if (!RecordOperations.matches(record.ingredients, current?.ingredients))
+      this.#writeIngredients(id, record.ingredients);
+    return id;
   }
 
   static find(id) {
@@ -186,7 +189,7 @@ export class DishOperations extends RecordOperations {
         const result = this.checkRecord(current, check, before ? { before } : {});
 
         if (result.valid) {
-          DishOperations.saveRecord(id, result.value);
+          DishOperations.saveRecord(id, result.value, current);
           return true;
         }
 

@@ -102,7 +102,9 @@ export async function seedMarket({ products = {}, dishes = {}, list = {} } = {})
     const existing = ProductOperations.index();
     for (const [id, record] of Object.entries(products))
       ProductOperations.saveRecord(Number(id), record, existing[id]);
-    for (const [id, record] of Object.entries(dishes)) DishOperations.saveRecord(Number(id), record);
+    const recipes = new Map(DishOperations.index().map(({ id, record }) => [id, record]));
+    for (const [id, record] of Object.entries(dishes))
+      DishOperations.saveRecord(Number(id), record, recipes.get(Number(id)));
     for (const [id, record] of Object.entries(list)) saveShoppingEntry(Number(id), record);
     return true;
   });

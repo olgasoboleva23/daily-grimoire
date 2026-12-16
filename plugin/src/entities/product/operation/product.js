@@ -39,7 +39,9 @@ export class ProductOperations extends RecordOperations {
       name, type, is_archived: deleted ?? null,
     };
 
-    if (current) Product.updateTable().set(fields).where(eq(products.id, id)).run();
+    if (current) Product.updateChanged(id, fields, {
+      ...current, is_archived: current.deleted ?? null,
+    });
     else id = Product.insert().values({ id, ...fields })
       .returning({ id: products.id }).get().id;
 

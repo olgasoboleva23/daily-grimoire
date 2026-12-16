@@ -6,7 +6,7 @@ import { and, between, countDistinct, eq, inArray, isNotNull, notExists, sql } f
 import { say } from "#/shared/ui/notice.js";
 import {
   nextPosition, food_days as days, food_meals as meals,
-  food_settings as settings, food_marks as marks,
+  food_marks as marks,
 } from "#/shared/db/index.js";
 import { FoodContract } from "../contract/food.js";
 import { FoodSettings } from "../model/foodSettings.js";
@@ -108,10 +108,7 @@ class FoodOperations {
 
     return FoodDay.transaction(() => {
       if (dayId != null) {
-        const updated = FoodDay.updateTable().set({ note })
-          .where(and(eq(days.id, dayId), eq(days.date, date))).returning({ id: days.id }).get();
-
-        if (!updated) return false;
+        if (!FoodDay.update(dayId, { note }, eq(days.date, date))) return false;
       } else FoodDay.insert().values({ date, note })
         .onConflictDoUpdate({ target: days.date, set: { note } }).run();
       if (!note) FoodOperations.#pruneDay(date);
@@ -126,9 +123,10 @@ class FoodOperations {
     for (const [position, { id, icon, name }] of next.entries()) {
       const old = remaining.get(id);
       remaining.delete(id);
-      if (old?.position === position && old.icon === icon && old.name === name) continue;
       const fields = { position, icon, name };
-      FoodMark.insert().values({ ...fields, id: id ?? undefined })
+
+      if (old) FoodMark.updateChanged(id, fields, old);
+      else FoodMark.insert().values({ ...fields, id: id ?? undefined })
         .onConflictDoUpdate({ target: marks.id, set: fields }).run();
     }
 
@@ -141,13 +139,7 @@ class FoodOperations {
     const result = FoodContract.setTrainingTask(id);
 
     if (!result.valid) return say(result.problem);
-    const task = result.value;
-
-    return FoodSettings.transaction(() => {
-      FoodSettings.updateTable()
-        .set({ training_task_id: task }).where(eq(settings.id, 1)).run();
-      return true;
-    });
+    return FoodSettings.update(1, { training_task_id: result.value });
   }
 
   static saveMarks(next) {
