@@ -3,10 +3,9 @@ import { TaskContract } from "../contract/task.js";
 import { ok } from "#/shared/lib/check.js";
 
 export class SubtaskDrafts {
-  static prepare(formValues, tables, parentName) {
+  static prepare(formValues, tables, parentName, names = undefined) {
     if (!formValues.subtasks?.some(child => typeof child !== "number")) return ok(formValues);
-    const known = Object.values(tables.allRecords());
-    known.push({ name: parentName });
+    const known = [...(names ?? tables.activeNames()), { name: parentName }];
     const ids = [];
 
     for (const child of formValues.subtasks) {

@@ -1,11 +1,12 @@
 // Read task definitions and change their calendar dates and composition in one transaction.
+import { t as tr } from "#/shared/i18n/index.js";
 import { TaskContract } from "../contract/task.js";
 import { TaskStep } from "../model/taskStep.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { alias } from "drizzle-orm/sqlite-core";
 import { and, gt, isNull, eq, getTableColumns, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import {
-  project_stage_tasks as memberships, task_occurrences as occurrences,
+  isForeignKeyError, project_stage_tasks as memberships, task_occurrences as occurrences,
   goals, tasks, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
@@ -29,10 +30,24 @@ const fields = [
 export class TaskOperations extends RecordOperations {
   static read(select) { return Task.read(() => select(new TaskOperations())); }
   static transaction(change, scope = "tasks") {
-    return Task.transaction(() => change(new TaskOperations()), scope);
+    const operations = new TaskOperations();
+
+    // A deferred child reference may fail only when SQLite commits the entire edit.
+    return Task.transaction(() => change(operations), scope).catch(operations.writeError);
   }
 
   changes = new TaskUndo(this);
+
+  writeError = error => {
+    const { message } = error.cause ?? error;
+
+    if (message === "subtasks cannot contain subtasks")
+      return this.say(tr("planning.tasks.noNestedSubtasks"));
+    if (isForeignKeyError(error) || message === "CHECK constraint failed: task_id <> child_id"
+      || message === "circular occurrence parent")
+      return this.say(tr("planning.tasks.invalidSubtasks"));
+    throw error;
+  };
 
   static schedule(target, date, done = false, today = undefined) {
     const item = target.isPool ? target : target.plan ?? target;
@@ -108,10 +123,7 @@ export class TaskOperations extends RecordOperations {
       const copies = open && updated.variants.length && updated.isRecurring
         ? TaskOccurrence.copies(id).filter(r => r.id !== row.id && r.parent == null) : [];
       const next = open ? updated.nextVariantAfter(output, copies) : null;
-      const records = family.length > 1 || updated.record.subtasks?.length
-        ? this.allRecords() : {};
-
-      records[id] = updated.record;
+      const records = this.familyRecords(id, updated.record, family);
 
       const { groups, completed } = occurrence
         ? changeSubtasks(family, index, output, records, {
@@ -178,9 +190,34 @@ export class TaskOperations extends RecordOperations {
       .where(parent === null ? isNull(occurrences.parent) : eq(occurrences.parent, parent)).all();
   }
 
-  allRecords() {
-    return Object.fromEntries(TaskOperations.index().map(({ id, ...fields }) =>
+  allRecords(ids = undefined) {
+    return Object.fromEntries(TaskOperations.#rows(ids).map(({ id, ...fields }) =>
       [id, fields]));
+  }
+
+  // A repeat needs all its parent's children, even those missing from this calendar date.
+  familyRecords(id, record, family = []) {
+    const ids = new Set(family.map(row => row.task_id));
+
+    ids.delete(id);
+    if (ids.size) {
+      const children = TaskSubtask.select({ id: subtasks.child_id })
+        .where(inArray(subtasks.task_id, [...ids])).all();
+
+      for (const child of children) ids.add(child.id);
+    }
+
+    for (const child of record.subtasks ?? []) ids.add(child);
+    ids.delete(id);
+    const records = ids.size ? this.allRecords([...ids]) : {};
+
+    records[id] = record;
+    return records;
+  }
+
+  activeNames() {
+    return Task.select({ id: tasks.id, name: tasks.name })
+      .where(eq(tasks.is_archived, false)).orderBy(tasks.id).all();
   }
 
   addRecord(record) {
@@ -333,11 +370,11 @@ export class TaskOperations extends RecordOperations {
   }
 
   static show(id) {
-    return Task.read(() => TaskOperations.#rows(id)[0]);
+    return Task.read(() => TaskOperations.#rows([id])[0]);
   }
 
-  static #rows(id = undefined) {
-    const byTask = column => id === undefined ? undefined : eq(column, id);
+  static #rows(ids = undefined) {
+    const byTask = column => ids === undefined ? undefined : inArray(column, ids);
     const results = new Map();
 
     const rows = Task.select({ ...getTableColumns(tasks), goal: goals.key })
@@ -452,18 +489,16 @@ export class TaskOperations extends RecordOperations {
   }
 
   saveRecords(patch, expected = null) {
-    const editsLinks = Object.values(patch).some(change => change === null || change.subtasks);
-    const ids = new Set([...Object.keys(patch), ...Object.keys(expected ?? {})]);
-    const before = editsLinks ? this.allRecords()
-      : Object.fromEntries([...ids].map(id => [id, this.record(Number(id))]));
-    const all = { ...before };
+    const ids = new Set([...Object.keys(patch), ...Object.keys(expected ?? {})].map(Number));
 
-    for (const [id, fields] of Object.entries(patch)) {
-      if (fields === null) delete all[id];
-      else all[id] = { ...all[id], ...fields };
+    for (const [key, fields] of Object.entries(patch)) {
+      const related = fields === null ? this.referencedBy(Number(key)) : fields.subtasks ?? [];
+
+      for (const id of related) ids.add(id);
     }
 
-    const result = TaskContract.records({ before, patch, expected, all });
+    const before = this.allRecords([...ids]);
+    const result = TaskContract.records({ before, patch, expected });
 
     return this.apply(result, records => {
       for (const key of Object.keys(patch)) this.setRecord(Number(key), records[key], before[key]);

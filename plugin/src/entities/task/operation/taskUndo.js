@@ -63,7 +63,8 @@ export class TaskUndo {
 
     return async () => {
       if (done) return false;
-      const restored = await Task.transaction(() => !done && restore(), scope);
+      const restored = await Task.transaction(() => !done && restore(), scope)
+        .catch(operations.writeError);
 
       if (restored) done = true;
       return restored;

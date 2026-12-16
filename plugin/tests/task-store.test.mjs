@@ -212,10 +212,12 @@ test("a rejected definition change keeps occurrences and Pool on the same saved 
   await testDatabase(t);
   await seedTasks({ 1: { name: "Walk", pool: true } }, "- [ ] 1 [due:: 2026-11-09]");
   const { records, occurrences: tasks, pool } = taskStore;
-  await assert.rejects(TaskOperations.transaction(tables => {
-    tables.setRecord(1, { name: "Changed", subtasks: [9999] });
-    return true;
-  }));
+  const { Notice } = await import("obsidian");
+  Notice.last = "";
+  const saved = await TaskOperations.transaction(tables =>
+    tables.saveRecords({ 1: { name: "Changed", subtasks: [9999] } }));
+  assert.equal(saved, false);
+  assert.match(Notice.last, /Check the subtasks/);
   assert.equal(taskStore.records, records);
   assert.equal(taskStore.occurrences, tasks);
   assert.equal(taskStore.pool, pool);

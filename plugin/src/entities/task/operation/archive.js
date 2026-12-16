@@ -48,7 +48,12 @@ class ArchiveOperations {
 
     if (!check.valid) return say(check.problem);
     Task.update(t.id, { is_archived: false });
-    if (date) tables.replace([], [TaskGroup.fromRecord({ date }, t.id, tables.allRecords())]);
+    if (date) {
+      const records = tables.familyRecords(t.id, record);
+
+      tables.replace([], [TaskGroup.fromRecord({ date }, t.id, records)]);
+    }
+
     return true;
   });
 

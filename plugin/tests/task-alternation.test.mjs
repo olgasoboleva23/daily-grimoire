@@ -508,10 +508,41 @@ test("a cycle rejected during a lead edit preserves the native line and all reco
   await setupSubtasks(t, all);
   const task = taskStore.occurrences[0];
   const read = await readTaskEdit(task);
+  Notice.last = "";
   const undo = await saveTaskEdit(task, read, {
     ...read.preset, subtasks: [2],
   }, "- [ ] Modified [due:: 2026-11-11]");
   assert.ok(!undo);
+  assert.match(Notice.last, /A subtask cannot have subtasks/);
+  assert.deepEqual(Object.fromEntries(taskStore.records), all);
+  assert.deepEqual(activeLines(), [before]);
+});
+
+test("a missing subtask at commit rolls back the calendar, draft and Undo together", async t => {
+  await setupSubtasks(t);
+  const draft = { name: "Warm up", difficulty: "easy", area: "body" };
+  let undo;
+  Notice.last = "";
+  const saved = await saveNewTask("Routine", { subtasks: [draft, 999] },
+    "- [ ] Routine [due:: 2026-11-14]", null, action => { undo = action; });
+
+  assert.equal(saved, false);
+  assert.match(Notice.last, /Check the subtasks/);
+  assert.equal(undo, undefined);
+  assert.deepEqual(Object.fromEntries(taskStore.records), { 1: record });
+  assert.deepEqual(activeLines(), [before]);
+});
+
+test("an archived task cannot be added as a new child", async t => {
+  const all = { 1: record, 2: { name: "Swim", archived: true } };
+  await setupSubtasks(t, all);
+  const task = taskStore.occurrences[0];
+  const read = await readTaskEdit(task);
+  Notice.last = "";
+  const saved = await saveTaskEdit(task, read, { ...read.preset, subtasks: [2] }, read.line);
+
+  assert.ok(!saved);
+  assert.match(Notice.last, /Check the subtasks/);
   assert.deepEqual(Object.fromEntries(taskStore.records), all);
   assert.deepEqual(activeLines(), [before]);
 });

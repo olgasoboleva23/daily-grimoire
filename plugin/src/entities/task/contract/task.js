@@ -93,26 +93,30 @@ export class TaskContract {
     return ok(record);
   }
 
-  // Validate the final composition across the entire edit, including newly added children.
-  static records({ before, patch, expected, all }) {
+  // A retained archived child belongs to the history. It cannot be newly attached.
+  static records({ before, patch, expected }) {
     for (const [id, original] of Object.entries(expected ?? {}))
       if (!isEqual(before[id], original)) return fail(tr("planning.tasks.recordChanged"));
 
-    for (const [key, fields] of Object.entries(patch)) {
-      if (fields && !fields.subtasks) continue;
-      const id = Number(key);
-      const children = fields?.subtasks ?? [];
-      const added = children.filter(child => !before[id]?.subtasks?.includes(child));
-      const hasParent = Object.values(all).some(record => record.subtasks?.includes(id));
+    const records = { ...before };
 
-      if (added.length && (hasParent || added.some(child => all[child]?.subtasks?.length)))
-        return fail(tr("planning.tasks.noNestedSubtasks"));
-      if ((!fields && hasParent) || added.some(child => all[child]?.archived) ||
-        children.some(child => !all[child] || Task.contains(child, id, key => all[key])))
+    for (const [id, fields] of Object.entries(patch))
+      records[id] = fields === null ? null : { ...before[id], ...fields };
+
+    for (const [id, fields] of Object.entries(patch)) {
+      if (fields === null) {
+        if (Object.values(records).some(record => record?.subtasks?.includes(Number(id))))
+          return fail(tr("planning.tasks.invalidSubtasks"));
+        continue;
+      }
+
+      const added = fields.subtasks?.filter(child => !before[id]?.subtasks?.includes(child));
+
+      if (added?.some(child => records[child]?.archived))
         return fail(tr("planning.tasks.invalidSubtasks"));
     }
 
-    return ok(all);
+    return ok(records);
   }
 
   static calendarResult(record, row, output) {
