@@ -1,4 +1,4 @@
-// One medicine prescribed in a course, with its dose, schedule and stored mark code.
+// One medicine prescribed in a course, with its dose, schedule and display label.
 import { t } from "#/shared/i18n/index.js";
 import { RecordModel } from "#/shared/lib/recordModel.js";
 import { course_medicines } from "#/shared/db/index.js";
@@ -25,24 +25,17 @@ export class CourseMedicine extends RecordModel {
   }
 
   static codesOf(groups) {
-    const taken = new Set(groups.map(g => g.code).filter(Boolean));
+    const taken = new Set();
 
     return groups.map(g => {
-      if (g.code) return g.code;
-      const n = CourseMedicine.parse(g.name)[0].toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
-      const tries = [...n.slice(1)].map(c => n[0] + c)
-        .concat(Array.from({ length: 9 }, (_, i) => n.slice(0, 2) + (i + 2)));
-      const code = tries.find(c => !taken.has(c)) ?? n.slice(0, 2);
+      const name = CourseMedicine.parse(g.name)[0].toUpperCase().replace(/[^\p{L}\p{N}]/gu, "");
+      const base = name.slice(0, 2) || g.name.slice(0, 2);
+      let code = [...name.slice(1)].map(c => name[0] + c).find(c => !taken.has(c)) ?? base;
 
+      for (let i = 2; taken.has(code); i++) code = base + i;
       taken.add(code);
       return code;
     });
-  }
-
-  static labelsOf(records) {
-    const names = records.map(({ name }) => ({ name }));
-
-    return new Map(CourseMedicine.codesOf(names).map((code, i) => [records[i].code, code]));
   }
 
   get name() { return CourseMedicine.parse(this.record.name)[0]; }
@@ -54,5 +47,4 @@ export class CourseMedicine extends RecordModel {
   }
   get meal() { return MEAL_TEXT[this.record.meal] ?? ""; }
   get ranges() { return rangesOf(this.record); }
-  get code() { return this.record.code; }
 }

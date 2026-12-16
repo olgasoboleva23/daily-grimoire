@@ -21,12 +21,12 @@ const C1 = {
   start: "2026-11-07",
   meds: [
     { name: "Аевит", code: "АЕ", dose: "1 таблетка", times: [], meal: "after", ranges: [{ from: 1, to: 2 }] },
-    { name: "Магний 2 таблетки", code: "МГ", dose: "", times: ["morning", "evening"], meal: "before", ranges: [{ from: 1, to: 3 }] },
+    { name: "Магний 2 таблетки", code: "МА", dose: "", times: ["morning", "evening"], meal: "before", ranges: [{ from: 1, to: 3 }] },
   ],
   notes: "После еды\nЗапивать водой",
   marks: {
-    "2026-11-07": { "АЕ": "✅", "МГ☀️": "✅", "МГ🌙": "❌" },
-    "2026-11-08": { "МГ☀️": "✅" },
+    "2026-11-07": { "АЕ": "✅", "МА☀️": "✅", "МА🌙": "❌" },
+    "2026-11-08": { "МА☀️": "✅" },
   },
   dayNotes: { "2026-11-08": "сегодня" },
 };
@@ -93,7 +93,7 @@ test("MedsCourse: a tick or a chip goes round at once and writes its key; a note
   await w.findAll(".ui-meds__chip")[0].trigger("click");
   assert.equal(w.findAll(".ui-meds__chip")[0].attributes("data-mark"), "❌");
   await tick();
-  assert.equal((await readCourses())[1].marks["2026-11-08"]["МГ☀️"], "❌");
+  assert.equal((await readCourses())[1].marks["2026-11-08"]["МА☀️"], "❌");
   assert.equal(todayTicks[1].attributes("data-mark"), "❌");
   const input = w.find(".ui-meds__row--future .ui-meds__note-input");
 
@@ -184,7 +184,9 @@ test("archive and restore a course through its card, including the last active c
 test("MedsCourse checks a stale dose against the saved course and restores its cell", async t => {
   const { w, files, image } = await page(t);
   const before = image();
-  const narrowed = { ...C1, meds: [C1.meds[1]] };
+  const narrowed = { ...C1, meds: [C1.meds[1]], marks: {
+    "2026-11-07": { "МА☀️": "✅", "МА🌙": "❌" }, "2026-11-08": { "МА☀️": "✅" },
+  } };
   const latest = { 1: narrowed, 2: C2 };
   await seedCourses(latest);
   const replacement = image();

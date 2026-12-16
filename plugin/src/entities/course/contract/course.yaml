@@ -16,7 +16,6 @@ definitions:
           properties:
             id: { type: integer, minimum: 1 }
             name: { type: string, transform: [trim], pattern: '\S', errorMessage: { pattern: app.validation.medicineName } }
-            code: { type: string }
             dose: { type: string, default: '' }
             meal: { enum: [before, after, sleep, any], default: any }
             morning: &timeSlot { type: boolean }
@@ -35,14 +34,6 @@ definitions:
       notes: *text
   date: { type: string, format: date, errorMessage: { format: app.validation.courseDate } }
   mark: { type: string, enum: ['☐', '✅', '❌'], errorMessage: { enum: app.validation.doseMark } }
-  doseMark:
-    type: object
-    additionalProperties: false
-    required: [mark, key, date]
-    properties:
-      mark: { $ref: '#/definitions/mark' }
-      key: { type: string }
-      date: { $ref: '#/definitions/date' }
   dayNote:
     type: object
     additionalProperties: false

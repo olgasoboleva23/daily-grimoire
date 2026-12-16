@@ -7,7 +7,6 @@ widgets:
     bedtime: before bed
     missing: that course is gone
     changed: "the course changed meanwhile: open its window again"
-    duplicateCode: Medicine codes must be unique within a course
     missingMedicine: that medicine is no longer in the course
     markChanged: that dose mark changed meanwhile
     noteChanged: that day note changed meanwhile

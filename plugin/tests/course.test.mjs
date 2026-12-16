@@ -1,12 +1,12 @@
 import { inRanges, parseRanges, rangesProblem } from "#/shared/lib/ranges.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Course, CourseContract, CourseOperations } from "#/entities/course/index.js";
+import { Course, CourseContract, CourseOperations, saveCourse } from "#/entities/course/index.js";
 import { database } from "#/shared/db/connection.js";
 import { query } from "./stubs/query.mjs";
 import { markDose, setCourseArchived, setDayNote } from "#/entities/course/index.js";
 import { testDatabase } from "./stubs/database.mjs";
-import { seedCourses, readCourses as storedCourses } from "./stubs/courses.mjs";
+import { asCourse, seedCourses, readCourses as storedCourses } from "./stubs/courses.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
 import { MedsSheet } from "#/pages/meds/model/medsSheet.js";
 import { courseList, next } from "#/pages/meds/lib/meds.js";
@@ -15,33 +15,23 @@ test("a mark goes round ☐ → ✅ → ❌ → ☐", () => {
   assert.deepEqual(["☐", "✅", "❌"].map(next), ["✅", "❌", "☐"]);
 });
 
-// a course record: made-up medicines, two days ticked, a stray key
+// a course record: made-up medicines, two days ticked
 const REC = {
   start: "2026-11-07",
   meds: [
     { name: "Аевит", code: "АЕ", dose: "1 таблетка", times: [], meal: "after", ranges: [{ from: 1, to: 2 }] },
-    { name: "Магний 2 таблетки", code: "МГ", dose: "", times: ["morning", "evening"], meal: "before", ranges: [{ from: 1, to: 3 }] },
+    { name: "Магний 2 таблетки", code: "МА", dose: "", times: ["morning", "evening"], meal: "before", ranges: [{ from: 1, to: 3 }] },
   ],
   notes: "",
   marks: {
-    "2026-11-07": { "АЕ": "✅", "МГ☀️": "✅", "МГ🌙": "❌" },
-    "2026-11-08": { "МГ☀️": "✅", "ХХ": "✅" },
+    "2026-11-07": { "АЕ": "✅", "МА☀️": "✅", "МА🌙": "❌" },
+    "2026-11-08": { "МА☀️": "✅" },
   },
   dayNotes: { "2026-11-08": "сегодня" },
 };
 
-// Give the in-memory model the same mark and note rows that SQLite returns.
-function asCourse(record, id) {
-  const marks = Object.fromEntries(Object.entries(record.marks ?? {}).map(([date, day]) =>
-    [date, Object.fromEntries(Object.entries(day).map(([key, mark]) => [key, { mark }]))]));
-  const dayNotes = Object.fromEntries(Object.entries(record.dayNotes ?? {}).map(([date, note]) =>
-    [date, { note }]));
-
-  return new Course({ ...record, marks, dayNotes }, id);
-}
-
 test("a record's course: a column per medicine and time, a row per day, today's groups, counts", () => {
-  assert.deepEqual(asCourse(REC).columns.map(c => c.key), ["АЕ", "МГ☀️", "МГ🌙"]);
+  assert.deepEqual(asCourse(REC).columns.map(c => c.code + c.time), ["АЕ", "МА☀️", "МА🌙"]);
   const d = new MedsSheet(asCourse(REC), "2026-11-08");
 
   assert.equal(d.rows.length, 3);
@@ -50,11 +40,10 @@ test("a record's course: a column per medicine and time, a row per day, today's 
   assert.deepEqual(d.rows[1].marks.map(cell => cell.mark), ["☐", "✅", "☐"]);
   assert.equal(d.rows[1].note, "сегодня");
   assert.deepEqual(d.rows.map(r => r.when), ["past", "today", "future"]);
-  assert.deepEqual(d.columns[1], { key: "МГ☀️", code: "МА", time: "☀️", name: "Магний" });
-  // the stray ХХ isn't counted
+  assert.deepEqual(d.columns[1], { medicineId: 2, daytime: "morning", code: "МА", time: "☀️", name: "Магний" });
   assert.deepEqual([d.day, d.days, d.taken, d.due], [2, 3, 3, 6]);
   assert.deepEqual(d.today.map(g => g.label), ["☀️ morning", "🌙 bedtime", "any time"]);
-  assert.deepEqual(d.today[0].items, [{ col: 1, key: "МГ☀️", name: "Магний", mark: "✅" }]);
+  assert.deepEqual(d.today[0].items, [{ col: 1, id: 4, name: "Магний", mark: "✅" }]);
   // before and after the course
   assert.deepEqual([new MedsSheet(asCourse(REC), "2026-11-01").day, new MedsSheet(asCourse(REC), "2026-11-01").today], [0, null]);
   assert.deepEqual([new MedsSheet(asCourse(REC), "2026-11-20").day, new MedsSheet(asCourse(REC), "2026-11-20").today], [4, null]);
@@ -68,15 +57,16 @@ test("course operations clear an empty mark, day or note and preserve other entr
   const copy = structuredClone(REC);
   const untouched = () => database.read(db => ({
     medicines: query(db, "SELECT * FROM course_medicines WHERE course_id=1 ORDER BY position"),
-    marks: query(db, "SELECT * FROM course_marks WHERE date='2026-11-07' ORDER BY id"),
+    marks: query(db, "SELECT * FROM course_doses WHERE date='2026-11-07' ORDER BY id"),
   }));
   const savedRows = await untouched();
 
-  await markDose(1, "2026-11-08", "МГ☀️", "☐", loaded.marks["2026-11-08"]["МГ☀️"]);
-  assert.deepEqual((await course()).marks["2026-11-08"], { "ХХ": "✅" });
-  const added = await markDose(1, "2026-11-09", "МГ☀️", "✅");
-  assert.deepEqual((await course()).marks["2026-11-09"], { "МГ☀️": "✅" });
-  await markDose(1, "2026-11-09", "МГ☀️", "☐", added);
+  const mornings = loaded.doses.filter(row => row.daytime === "morning");
+  await markDose(mornings[1].id, "☐", "✅");
+  assert.equal((await course()).marks["2026-11-08"], undefined);
+  const added = await markDose(mornings[2].id, "✅");
+  assert.deepEqual((await course()).marks["2026-11-09"], { "МА☀️": "✅" });
+  await markDose(added.id, "☐", added.mark);
   assert.equal("2026-11-09" in (await course()).marks, false);
   await setDayNote(1, "2026-11-08", "  ", loaded.dayNotes["2026-11-08"].id);
   assert.equal("2026-11-08" in (await course()).dayNotes, false);
@@ -109,9 +99,9 @@ test("time checkboxes: every selected time is one dose; none is one unrestricted
 
   for (const [checked, keys] of cases) {
     const { value: rec } = CourseContract.create({ meds: [{ name: "Тест", ranges: "1", ...checked }] }, "2026-11-13");
-    const data = new MedsSheet(new Course(rec), "2026-11-13");
+    const data = new MedsSheet(asCourse(rec), "2026-11-13");
 
-    assert.deepEqual(data.columns.map(c => c.key), keys);
+    assert.deepEqual(data.columns.map(c => c.code + c.time), keys);
     assert.equal(data.due, keys.length);
     assert.equal(data.today.flatMap(g => g.items).length, keys.length);
     assert.equal(data.intake.length, keys.length);
@@ -133,21 +123,20 @@ test("course times reopen as checkboxes and keep the existing mark keys after sa
   for (const field of ["columns", "rows", "today", "day", "days", "taken", "due", "intake"])
     assert.deepEqual(after[field], before[field], field);
   const foodBefore = forFood(asCourse(REC, 1)), foodAfter = forFood(asCourse(saved, 1));
-  for (const field of ["name", "meds", "taken"]) assert.deepEqual(foodAfter[field], foodBefore[field]);
+  for (const field of ["name", "days"]) assert.deepEqual(foodAfter[field], foodBefore[field]);
   assert.deepEqual([foodAfter.course.start, foodAfter.course.days],
     [foodBefore.course.start, foodBefore.course.days]);
-  assert.deepEqual(CourseContract.formValues(saved), { ...values, meds: values.meds.map(({ days: _, ...m }, i) =>
-    ({ ...m, times: saved.meds[i].times })) });
+  assert.deepEqual(CourseContract.formValues(saved), values);
 });
 
 test("CourseContract.create / update: the window's values as a record, the marks kept through an edit", () => {
   assert.deepEqual(CourseContract.create({ meds: [{ name: "Мастодинон 30 капель" }] }, "2026-11-10").value, {
     start: "2026-11-10",
     meds: [{
-      name: "Мастодинон 30 капель", code: "МА", dose: "", times: [], meal: "any",
+      name: "Мастодинон 30 капель", dose: "", times: [], meal: "any",
       ranges: [{ from: 1, to: 90 }],
     }],
-    notes: "", marks: {}, dayNotes: {},
+    notes: "",
   });
   const meds = CourseContract.formValues(REC).meds.map(m => ({ ...m, dose: "3 капли" }));
   const rec = CourseContract.update({ meds, start: "", notes: "x" }, REC).value;
@@ -156,22 +145,16 @@ test("CourseContract.create / update: the window's values as a record, the marks
   assert.deepEqual([rec.marks, rec.dayNotes], [REC.marks, REC.dayNotes]);
 });
 
-test("CourseContract.create / update: a code per medicine, unique, kept through a rename", () => {
-  const three = [{ name: "Мастодинон" }, { name: "Магний" }, { name: "Масло" }];
-  const rec = CourseContract.create({ meds: three }, "2026-11-08").value;
-
-  assert.deepEqual(rec.meds.map(m => m.code), ["МА", "МГ", "МС"]);
-  const again = CourseContract.update({ meds: [
-    { name: "Магний цитрат", code: "МГ" }, { name: "Мастодинон", code: "МА" }, { name: "Мелатонин" },
-  ] }, rec).value;
-
-  assert.deepEqual(again.meds.map(m => m.code), ["МГ", "МА", "МЕ"]);
+test("similar medicine names have distinct display labels", () => {
+  const meds = [{ name: "Мастодинон" }, { name: "Магний" }, { name: "Масло" }];
+  const rec = CourseContract.create({ meds }, "2026-11-08").value;
+  assert.deepEqual(asCourse(rec).columns.map(c => c.code), ["МА", "МГ", "МС"]);
 });
 
 test("forFood: the codes taken by day; courseList: running first, then the newest", () => {
   const food = forFood(asCourse(REC, 1));
 
-  assert.deepEqual(food.taken.get("2026-11-07"), new Set(["АЕ", "МА"]));
+  assert.deepEqual(food.days.get("2026-11-07").filter(m => m.taken).map(m => m.code), ["АЕ", "МА"]);
   assert.deepEqual([food.course.id, food.name, food.course.days], [1, "Аевит, Магний", 3]);
   const list = courseList([
     asCourse(REC, 1), asCourse({ ...REC, start: "2026-11-09" }, 2),
@@ -199,21 +182,20 @@ test("renaming a medicine updates its labels while table and Food retain its mar
     ],
     marks: { "2026-11-13": { "НО🌙": "✅", "ВА🌙": "❌" } },
   };
-  const values = CourseContract.formValues(original);
-  values.meds[0].name = "Валериана форте";
-  const renamed = CourseContract.update(values, original).value;
-  const data = new MedsSheet(asCourse(renamed), "2026-11-13");
-  assert.deepEqual(data.columns.map(c => [c.key, c.code]), [["НО🌙", "ВА"], ["ВА🌙", "ВЛ"]]);
-  assert.deepEqual(data.rows[0].marks.map(cell => cell.mark), ["✅", "❌"]);
-  assert.deepEqual(renamed.marks, original.marks);
-  const food = forFood(asCourse(renamed, 1));
-  assert.deepEqual(food.meds.map(m => m.code), ["ВА", "ВЛ"]);
-  assert.deepEqual(food.taken.get("2026-11-13"), new Set(["ВА"]));
   await testDatabase(t);
-  await seedCourses({ 1: renamed });
-  await markDose(1, "2026-11-14", data.columns[0].key, "✅");
-  const toggled = (await storedCourses())[1];
-  assert.equal(toggled.marks["2026-11-14"]["НО🌙"], "✅");
+  await seedCourses({ 1: original });
+  const before = CourseContract.formValues((await CourseOperations.show(1)).record);
+  const values = structuredClone(before);
+  values.meds[0].name = "Валериана форте";
+  await saveCourse(1, values, before);
+  const [renamed] = await CourseOperations.index();
+  const data = new MedsSheet(renamed, "2026-11-13");
+  assert.deepEqual(data.columns.map(c => c.code), ["ВА", "ВЛ"]);
+  assert.deepEqual(data.rows[0].marks.map(cell => cell.mark), ["✅", "❌"]);
+  const food = forFood(renamed);
+  assert.deepEqual(food.days.get("2026-11-13").map(m => [m.code, m.taken]), [["ВА", true], ["ВЛ", false]]);
+  await markDose(data.rows[1].marks[0].id, "✅");
+  assert.equal((await storedCourses())[1].marks["2026-11-14"]["ВА🌙"], "✅");
 });
 
 test("ranges: typed days read, sorted and merged; a gap is a gap; nothing readable: 1-90", () => {
@@ -242,16 +224,17 @@ test("ranges: the first part that isn't days 1-365 is the problem; the window na
 
 test("ranges: the grid is blank on the days a medicine is not taken; the course runs to the last", () => {
   const rec = CourseContract.create({ meds: [{ name: "Тест", ranges: "1-2, 4-5" }] }, "2026-11-08").value;
-  const data = new MedsSheet(new Course(rec), "2026-11-08");
+  const data = new MedsSheet(asCourse(rec), "2026-11-08");
 
   assert.deepEqual(data.rows.map(r => r.marks[0]?.mark), ["☐", "☐", undefined, "☐", "☐"]);
   assert.equal(data.days, 5);
   assert.deepEqual(rec.meds[0].ranges, [{ from: 1, to: 2 }, { from: 4, to: 5 }]);
   assert.equal(CourseContract.formValues(rec).meds[0].ranges, "1-2, 4-5");
   assert.equal(data.due, 1);
-  const food = forFood(new Course(rec, 1));
+  const food = forFood(asCourse(rec, 1));
 
-  assert.deepEqual([food.course.days, food.meds[0].days, food.meds[0].ranges.length], [5, 5, 2]);
+  assert.equal(food.course.days, 5);
+  assert.equal(food.days.size, 4);
 });
 
 test("ranges: a medicine with one range 1..N is shown as such in the window", () => {

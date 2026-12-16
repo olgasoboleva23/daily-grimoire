@@ -21,13 +21,13 @@ test("course returns stored medicines and trimmed form fields", () => {
 
 test("mark and dayNote return checked inputs and leave notification to the operation", () => {
   const model = new Course(record, "c1");
-  const mark = { date: "2026-11-01", key: "EX☀️", mark: "✅" };
+  const mark = "✅", date = "2026-11-01";
   Notice.last = "untouched";
 
-  assert.deepEqual(CourseContract.markDose(model, mark), { valid: true, value: mark });
-  assert.deepEqual(CourseContract.setDayNote(model, { date: mark.date, text: " note " }),
-    { valid: true, value: { date: mark.date, text: "note" } });
-  assert.equal(CourseContract.markDose(model, { ...mark, mark: "?" }).valid, false);
+  assert.deepEqual(CourseContract.markDose(mark), { valid: true, value: mark });
+  assert.deepEqual(CourseContract.setDayNote(model, { date, text: " note " }),
+    { valid: true, value: { date, text: "note" } });
+  assert.equal(CourseContract.markDose("?").valid, false);
   assert.equal(CourseContract.setDayNote(model, { date: "2026-11-30", text: "note" }).valid, false);
   assert.equal(Notice.last, "untouched");
 });

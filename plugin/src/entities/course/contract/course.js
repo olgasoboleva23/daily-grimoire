@@ -4,9 +4,8 @@ import omitBy from "lodash/omitBy.js";
 import isNil from "lodash/isNil.js";
 import * as schema from "./course.yaml";
 import {
-  formatRanges, inRanges, MAX_DAY, parseRanges, rangesProblem,
+  formatRanges, MAX_DAY, parseRanges, rangesProblem,
 } from "#/shared/lib/ranges.js";
-import { diffDays } from "#/shared/lib/dates.js";
 import { check, fail, ok } from "#/shared/lib/check.js";
 import { CourseMedicine, TIME_KEYS, WHEN } from "../model/courseMedicine.js";
 
@@ -20,7 +19,6 @@ export class CourseContract {
     const { meds, start } = result.value;
 
     if (start && !schema.date(start)) return fail(t("app.validation.courseDate"));
-    const codes = CourseMedicine.codesOf(meds);
 
     for (const [i, group] of meds.entries()) {
       const { name, dose, meal } = group;
@@ -30,7 +28,7 @@ export class CourseContract {
       if (bad) return fail(t("widgets.course.invalidRange", { name, bad }) +
         t("widgets.course.rangeExample", { max: MAX_DAY }));
       meds[i] = {
-        ...(group.id == null ? {} : { id: group.id }), name, code: codes[i], dose,
+        ...(group.id == null ? {} : { id: group.id }), name, dose,
         times: TIME_KEYS.filter(key => group[key]), meal, ranges: parseRanges(ranges),
       };
     }
@@ -38,25 +36,14 @@ export class CourseContract {
     return result;
   }
 
-  static markDose(course, input) {
-    const result = check(schema.doseMark, input);
-
-    if (!result.valid) return result;
-    const { key, date } = result.value;
-
-    const column = course.columns.find(column => column.key === key);
-
-    if (!column)
-      return fail(t("widgets.course.missingDose"));
-    return inRanges(column.ranges, diffDays(date, course.start) + 1)
-      ? result : fail(t("widgets.course.courseDate"));
-  }
+  static markDose(mark) { return check(schema.mark, mark); }
 
   static setDayNote(course, input) {
     const result = check(schema.dayNote, input);
 
     if (!result.valid) return result;
-    return course.isRunning(result.value.date) ? result : fail(t("widgets.course.courseDate"));
+    return course.isRunning(result.value.date) || course.dayNotes[result.value.date]
+      ? result : fail(t("widgets.course.courseDate"));
   }
 
   static create(formValues, today) {
@@ -65,7 +52,7 @@ export class CourseContract {
     if (!result.valid) return result;
     const { start, meds, notes } = result.value;
 
-    return ok({ start: start || today, meds, notes, marks: {}, dayNotes: {} });
+    return ok({ start: start || today, meds, notes });
   }
 
   static update(formValues, originalCourse) {
@@ -84,10 +71,10 @@ export class CourseContract {
   static formValues = rec => ({
     meds: rec.meds.map(group => {
       const { ranges, times } = new CourseMedicine(group);
-      const { course_id, position, ...fields } = group;
+      const { id, name, dose, meal } = group;
 
       return {
-        ...omitBy(fields, isNil), ranges: formatRanges(ranges),
+        ...omitBy({ id, name, dose, meal }, isNil), ranges: formatRanges(ranges),
         ...Object.fromEntries(TIME_KEYS.map(key => [key, times.includes(WHEN[key][0])])),
       };
     }),

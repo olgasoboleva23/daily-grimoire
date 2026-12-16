@@ -22,7 +22,8 @@ export class JournalOperations extends RecordOperations {
 
   static index() {
     return Note.read(() => Note.select()
-      .where(ne(notes.target_kind, "course")).orderBy(notes.id).all().map(JournalOperations.#noteFields));
+      .where(ne(notes.target_kind, "course")).orderBy(notes.id).all()
+      .map(JournalOperations.#noteFields));
   }
 
   addNote = async ({ owner = null, target, title = "", text = "", link = "",

@@ -59,12 +59,12 @@ async function write(save, undo) {
 
 function toggle(row, col) {
   const cell = row.marks[col], courseId = props.id;
-  const key = `${row.date}:${cell.key}`, queued = pending.get(key);
+  const key = cell.id, queued = pending.get(key);
   const beforeMark = queued?.mark ?? cell.mark;
   const mark = meds.next(beforeMark), previous = queued?.saved ?? Promise.resolve(cell);
-  // Rapid clicks on a new dose wait for its SQLite ID. The chip and grid share this queue.
+  // The chip and the grid share a click queue for each dose ID.
   const saved = previous.then(before => before && before.mark === beforeMark
-    && markDose(courseId, row.date, cell.key, mark, before)).catch(error => {
+    && markDose(key, mark, beforeMark, courseId)).catch(error => {
     console.error(error);
     say(t("widgets.meds.saveFailed", { error: error.message }));
     return false;

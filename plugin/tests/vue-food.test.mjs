@@ -122,10 +122,13 @@ test("loadFood: the foods, marks and medication courses", async t => {
   assert.deepEqual(d.dishes.map(x => x.id), [1]);
   assert.deepEqual(d.marks.map(m => m.icon), ["🍫"]);
   const courses = useCourseStore().courses.map(forFood);
-  assert.deepEqual(courses.map(({ course, name, meds }) => ({
-    id: course.id, name, start: course.start, days: course.days, meds,
-  })), [{ id: 1, name: "мастодинон", start: "2026-11-02", days: 2, meds: [{ code: "МА", name: "мастодинон", days: 2, ranges: [{ from: 1, to: 2 }] }] }]);
-  assert.deepEqual([...courses[0].taken], [["2026-11-02", new Set(["МА"])], ["2026-11-03", new Set()]]);   // a ✅ that day (❌ isn't one)
+  assert.deepEqual(courses.map(({ course, name }) => ({
+    id: course.id, name, start: course.start, days: course.days,
+  })), [{ id: 1, name: "мастодинон", start: "2026-11-02", days: 2 }]);
+  assert.deepEqual([...courses[0].days], [
+    ["2026-11-02", [{ code: "МА", name: "мастодинон", taken: true }]],
+    ["2026-11-03", [{ code: "МА", name: "мастодинон", taken: false }]],
+  ]);
 });
 
 test("the food page updates its training column when a completion moves to another day", async t => {

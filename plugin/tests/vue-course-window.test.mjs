@@ -14,13 +14,12 @@ const REC = {
     meal: "after", ranges: [{ from: 1, to: 2 }] }],
   notes: "после еды", marks: { "2026-11-07": { "АЕ☀️": "✅" } }, dayNotes: { "2026-11-07": "ок" },
 };
-let testWindows, windows, flows, registerCommands, Course;
+let testWindows, windows, flows, registerCommands;
 before(async () => {
   window.moment = () => ({ format: () => "2026-11-08" });
   ({ testWindows } = await import("./stubs/windows.mjs"));
   flows = await import("#/entities/course/index.js");
   ({ registerCommands } = await import("#/app/commands.ts"));
-  ({ Course } = await import("#/entities/course/index.js"));
   windows = testWindows();
 });
 after(() => windows.restore());
@@ -78,7 +77,7 @@ test("New medication course: a medicine's rows stacked, Start, Notes; Create gre
 
   assert.equal(c1.start, "2026-11-08");
   assert.deepEqual([c1.meds[0].times, c1.meds[0].meal], [["morning", "day"], "after"]);
-  assert.deepEqual(new Course(c1).columns.map(c => c.key), ["ТЕ☀️", "ТЕ🌤"]);
+  assert.deepEqual((await flows.CourseOperations.index())[0].columns.map(c => c.code + c.time), ["ТЕ☀️", "ТЕ🌤"]);
   assert.deepEqual(opened, [{ type: "ui-app", active: true, state: { page: "meds", meds: {} } }]);
 });
 

@@ -7,7 +7,7 @@ import { Dish } from "#/entities/dish/index.js";
 import {
   DEFAULT_MARKS, FoodDay, FoodSettings, logEaten, removeEaten, saveMarks, setFoodNote, setTrainingTask,
 } from "#/entities/food-log/index.js";
-import { Course } from "#/entities/course/index.js";
+import { asCourse } from "./stubs/courses.mjs";
 import { forFood } from "#/pages/food/lib/food.js";
 
 import { testDatabase, seedFood, seedMarket } from "./stubs/database.mjs";
@@ -113,7 +113,7 @@ test("foodWeek: a row per day: what was eaten with its marks, the marks counted,
   const entries = new Map([["2026-11-03", { level: 2, reasons: ["🍰"] }]]);
   const journals = [{ path: "J/Skin.md", name: "Skin", lag: 1, entries }];
   // a stored course; АЕ has no ranges: 1-90, as the course's grid shows it
-  const courses = [forFood(new Course({ start: "2026-11-02", meds: [
+  const courses = [forFood(asCourse({ start: "2026-11-02", meds: [
     { name: "мастодинон", code: "МА", times: ["morning", "evening"], ranges: [{ from: 1, to: 10 }] },
     { name: "баксет", code: "БА", times: [], ranges: [{ from: 1, to: 1 }] }, { name: "аевит", code: "АЕ" },
   ], marks: { "2026-11-02": { "МА☀️": { id: 1, mark: "✅" }, "БА": { id: 2, mark: "❌" } } } }, 1))];
@@ -149,7 +149,7 @@ test("foodWeek: a task set puts its done days on the rows; no task, no field", (
 });
 
 test("foodWeek: a medicine with ranges is off the course's gap days (days 3-4 here)", () => {
-  const courses = [forFood(new Course({ start: "2026-11-02", marks: {}, meds: [
+  const courses = [forFood(asCourse({ start: "2026-11-02", marks: {}, meds: [
     { name: "мастодинон", code: "МА", times: [], ranges: [{ from: 1, to: 2 }, { from: 5, to: 6 }] },
     { name: "аевит", code: "АЕ", times: [], ranges: [{ from: 1, to: 6 }] },
   ] }, 1))];
