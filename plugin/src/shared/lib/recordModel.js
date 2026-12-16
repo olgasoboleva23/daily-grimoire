@@ -46,7 +46,8 @@ export class RecordModel extends Model {
 
   static changedRows() { return RecordModel.#orm.get(sql`select changes() as count`).count; }
 
-  static update(id, values, condition = undefined) {
+  /** @param {import("drizzle-orm").SQL} [condition] */
+  static update(id, values, condition) {
     return this.write(() => Boolean(this.updateTable().set(values)
       .where(and(eq(this.table.id, id), condition)).returning({ id: this.table.id }).get()));
   }
