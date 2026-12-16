@@ -1,6 +1,5 @@
 // Add a dated boundary once and keep an edited boundary between its original neighbours.
 import { t } from "#/shared/i18n/index.js";
-import { eq } from "drizzle-orm";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { cycle_boundaries } from "#/shared/db/tables.js";
@@ -26,9 +25,7 @@ class CycleOperations extends RecordOperations {
 
         if (!limits || (limits.min && date < limits.min) || date > limits.max) return false;
         if (!boundary.date) return this.insertBoundary(value);
-        return Boolean(CycleBoundary.updateTable().set({ date })
-          .where(eq(cycle_boundaries.id, boundary.id))
-          .returning({ id: cycle_boundaries.id }).get());
+        return CycleBoundary.update(boundary.id, { date });
       });
 
       return saved || this.say(t("widgets.cycle.checkDates"));

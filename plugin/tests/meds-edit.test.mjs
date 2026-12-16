@@ -1,6 +1,7 @@
 // Medication course writes and the course picker against an in-memory vault.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { database } from "#/shared/db/connection.js";
 import { testDatabase } from "./stubs/database.mjs";
 import { seedCourses, readCourses as storedCourses } from "./stubs/courses.mjs";
 import {
@@ -59,6 +60,13 @@ test("markDose: a corrupt replacement database rejects a write and leaves its by
 
 test("saveCourse updates the dose and keeps the recorded marks and day notes", async t => {
   await stored(t, { 1: REC });
+  await database.write(db => {
+    db.run(`CREATE TRIGGER keep_course BEFORE UPDATE ON medication_courses
+      BEGIN SELECT RAISE(ABORT, 'A dose change touched the course'); END;
+      CREATE TRIGGER keep_medicine BEFORE UPDATE OF name, position, times, ranges ON course_medicines
+      BEGIN SELECT RAISE(ABORT, 'A dose change touched the schedule'); END;`);
+    return true;
+  });
   const values = CourseContract.formValues((await CourseOperations.show(1)).record);
   const before = values;
   const meds = values.meds.map(m => m.code === "МГ" ? { ...m, dose: "1 таблетка" } : m);

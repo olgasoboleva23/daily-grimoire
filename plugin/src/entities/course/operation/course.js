@@ -93,17 +93,12 @@ export class CourseOperations extends RecordOperations {
       .set({ position: sql`-1 - ${course_medicines.position}` })
       .where(inArray(course_medicines.id, moved.map(m => m.id))).run();
     for (const [position, { id: key, ...medicine }] of meds.entries()) {
-      const fields = { ...medicine, position, course_id: id };
-
-      if (key == null) CourseMedicine.insert().values(fields).run();
-      else if (!RecordOperations.matches(existing.get(key), { id: key, ...fields }))
-        CourseMedicine.updateTable().set(fields)
-          .where(eq(course_medicines.id, key)).run();
+      if (key == null) CourseMedicine.insert()
+        .values({ ...medicine, position, course_id: id }).run();
+      else CourseMedicine.updateChanged(key, { ...medicine, position }, existing.get(key));
     }
 
-    Course.updateTable().set({ start, notes })
-      .where(eq(medication_courses.id, id)).run();
-    return true;
+    return Course.updateChanged(id, { start, notes }, course.record);
   }
 
   setCourseArchived = async (id, archived) =>

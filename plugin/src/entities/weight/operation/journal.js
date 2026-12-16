@@ -107,17 +107,14 @@ class JournalOperations {
         .returning({ id: entries.id }).get();
 
       if (existing && existing.level !== level)
-        JournalEntry.updateTable().set({ level }).where(eq(entries.id, row.id)).run();
+        JournalEntry.update(row.id, { level });
       JournalOperations.#saveReasons(JournalEntryReason, selections.entry_id, row.id, labels);
       return true;
     }) || say(t("widgets.journal.gone"));
   }
 
   static removeJournal = async id =>
-    await Journal.transaction(() =>
-      Boolean(Journal.updateTable()
-        .set({ is_deleted: true }).where(and(eq(journals.id, id), active))
-      .returning({ id: journals.id }).get())) || say(t("widgets.journal.gone"));
+    await Journal.update(id, { is_deleted: true }, active) || say(t("widgets.journal.gone"));
 }
 
 export const {
