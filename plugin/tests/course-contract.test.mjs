@@ -44,9 +44,8 @@ test("editing a schedule accepts each medicine ID once and only from the edited 
   assert.deepEqual(values.meds, [row]);
 });
 
-test("a schedule needs a valid date and unambiguous medicine codes", () => {
-  const meds = [{ name: "First", code: "A" }, { name: "Second", code: "A" }];
-  assert.equal(CourseContract.schedule({ meds }).valid, false);
-  assert.equal(CourseContract.schedule({ meds: meds.slice(0, 1), start: "2026-02-29" }).valid, false);
-  assert.equal(CourseContract.schedule({ meds: meds.slice(0, 1), start: "2028-02-29" }).valid, true);
+test("a schedule needs a valid start date", () => {
+  const meds = [{ name: "First" }];
+  assert.equal(CourseContract.schedule({ meds, start: "2026-02-29" }).valid, false);
+  assert.equal(CourseContract.schedule({ meds, start: "2028-02-29" }).valid, true);
 });

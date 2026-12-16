@@ -22,8 +22,6 @@ export class CourseContract {
     if (start && !schema.date(start)) return fail(t("app.validation.courseDate"));
     const codes = CourseMedicine.codesOf(meds);
 
-    if (new Set(codes).size !== codes.length) return fail(t("widgets.course.duplicateCode"));
-
     for (const [i, group] of meds.entries()) {
       const { name, dose, meal } = group;
       const ranges = Array.isArray(group.ranges) ? formatRanges(group.ranges) : group.ranges;

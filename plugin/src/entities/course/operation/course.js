@@ -49,6 +49,14 @@ export class CourseOperations extends RecordOperations {
     });
   }
 
+  #scheduleError = error => {
+    const cause = error.cause ?? error;
+    const duplicate = "UNIQUE constraint failed: course_medicines.course_id, course_medicines.code";
+
+    if (cause.message !== duplicate) throw error;
+    return this.say(t("widgets.course.duplicateCode"));
+  };
+
   createCourse = values => this.apply(CourseContract.create(values, todayYmd()),
     ({ start, meds, notes }) => Course.transaction(() => {
       const { id } = Course.insert().values({ start, notes })
@@ -58,7 +66,7 @@ export class CourseOperations extends RecordOperations {
         CourseMedicine.insert()
           .values({ ...medicine, course_id: id, position }).run();
       return id;
-    }));
+    }).catch(this.#scheduleError));
 
   saveCourse = async (id, values, before) => {
     let status = "gone";
@@ -74,7 +82,7 @@ export class CourseOperations extends RecordOperations {
       status = null;
       return this.apply(CourseContract.update(values, course.record),
         value => this.saveSchedule(course, value));
-    });
+    }).catch(this.#scheduleError);
 
     return saved ? "saved" : status;
   };

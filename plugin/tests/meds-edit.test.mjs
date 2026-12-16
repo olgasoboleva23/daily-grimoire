@@ -78,6 +78,25 @@ test("saveCourse updates the dose and keeps the recorded marks and day notes", a
   assert.deepEqual([c1.marks, c1.dayNotes], [REC.marks, REC.dayNotes]);
 });
 
+test("duplicate medicine codes roll back creation and editing with the same notice", async t => {
+  const { image } = await stored(t, { 1: REC });
+  const original = image();
+  const before = CourseContract.formValues((await CourseOperations.show(1)).record);
+  const [first] = before.meds;
+  const duplicate = { name: "Another medicine", code: first.code };
+
+  Notice.last = "";
+  assert.equal(await createCourse({ meds: [{ name: "Test", code: first.code }, duplicate] }), false);
+  assert.match(Notice.last, /codes must be unique/);
+  assert.equal(image(), original);
+
+  Notice.last = "";
+  assert.equal(await saveCourse(1, { ...before, meds: [first, duplicate] }, before), null);
+  assert.match(Notice.last, /codes must be unique/);
+  assert.equal(image(), original);
+  assert.deepEqual(CourseContract.formValues((await CourseOperations.show(1)).record), before);
+});
+
 test("saveCourse reports a deleted course and leaves the file unchanged", async t => {
   await stored(t, { 1: REC, 2: REC });
   Notice.last = "";
