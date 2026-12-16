@@ -89,6 +89,16 @@ test("moving a recurring occurrence keeps only the chosen open date, its queue a
 
 test("Tick preserves native Tasks output and changes the queue; undo restores both once", async t => {
   const v = await setup(t);
+  const originalId = v.task.id;
+  await database.write(db => {
+    db.run(`CREATE TRIGGER preserve_training BEFORE UPDATE OF name, variants, recurrence_rule ON tasks
+      BEGIN SELECT RAISE(ABORT, 'Rotation touched training settings'); END;
+      CREATE TRIGGER preserve_plan BEFORE UPDATE OF task_id, date ON task_occurrences
+      BEGIN SELECT RAISE(ABORT, 'Completion touched the plan'); END;
+      CREATE TRIGGER preserve_occurrence BEFORE DELETE ON task_occurrences WHEN OLD.id = ${originalId}
+      BEGIN SELECT RAISE(ABORT, 'Undo discarded the original plan'); END;`);
+    return true;
+  });
   await tick(v.task);
   assert.equal(currentLines(), completed);
   assert.equal(rec().current_variant, "Arms");

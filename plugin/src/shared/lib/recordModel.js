@@ -1,4 +1,6 @@
 // Stored values keep their ID. SQLite models use the active vault connection.
+import isEqual from "lodash/isEqual.js";
+import omitBy from "lodash/omitBy.js";
 import { Model } from "./model.js";
 import { and, eq, sql } from "drizzle-orm";
 import { database, observe } from "../db/connection.js";
@@ -47,6 +49,13 @@ export class RecordModel extends Model {
   static update(id, values, condition = undefined) {
     return this.write(() => Boolean(this.updateTable().set(values)
       .where(and(eq(this.table.id, id), condition)).returning({ id: this.table.id }).get()));
+  }
+
+  // Use the row already read in this transaction to narrow a form submission.
+  static updateChanged(id, values, current) {
+    const changes = omitBy(values, (value, key) => isEqual(value, current[key]));
+
+    return !Object.keys(changes).length || this.update(id, changes);
   }
 
   static read(query) {

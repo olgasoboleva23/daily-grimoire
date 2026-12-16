@@ -4,6 +4,7 @@ import { TaskContract } from "../contract/task.js";
 import { say } from "#/shared/ui/notice.js";
 import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/index.js";
 import { TaskOperations } from "./task.js";
+import { Task } from "../model/task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { TaskGroup } from "../model/taskGroup.js";
@@ -40,7 +41,7 @@ class ArchiveOperations {
       }
     }
 
-    tables.setRecord(t.id, { ...record, archived: true }, record);
+    Task.update(t.id, { is_archived: true });
     for (const id of children)
       if (record.subtasks?.includes(id)) tables.archiveIfUnused(id);
     return true;
@@ -51,9 +52,7 @@ class ArchiveOperations {
     const check = TaskContract.archive(record, t.record, { archived: true, date });
 
     if (!check.valid) return say(check.problem);
-    const { archived, ...restored } = record;
-
-    tables.setRecord(t.id, restored, record);
+    Task.update(t.id, { is_archived: false });
     if (date) tables.replace([], [TaskGroup.fromRecord({ date }, t.id, tables.allRecords())]);
     return true;
   });

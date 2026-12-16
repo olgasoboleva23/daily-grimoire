@@ -11,6 +11,10 @@ export class TaskUndo {
   records = new Map();
   rows = new Map();
 
+  remember(id, before) {
+    if (!this.records.has(id)) this.records.set(id, before);
+  }
+
   // An Undo records only the affected definitions and occurrences. External/project references
   // and later edits are rechecked in the same write that restores their previous values.
   capture(checkProject) {
@@ -39,15 +43,17 @@ export class TaskUndo {
           return false;
       }
 
-      for (const [id] of rows)
-        TaskOccurrence.delete().where(eq(occurrences.id, id)).run();
-      for (const [, before, after] of rows) {
-        if (!before) continue;
-        TaskOccurrence.insert().values({ ...before,
-          position: after?.position ?? before.position }).run();
+      for (const [id, before, after] of rows) {
+        if (!before) TaskOccurrence.delete().where(eq(occurrences.id, id)).run();
+        else if (!after) TaskOccurrence.insert().values(before).run();
+        else {
+          const { parent, date, completed_on, skipped_on } = before;
+
+          TaskOccurrence.updateChanged(id, { parent, date, completed_on, skipped_on }, after);
+        }
       }
 
-      for (const [id, before] of records) operations.setRecord(id, before);
+      for (const [id, before, after] of records) operations.setRecord(id, before, after);
       return true;
     };
 

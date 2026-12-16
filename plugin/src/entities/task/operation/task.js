@@ -105,7 +105,6 @@ export class TaskOperations extends RecordOperations {
       if (!result.valid) return this.say(result.problem);
       const output = result.value;
       const updated = new Task({ ...record, ...patch }, id);
-      const patches = {};
       const copies = open && updated.variants.length && updated.isRecurring
         ? TaskOccurrence.copies(id).filter(r => r.id !== row.id && r.parent == null) : [];
       const next = open ? updated.nextVariantAfter(output, copies) : null;
@@ -113,18 +112,7 @@ export class TaskOperations extends RecordOperations {
         ? this.allRecords() : {};
 
       records[id] = updated.record;
-      const rotate = key => {
-        const variant = new Task(records[key], key).nextVariant;
 
-        if (variant !== null) patches[key] = { current_variant: variant };
-      };
-
-      if (next !== null) {
-        const queue = TaskContract.variants(updated.variants, updated.currentVariant);
-
-        if (!queue.valid) return this.say(queue.problem);
-        patch.current_variant = next;
-      } else if (row.parent != null && open && output.some(r => r.completed_on)) rotate(id);
       const { groups, completed } = occurrence
         ? changeSubtasks(family, index, output, records, {
           unlinkChildren: patch.composition_mode && record.subtasks?.length
@@ -134,11 +122,22 @@ export class TaskOperations extends RecordOperations {
         })
         : { groups: output.map(dates => TaskGroup.fromRecord(dates, id, records)), completed: [] };
 
-      completed.forEach(rotate);
       const saved = this.replace(family, groups);
 
-      if (Object.keys(patch).length) patches[id] = { ...patches[id], ...patch };
-      if (Object.keys(patches).length && !this.saveRecords(patches)) return false;
+      const finishedChild = row.parent != null && open && output.some(r => r.completed_on);
+      const variant = next ?? (finishedChild ? updated.nextVariant : null);
+
+      for (const key of new Set(completed)) {
+        const child = new Task(records[key], key);
+
+        if (child.variants.length) this.rotate(key, child.nextVariant, child.record);
+      }
+
+      if (Object.keys(patch).length) {
+        if (variant !== null) patch.current_variant = variant;
+        if (!this.saveRecords({ [id]: patch })) return false;
+      } else if (variant !== null) this.rotate(id, variant, record);
+
       if (open) {
         const alreadyDone = new Set(family.filter(r => r.completed_on).map(r => r.id));
 
@@ -152,6 +151,12 @@ export class TaskOperations extends RecordOperations {
       if (!(error instanceof VariantProblem || error instanceof TasksUnavailable)) throw error;
       return this.say(error.message);
     }
+  }
+
+  rotate(id, variant, record) {
+    if (variant === record.current_variant) return;
+    this.changes.remember(id, record);
+    Task.update(id, { current_variant: variant });
   }
 
   record(id) {
@@ -187,24 +192,25 @@ export class TaskOperations extends RecordOperations {
   }
 
   setRecord(id, record, before = this.record(id)) {
-    if (!this.changes.records.has(id)) this.changes.records.set(id, before);
+    this.changes.remember(id, before);
     TaskOperations.saveRecord(id, record, before);
   }
 
-  insert({ task_id, date, completed_on = null, skipped_on = null }, parent, position, id = null) {
+  insert(row, parent, position, original = null) {
+    const { task_id, date, completed_on = null, skipped_on = null } = row;
     const fields = { task_id, parent, position, date, completed_on, skipped_on };
 
     if (!TaskOccurrence.needsOccurrence(fields)) return null;
 
-    if (id != null) {
-      TaskOccurrence.updateTable().set(fields).where(eq(occurrences.id, id)).run();
-      return id;
+    if (original) {
+      TaskOccurrence.updateChanged(original.id, fields, original);
+      return original.id;
     }
 
-    const row = TaskOccurrence.insert().values(fields).returning({ id: occurrences.id }).get();
+    const { id } = TaskOccurrence.insert().values(fields).returning({ id: occurrences.id }).get();
 
-    this.changes.rows.set(row.id, undefined);
-    return row.id;
+    this.changes.rows.set(id, undefined);
+    return id;
   }
 
   openPlans(id, exceptParent = null) {
@@ -242,7 +248,8 @@ export class TaskOperations extends RecordOperations {
     if (!this.canArchive(id)) return;
     const record = this.record(id);
 
-    this.setRecord(id, { ...record, archived: true }, record);
+    this.changes.remember(id, record);
+    Task.update(id, { is_archived: true });
     if (withChildren) for (const child of record.subtasks ?? []) this.archiveIfUnused(child);
   }
 
@@ -294,7 +301,7 @@ export class TaskOperations extends RecordOperations {
         const original = reusable.get(row.id);
 
         if (!original || (sameDate && original.date !== row.date)) continue;
-        chosen.set(row, row.id);
+        chosen.set(row, original);
         reusable.delete(row.id);
       }
     }
@@ -409,18 +416,11 @@ export class TaskOperations extends RecordOperations {
         continue;
       }
 
-      const changed = table === steps
-        ? or(ne(steps.position, position), ne(steps.name, fields.name),
-          sql`${steps.sticker} IS NOT ${fields.sticker}`)
-        : ne(subtasks.position, position);
-
-      model.updateTable().set({ ...fields, position })
-        .where(and(eq(table.id, before.id), changed)).run();
+      model.updateChanged(before.id, { ...fields, position }, before);
     }
   }
 
-  static saveRecord(id, record, before) {
-    if (record == null) return Task.delete().where(eq(tasks.id, id)).run();
+  static #columns(record) {
     const row = {};
 
     for (const field of fields) row[field] = record[field] ?? null;
@@ -430,18 +430,25 @@ export class TaskOperations extends RecordOperations {
     row.variants = record.variants ?? [];
     row.is_archived = !!record.archived;
 
+    return row;
+  }
+
+  static saveRecord(id, record, before) {
+    if (record == null) return Task.delete().where(eq(tasks.id, id)).run();
+    const row = this.#columns(record);
     const children = record.subtasks ?? [], orderedSteps = record.steps ?? [];
 
     if (before?.subtasks?.length && !children.length)
       TaskSubtask.delete().where(eq(subtasks.task_id, id)).run();
     if (before?.steps?.length && !orderedSteps.length)
       TaskStep.delete().where(eq(steps.task_id, id)).run();
-    Task.insert().values({ id, ...row })
-      .onConflictDoUpdate({ target: tasks.id, set: row }).run();
 
-    if (children.length && children !== before?.subtasks)
+    if (before) Task.updateChanged(id, row, this.#columns(before));
+    else Task.insert().values({ id, ...row }).run();
+
+    if (children.length && !RecordOperations.matches(children, before?.subtasks))
       this.saveOrder(TaskSubtask, id, children.map(child_id => ({ child_id })));
-    if (orderedSteps.length && orderedSteps !== before?.steps)
+    if (orderedSteps.length && !RecordOperations.matches(orderedSteps, before?.steps))
       this.saveOrder(TaskStep, id, orderedSteps.map(({ id, name, sticker }) =>
         ({ id, name, sticker: sticker ?? null })));
 
@@ -485,9 +492,13 @@ export class TaskOperations extends RecordOperations {
 
     if (target < 0) return;
     siblings.splice(target + (after ? 1 : 0), 0, t);
-    const order = siblings.map((item, position) => [item.taskId, { position }]);
+    const order = new Map(siblings.map((item, position) => [item.taskId, position]));
 
-    return TaskOperations.transaction(action => action.saveRecords(Object.fromEntries(order)));
+    return Task.transaction(() => {
+      for (const [id, position] of order)
+        if (!Task.update(id, { position })) return false;
+      return true;
+    });
   }
 }
 
