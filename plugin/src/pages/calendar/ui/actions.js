@@ -15,7 +15,7 @@ export function makeActions(ctx) {
     tick: tickTask,
     skip: t => skipTask(t, today, TASKS),
     doneOnItsDay: t => doneOnItsDay(t, today, TASKS),
-    unplan: unplanTask,
+    unplan: t => unplanTask(t, today),
     pauseOrResume: (t, withUndo) => togglePause(t, today, withUndo),
     place: (t, day, done) => placeOn(t, day, done, today),
     reorderTargets,

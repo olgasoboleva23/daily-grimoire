@@ -355,6 +355,27 @@ const notices = () => {
   return parts;
 };
 
+test("Unschedule counts each started plan on its own day and keeps the other dates", async t => {
+  const yesterday = "2026-11-01", today = "2026-11-02", days = [yesterday, today];
+  await setup(t, days.map(day => "- [ ] 1 [due:: " + day + "]").join("\n"), { 1: { name: "walk" } });
+  const calendar = () => new CalendarData({
+    tasks: taskStore.occurrences, catalog: taskStore.catalog, days, today,
+  });
+  const [old, current] = taskStore.occurrences;
+
+  await makeActions({ today }).unplan(old);
+  assert.deepEqual(calendar().byDay[yesterday].map(({ t, kind }) => [t.id, kind, t.skippedOn]),
+    [[old.id, "skipped", today]]);
+  assert.equal(taskStore.catalog[0].plan.id, current.id);
+  const undo = await TaskOperations.unschedule(current);
+  assert.deepEqual(calendar().byDay[today].map(({ t, kind }) => [t.id, kind]), [[current.id, "skipped"]]);
+  assert.equal(calendar().skipsBy.get(1).count, 2);
+  assert.deepEqual(calendar().backlog.map(task => task.id), [1]);
+  assert.ok(await undo());
+  assert.equal(taskStore.catalog[0].plan.id, current.id);
+  assert.equal(calendar().skipsBy.get(1).count, 1);
+});
+
 test("removing one plan preserves other dates and history, the last returns one inbox card", async t => {
   const history = "- [x] 1 [completion:: 2026-11-01]";
   const dates = ["2026-11-03", "2026-11-06"];

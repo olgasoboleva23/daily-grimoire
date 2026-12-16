@@ -73,18 +73,16 @@ export class TaskOperations extends RecordOperations {
     return row.date > day ? dates : [next, { date: row.date, skipped_on: day }];
   }
 
-  static unschedule(item) {
+  static unschedule(item, today = todayYmd()) {
     if (!TaskContract.canUnschedule(item)) return false;
-    return this.transaction(action => action.change(item, () => []));
+    return this.transaction(action => action.change(item, row =>
+      row.date > today ? [] : [{ date: row.date, skipped_on: today }]));
   }
 
   static pauseOrResume(target, today) {
-    const item = target.plan ?? target;
-
-    return this.transaction(action => action.change(item, row => {
-      if (target.isPaused) return [{ date: target.firstDay(today) ?? today }];
-      return row.date > today ? [] : [{ date: row.date, skipped_on: today }];
-    }));
+    if (!target.isPaused) return this.unschedule(target.plan ?? target, today);
+    return this.transaction(action => action.change(target, () =>
+      [{ date: target.firstDay(today) ?? today }]));
   }
 
   static complete(target, { day = null, today = null, api = undefined, skip = false } = {}) {

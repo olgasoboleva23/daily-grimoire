@@ -4,8 +4,10 @@ import { calendarDate } from "../lib/calendarDate.js";
 import { TaskOperations } from "#/entities/task/index.js";
 import { taskNotice, undoNotice } from "#/shared/ui/undoNotice.js";
 
-export async function unplanTask(t) {
-  taskNotice(tr("planning.calendar.undatedNotice"), t.text, await TaskOperations.unschedule(t));
+export async function unplanTask(t, today) {
+  const saved = await TaskOperations.unschedule(t, today);
+
+  taskNotice(tr("planning.calendar.undatedNotice"), t.text, saved);
 }
 
 export async function togglePause(t, today, withUndo) {
