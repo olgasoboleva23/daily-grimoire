@@ -5,7 +5,7 @@ CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL CHECK(length(trim(name)) > 0), area TEXT, difficulty TEXT,
   daytime TEXT CHECK(daytime IN ('morning','evening')), sticker TEXT, recurrence_rule TEXT,
-  position INTEGER, is_pool INTEGER CHECK(is_pool IN (0,1)), current_variant TEXT,
+  position INTEGER, is_pool INTEGER NOT NULL DEFAULT 0 CHECK(is_pool IN (0,1)), current_variant TEXT,
   composition_mode TEXT NOT NULL DEFAULT 'subtasks' CHECK(composition_mode IN ('subtasks','steps')),
   variants TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(variants) AND json_type(variants)='array'),
   is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
@@ -105,7 +105,7 @@ CREATE TABLE products (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL CHECK(length(trim(name)) > 0),
   type TEXT NOT NULL CHECK(type IN ('food','care','pet','home','health','other')),
-  is_archived INTEGER CHECK(is_archived IN (0,1))
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
 );
 
 CREATE TABLE product_marks (
@@ -139,7 +139,7 @@ CREATE TABLE dishes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL CHECK(length(trim(name)) > 0),
   dish_type_id INTEGER REFERENCES dish_types(id), link TEXT,
-  is_archived INTEGER CHECK(is_archived IN (0,1))
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
 );
 
 CREATE TABLE dish_ingredients (
@@ -295,7 +295,7 @@ CREATE TABLE weight_measurements (
 CREATE INDEX weight_measurements_date ON weight_measurements(date);
 CREATE TABLE journals (
   id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
-  lag REAL NOT NULL CHECK(typeof(lag)='real'), is_deleted INTEGER CHECK(is_deleted IN (0,1))
+  lag REAL NOT NULL CHECK(typeof(lag)='real'), is_deleted INTEGER NOT NULL DEFAULT 0 CHECK(is_deleted IN (0,1))
 );
 CREATE TABLE journal_entries (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -322,7 +322,7 @@ CREATE TABLE journal_entry_reasons (
 
 CREATE TABLE medication_courses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, start TEXT NOT NULL CHECK(date(start, '+0 days') IS start), notes TEXT,
-  is_archived INTEGER CHECK(is_archived IN (0,1))
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
 );
 CREATE TABLE course_medicines (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

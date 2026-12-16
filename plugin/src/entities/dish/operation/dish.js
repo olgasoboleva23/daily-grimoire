@@ -51,7 +51,7 @@ export class DishOperations extends RecordOperations {
 
       if (!recipes.has(id)) recipes.set(id, {
         name, ...(type !== null && { type }), ...(link !== null && { link }),
-        ...(is_archived !== null && { deleted: is_archived }), ingredients: [],
+        ...(is_archived && { deleted: true }), ingredients: [],
       });
       if (!main) continue;
 
@@ -136,13 +136,13 @@ export class DishOperations extends RecordOperations {
   }
 
   static saveRecord(id, record, current) {
-    const { name, type, link = null, deleted = null } = record;
+    const { name, type, link = null, deleted = false } = record;
     const fields = { name, link, is_archived: deleted };
 
     if (current) {
       if (type !== current.type) fields.dish_type_id = this.#typeId(type);
       Dish.updateChanged(id, fields, {
-        ...current, link: current.link ?? null, is_archived: current.deleted ?? null,
+        ...current, link: current.link ?? null, is_archived: current.deleted ?? false,
       });
     } else {
       id = Dish.insert().values({ id, ...fields, dish_type_id: this.#typeId(type) })

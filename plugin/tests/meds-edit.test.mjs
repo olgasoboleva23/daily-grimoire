@@ -128,7 +128,7 @@ test("createCourse returns a new ID and writes the course with today's default s
 
   assert.equal(id, 2);
   const course = await Course.find(id);
-  assert.deepEqual(course, { id, start: "2026-11-08", notes: "Test", is_archived: null });
+  assert.deepEqual(course, { id, start: "2026-11-08", notes: "Test", is_archived: false });
   const { record: saved } = await CourseOperations.show(id);
   assert.deepEqual(saved.meds[0].times, ["morning"]);
   assert.deepEqual(saved.meds[0].ranges, [{ from: 1, to: 3 }]);

@@ -56,7 +56,7 @@ export const seedMeasurements = (weights = {}, journals = {}) => database.write(
   }
   for (const [id, { name, reasons, lag, deleted, entries }] of Object.entries(journals)) {
     db.run("INSERT INTO journals(id,name,lag,is_deleted) VALUES (?,?,?,?)",
-      [id, name, lag, deleted === undefined ? null : Number(deleted)]);
+      [id, name, lag, Number(!!deleted)]);
     reasonsFor("journal_reason_options", "journal_id", id, reasons);
     for (const [date, { level, reasons }] of Object.entries(entries)) {
       db.run("INSERT INTO journal_entries(journal_id,date,level) VALUES (?,?,?)", [id, date, level]);
@@ -74,7 +74,7 @@ export const readMeasurements = () => database.read(db => {
   });
   db.each("SELECT * FROM journals ORDER BY id", ({ id, name, lag, is_deleted }) => {
     journals[id] = { name, lag, reasons: [], entries: {} };
-    if (is_deleted !== null) journals[id].deleted = Boolean(is_deleted);
+    if (is_deleted) journals[id].deleted = true;
   });
   db.each(`SELECT o.journal_id,r.label FROM journal_reason_options o JOIN journal_reasons r ON r.id=o.reason_id
     ORDER BY o.position`, ({ journal_id, label }) => journals[journal_id].reasons.push(label));

@@ -234,7 +234,7 @@ export class TaskOperations extends RecordOperations {
         exceptParent == null ? undefined : ne(subtasks.task_id, exceptParent)));
 
     return !!Task.select({ id: tasks.id }).where(and(
-      eq(tasks.id, id), eq(tasks.is_archived, false), sql`${tasks.is_pool} IS NOT 1`,
+      eq(tasks.id, id), eq(tasks.is_archived, false), eq(tasks.is_pool, false),
       or(isNull(tasks.recurrence_rule), eq(tasks.recurrence_rule, "")),
       notExists(project), notExists(owners), notExists(this.openPlans(id, exceptParent)),
     )).get();
@@ -353,7 +353,7 @@ export class TaskOperations extends RecordOperations {
       }
 
       if (row.goal !== null) record.goal = row.goal;
-      if (row.is_pool !== null) record.pool = row.is_pool;
+      if (row.is_pool) record.pool = true;
       const variants = row.variants;
 
       if (row.composition_mode === "steps") record.composition_mode = "steps";
@@ -420,7 +420,7 @@ export class TaskOperations extends RecordOperations {
     const row = {};
 
     for (const field of fields) row[field] = record[field] ?? null;
-    row.is_pool = record.pool ?? null;
+    row.is_pool = record.pool ?? false;
 
     row.composition_mode = record.composition_mode ?? "subtasks";
     row.variants = record.variants ?? [];

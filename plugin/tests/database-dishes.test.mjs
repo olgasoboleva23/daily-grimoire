@@ -11,7 +11,7 @@ import { testDatabase } from "./stubs/database.mjs";
 test("recipe alternatives link ingredient rows with their own quantities and order", async t => {
   await testDatabase(t);
   const recipe = {
-    name: "Soup", deleted: false, ingredients: [
+    name: "Soup", ingredients: [
       { item: 2, amount: { value: 1, to: 2, unit: "tsp", approximate: false }, alt: [
         { item: 1, amount: { value: 0, unit: "g" } },
         { item: 3, amount: { text: "to taste" } },

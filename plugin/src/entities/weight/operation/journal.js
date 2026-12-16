@@ -7,7 +7,7 @@ import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { say } from "#/shared/ui/notice.js";
 import { JournalContract } from "../contract/journal.js";
 import { Journal } from "../model/journal.js";
-import { and, between, eq, inArray, sql } from "drizzle-orm";
+import { and, between, eq, inArray } from "drizzle-orm";
 import {
   writeOrderedLinks, journals, journal_entries as entries, journal_reasons as reasons,
   journal_reason_options as options, journal_entry_reasons as selections,
@@ -17,7 +17,7 @@ import {
 /** @typedef {{ id: number, name: string, lag: number, reasons: string[],
  * entries: Map<string, JournalEntryData> }} JournalData */
 
-const active = sql`${journals.is_deleted} IS NOT 1`;
+const active = eq(journals.is_deleted, false);
 
 class JournalOperations {
   static #entriesFor(id, from, to) {

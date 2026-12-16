@@ -57,7 +57,7 @@ const dishes = sqliteTable("dishes", {
   name: text().notNull(),
   dish_type_id: integer(),
   link: text(),
-  is_archived: integer({ mode: "boolean" })
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const food_days = sqliteTable("food_days", {
   id: integer().primaryKey(),
@@ -120,13 +120,13 @@ const journals = sqliteTable("journals", {
   id: integer().primaryKey(),
   name: text().notNull(),
   lag: real().notNull(),
-  is_deleted: integer({ mode: "boolean" })
+  is_deleted: integer({ mode: "boolean" }).default(false).notNull()
 });
 const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
   start: text().notNull(),
   notes: text(),
-  is_archived: integer({ mode: "boolean" })
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const notes = sqliteTable("notes", {
   id: integer().primaryKey(),
@@ -155,7 +155,7 @@ const products = sqliteTable("products", {
   id: integer().primaryKey(),
   name: text().notNull(),
   type: text().notNull(),
-  is_archived: integer({ mode: "boolean" })
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const project_links = sqliteTable("project_links", {
   id: integer().primaryKey(),
@@ -241,7 +241,7 @@ const tasks = sqliteTable("tasks", {
   sticker: text(),
   recurrence_rule: text(),
   position: integer(),
-  is_pool: integer({ mode: "boolean" }),
+  is_pool: integer({ mode: "boolean" }).default(false).notNull(),
   current_variant: text(),
   composition_mode: text().default("subtasks").notNull(),
   variants: text({ mode: "json" }).default([]).notNull(),

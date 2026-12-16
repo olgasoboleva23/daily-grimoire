@@ -29,7 +29,7 @@ export function readCourses() {
     for (const { id, start, notes, is_archived } of Course.select().all()) {
       const rec = records[id] = { start, meds: [], marks: {}, dayNotes: {} };
       if (notes != null) rec.notes = notes;
-      if (is_archived != null) rec.archived = is_archived;
+      if (is_archived) rec.archived = true;
     }
     for (const { id, position, course_id, ...fields } of CourseMedicine.select()
       .orderBy(course_medicines.position).all())

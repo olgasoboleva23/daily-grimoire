@@ -1,13 +1,13 @@
 // A dish with its product names, alternative ingredients and food marks.
 import { byName } from "#/shared/lib/find.js";
 import { RecordModel } from "#/shared/lib/recordModel.js";
-import { sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { dishes } from "#/shared/db/tables.js";
 
 export class Dish extends RecordModel {
   static scope = "dishes";
   static table = dishes;
-  static available = sql`${dishes.is_archived} IS NOT 1`;
+  static available = eq(dishes.is_archived, false);
 
   static list({ items, dishes }) {
     const products = new Map(items.map(p => [p.id, p]));

@@ -176,7 +176,9 @@ test("archive and restore a course through its card, including the last active c
   await tick();
   await w.get('[data-tab="2"]').trigger("click");
   assert.equal(w.get('.ui-card__title [aria-label="Archive course"]').text(), "🗃️");
-  assert.deepEqual((await readCourses())[2], { ...C2, archived: false });
+  const { Course } = await import("#/entities/course/index.js");
+  assert.equal((await Course.find(2)).is_archived, false);
+  assert.deepEqual((await readCourses())[2], C2);
 });
 
 test("MedsCourse checks a stale dose against the saved course and restores its cell", async t => {

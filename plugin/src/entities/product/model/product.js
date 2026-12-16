@@ -1,12 +1,12 @@
 // A catalog product and its fields as shown in the food journal and ingredient picker.
 import { RecordModel } from "#/shared/lib/recordModel.js";
-import { sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { products } from "#/shared/db/tables.js";
 
 export class Product extends RecordModel {
   static scope = "products";
   static table = products;
-  static available = sql`${products.is_archived} IS NOT 1`;
+  static available = eq(products.is_archived, false);
 
   static find(id) {
     return this.read(() => {

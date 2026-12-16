@@ -25,7 +25,7 @@ export class ProductOperations extends RecordOperations {
 
     for (const { product: { id, name, type, is_archived }, mark } of rows) {
       if (!records.has(id)) records.set(id, {
-        name, type, ...(is_archived !== null && { deleted: is_archived }),
+        name, type, ...(is_archived && { deleted: true }),
       });
       if (mark !== null) (records.get(id).marks ??= []).push(mark);
     }
@@ -36,11 +36,11 @@ export class ProductOperations extends RecordOperations {
   static saveRecord(id, record, current) {
     const { name, type, deleted, marks } = record;
     const fields = {
-      name, type, is_archived: deleted ?? null,
+      name, type, is_archived: deleted ?? false,
     };
 
     if (current) Product.updateChanged(id, fields, {
-      ...current, is_archived: current.deleted ?? null,
+      ...current, is_archived: current.deleted ?? false,
     });
     else id = Product.insert().values({ id, ...fields })
       .returning({ id: products.id }).get().id;
