@@ -1,7 +1,7 @@
 // Apply journal changes to the current page-owned SQLite records.
 import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
-import * as contract from "../contract/journal.js";
+import { ProjectJournalContract } from "../contract/journal.js";
 import { and, eq } from "drizzle-orm";
 import { notes } from "#/shared/db/tables.js";
 import { JournalEntry } from "../model/journalEntry.js";
@@ -26,7 +26,7 @@ export class JournalOperations extends RecordOperations {
 
   addNote = async ({ owner = null, target, title = "", text = "", link = "",
     at = window.moment().format("YYYY-MM-DDTHH:mm") }) => {
-    const result = contract.entry({ owner, target, title, text, link, at });
+    const result = ProjectJournalContract.create({ owner, target, title, text, link, at });
 
     return this.apply(result, ({ owner, target, ...fields }) =>
       JournalEntry.transaction(() => JournalEntry.insert().values({ ...fields,
@@ -37,7 +37,8 @@ export class JournalOperations extends RecordOperations {
 
   editNote = (id, fields, before) => JournalEntry.transaction(() => {
     const current = JournalEntry.find(id);
-    const check = this.checkRecord(current, () => contract.edit(fields), { before });
+    const check = this.checkRecord(current,
+      () => ProjectJournalContract.update(fields), { before });
 
     if (!check.valid) return this.say(check.problem);
     JournalEntry.updateTable().set(check.value).where(eq(notes.id, id)).run();

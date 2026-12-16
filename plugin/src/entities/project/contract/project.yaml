@@ -4,13 +4,20 @@ definitions:
     pattern: '\S'
     transform: [trim]
     errorMessage: { pattern: app.validation.name }
+  editor:
+    type: object
+    required: [name]
+    additionalProperties: false
+    properties:
+      name: *name
+      description: &description { type: string, default: '' }
   project:
     type: object
     required: [name]
     additionalProperties: false
     properties:
       name: *name
-      description: { type: string, default: '' }
+      description: *description
       status: { type: string, default: active }
       cover: { type: [string, 'null'], default: null }
   patch:

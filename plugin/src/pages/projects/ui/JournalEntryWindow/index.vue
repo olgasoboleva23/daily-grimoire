@@ -6,7 +6,7 @@
 <script setup>
 import { t as tr } from "#/shared/i18n/index.js";
 import { say } from "#/shared/ui/notice.js";
-import * as contract from "../../contract/journal.js";
+import { ProjectJournalContract } from "../../contract/journal.js";
 import { useProjectStore } from "#/entities/project/index.js";
 import { computed, reactive } from "vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
@@ -58,7 +58,8 @@ const ready = computed(() => !entry || filled(v.at));
 const { busy, run } = useWrite(emit);
 
 const save = () => run(async () => {
-  if (!contract.hasContent(v)) return void say(contract.emptyEntryMessage);
+  if (!ProjectJournalContract.hasContent(v))
+    return void say(ProjectJournalContract.emptyEntryMessage);
   const note = { title: v.title.trim(), text: v.text ?? "", link: v.link ?? "" };
 
   if (entry) return editNote(entry.id, { ...note, at: v.at }, before);

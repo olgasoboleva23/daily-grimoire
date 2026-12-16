@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Task, TaskOccurrence } from "#/entities/task/index.js";
 import { GoalWeek } from "#/widgets/goals/model/goalWeek.js";
-import * as contract from "#/entities/goal/contract/goal.js";
+import { GoalContract } from "#/entities/goal/contract/goal.js";
 import { Goal } from "#/entities/goal/index.js";
 import { DailyNotificationSchedule } from "#/app/model/dailyNotificationSchedule.js";
 import { CycleLog } from "#/entities/cycle/index.js";
@@ -21,7 +21,7 @@ test("Goal: weekly targets and the required stable key", () => {
   assert.deepEqual([w.name, w.key, w.days, w.perWeek], ["Stretching", "stretch", [1, 3, 5], null]);
   assert.equal(l.weeklyTarget, 5); assert.equal(w.weeklyTarget, 3);
   assert.equal(new Goal({ key: "x", days: [1], perWeek: 4 }).perWeek, null);
-  assert.equal(contract.goal({ name: "no key", remind: "18:00" }).valid, false);
+  assert.equal(GoalContract.create({ name: "no key", remind: "18:00" }).valid, false);
 });
 
 test("GoalWeek counts distinct days in the selected week and every completed occurrence in history", () => {

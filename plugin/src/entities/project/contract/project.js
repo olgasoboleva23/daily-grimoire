@@ -1,16 +1,33 @@
 // Check project window fields, changes from the page, stage names and web links.
 import * as schema from "./project.yaml";
-import { check } from "#/shared/lib/check.js";
+import { check, ok } from "#/shared/lib/check.js";
 
-export const project = input => check(schema.project, input);
+export class ProjectContract {
+  static create = input => check(schema.project, input);
 
-export const patch = input => check(schema.patch, input);
+  static editFields({ name, description, showInCalendar }) {
+    const result = check(schema.editor, { name, description });
 
-export const stageName = input => check(schema.name, input);
+    if (result.valid) result.value.showInCalendar = showInCalendar !== false;
+    return result;
+  }
 
-export function link(input) {
-  const result = check(schema.link, input);
+  static update(input) {
+    const result = check(schema.patch, input);
 
-  if (result.valid && result.value.title === null) result.value.title = "";
-  return result;
+    if (!result.valid) return result;
+    const { showInCalendar, ...fields } = result.value;
+
+    if (showInCalendar !== undefined) fields.is_shown_in_calendar = showInCalendar;
+    return ok(fields);
+  }
+
+  static stageName = input => check(schema.name, input);
+
+  static link(input) {
+    const result = check(schema.link, input);
+
+    if (result.valid && result.value.title === null) result.value.title = "";
+    return result;
+  }
 }

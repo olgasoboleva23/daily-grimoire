@@ -4,19 +4,21 @@ import * as schema from "./journal.yaml";
 import { check, fail } from "#/shared/lib/check.js";
 import { isNoteLink } from "#/shared/vault/index.js";
 
-export const hasContent = schema.content;
+export class ProjectJournalContract {
+  static hasContent = schema.content;
 
-export const emptyEntryMessage = tr("planning.projects.entryRequired");
+  static emptyEntryMessage = tr("planning.projects.entryRequired");
 
-function journal(validator, input) {
-  const result = check(validator, input);
+  static #validate(validator, input) {
+    const result = check(validator, input);
 
-  if (!result.valid) return result;
-  if (!isNoteLink(result.value.link)) return fail(tr("planning.projects.existingNote"));
-  if (!hasContent(result.value)) return fail(emptyEntryMessage);
-  return result;
+    if (!result.valid) return result;
+    if (!isNoteLink(result.value.link)) return fail(tr("planning.projects.existingNote"));
+    if (!this.hasContent(result.value)) return fail(this.emptyEntryMessage);
+    return result;
+  }
+
+  static create = input => this.#validate(schema.entry, input);
+
+  static update = input => this.#validate(schema.edit, input);
 }
-
-export const entry = input => journal(schema.entry, input);
-
-export const edit = input => journal(schema.edit, input);
