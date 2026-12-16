@@ -220,7 +220,7 @@ test("the food page: a dish eaten opens its window, a product its Edit item wind
   } finally { windows.restore(); }
 });
 
-test("the food page: ⚙ opens ✦ Marks with the saved marks", async t => {
+test("the food page: ⚙ opens diary settings with the saved marks", async t => {
   await testDatabase(t);
   const marks = [{ id: 1, icon: "🍫", name: "какао" }];
   const windows = testWindows();
@@ -229,13 +229,88 @@ test("the food page: ⚙ opens ✦ Marks with the saved marks", async t => {
   try {
     const w = mount(FoodPage, { props: { state: { data: data() } } });
 
-    await w.find('[aria-label="the marks"]').trigger("click");
+    await w.find('[aria-label="Diary settings"]').trigger("click");
     const edit = await windows.next();
 
-    assert.equal(edit.title, "✦ Marks");
-    assert.deepEqual(edit.props, { marks });
+    assert.equal(edit.title, "✦ Diary settings");
+    assert.deepEqual(edit.props.marks, marks);
     await edit.close();
   } finally { windows.restore(); }
+});
+
+test("diary export reads saved days beyond the visible week and keeps mark edits local", async t => {
+  const { decode } = await import("@toon-format/toon");
+  const { flushPromises } = await import("@vue/test-utils");
+  await testDatabase(t);
+  await seedJournal();
+  await seedTasks({ 5: { name: "Gym" } }, "- [x] 5 [completion:: 2026-11-03]");
+  await seedFoodSettings({ task: 5, marks: DEFAULT_MARKS });
+  await seedFood({
+    "2026-11-03": { eaten: [dishMeal(1), dishMeal(1)], note: 'Ужин, "дома"' },
+    "2026-11-04": { note: "outside range" },
+  });
+  await seedMeasurements({}, {
+    1: { name: "Кожа", reasons: [], lag: 1, entries: {
+      "2026-11-04": { level: 0, reasons: ["чай, кофе", "сон"] },
+    } },
+  });
+
+  const windows = testWindows();
+  const original = window.require;
+  const files = new Map();
+  t.after(() => { windows.restore(); window.require = original; });
+  window.require = module => {
+    if (module === "electron") return { remote: { dialog: {
+      showSaveDialog: async ({ defaultPath }) => ({ filePath: defaultPath }),
+    } } };
+    assert.equal(module, "node:fs/promises");
+    return { writeFile: async (name, text) => { files.set(name, text); } };
+  };
+
+  const w = mount(FoodPage, { props: { state: { data: loadFood() } } });
+  await w.get(".ui-food__prev").trigger("click");
+  await tick();
+  assert.match(w.get(".ui-food__week").text(), /Oct 26/);
+  await w.get('[aria-label="Diary settings"]').trigger("click");
+  const { wrapper } = await windows.next();
+  const [marks, panel] = wrapper.findAll(".ui-foldable-panel");
+  const firstName = () => marks.findAll("textarea")[1];
+  await firstName().setValue("Draft");
+  await marks.get("button").trigger("click");
+  await panel.get("button").trigger("click");
+  const [from, to] = panel.findAll('input[type="date"]');
+  await from.setValue("2026-11-02");
+  await to.setValue("2026-11-03");
+  await panel.get('[aria-label="TOON"]').trigger("click");
+  const save = panel.get(".mod-cta");
+  assert.equal(save.text(), "Export");
+  await save.trigger("click");
+  await flushPromises();
+  assert.equal(files.size, 1);
+  const days = decode(files.get("food_2026-11-02_2026-11-03.toon"));
+  assert.deepEqual(days.map(d => d.date), ["2026-11-02", "2026-11-03"]);
+  assert.deepEqual(days[0].items.map(i => i.kind), ["product", "product", "dish"]);
+  assert.deepEqual(days[1].items, Array(2).fill({ kind: "dish", name: "оладьи" }));
+  assert.deepEqual(days[1].marks[0], { name: DEFAULT_MARKS[0].name, count: 2 });
+  assert.deepEqual(days[1].journals, [
+    { name: "Кожа", level: 0, reasons: ["чай, кофе", "сон"], on: "2026-11-04" },
+  ]);
+  assert.deepEqual(days.map(d => d.trained), [false, true]);
+  assert.deepEqual(days.map(d => d.courses[0].meds[0].taken), [false, true]);
+  assert.equal(days[1].note, 'Ужин, "дома"');
+
+  await from.setValue("2026-11-03");
+  await panel.get('[aria-label="CSV"]').trigger("click");
+  await save.trigger("click");
+  await flushPromises();
+  const csv = files.get("food_2026-11-03_2026-11-03.csv");
+  assert.match(csv, /^\uFEFFdate,items,marks,journals,trained,courses,note\r\n2026-11-03,/);
+  assert.ok(csv.includes(",true,"));
+  assert.ok(csv.endsWith(',"Ужин, ""дома"""\r\n'));
+  await marks.get("button").trigger("click");
+  assert.equal(firstName().element.value, "Draft");
+  assert.deepEqual((await readFoodSettings()).marks, DEFAULT_MARKS);
+  assert.match(w.get(".ui-food__week").text(), /Oct 26/);
 });
 
 test("＋ on a day: the search of products and dishes; one picked is logged, a new product " +

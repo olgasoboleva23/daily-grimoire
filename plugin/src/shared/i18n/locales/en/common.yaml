@@ -47,6 +47,7 @@ common:
     products: Products
     other: Other
   export:
+    action: Export
     title: Export
     from: From
     to: To

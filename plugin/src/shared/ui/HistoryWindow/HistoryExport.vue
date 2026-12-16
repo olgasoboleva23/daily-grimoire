@@ -15,8 +15,10 @@ import { useWrite } from "../UiWindow/write.js";
 
 const props = defineProps({
   name: { type: String, required: true },
-  rows: { type: Array, required: true },
-  fields: { type: Function, required: true },
+  rows: { type: Array, default: null },
+  fields: { type: Function, default: null },
+  readRange: { type: Function, default: null },
+  submit: { type: String, default: () => t("common.actions.save") },
 });
 const formats = [{ value: "csv", label: "CSV" }, { value: "toon", label: "TOON" }];
 const format = ref("csv");
@@ -27,28 +29,38 @@ const valid = computed(() => isDate(from.value) && isDate(to.value) && from.valu
 const inRange = ({ date }) => date >= from.value && date <= to.value;
 const problem = computed(() => {
   if (!valid.value) return t("common.export.invalid");
+  if (props.readRange) return "";
   return props.rows.some(inRange) ? "" : t("common.export.empty");
 });
 
 function save() {
   if (problem.value) return;
-  return run(() => {
-    const rows = props.rows.filter(inRange)
+  const range = { from: from.value, to: to.value };
+  const extension = format.value;
+
+  return run(async () => {
+    const rows = props.readRange ? await props.readRange(range) : props.rows.filter(inRange)
       .sort((a, b) => a.date.localeCompare(b.date))
       .map(row => props.fields(row));
-    const text = format.value === "toon" ? encode(rows)
+
+    if (!rows.length) {
+      new Notice(t("common.export.empty"));
+      return;
+    }
+
+    const text = extension === "toon" ? encode(rows)
       : stringify(rows, {
-        header: true, bom: true, escape_formulas: true,
+        header: true, bom: true, escape_formulas: true, cast: { boolean: String },
         record_delimiter: "windows", quoted_match: /[\r\n]/,
       });
 
-    return saveFile(`${props.name}_${from.value}_${to.value}.${format.value}`, text);
+    return saveFile(`${props.name}_${range.from}_${range.to}.${extension}`, text);
   });
 }
 </script>
 
 <template>
-  <UiFoldablePanel :title="t('common.export.title')">
+  <UiFoldablePanel :title="t('common.export.title')" window-chevron @keydown.enter.stop>
     <template #icon>
       <svg
         width="20"
@@ -62,19 +74,6 @@ function save() {
         aria-hidden="true"
       >
         <path d="M12 3v12m-5-5 5 5 5-5M3 15v5h18v-5" />
-      </svg>
-    </template>
-    <template #indicator="{ open }">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <path :d="open ? 'm5 15 7-7 7 7' : 'm5 9 7 7 7-7'" />
       </svg>
     </template>
     <UiField :name="t('common.export.from')">
@@ -99,7 +98,7 @@ function save() {
         class="mod-cta"
         :disabled="busy || !!problem"
         @click="save"
-      >{{ t("common.actions.save") }}</UiButton>
+      >{{ submit }}</UiButton>
     </div>
   </UiFoldablePanel>
 </template>

@@ -191,7 +191,7 @@ widgets:
     open: 💰 открыть финансы
     empty: Учёт пуст. Добавьте заметку за месяц в {path}
   food:
-    marksTitle: ✦ Метки
+    settingsTitle: ✦ Настройки дневника
     example: какао
     pick: Что съедено…
     trainingHint: выберите существующую задачу

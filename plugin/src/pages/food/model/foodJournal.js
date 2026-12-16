@@ -1,5 +1,5 @@
 // Menu choices and weekly rows from the food journal and catalog.
-import { addDays } from "#/shared/lib/dates.js";
+import { addDays, diffDays } from "#/shared/lib/dates.js";
 import { t } from "#/shared/i18n/index.js";
 import { byName } from "#/shared/lib/find.js";
 import { Dish } from "#/entities/dish/index.js";
@@ -63,5 +63,20 @@ export class FoodJournal {
         })),
       };
     });
+  }
+
+  exportRows({ from, to }) {
+    const { marks } = this.data;
+    const days = Array.from({ length: diffDays(to, from) + 1 }, (_, i) => addDays(from, i));
+
+    return this.week(days).map(row => ({
+      date: row.date,
+      items: row.items.map(({ kind, name }) => ({ kind, name })),
+      marks: marks.map(({ id, name }) => ({ name, count: row.counts[id] })),
+      journals: row.journals,
+      trained: row.trained ?? null,
+      courses: row.courses.map(({ name, meds }) => ({ name, meds })),
+      note: row.note,
+    }));
   }
 }

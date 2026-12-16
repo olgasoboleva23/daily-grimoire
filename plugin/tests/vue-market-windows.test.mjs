@@ -109,14 +109,16 @@ test("Edit item: a gone item says so, no window", async t => {
   assert.equal(windows.all.length, 0);
 });
 
-test("✦ Marks: a table of Icon and Name; Save needs both in every line; new tags numbered",
+test("✦ Diary settings: a table of Icon and Name; Save needs both in every line; new tags numbered",
   async t => {
     await food(t);
-    const running = openWindow(MarksWindow, { marks: MARKS });
+    const running = openWindow(MarksWindow, { marks: MARKS, readRange: () => [] });
     const w = await windows.next();
 
-    assert.equal(w.title, "✦ Marks");
-    assert.deepEqual(names(w), ["Marks"]);
+    assert.equal(w.title, "✦ Diary settings");
+    const toggles = w.wrapper.findAll(".ui-foldable-panel__toggle");
+    assert.deepEqual(toggles.map(b => [b.text(), b.attributes("aria-expanded")]),
+      [["Marks", "true"], ["Export", "false"]]);
     assert.deepEqual(w.wrapper.findAll(".ui-field-list__line--head .ui-field-list__cell")
       .map(c => c.text()), ["Icon", "Name", ""]);
     const inputs = () => w.wrapper.findAll("textarea.ui-field-text__input");

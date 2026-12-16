@@ -191,7 +191,7 @@ widgets:
     open: 💰 open finance
     empty: "The ledger is empty: a note per month goes to {path}"
   food:
-    marksTitle: ✦ Marks
+    settingsTitle: ✦ Diary settings
     example: cocoa
     pick: What was eaten…
     trainingHint: pick a task you already have

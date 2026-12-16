@@ -53,7 +53,7 @@
 //      be a product, not a 🍲 dish: else name another one with @<its text>)
 //    'Edit item': ['tab:dashboard', 'click:.ui-market button[aria-label="edit item"]']
 //    'Category': ['cmd:new-market-item', 'type:zz test item', 'modal:.suggestion-item@+ new']
-//    'Marks': ['tab:food', 'click:button[aria-label="the marks"]']
+//    'Diary settings': ['tab:food', 'click:button[aria-label="Diary settings"]']
 // 5  'New dish': ['tab:recipes', 'click:.ui-recipes__add']
 //    'Edit dish': ['tab:recipes', 'click:button[aria-label="edit the dish"]']
 //    'Instead of': ['tab:recipes', 'click:button[aria-label="edit the dish"]',

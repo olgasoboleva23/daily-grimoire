@@ -47,6 +47,7 @@ common:
     products: Продукты
     other: Другое
   export:
+    action: Экспортировать
     title: Экспорт
     from: С
     to: По

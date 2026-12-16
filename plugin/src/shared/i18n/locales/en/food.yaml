@@ -16,7 +16,7 @@ food:
     lagHint: "Level {days} day after eating | Level {days} days after eating"
     sameDay: Level on the same day
     trainingTask: the training task
-    marks: the marks
+    settings: Diary settings
     openDish: open the dish
     editProduct: edit the product
     addMeal: add what was eaten

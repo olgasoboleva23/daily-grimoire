@@ -2,7 +2,7 @@
      eaten (a product: its name edits it; a dish 🍲: its name opens its window; × takes it off, ＋
      adds one: a fuzzy search of products and dishes, or a new one), the marks counted, each free
      journal's level after its lag (the reasons in the tip), 💊 the medication courses on that
-     day, the day's note. ⚙ edits the marks -->
+     day, the day's note. ⚙ opens diary settings and export -->
 <script>
 import { todayYmd } from "#/shared/lib/dates.js";
 import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
@@ -31,6 +31,7 @@ import { addDays, weekOf } from "#/shared/lib/dates.js";
 import { useModelRange } from "#/shared/db/useModelRange.js";
 import { Journal, readJournalRange } from "#/entities/weight/index.js";
 import { useTaskStore } from "#/entities/task/index.js";
+import { DiaryOperations } from "../operation/diary.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import {
@@ -108,7 +109,12 @@ const columns = computed(() => [
   { key: "note", label: t("common.fields.note"), class: "ui-food__note" },
 ]);
 
-const editMarks = async () => openWindow(MarksWindow, { marks: await readMarks() });
+const openSettings = () => openWindow(MarksWindow, {
+  marks: readMarks(),
+  readRange: range => DiaryOperations.exportRows(range, {
+    ...d.value, courses: courses.value, task: training.value,
+  }),
+});
 
 // a write: a failure said (the page draws again from the files when one works)
 const act = async (write) => {
@@ -143,7 +149,11 @@ const act = async (write) => {
       <UiButton kind="text" :title="t('food.journal.trainingTask')" @click="act(pickTrainingTask)">
         🏋
       </UiButton>
-      <UiButton kind="text" :title="t('food.journal.marks')" @click="act(editMarks)">⚙</UiButton>
+      <UiButton
+        kind="text"
+        :title="t('food.journal.settings')"
+        @click="act(openSettings)"
+      >⚙</UiButton>
     </div>
     <UiFailed v-if="error" :text="error" @retry="retry" />
     <UiTable
