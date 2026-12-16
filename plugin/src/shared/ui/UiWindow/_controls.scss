@@ -1,0 +1,97 @@
+@use "context";
+@use "mixins" as *;
+
+:host { display: contents; }
+
+// Set the baseline used by shadow-base here, independent of the active Obsidian theme.
+.ui-window__layer {
+  --text-normal: var(--ui-text);
+  --interactive-normal: var(--ui-surface);
+  --font-ui-small: #{$text-l};
+  --input-font-weight: 400;
+  --input-height: #{$btn-l};
+  --size-4-1: #{$space-xs};
+  --size-4-3: #{$space-xl};
+  --button-radius: #{$radius-s};
+  --cursor: pointer;
+  --checkbox-size: #{$space-3xl};
+  --checkbox-border-color: var(--ui-border);
+  --checkbox-color: var(--ui-primary-strong);
+  --checkbox-marker-color: var(--ui-on-selected);
+  --checkbox-radius: #{$space-xs};
+  --line-height-tight: 1.3;
+  --link-color: var(--ui-primary-strong);
+  --link-decoration: underline;
+  --p-spacing: 1em;
+  --h2-weight: 700;
+  --bold-color: var(--ui-text);
+  --font-weight: 400;
+  --bold-modifier: 300;
+  --icon-size: #{$space-4xl};
+  --icon-stroke: 2;
+  --text-error: var(--ui-danger);
+
+  font: 400 $text-l system-ui, sans-serif;
+  line-height: var(--line-height-tight);
+  letter-spacing: normal;
+  text-align: start;
+  color-scheme: light;
+
+  &:is([data-theme="winx-dark"], [data-theme="gothic"], [data-theme="heavenly-delusion"]) {
+    color-scheme: dark;
+  }
+}
+
+button, select, textarea, input:not([type="checkbox"], [type="range"], [type="file"]) {
+  min-width: 0;
+  max-width: 100%;
+  font-size: inherit;
+  background: var(--ui-surface);
+  box-shadow: inset 0 0 0 $border-width-s var(--ui-border);
+
+  &:hover:enabled { box-shadow: inset 0 0 0 $border-width-s var(--ui-primary-strong); }
+}
+
+button {
+  &:hover:enabled { background: var(--ui-accent-subtle); }
+  &.mod-cta {
+    background: var(--ui-primary-strong);
+    color: var(--ui-on-selected);
+
+    &:hover:enabled { background: var(--ui-primary-strong); filter: brightness(1.08); }
+  }
+  &.clickable-icon { padding: 0; box-shadow: none; background: transparent; }
+}
+
+textarea, select, input:not([type="checkbox"], [type="range"], [type="file"]) {
+  border: 0;
+  padding: $space-xs $space-m;
+  border-radius: $radius-s;
+  min-height: $btn-m;
+}
+input[type="date"], input[type="datetime-local"] {
+  position: relative;
+  padding-left: $space-5xl;
+  &::-webkit-calendar-picker-indicator { position: absolute; left: $space-xs; opacity: 0.65; }
+}
+input[type="range"] { accent-color: var(--ui-primary-strong); max-width: 100%; }
+textarea { resize: vertical; }
+hr { border: 0; border-top: $border; margin-block: $space-xl; }
+img { height: auto; }
+
+#{context.$mobile} {
+  .ui-window__layer {
+    --input-height: #{$tap};
+    --button-radius: #{$pill};
+    --checkbox-size: #{$space-4xl};
+
+    font-size: $text-2xl;
+  }
+  select, textarea, input:not([type="checkbox"], [type="range"], [type="file"]) {
+    border-radius: $tap * 0.5;
+    padding-block: $space-l;
+    padding-inline-end: $space-3xl;
+    &:not([type="date"], [type="datetime-local"]) { padding-inline-start: $space-3xl; }
+    min-height: $tap;
+  }
+}

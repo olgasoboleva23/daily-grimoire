@@ -1,27 +1,26 @@
 @use "mixins" as *;
-/* The dish viewer sits in the document with Obsidian's window colours. */
 .ui-window.ui-dish-window { width: min(640px, 100%); }
 .ui-dish {
-  &__empty { padding: $space-l 0; color: var(--text-muted); text-align: center; }
+  &__empty { padding: $space-l 0; color: var(--ui-primary-strong); text-align: center; }
   &__marks { @include row; flex-wrap: wrap; gap: $space-s; margin-bottom: $space-m; }
   &__mark {
     padding: $space-2xs $space-s;
-    border: 1px solid var(--background-modifier-border);
-    border-radius: var(--radius-l);
-    font-size: var(--font-ui-smaller);
+    border: 1px solid var(--ui-border);
+    border-radius: $radius-l;
+    font-size: $text-m;
   }
   &__ingredients { margin: 0 0 $space-l; padding-left: $space-xl; }
   &__ingredient {
     &::marker { color: var(--ui-primary); }
-    &--gone { color: var(--text-muted); text-decoration: line-through; }
+    &--gone { color: var(--ui-primary-strong); text-decoration: line-through; }
   }
-  &__alt--gone { color: var(--text-muted); text-decoration: line-through; }
-  &__amount { margin-left: $space-s; color: var(--text-muted); }
+  &__alt--gone { color: var(--ui-primary-strong); text-decoration: line-through; }
+  &__amount { margin-left: $space-s; color: var(--ui-primary-strong); }
   &__bar { @include row; flex-wrap: wrap; gap: $space-s; }
   &__note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   &__steps {
     margin-top: $space-l;
     padding-top: $space-m;
-    border-top: 1px solid var(--background-modifier-border);
+    border-top: 1px solid var(--ui-border);
   }
 }

@@ -1,5 +1,4 @@
 @use "mixins" as *;
-/* The journal viewer sits in the document with Obsidian's window colours. */
 $dot: 12px;   // a timeline dot: a mark's size, not a spacing value
 .ui-journal-window { width: min(640px, 100%); }
 .ui-journal {
@@ -10,7 +9,7 @@ $dot: 12px;   // a timeline dot: a mark's size, not a spacing value
     gap: $space-m;
     margin-bottom: $space-l;
   }
-  &__empty { padding: $space-l 0; color: var(--text-muted); text-align: center; }
+  &__empty { padding: $space-l 0; color: var(--ui-primary-strong); text-align: center; }
   &__list { margin: 0; padding: 0; list-style: none; }
   // a dot on the left, a line from it down to the next one; the last entry has no line
   &__entry {
@@ -36,11 +35,11 @@ $dot: 12px;   // a timeline dot: a mark's size, not a spacing value
     height: $dot;
     border: 2px solid var(--ui-primary);
     border-radius: 50%;
-    background: var(--background-primary);
+    background: var(--ui-sheet);
   }
-  &__meta { color: var(--text-muted); font-size: var(--font-ui-smaller); }
-  &__heading { margin-top: $space-2xs; font-weight: var(--font-semibold); }
-  &__text { margin-top: $space-xs; color: var(--text-muted); white-space: pre-wrap; }
+  &__meta { color: var(--ui-primary-strong); font-size: $text-m; }
+  &__heading { margin-top: $space-2xs; font-weight: 600; }
+  &__text { margin-top: $space-xs; color: var(--ui-primary-strong); white-space: pre-wrap; }
   &__actions { @include row; flex-wrap: wrap; gap: $space-s; margin-top: $space-s; }
   &__link { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }

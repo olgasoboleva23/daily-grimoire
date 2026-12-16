@@ -1,0 +1,18 @@
+// Each Vue dialog has its own root. Only the shared controls and window layouts belong here.
+@use "context" with ($shadow: true, $root: ".ui-window__layer");
+@use "../../shared/ui/UiWindow";
+@use "utilities";
+@use "tokens";
+@use "themes";
+@use "../../shared/ui/UiAddForm";
+@use "../../shared/ui/UiEmpty";
+@use "../../shared/ui/UiField";
+@use "../../shared/ui/UiFieldText";
+@use "../../shared/ui/UiFieldChoice";
+@use "../../shared/ui/UiFieldPick";
+@use "../../shared/ui/UiFieldList";
+@use "../../pages/projects/ui/JournalWindow";
+@use "../../widgets/dish-window/ui/DishWindow";
+@use "../../widgets/pomodoro/ui/PomodoroWindow";
+@use "../../shared/ui/UiTabs";
+@use "../../shared/ui/HistoryWindow";

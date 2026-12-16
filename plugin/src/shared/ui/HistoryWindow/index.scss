@@ -4,21 +4,8 @@
 .ui-history-window {
   @include meta.load-css("../UiFoldablePanel");
 
-  --setting-items-background: var(--ui-surface);
-  --setting-item-name-color: var(--ui-text);
-  --setting-items-radius: #{$radius-l};
-
   .setting-item { align-items: center; }
-
-  // The native date icon follows Obsidian's light/dark setting unless the field overrides it.
-  input[type="date"] {
-    color-scheme: light;
-    :is(.ui-theme-winx-dark, .ui-theme-gothic, .ui-theme-heavenly-delusion) & { color-scheme: dark; }
-  }
-
   .ui-foldable-panel {
-    --setting-items-background: var(--ui-surface-warm);
-
     background: var(--ui-surface);
     border-radius: $radius-xl;
     padding-inline: $space-xs;
@@ -30,7 +17,7 @@
 
       &:hover { background: var(--ui-primary-soft); }
     }
-    .ui-field { padding: $space-2xl $space-xl; }
+    .ui-field { padding: $space-2xl $space-xl; background: var(--ui-surface-warm); }
   }
   &__actions { padding: $space-xs $space-xl $space-l; }
   .ui-field-list__more + .ui-foldable-panel { margin-block: $space-xl 0; }

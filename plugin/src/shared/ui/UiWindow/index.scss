@@ -1,39 +1,26 @@
 @use "context";
-@use "done-mark";
 @use "mixins" as *;
+@use "sass:meta";
 
-:is(.ui-window, .prompt.ui-picker) {
-  --background-primary: var(--ui-surface);
-  --background-secondary: var(--ui-sheet);
-  --background-modifier-border: var(--ui-border);
-  --background-modifier-form-field: var(--ui-surface);
-  --background-modifier-border-hover: var(--ui-primary-strong);
-  --background-modifier-border-focus: var(--ui-emphasis-strong);
-  --background-modifier-hover: var(--ui-accent-subtle);
-  --text-normal: var(--ui-text);
-  --text-muted: var(--ui-primary-strong);
-  --interactive-normal: var(--ui-surface);
-  --interactive-hover: var(--ui-accent-subtle);
-  --interactive-accent: var(--ui-primary-strong);
-  --interactive-accent-hover: var(--ui-primary-strong);
-  --text-on-accent: var(--ui-surface);
-  --input-shadow: inset 0 0 0 #{$border-width-s} var(--ui-border);
-  --input-shadow-hover: inset 0 0 0 #{$border-width-s} var(--ui-primary-strong);
-
-  background: var(--ui-sheet); color: var(--ui-text); border: $border;
+@layer base {
+  @include meta.load-css("shadow-base");
+  @include meta.load-css("controls");
 }
 
 .ui-window {
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  width: var(--dialog-width, 540px);
+  width: 560px;
+  background: var(--ui-sheet);
+  color: var(--ui-text);
+  border: $border;
   max-width: 100%;
   max-height: 100%;
   padding: $space-3xl;
   overflow: hidden;
   border-radius: $radius-xl;
-  box-shadow: var(--shadow-s);
+  box-shadow: 0 $space-xs $space-3xl black(20%);
   outline: none;
 
   &__layer {
@@ -45,7 +32,7 @@
     place-items: center;
     box-sizing: border-box;
     padding: $space-4xl;
-    background: var(--background-modifier-cover, #{black(45%)});
+    background: black(45%);
 
     &--tab { position: absolute; z-index: $z-nav - 1; }
   }
@@ -63,7 +50,6 @@
     display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end;
     gap: $space-m; margin-top: $space-xl; padding-top: $space-l; border-top: $border;
   }
-  input[type="checkbox"]:checked::after { mask: done-mark.$mask; }
 }
 
 #{context.$phone} {
@@ -78,14 +64,5 @@
     &__body { flex: 1; padding: $space-m $space-3xl; }
     &__buttons { margin: 0; padding: $space-m $space-3xl; }
     &__submit { flex: 1; min-height: $tap; }
-  }
-  .prompt.ui-picker {
-    position: absolute; inset: 0; align-self: stretch; box-sizing: border-box;
-    width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
-    border: 0; border-radius: 0; transform: none;
-    padding: max(env(safe-area-inset-top), var(--safe-area-inset-top, 0px)) 0
-      max(env(safe-area-inset-bottom), var(--safe-area-inset-bottom, 0px));
-    display: flex; flex-direction: column;
-    .prompt-results { flex: 1; min-height: 0; max-height: none; overflow: auto; }
   }
 }

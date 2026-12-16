@@ -10,11 +10,17 @@ let mount, vue, open, testWindows, kit, confirm, askValue, filled, groupsFilled;
 
 before(async () => {
   GlobalRegistrator.register();
+  HTMLElement.prototype.createDiv = function ({ cls }) {
+    const el = this.ownerDocument.createElement("div");
+    el.className = cls;
+    return this.appendChild(el);
+  };
   HTMLElement.prototype.setText = function (t) { this.textContent = t; };
   HTMLElement.prototype.addClass = function (c) { this.classList.add(c); };
   ({ mount } = await import("@vue/test-utils"));
   vue = await import("vue");
   open = await import("#/shared/ui/Window/index.ts");
+  open.setWindowStyles((await import("#/app/styles/window-shadow.scss")).default);
   ({ testWindows } = await import("./stubs/windows.mjs"));
   ({ confirm } = await import("#/shared/ui/Window/index.ts"));
   ({ askValue } = await import("#/shared/ui/Window/index.ts"));
@@ -48,7 +54,8 @@ const Probe = {
   template: '<button class="probe" @click="$emit(\'done\', name)">{{ name }}</button><textarea />',
 };
 
-const activeDialog = () => [...document.querySelectorAll('[role="dialog"]')].at(-1);
+const activeDialog = (target = document) => [...target.querySelectorAll(".ui-window-host")]
+  .at(-1)?.shadowRoot.querySelector('[role="dialog"]');
 const press = (el, key) => el.dispatchEvent(new KeyboardEvent("keydown", {
   key, bubbles: true, cancelable: true,
 }));
@@ -58,11 +65,40 @@ test("openWindow shows the title and frame class, then resolves the form result"
   await tick();
   const dialog = activeDialog();
 
+  const root = dialog.getRootNode();
+  assert.equal(root.host.parentNode, document.body);
+  assert.equal(root.adoptedStyleSheets.length, 1);
   assert.equal(dialog.getAttribute("aria-label"), "✦ Garden");
   assert.ok(dialog.classList.contains("ui-probe-window"));
   dialog.querySelector(".probe").click();
   assert.equal(await got, "Garden");
   assert.equal(dialog.isConnected, false);
+  assert.equal(root.host.isConnected, false);
+});
+
+test("on a phone the form gets its own full-screen host and focuses its first input", async t => {
+  const { Platform } = await import("obsidian");
+  const { useSettingsStore } = await import("#/shared/config/index.js");
+  const settings = useSettingsStore(), previous = settings.theme;
+  const platform = { ...Platform };
+  t.after(() => {
+    open.closeWindows();
+    settings.theme = previous;
+    Object.assign(Platform, platform);
+    if (!("isPhone" in platform)) delete Platform.isPhone;
+  });
+  Platform.isMobile = Platform.isPhone = true;
+  const answer = askValue({ title: "Task", name: "Name", value: "Read" });
+  await tick();
+  const dialog = activeDialog(), root = dialog.getRootNode();
+  assert.ok(root.host.matches("body > [data-mobile][data-phone]"));
+  const field = dialog.querySelector("input");
+  assert.equal(root.activeElement, field);
+  settings.theme = "gothic";
+  await vue.nextTick();
+  assert.equal(dialog.parentElement.dataset.theme, "gothic");
+  press(field, "Enter");
+  assert.equal(await answer, "Read");
 });
 
 test("closing a nested window restores focus and keeps the parent open", async () => {
@@ -75,7 +111,7 @@ test("closing a nested window restores focus and keeps the parent open", async (
   press(activeDialog(), "Escape");
   assert.equal(await child, null);
   assert.equal(activeDialog(), first);
-  assert.equal(document.activeElement, trigger);
+  assert.equal(first.getRootNode().activeElement, trigger);
   first.querySelector('[aria-label="Close"]').click();
   assert.equal(await parent, null);
 });
@@ -100,7 +136,7 @@ test("two app tabs keep their own dialogs when switching or closing a tab", asyn
   workspace.activeLeaf = tabs[1];
   const second = open.openWindow(Probe, { name: "Shed" });
   await tick();
-  const [a, b] = tabs.map(tab => tab.view.contentEl.querySelector('[role="dialog"]'));
+  const [a, b] = tabs.map(tab => activeDialog(tab.view.contentEl));
   assert.equal(a.getAttribute("aria-label"), "✦ Garden");
   assert.equal(b.getAttribute("aria-label"), "✦ Shed");
 

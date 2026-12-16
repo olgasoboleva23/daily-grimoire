@@ -1,8 +1,4 @@
-// The document sheet styles Daily Grimoire windows and host pickers. The app tab has its own sheet,
-// shadow.scss, so only these partials are here: fonts, tokens for windows and Search,
-// the window kit's fields (UiField*), the tooltip, the syncing badge,
-// the tabs component, the file explorer's colours.
-// Keep the order: rules of the same weight win by order.
+// The document keeps native Obsidian pickers, notices, fonts and the explorer.
 @use "fonts";
 @use "utilities";
 @use "done-mark";
@@ -10,17 +6,6 @@
 @use "tokens";
 @use "themes";
 @use "../../shared/ui/Search";
-@use "../../shared/ui/UiField";
-@use "../../shared/ui/UiFieldText";
-@use "../../shared/ui/UiFieldChoice";
-@use "../../shared/ui/UiFieldPick";
-@use "../../shared/ui/UiFieldList";
-@use "../../pages/projects/ui/JournalWindow";
-@use "../../widgets/dish-window/ui/DishWindow";
-@use "../../widgets/pomodoro/ui/PomodoroWindow";
 @use "host";
 @use "syncing";
 @use "tooltip";
-@use "../../shared/ui/UiTabs";
-@use "../../shared/ui/UiWindow";
-@use "../../shared/ui/HistoryWindow";

@@ -2,19 +2,20 @@
 import { t } from "#/shared/i18n/index.js";
 import { onMounted, provide, ref } from "vue";
 import { Scope } from "obsidian";
+import { useSettingsStore } from "#/shared/config/index.js";
 import { app } from "#/shared/host/index.js";
 import UiButton from "../UiButton/index.vue";
 import { WINDOW, enterKey } from "./index.ts";
 
 const props = defineProps({
-  target: { type: Object, required: true },
+  inTab: Boolean,
   owner: { type: Object, required: true },
   content: { type: [Object, Function], required: true },
   fields: { type: Object, required: true },
 });
 const emit = defineEmits(["done"]);
 const panel = ref(null), title = ref(""), frameClass = ref("");
-const inTab = props.target !== props.target.ownerDocument.body;
+const settingsStore = useSettingsStore();
 let submit;
 
 provide(WINDOW, {
@@ -26,7 +27,7 @@ provide(WINDOW, {
 });
 
 onMounted(() => {
-  if (!inTab && app?.keymap) {
+  if (!props.inTab && app?.keymap) {
     // Host pickers push their own scope above ours. Keep Escape working after a field disappears.
     const scope = new Scope();
     scope.register([], "Escape", event => {
@@ -39,7 +40,7 @@ onMounted(() => {
     props.owner.register(() => app.keymap.popScope(scope));
   }
 
-  if (!panel.value.contains(props.target.ownerDocument.activeElement))
+  if (!panel.value.contains(panel.value.getRootNode().activeElement))
     panel.value.focus({ preventScroll: true });
 });
 
@@ -68,33 +69,32 @@ function keydown(event) {
 </script>
 
 <template>
-  <Teleport :to="target">
-    <div
-      class="ui-window__layer"
-      :class="{ 'ui-window__layer--tab': inTab }"
-      @click.self="emit('done', null)"
+  <div
+    class="ui-window__layer"
+    :data-theme="settingsStore.theme"
+    :class="{ 'ui-window__layer--tab': inTab }"
+    @click.self="emit('done', null)"
+  >
+    <section
+      ref="panel"
+      class="ui-window"
+      :class="frameClass"
+      role="dialog"
+      :aria-modal="inTab ? undefined : true"
+      :aria-label="title"
+      tabindex="-1"
+      @keydown="keydown"
     >
-      <section
-        ref="panel"
-        class="ui-window"
-        :class="frameClass"
-        role="dialog"
-        :aria-modal="inTab ? undefined : true"
-        :aria-label="title"
-        tabindex="-1"
-        @keydown="keydown"
-      >
-        <header class="ui-window__header">
-          <h2 class="ui-window__title">{{ title }}</h2>
-          <UiButton
-            kind="text"
-            class="ui-window__close"
-            :title="t('common.actions.close')"
-            @click="emit('done', null)"
-          >×</UiButton>
-        </header>
-        <component :is="content" v-bind="fields" @done="emit('done', $event)" />
-      </section>
-    </div>
-  </Teleport>
+      <header class="ui-window__header">
+        <h2 class="ui-window__title">{{ title }}</h2>
+        <UiButton
+          kind="text"
+          class="ui-window__close"
+          :title="t('common.actions.close')"
+          @click="emit('done', null)"
+        >×</UiButton>
+      </header>
+      <component :is="content" v-bind="fields" @done="emit('done', $event)" />
+    </section>
+  </div>
 </template>

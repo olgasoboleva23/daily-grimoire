@@ -104,7 +104,7 @@
   --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 
   // Buttons and the XP icon live only in the tab: the document sheet has none of them.
-  @if context.$shadow {
+  @if context.$root == ".ui-view" {
     button.ui-btn:is(.ui-btn--add, .ui-btn--rail) {
       &::after {
         inset: 0;
@@ -182,7 +182,7 @@
   --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 
   // Buttons and the XP icon live only in the tab: the document sheet has none of them.
-  @if context.$shadow {
+  @if context.$root == ".ui-view" {
     button.ui-btn:is(.ui-btn--add, .ui-btn--rail) {
       &::after {
         inset: 0;
@@ -275,7 +275,7 @@
   --ui-sky: linear-gradient(135deg, var(--ui-sky-start), var(--ui-sky-end), var(--ui-primary-soft));
   --ui-dusk: linear-gradient(135deg, var(--ui-dusk-start), var(--ui-dusk-end));
 
-  @if context.$shadow {
+  @if context.$root == ".ui-view" {
     .ui-level__icon { border-radius: 0; animation: none; }
     .ui-level__vital--hp .ui-level__vital-fill {
       background: var(--ui-signal-red);

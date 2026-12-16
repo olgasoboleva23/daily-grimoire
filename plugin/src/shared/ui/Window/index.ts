@@ -30,6 +30,28 @@ export function closeWindows(target?: HTMLElement) {
   }
 }
 
+// A stylesheet can be shared by nested dialogs, but only within its own document.
+let windowStyles: string;
+const sheets = new WeakMap<Document, CSSStyleSheet>();
+
+export function setWindowStyles(css: string) {
+  windowStyles = css;
+}
+
+function windowSheet(doc: Document) {
+  let sheet = sheets.get(doc);
+
+  if (!sheet) {
+    const win = doc.defaultView as Window & { CSSStyleSheet: typeof CSSStyleSheet };
+
+    sheet = new win.CSSStyleSheet();
+    sheet.replaceSync(windowStyles);
+    sheets.set(doc, sheet);
+  }
+
+  return sheet;
+}
+
 let frame: Frame = {
   open(component, props, finish) {
     const view = app?.workspace?.getActiveViewOfType?.(ItemView);
@@ -52,9 +74,17 @@ let frame: Frame = {
 
     windows.set(close, target);
     owner.load();
-    useVueApp(owner, doc.createElement("div"), WindowFrame, {
-      props: { target, owner, content: component, fields: props, onDone: done },
+    const host = target.createDiv({ cls: "ui-window-host" });
+    const root = host.attachShadow({ mode: "open" });
+
+    host.toggleAttribute("data-mobile", Platform.isMobile);
+    host.toggleAttribute("data-phone", Platform.isPhone);
+    host.dataset.ignoreSwipe = "true";
+    root.adoptedStyleSheets = [windowSheet(doc)];
+    useVueApp(owner, root, WindowFrame, {
+      props: { inTab: !!pane, owner, content: component, fields: props, onDone: done },
     });
+    owner.register(() => host.remove());
   },
 };
 

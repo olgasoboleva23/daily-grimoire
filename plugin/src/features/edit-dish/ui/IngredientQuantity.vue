@@ -46,7 +46,7 @@ function paste(event) {
 }
 
 watch(range, enabled => {
-  if (enabled && field?.ownerDocument.activeElement?.getAttribute("role") === "switch") {
+  if (enabled && field?.getRootNode().activeElement?.getAttribute("role") === "switch") {
     field.focus();
     field.setSelectionRange(field.value.length, field.value.length);
   }

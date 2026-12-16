@@ -83,7 +83,8 @@
   const leaves = app.workspace.getLeavesOfType("ui-app");
   const leaf = leaves.find(l => l.view.containerEl.getClientRects().length) ?? leaves[0];
   const was = leaf?.getViewState();
-  const windows = () => [...document.querySelectorAll(".ui-window__layer, .modal-container")];
+  const windows = () => [...document.querySelectorAll(".ui-window-host, .modal-container")]
+    .map(el => el.shadowRoot?.querySelector(".ui-window__layer") ?? el);
   const top = () => windows().at(-1);
   // the app tab's shadow roots (hosts can nest)
   const roots = () => {
@@ -121,7 +122,8 @@
     } else if (kind === "click") find(roots(), arg).click();
     else if (kind === "modal") find([top()], arg).click();
     else if (kind === "type") {
-      const focused = top().contains(document.activeElement) && document.activeElement;
+      const active = top().getRootNode().activeElement;
+      const focused = top().contains(active) && active;
       const input = focused || top().querySelector(".prompt-input, input");
 
       input.value = arg;
@@ -190,7 +192,7 @@
           const close = top().querySelector(".ui-window__close, .modal-close-button");
 
           if (close) close.click();
-          else document.activeElement.dispatchEvent(new KeyboardEvent("keydown",
+          else top().getRootNode().activeElement.dispatchEvent(new KeyboardEvent("keydown",
             { key: "Escape", code: "Escape", bubbles: true }));
           await wait(300);
         }

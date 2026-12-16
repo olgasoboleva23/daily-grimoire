@@ -4,7 +4,8 @@ import { UI_VIEW, UiView } from "./tab/view.ts";
 import { openUi, setApp } from "#/shared/host/index.js";
 import { cancelPendingTaskActions } from "#/entities/task/index.js";
 import { startDatabase } from "./database.js";
-import { closeWindows } from "#/shared/ui/Window/index.ts";
+import windowStyles from "./styles/window-shadow.scss";
+import { closeWindows, setWindowStyles } from "#/shared/ui/Window/index.ts";
 import { registerCommands } from "./commands.ts";
 import { useNotify } from "./notify.js";
 import { installSounds } from "#/shared/lib/sounds.js";
@@ -17,6 +18,7 @@ import { useTheme } from "./theme.js";
 export default class UiPlugin extends Plugin {
   async onload() {
     setApp(this.app);
+    setWindowStyles(windowStyles);
     this.register(cancelPendingTaskActions);
     this.register(closeWindows);
     await startDatabase(this);

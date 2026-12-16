@@ -34,7 +34,7 @@ function toggle(event) {
       width="30"
       height="32"
       viewBox="0 0 30 32"
-      :color="range ? 'var(--color-blue)' : 'var(--color-base-60)'"
+      :color="range ? 'var(--ui-primary-strong)' : 'var(--ui-text)'"
       stroke="currentColor"
       fill="none"
       aria-hidden="true"
