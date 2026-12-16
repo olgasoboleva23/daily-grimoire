@@ -70,7 +70,10 @@ test("addTaskToStage lists the ID once and refuses a missing ID or changed stage
   const before = await allProjects();
   assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, null), false);
   assert.deepEqual(await allProjects(), before);
+  Notice.last = "";
   assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 99), false);
+  assert.match(Notice.last, /project changed/);
+  assert.deepEqual(await allProjects(), before);
   await renameStage(1, { id: 1, name: "A" }, "Z");
   const renamed = await allProjects();
   assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 8), false);
@@ -365,6 +368,7 @@ test("a stale stage editor and its Undo cannot change a replacement with the sam
   await addTaskToStage(project, original, 7, restore => { undo = restore; });
   const attached = await readStage(project, original);
   await deleteStage(project, attached, { deleteTasks: false });
+  assert.equal(await undo(true), false);
   await addStage(project, "Plant");
   const [replacement] = (await readProject(project)).stages;
   await addTaskToStage(project, replacement, 7);

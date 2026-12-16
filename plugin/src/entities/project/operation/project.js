@@ -10,10 +10,9 @@ import { Project } from "../model/project.js";
 import { and, eq } from "drizzle-orm";
 import { ok } from "#/shared/lib/check.js";
 import {
-  nextPosition, projects, project_links as links, project_stages as stages,
+  isForeignKeyError, nextPosition, projects, project_links as links, project_stages as stages,
   project_stage_tasks as members,
 } from "#/shared/db/index.js";
-import { Task } from "#/entities/task/@x/project.js";
 import { Stage } from "../model/stage.js";
 
 export class ProjectOperations extends RecordOperations {
@@ -165,6 +164,11 @@ export class ProjectOperations extends RecordOperations {
   addStage = (project, input) => this.apply(ProjectContract.stageName(input),
     name => this.append(project, Stage, { name }));
 
+  static #missingReference(error) {
+    if (!isForeignKeyError(error)) throw error;
+    return false;
+  }
+
   insertMembership(stage, task, id = undefined) {
     const owner = eq(members.stage_id, stage);
 
@@ -177,23 +181,22 @@ export class ProjectOperations extends RecordOperations {
   addTaskToStage = async (project, stage, task, onLinked) => {
     if (!Number.isSafeInteger(task) || task < 1) return false;
     const saved = await Stage.transaction(() => {
-      if (!Task.find(task) || !Stage.select({ id: stages.id })
+      if (!Stage.select({ id: stages.id })
         .where(Stage.matches(project, stage)).get())
         return false;
       return { added: this.insertMembership(stage.id, task) };
-    });
+    }).catch(ProjectOperations.#missingReference);
 
     if (!saved) return this.say(tr("planning.projects.retryProject"));
     if (saved.added && onLinked) {
       const id = saved.added.id;
 
       onLinked(present => Stage.transaction(() => {
-        if (present) return !!Stage.find(stage.id) && !!Task.find(task)
-          && !!this.insertMembership(stage.id, task, id);
+        if (present) return !!this.insertMembership(stage.id, task, id);
         return !!ProjectStageTask.delete().where(and(eq(members.id, id),
           eq(members.stage_id, stage.id), eq(members.task_id, task)))
           .returning({ id: members.id }).get();
-      }));
+      }).catch(ProjectOperations.#missingReference));
     }
 
     return true;

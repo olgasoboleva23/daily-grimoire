@@ -1,4 +1,3 @@
-import { Task } from "#/entities/task/@x/food-log.js";
 import { t } from "#/shared/i18n/index.js";
 import { FoodMeal } from "../model/foodMeal.js";
 import { FoodMark } from "../model/foodMark.js";
@@ -7,7 +6,7 @@ import { Dish } from "#/entities/dish/@x/food-log.js";
 import { and, between, countDistinct, eq, inArray, isNotNull, notExists, sql } from "drizzle-orm";
 import { say } from "#/shared/ui/notice.js";
 import {
-  nextPosition, food_days as days, food_meals as meals,
+  isForeignKeyError, nextPosition, food_days as days, food_meals as meals,
   food_marks as marks,
 } from "#/shared/db/index.js";
 import { FoodContract } from "../contract/food.js";
@@ -137,13 +136,16 @@ class FoodOperations {
         .where(inArray(marks.id, [...remaining.keys()])).run();
   }
 
-  static setTrainingTask(id) {
+  static async setTrainingTask(id) {
     const result = FoodContract.setTrainingTask(id);
 
     if (!result.valid) return say(result.problem);
-    return FoodSettings.transaction(() => Task.find(result.value)
-      ? FoodSettings.update(1, { training_task_id: result.value })
-      : say(t("planning.tasks.taskChanged")));
+    try {
+      return await FoodSettings.update(1, { training_task_id: result.value });
+    } catch (error) {
+      if (!isForeignKeyError(error)) throw error;
+      return say(t("planning.tasks.taskChanged"));
+    }
   }
 
   static saveMarks(next) {

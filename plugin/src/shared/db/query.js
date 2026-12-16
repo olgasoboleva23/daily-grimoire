@@ -7,3 +7,10 @@ export function nextPosition(model, where) {
 
   return sql`(${query})`;
 }
+
+export function isForeignKeyError(error) {
+  const cause = error.cause ?? error;
+
+  return cause.code === "SQLITE_CONSTRAINT_FOREIGNKEY"
+    || cause.message === "FOREIGN KEY constraint failed";
+}

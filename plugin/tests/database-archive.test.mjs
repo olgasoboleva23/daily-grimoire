@@ -146,6 +146,9 @@ test("archiving keeps training and stage links until permanent deletion", async 
   assert.deepEqual([...projects.inProject], [2]);
   assert.deepEqual(taskStore.records.get(3).subtasks, [2]);
   assert.ok(await setTrainingTask(2));
+  const { Notice } = await import("obsidian");
+  Notice.last = "";
   assert.equal(await setTrainingTask(1), false);
+  assert.match(Notice.last, /task changed/);
   assert.equal(food.settings.task, 2);
 });
