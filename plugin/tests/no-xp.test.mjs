@@ -35,13 +35,13 @@ test("a parent earns No XP even with a former difficulty, and a leaf earns its o
   const parent = { area: "body", difficulty: "hard", subtasks: [2] };
   const leaf = { area: "rest", difficulty: "medium" };
   assert.equal(new Task(parent, 1).area, null);
-  assert.equal(taskContract.task(leaf, parent).value.area, null);
-  assert.equal(taskContract.task({ ...leaf, subtasks: [] }, parent).value.area, "rest");
+  assert.equal(Task.editedFields(leaf, parent).area, null);
+  assert.equal(Task.editedFields({ ...leaf, subtasks: [] }, parent).area, "rest");
   assert.equal(taskContract.hasRequiredFields({ subtasks: [2] }), true);
   assert.equal(taskContract.hasRequiredFields({ difficulty: "none" }), false);
   assert.equal(new Task(parent, 1).xp, 0);
   assert.equal(new Task(leaf, 1).xp, settingsStore.xpMap.medium);
-  assert.equal(taskContract.task(parent).value.difficulty, "none");
-  assert.equal(taskContract.task(leaf, parent).value.difficulty, "none");
-  assert.equal(taskContract.task({ ...leaf, subtasks: [] }, parent).value.difficulty, "medium");
+  assert.equal(Task.editedFields(parent).difficulty, "none");
+  assert.equal(Task.editedFields(leaf, parent).difficulty, "none");
+  assert.equal(Task.editedFields({ ...leaf, subtasks: [] }, parent).difficulty, "medium");
 });

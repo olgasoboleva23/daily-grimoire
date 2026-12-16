@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { TaskOccurrence, Task, TasksPluginLine, taskChoices, taskContract } from "#/entities/task/index.js";
+import { TaskOccurrence, Task, TasksPluginLine, taskChoices } from "#/entities/task/index.js";
 
 test("two calendar dates share one task and keep independent IDs and history", () => {
   const task = new Task({ name: "gym", difficulty: "medium", area: "body", daytime: "evening",
@@ -151,10 +151,18 @@ test("numeric descriptions stay ordinary task names", () => {
 test("an edit targets its own occurrence even if two dates match", () => {
   const row = { id: 4, task_id: 1, date: "2026-10-28" };
   const item = new TaskOccurrence(row, new Task({ name: "Workout" }, 1));
-  assert.ok(taskContract.sameOccurrence(item.record, row));
-  assert.ok(!taskContract.sameOccurrence(item.record, { ...row, id: 5 }));
-  assert.ok(!taskContract.sameOccurrence(item.record, { ...row, completed_on: row.date }));
-  assert.ok(!taskContract.sameOccurrence(item.record, { ...row, date: "2026-10-29" }));
+  assert.ok(TaskOccurrence.matches(item.record, row));
+  assert.ok(!TaskOccurrence.matches(item.record, { ...row, id: 5 }));
+  assert.ok(!TaskOccurrence.matches(item.record, { ...row, completed_on: row.date }));
+  assert.ok(!TaskOccurrence.matches(item.record, { ...row, date: "2026-10-29" }));
+});
+
+test("subtask lookup follows indirect links and terminates on a cycle", () => {
+  const records = { 1: { subtasks: [2] }, 2: { subtasks: [1, 3] }, 3: {} };
+  const recordFor = id => records[id];
+
+  assert.equal(Task.contains(1, 3, recordFor), true);
+  assert.equal(Task.contains(1, 4, recordFor), false);
 });
 
 test("a pool card shows the task name and area", () => {

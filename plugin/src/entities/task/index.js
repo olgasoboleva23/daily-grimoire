@@ -19,7 +19,7 @@ export { TaskOperations } from "./operation/task.js";
 
 export { archiveChoices, archiveTask, restoreTask, deleteArchived } from "./operation/archive.js";
 
-export { moveAreas, reorderTasks, saveRecords } from "./operation/task.js";
+export { moveAreas, reorderTasks } from "./operation/task.js";
 
 export { taskChoices } from "./ui/taskChoices.js";
 

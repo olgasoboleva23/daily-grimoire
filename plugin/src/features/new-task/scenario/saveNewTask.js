@@ -41,12 +41,13 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   const prepared = SubtaskDrafts.prepare(pick, tables, final);
 
   if (!prepared.valid) return void new Notice(prepared.problem);
-  const resultFields = taskContract.task(prepared.value, parsed[id]);
+  const resultFields = taskContract.task(prepared.value);
 
   if (!resultFields.valid) return void new Notice(resultFields.problem);
   const patch = {
     ...old ? {} : { goal: null },
-    ...resultFields.value, name: final, ...pick.pool ? { pool: true } : {},
+    ...Task.editedFields(resultFields.value, parsed[id]), name: final,
+    ...pick.pool ? { pool: true } : {},
   };
 
   // The native editor can rename a new occurrence into a different definition.

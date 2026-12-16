@@ -2,7 +2,7 @@
 import { Notice } from "obsidian";
 import { isProjectTask } from "#/entities/project/index.js";
 import {
-  SubtaskDrafts, TasksPluginLine, taskContract, TaskOperations,
+  SubtaskDrafts, Task, TasksPluginLine, taskContract, TaskOperations,
 } from "#/entities/task/index.js";
 
 export async function saveTaskEdit(t, { record }, pick, edited) {
@@ -16,10 +16,10 @@ export async function saveTaskEdit(t, { record }, pick, edited) {
     if (!prepared.valid) return void new Notice(prepared.problem);
     pick = prepared.value;
 
-    const result = taskContract.task(pick, record);
+    const result = taskContract.task(pick);
 
     if (!result.valid) return void new Notice(result.problem);
-    const patch = result.value;
+    const patch = Task.editedFields(result.value, record);
 
     if ("pool" in pick) patch.pool = pick.pool || undefined;
     if (t.isPool) {
@@ -34,7 +34,7 @@ export async function saveTaskEdit(t, { record }, pick, edited) {
 
     if (plan && t.parentId == null && !t.isDone && !t.isSkipped)
       patch.recurrence_rule = plan.rule ?? undefined;
-    return tables.change(t, row => taskContract.move(row, items.map(item => item.dates)),
+    return tables.change(t, row => TaskOperations.move(row, items.map(item => item.dates)),
       patch, { expected: { record }, isProjectTask });
   });
 }

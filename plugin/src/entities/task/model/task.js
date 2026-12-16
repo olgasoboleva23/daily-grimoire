@@ -4,7 +4,7 @@ import { tasks } from "#/shared/db/tables.js";
 import { MASTER } from "#/shared/config/paths.js";
 import { t as tr } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
-import * as contract from "../contract/task.js";
+import { TaskOccurrence } from "./taskOccurrence.js";
 import { VariantProblem } from "./variant.js";
 import { RepeatRule } from "./repeatRule.js";
 import { TasksPluginLine } from "./tasksPluginLine.js";
@@ -29,15 +29,31 @@ export class Task extends RecordModel {
     return variant ? `${this.name} · ${variant}` : this.name;
   }
 
-  get area()       { return contract.areaOf(this.record); }   // "body"
+  get area() { return this.record?.subtasks?.length ? null : this.record?.area ?? null; }
   get xp() { return settingsStore.xpMap[this.difficulty] ?? 0; }
   get hpStars() {
     return this.difficulty === "none" ? 0
       : settingsStore.difficulties.findIndex(d => d.key === this.difficulty) + 1;
   }
-  get difficulty() { return contract.difficultyOf(this.record); }
+  get difficulty() {
+    return this.record?.subtasks?.length ? "none" : this.record?.difficulty ?? null;
+  }
   // "morning" | "evening"
   get daytime()    { return this.record?.daytime ?? null; }
+
+  static contains(id, target, recordFor, visited = new Set()) {
+    if (id === target) return true;
+    if (visited.has(id)) return false;
+    visited.add(id);
+    return (recordFor(id)?.subtasks ?? [])
+      .some(child => Task.contains(child, target, recordFor, visited));
+  }
+
+  static editedFields(fields, previous = undefined) {
+    const { area, difficulty } = new Task({ ...previous, ...fields });
+
+    return { ...fields, area, difficulty };
+  }
 
   static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
   static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
@@ -55,7 +71,16 @@ export class Task extends RecordModel {
   get isBirthday() { return this.rule === "every year"; }
   // its sticker's file name
   get sticker()    { return this.record?.sticker ?? null; }
-  get currentVariant() { return contract.currentVariant(this.record); }
+  get currentVariant() {
+    return this.variants.length ? this.record.current_variant ?? this.variants[0] : null;
+  }
+  get nextVariant() {
+    if (!this.variants.length) return null;
+    const index = this.variants.indexOf(this.currentVariant);
+
+    if (index < 0) throw new VariantProblem(tr("planning.tasks.chooseVariant"));
+    return this.variants[(index + 1) % this.variants.length];
+  }
   get variants()   { return this.record?.variants ?? []; }
   static nameKey = name => new TasksPluginLine(name).words.toLowerCase();
 
@@ -109,24 +134,18 @@ export class Task extends RecordModel {
   }
 
   nextVariantAfter(output, otherCopies = []) {
-    const { variants } = this;
-
-    if (!variants.length) return null;
+    if (!this.variants.length) return null;
     const done = output.filter(row => row.completed_on);
-    const open = output.filter(row => !row.completed_on && !row.skipped_on && this.isRecurring);
+    const open = this.isRecurring ? output.filter(TaskOccurrence.isOpen) : [];
 
     if (!done.length) return null;
     if (open.length) {
       if (done.length !== 1 || open.length !== 1)
         throw new VariantProblem(tr("planning.tasks.ambiguousVariants", { id: this.id }));
-      if (otherCopies.some(row => !row.completed_on && !row.skipped_on))
+      if (otherCopies.some(TaskOccurrence.isOpen))
         throw new VariantProblem(tr("planning.tasks.anotherOpenCopy"));
     } else if (output.length !== 1 || !done[0].date || this.isRecurring) return null;
-    const variant = this.currentVariant;
-    const result = contract.variants(variants, variant);
-
-    if (!result.valid) throw new VariantProblem(result.problem);
-    return contract.nextVariant(this.record).value;
+    return this.nextVariant;
   }
 
   static findBySourceKey(key, tasks) {

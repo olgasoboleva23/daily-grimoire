@@ -42,8 +42,19 @@ export class TaskOperations extends RecordOperations {
 
     return this.transaction(action => action.change(item, row => {
       if (done) return [{ date: row.date, completed_on: date, skipped_on: null }];
-      return contract.move(row, [{ date, completed_on: null, skipped_on: null }], today);
+      return this.move(row, [{ date, completed_on: null, skipped_on: null }], today);
     }));
+  }
+
+  // Only a single open plan moving to a different date can leave a skip behind.
+  static move(row, dates, today = undefined) {
+    const [next] = dates;
+
+    if (dates.length !== 1 || !row.date || !TaskOccurrence.isOpen(row)) return dates;
+    if (!next.date || !TaskOccurrence.isOpen(next) || next.date === row.date) return dates;
+    const day = today ?? todayYmd();
+
+    return row.date > day ? dates : [next, { date: row.date, skipped_on: day }];
   }
 
   static unschedule(item) {
@@ -85,7 +96,7 @@ export class TaskOperations extends RecordOperations {
     const check = contract.calendarChange({ task, occurrence, row, record, expected, hasPlan });
 
     if (!check.valid) return this.say(check.problem);
-    const open = contract.isOpen(row);
+    const open = TaskOccurrence.isOpen(row);
 
     try {
       const result = contract.calendarResult(record, row,
@@ -103,14 +114,17 @@ export class TaskOperations extends RecordOperations {
 
       records[id] = updated.record;
       const rotate = key => {
-        const variant = contract.nextVariant(records[key]);
+        const variant = new Task(records[key], key).nextVariant;
 
-        if (!variant.valid) throw new VariantProblem(variant.problem);
-        if (variant.value !== null) patches[key] = { current_variant: variant.value };
+        if (variant !== null) patches[key] = { current_variant: variant };
       };
 
-      if (next !== null) patch.current_variant = next;
-      else if (row.parent != null && open && output.some(r => r.completed_on)) rotate(id);
+      if (next !== null) {
+        const queue = contract.variants(updated.variants, updated.currentVariant);
+
+        if (!queue.valid) return this.say(queue.problem);
+        patch.current_variant = next;
+      } else if (row.parent != null && open && output.some(r => r.completed_on)) rotate(id);
       const { groups, completed } = occurrence
         ? changeSubtasks(family, index, output, records, {
           unlinkChildren: patch.composition_mode && record.subtasks?.length
@@ -180,7 +194,7 @@ export class TaskOperations extends RecordOperations {
   insert({ task_id, date, completed_on = null, skipped_on = null }, parent, position, id = null) {
     const fields = { task_id, parent, position, date, completed_on, skipped_on };
 
-    if (!contract.needsOccurrence(fields)) return null;
+    if (!TaskOccurrence.needsOccurrence(fields)) return null;
 
     if (id != null) {
       TaskOccurrence.updateTable().set(fields).where(eq(occurrences.id, id)).run();
@@ -439,7 +453,14 @@ export class TaskOperations extends RecordOperations {
     const ids = new Set([...Object.keys(patch), ...Object.keys(expected ?? {})]);
     const before = editsLinks ? this.allRecords()
       : Object.fromEntries([...ids].map(id => [id, this.record(Number(id))]));
-    const result = contract.records(before, patch, expected);
+    const all = { ...before };
+
+    for (const [id, fields] of Object.entries(patch)) {
+      if (fields === null) delete all[id];
+      else all[id] = { ...all[id], ...fields };
+    }
+
+    const result = contract.records({ before, patch, expected, all });
 
     return this.apply(result, records => {
       for (const key of Object.keys(patch)) this.setRecord(Number(key), records[key], before[key]);
@@ -466,10 +487,8 @@ export class TaskOperations extends RecordOperations {
     siblings.splice(target + (after ? 1 : 0), 0, t);
     const order = siblings.map((item, position) => [item.taskId, { position }]);
 
-    return saveRecords(Object.fromEntries(order));
+    return TaskOperations.transaction(action => action.saveRecords(Object.fromEntries(order)));
   }
 }
 
 export const { moveAreas, reorderTasks } = TaskOperations;
-
-export const saveRecords = patch => TaskOperations.transaction(action => action.saveRecords(patch));

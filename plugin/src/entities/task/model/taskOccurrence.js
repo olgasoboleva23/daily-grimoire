@@ -17,6 +17,18 @@ export class TaskOccurrence extends RecordModel {
       .orderBy(occurrences.position, occurrences.id).all());
   }
 
+  static isOpen(row) { return !row.completed_on && !row.skipped_on; }
+
+  // An inbox card gets a calendar row only when planned or completed.
+  static needsOccurrence(row) { return !!(row.date || row.completed_on); }
+
+  // Reordering alone does not invalidate an open editor or an undo.
+  static matches(a, b) {
+    if (!a || !b) return a === b;
+    return a.id === b.id && a.task_id === b.task_id && a.parent === b.parent && a.date === b.date
+      && a.completed_on === b.completed_on && a.skipped_on === b.skipped_on;
+  }
+
   constructor(row, task) {
     super(row, row.id);
     this.task = task;
@@ -27,7 +39,7 @@ export class TaskOccurrence extends RecordModel {
   get parentId() { return this.record.parent; }
   get doneOn() { return this.record.completed_on; }
   get skippedOn() { return this.record.skipped_on; }
-  get isOpen() { return !this.doneOn && !this.skippedOn; }
+  get isOpen() { return TaskOccurrence.isOpen(this.record); }
   get isDone() { return !!this.doneOn; }
   get isSkipped() { return !!this.skippedOn; }
   get sourceKey() {

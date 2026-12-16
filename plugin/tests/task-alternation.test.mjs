@@ -51,6 +51,13 @@ const replaceLines = text => TaskOperations.transaction(tables => {
   return true;
 });
 
+test("without an explicit selection the first variant is current until completion", () => {
+  const task = new Task({ name: "Training", variants: ["Arms", "Core"] }, 1);
+  assert.equal(task.text, "Training · Arms");
+  assert.equal(task.nextVariantAfter([{ date: "2026-11-11", completed_on: "2026-11-11" }]), "Core");
+  assert.equal(task.currentVariant, "Arms");
+});
+
 test("The completion chooses the next variant, wrapping at the end", () => {
   assert.equal(new Task(record).nextVariantAfter(dates(completed)), "Arms");
   assert.equal(new Task({ ...record, current_variant: "Arms" }).nextVariantAfter(dates(completed)), "Core");

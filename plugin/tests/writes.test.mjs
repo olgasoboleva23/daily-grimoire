@@ -12,7 +12,7 @@ import { Purchase } from "#/entities/shop/model/purchase.js";
 import { DATABASE, MASTER } from "#/shared/config/paths.js";
 import { logPurchase } from "#/features/buy-reward/index.js";
 import {
-  TaskOperations, deleteArchived, archiveTask, restoreTask, saveRecords, useTaskStore,
+  TaskOperations, deleteArchived, archiveTask, restoreTask, useTaskStore,
 } from "#/entities/task/index.js";
 import { saveNewTask } from "#/features/new-task/index.js";
 import { readTaskEdit, saveTaskEdit } from "#/features/edit-task/index.js";
@@ -74,9 +74,9 @@ test("restore without a date keeps the rule, history and variant queue", async t
 
 test("saveRecords creates records and merges subsequent patches", async t => {
   await setup(t);
-  await saveRecords({ 1: { name: "walk" } });
+  await TaskOperations.transaction(action => action.saveRecords({ 1: { name: "walk" } }));
   assert.deepEqual(definitions(), { 1: { name: "walk" } });
-  await saveRecords({ 1: { area: "body" }, 2: { name: "read" } });
+  await TaskOperations.transaction(action => action.saveRecords({ 1: { area: "body" }, 2: { name: "read" } }));
   assert.deepEqual(definitions(), { 1: { name: "walk", area: "body" }, 2: { name: "read" } });
 
 });

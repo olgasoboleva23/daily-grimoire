@@ -62,7 +62,7 @@ const stickers = [
 const stickerUrls = new Map(props.stickers.map(s => [s.name, s.url]));
 const advancedTitle = !props.variants ? tr("planning.calendar.pool")
   : props.isSubtask ? tr("planning.tasks.variants") : tr("planning.tasks.advanced");
-const names = computed(() => contract.variantNames(v.variantsText));
+const names = computed(() => v.variantsText.split("\n").map(name => name.trim()).filter(Boolean));
 const nextChoices = computed(() => [
   { label: tr("planning.tasks.firstVariant"), value: null },
   ...names.value.map(name => ({ label: name, value: name })),
@@ -124,7 +124,7 @@ async function createSubtask(name) {
 
 const pickSubtask = selected => pickExistingTask(id => !selected.includes(id)
   && !taskStore.records.get(id)?.subtasks?.length
-  && !contract.contains(id, props.taskId, key => taskStore.records.get(key)),
+  && !Task.contains(id, props.taskId, key => taskStore.records.get(key)),
   undefined, createSubtask);
 
 function submit() {

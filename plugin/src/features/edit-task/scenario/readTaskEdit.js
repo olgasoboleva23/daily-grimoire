@@ -1,5 +1,5 @@
 import {
-  taskContract, TasksPluginLine, Task, TaskOperations, TaskOccurrence,
+  TasksPluginLine, Task, TaskOperations, TaskOccurrence,
 } from "#/entities/task/index.js";
 
 export function readTaskEdit(target) {
@@ -13,7 +13,7 @@ export function readTaskEdit(target) {
     const current = new Task(record, task.id);
     const row = item && TaskOccurrence.find(item.id);
 
-    if (item && !taskContract.sameOccurrence(row, item.record)) return null;
+    if (item && !TaskOccurrence.matches(row, item.record)) return null;
     const preset = { ...current.picks, pool: current.isPool };
 
     if (target.isPool) preset.name = current.name;
