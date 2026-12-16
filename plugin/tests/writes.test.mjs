@@ -92,7 +92,7 @@ test("SQLite allocates independent task IDs after a definition is removed", asyn
   });
 });
 
-const PICK = { difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" };
+const PICK = { difficulty: "easy", area: "body", daytime: "evening", sticker: { path: "Assets/a.webp" } };
 
 test("moving today's occurrence in the editor keeps the original ID on the skipped date", async t => {
   await setup(t, "- [ ] 139 [due:: 2026-11-02]", { 139: { name: "Training" } });
@@ -115,7 +115,7 @@ test("editing a task: the picks and the new name go to its record, its dates to 
   const item = taskStore.catalog[0];
   const read = await readTaskEdit(item);
   const undo = await saveTaskEdit(item, read, PICK, "- [ ] walk far [due:: 2026-11-05]");
-  assert.deepEqual(definitions()[1], { ...rec, ...{ difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" }, name: "walk far" });
+  assert.deepEqual(definitions()[1], { ...rec, ...{ difficulty: "easy", area: "body", daytime: "evening", sticker: { id: 1, path: "Assets/a.webp" } }, name: "walk far" });
   assert.equal(lines(), "- [ ] 1 [due:: 2026-11-05]");
   await undo();
   assert.deepEqual(definitions()[1], rec);
@@ -207,7 +207,7 @@ test("a pool item: the window's picks and name go to its record, no line", async
   const read = await readTaskEdit(item);
   assert.equal(read.preset.name, "water herbs");
   await saveTaskEdit(item, read, { ...PICK, name: "feed herbs" }, null);
-  assert.deepEqual(definitions()[1], { name: "feed herbs", pool: true, difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" });
+  assert.deepEqual(definitions()[1], { name: "feed herbs", pool: true, difficulty: "easy", area: "body", daytime: "evening", sticker: { id: 1, path: "Assets/a.webp" } });
   assert.equal(definitions()[2].name, "2");
 });
 
@@ -215,7 +215,7 @@ test("a new task: a new name gets a new id, a past name its old one; the line go
   await setup(t, "- [ ] 4 [due:: 2026-11-03]", { 4: { name: "walk" } });
   assert.equal(await saveNewTask("stretch", PICK, "- [ ] stretch [due:: 2026-11-06]"), 5);
   assert.equal(lines(), "- [ ] 5 [due:: 2026-11-06]\n- [ ] 4 [due:: 2026-11-03]");
-  assert.deepEqual(definitions()[5], { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", sticker: "a.webp" });
+  assert.deepEqual(definitions()[5], { name: "stretch", difficulty: "easy", area: "body", daytime: "evening", sticker: { id: 1, path: "Assets/a.webp" } });
   const beforeWalk = lines();
   let undo;
   assert.equal(await saveNewTask("Walk ", PICK, "- [ ] Walk [due:: 2026-11-07]", 4,

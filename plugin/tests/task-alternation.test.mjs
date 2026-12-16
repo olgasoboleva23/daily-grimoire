@@ -356,7 +356,7 @@ test("Two backdated clicks on an unchanged upcoming date advance the queue only 
 test("a newer database arriving during completion wins and the pending change rolls back", async t => {
   const v = await setup(t);
   const original = v.image();
-  await update({ current_variant: "Arms", sticker: "new.webp" });
+  await update({ current_variant: "Arms", sticker: { path: "Assets/new.webp" } });
   const newer = v.image();
   v.files[DATABASE] = original;
   await database.refresh();
@@ -371,7 +371,7 @@ test("a newer database arriving during completion wins and the pending change ro
   await database.refresh();
   assert.equal(currentLines(), before);
   assert.equal(rec().current_variant, "Arms");
-  assert.equal(rec().sticker, "new.webp");
+  assert.deepEqual(rec().sticker, { id: 1, path: "Assets/new.webp" });
 });
 
 async function setupSubtasks(t, records = { 1: record }, lines = [before]) {
@@ -682,7 +682,7 @@ test("create a task with a sticker step, reopen it, cancel or confirm a type cha
   await setupSubtasks(t);
   const windowResult = openWindow(TaskWindow, { isNew: true,
     preset: { difficulty: "easy", area: "body" },
-    stickers: [{ name: "broom.webp", url: "/broom.webp" }] });
+    stickers: [{ name: "broom.webp", path: "Assets/broom.webp", url: "/broom.webp" }] });
   const form = await windows.next();
   const mode = (form, label) => form.wrapper.get(`[aria-label="${label}"]`).trigger("click");
   assert.equal(form.wrapper.get(".ui-foldable-panel__toggle").attributes("aria-expanded"), "false");
@@ -698,7 +698,7 @@ test("create a task with a sticker step, reopen it, cancel or confirm a type cha
   const id = await saveNewTask("Kitchen", await windowResult, "- [ ] Kitchen [due:: 2026-12-16]");
   const saved = taskStore.records.get(id).steps;
   assert.ok(saved[0].id);
-  assert.deepEqual(saved, [{ id: saved[0].id, name: "Sweep the floor", sticker: "broom.webp" }]);
+  assert.deepEqual(saved, [{ id: saved[0].id, name: "Sweep the floor", sticker: { id: 1, path: "Assets/broom.webp" } }]);
   const task = taskStore.occurrences.find(task => task.taskId === id);
   const { editTask } = await import("#/features/edit-task/index.js");
   for (const save of [false, true]) {

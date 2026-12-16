@@ -10,6 +10,7 @@ export function idTask(spec) {
   const tag = prefix => tags.find(t => t.startsWith(prefix)) ?? null;
   const name = spec.replace(FIELD, "").replace(/!\[\[[^\]]*\]\]|#\S+/gu, "")
     .replace(/\s+/g, " ").trim();
+  const image = spec.match(/!\[\[([^\]|]+)/)?.[1];
   const id = ids.get(name.toLowerCase()) ?? ids.size + 1;
 
   ids.set(name.toLowerCase(), id);
@@ -19,7 +20,7 @@ export function idTask(spec) {
       name, difficulty: tag("#⭐")?.replace(/^#⭐+/u, "") ?? null, area: tag("#area/")?.slice(6) ?? null,
       daytime: tag("#time/")?.slice(6) ?? null,
       goal: tag("#goal/")?.slice(6) ?? null,
-      sticker: spec.match(/!\[\[([^\]|]+)/)?.[1] ?? null, after: null,
+      sticker: image ? { id: 1, path: `Assets/${image}` } : null, after: null,
     },
   };
 }

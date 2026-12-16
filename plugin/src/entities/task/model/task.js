@@ -1,7 +1,6 @@
 // A task exists independently of its calendar dates.
 import { RecordModel } from "#/shared/lib/recordModel.js";
 import { tasks } from "#/shared/db/tables.js";
-import { MASTER } from "#/shared/config/paths.js";
 import { t as tr } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
 import { TaskOccurrence } from "./taskOccurrence.js";
@@ -63,7 +62,6 @@ export class Task extends RecordModel {
   get isRecurring(){ return this.rule !== null; }
   get whenDone()   { return this.repeatRule?.whenDone ?? false; }
   get isBirthday() { return this.rule === "every year"; }
-  // its sticker's file name
   get sticker()    { return this.record?.sticker ?? null; }
   get currentVariant() {
     return this.variants.length ? this.record.current_variant ?? this.variants[0] : null;
@@ -96,8 +94,8 @@ export class Task extends RecordModel {
     return ["morning", "evening"].includes(this.daytime) ? this.daytime : "other";
   }
 
-  stickerUrl(name, app) {
-    const file = name && app.metadataCache.getFirstLinkpathDest(name, MASTER);
+  stickerUrl(sticker, app) {
+    const file = sticker && app.vault.getFileByPath(sticker.path);
 
     return file ? app.vault.getResourcePath(file) : null;
   }

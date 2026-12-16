@@ -155,7 +155,7 @@ test("the calendar pencil opens Edit task, then passes the named line to Tasks",
     assert.equal(await activeText(), "- [ ] 1 [due:: 2026-11-12]\n- [-] 1 [due:: 2026-11-11] [cancelled:: 2026-11-11]");
     const stored = await TaskOperations.read(tables => tables.record(1));
     assert.equal(stored.name, "Walk outside");
-    assert.equal(stored.sticker, "leaf.webp");
+    assert.deepEqual(stored.sticker, { id: 1, path: `${STICKERS}/leaf.webp` });
   } finally { windows.restore(); row.unmount(); }
 });
 

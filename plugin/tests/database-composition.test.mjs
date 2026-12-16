@@ -1,5 +1,6 @@
 import { TaskSubtask } from "#/entities/task/model/taskSubtask.js";
 import { TaskStep } from "#/entities/task/model/taskStep.js";
+import { Sticker } from "#/entities/task/model/sticker.js";
 import { Task } from "#/entities/task/model/task.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -7,6 +8,32 @@ import { eq } from "drizzle-orm";
 import { tasks, task_steps as steps, task_subtasks as subtasks } from "#/shared/db/tables.js";
 import { TaskOperations } from "#/entities/task/index.js";
 import { testDatabase } from "./stubs/database.mjs";
+
+test("tasks and steps share one sticker per vault path and can change it independently", async t => {
+  await testDatabase(t);
+  const path = "Assets/stickers/leaf.webp";
+  const other = "Other/leaf.webp";
+  const id = await TaskOperations.transaction(edit => edit.addRecord({
+    name: "Kitchen", sticker: { path }, composition_mode: "steps",
+    steps: [{ name: "Sweep", sticker: { path } }, { name: "Dust", sticker: { path: other } }],
+  }));
+  const task = await TaskOperations.show(id);
+  const [sweep, dust] = task.steps;
+  const shared = task.sticker.id;
+  assert.equal((await Task.find(id)).sticker_id, shared);
+  assert.equal((await TaskStep.find(sweep.id)).sticker_id, shared);
+  assert.deepEqual(sweep.sticker, { id: shared, path });
+  assert.notEqual(shared, dust.sticker.id);
+  assert.equal(dust.sticker.path, other);
+  assert.equal((await Sticker.all()).length, 2);
+
+  await TaskOperations.transaction(edit => edit.saveRecords({ [id]: { sticker: null } }));
+  assert.equal((await Task.find(id)).sticker_id, null);
+  assert.deepEqual((await TaskOperations.show(id)).steps, task.steps);
+  await Sticker.update(shared, { path: "Assets/stickers/new.webp" });
+  assert.deepEqual((await TaskOperations.show(id)).steps[0].sticker,
+    { id: shared, path: "Assets/stickers/new.webp" });
+});
 
 test("SQLite keeps steps and subtasks mutually exclusive, including when changing mode", async t => {
   await testDatabase(t);
@@ -30,7 +57,7 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
   /remove previous task composition/);
 
   const record = { name: "Clean", composition_mode: "steps", steps: [
-    { name: "Wipe the shelf", sticker: "shelf.png" }, { name: "Sweep the floor" },
+    { name: "Wipe the shelf", sticker: { path: "Assets/shelf.png" } }, { name: "Sweep the floor" },
   ] };
   await TaskOperations.transaction(tables => {
     tables.setRecord(1, record);
@@ -39,7 +66,7 @@ test("SQLite keeps steps and subtasks mutually exclusive, including when changin
   const getTask = () => TaskOperations.read(edit => edit.record(1));
   const [shelf, floor] = (await getTask()).steps;
   assert.deepEqual([shelf, floor], [
-    { id: 2, name: "Wipe the shelf", sticker: "shelf.png" }, { id: 3, name: "Sweep the floor" },
+    { id: 2, name: "Wipe the shelf", sticker: { id: 1, path: "Assets/shelf.png" } }, { id: 3, name: "Sweep the floor" },
   ]);
   await TaskOperations.transaction(edit => {
     edit.setRecord(1, { ...record, steps: [floor, { ...shelf, name: "Polish the shelf" }] });

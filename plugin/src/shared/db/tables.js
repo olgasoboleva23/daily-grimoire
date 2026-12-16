@@ -209,6 +209,10 @@ const shopping_needs = sqliteTable("shopping_needs", {
   dish: text().notNull(),
   amount: text().notNull()
 });
+const stickers = sqliteTable("stickers", {
+  id: integer().primaryKey(),
+  path: text().notNull()
+});
 const task_occurrences = sqliteTable("task_occurrences", {
   id: integer().primaryKey(),
   task_id: integer().notNull(),
@@ -223,7 +227,7 @@ const task_steps = sqliteTable("task_steps", {
   task_id: integer().notNull(),
   position: integer().notNull(),
   name: text().notNull(),
-  sticker: text()
+  sticker_id: integer()
 });
 const task_subtasks = sqliteTable("task_subtasks", {
   id: integer().primaryKey(),
@@ -237,7 +241,7 @@ const tasks = sqliteTable("tasks", {
   area: text(),
   difficulty: text(),
   daytime: text(),
-  sticker: text(),
+  sticker_id: integer(),
   recurrence_rule: text(),
   position: integer(),
   is_pool: integer({ mode: "boolean" }).default(false).notNull(),
@@ -283,6 +287,7 @@ export {
   rewards,
   shopping_list,
   shopping_needs,
+  stickers,
   task_occurrences,
   task_steps,
   task_subtasks,

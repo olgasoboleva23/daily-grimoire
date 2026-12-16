@@ -2,7 +2,7 @@ import { t } from "#/shared/i18n/index.js";
 import { connectDatabase, disconnectModels, preparePublication } from "#/shared/db/connection.js";
 import schema from "./schema.sql";
 
-const SCHEMA_VERSION = 12;
+const SCHEMA_VERSION = 13;
 const version = db => db.exec("PRAGMA user_version")[0].values[0][0];
 
 export function startDatabase(plugin) {

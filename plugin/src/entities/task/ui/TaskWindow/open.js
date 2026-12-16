@@ -8,7 +8,7 @@ export function openTaskWindow(props) {
   const stickers = (app.vault.getFolderByPath(STICKERS)?.children ?? [])
     .filter(file => file.extension)
     .sort((a, b) => a.name.localeCompare(b.name))
-    .map(file => ({ name: file.name, url: app.vault.getResourcePath(file) }));
+    .map(file => ({ name: file.name, path: file.path, url: app.vault.getResourcePath(file) }));
 
   return openWindow(TaskWindow, { ...props, stickers });
 }

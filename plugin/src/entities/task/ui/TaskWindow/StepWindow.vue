@@ -9,7 +9,7 @@ import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 
 defineProps({ stickers: { type: Array, required: true } });
 defineEmits(["done"]);
-const name = ref(""), sticker = ref(null);
+const name = ref(""), path = ref(null);
 </script>
 
 <template>
@@ -17,13 +17,13 @@ const name = ref(""), sticker = ref(null);
     :title="t('planning.tasks.newStep')"
     :submit="t('common.actions.add')"
     :ready="!!name.trim()"
-    @submit="$emit('done', { name: name.trim(), sticker })"
+    @submit="$emit('done', { name: name.trim(), sticker: path ? { path } : null })"
   >
     <UiField :name="t('common.fields.name')">
       <UiFieldText v-model="name" />
     </UiField>
     <UiField :name="t('planning.tasks.sticker')">
-      <UiFieldChoice v-model="sticker" :choices="stickers" :preview-images="!Platform.isMobile" />
+      <UiFieldChoice v-model="path" :choices="stickers" :preview-images="!Platform.isMobile" />
     </UiField>
     <template #footer>
       <button type="button" @click="$emit('done', null)">{{ t("common.actions.cancel") }}</button>

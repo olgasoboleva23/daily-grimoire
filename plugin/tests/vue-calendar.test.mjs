@@ -28,7 +28,7 @@ before(async () => {
   HTMLElement.prototype.isShown = () => true;
   setApp({
     metadataCache: { getFirstLinkpathDest: n => ({ path: n }), on: () => ({}) },
-    vault: { getResourcePath: f => f.path, on: () => ({}), adapter: { readBinary: async () => null } },
+    vault: { getFileByPath: path => ({ path }), getResourcePath: f => f.path, on: () => ({}), adapter: { readBinary: async () => null } },
     workspace: { on: () => ({}), requestSaveLayout() {} },
     loadLocalStorage: () => null, saveLocalStorage() {}, commands: { executeCommandById() {} },
   });
@@ -164,7 +164,7 @@ test("a family keeps its occurrence order and counts a completed child even when
 });
 
 test("week and month show the saved steps as read-only branches of one calendar task", async t => {
-  const steps = [{ id: 9, name: "Clear the table" }, { id: 3, name: "Sweep", sticker: "broom.webp" }];
+  const steps = [{ id: 9, name: "Clear the table" }, { id: 3, name: "Sweep", sticker: { id: 1, path: "Assets/broom.webp" } }];
   const records = new Map([[1, { name: "Kitchen", composition_mode: "steps", steps }]]);
   const tasks = fixtureOccurrences(fixtureTaskItems("Master.md", `- [ ] 1 [due:: ${TODAY}]`), records);
   t.after(() => { Platform.isMobile = false; });
@@ -175,7 +175,7 @@ test("week and month show the saved steps as read-only branches of one calendar 
       const family = el.querySelector('.ui-cal__family[aria-label="Kitchen"]');
       const branches = [...family.querySelectorAll(".ui-cal__branch")];
       assert.deepEqual(branches.map(row => row.textContent.trim()), ["Clear the table", "Sweep"]);
-      assert.equal(branches[1].querySelector("img").getAttribute("src"), "broom.webp");
+      assert.equal(branches[1].querySelector("img").getAttribute("src"), "Assets/broom.webp");
       assert.ok(branches.every(row => !row.querySelector("button, input, [role=checkbox]")));
       assert.equal(family.querySelector("[role=progressbar]"), null);
       assert.equal(view.ctx.model.dayLoad(TODAY).total, 1);
@@ -509,7 +509,7 @@ test("week dragging uses other day cards from the grid and date sectors from the
   } });
   assert.equal(preview.parentNode, el.querySelector(".ui-cal"));
   assert.equal(preview.textContent, "walk");
-  assert.equal(preview.querySelector("img").getAttribute("src"), "leaf.webp");
+  assert.equal(preview.querySelector("img").getAttribute("src"), "Assets/leaf.webp");
   await settle();
   assert.equal(preview.isConnected, false);
   const cards = [...el.querySelectorAll(".ui-cal__week .ui-cal__day")];

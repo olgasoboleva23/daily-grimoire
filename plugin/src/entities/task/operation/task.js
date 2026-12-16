@@ -1,13 +1,14 @@
 // Read task definitions and change their calendar dates and composition in one transaction.
 import { t as tr } from "#/shared/i18n/index.js";
 import { TaskContract } from "../contract/task.js";
+import { Sticker } from "../model/sticker.js";
 import { TaskStep } from "../model/taskStep.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { alias } from "drizzle-orm/sqlite-core";
 import { and, gt, isNull, eq, getTableColumns, inArray, ne, notExists, or, sql } from "drizzle-orm";
 import {
   isForeignKeyError, project_stage_tasks as memberships, task_occurrences as occurrences,
-  goals, tasks, task_steps as steps, task_subtasks as subtasks,
+  goals, stickers, tasks, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { Task } from "../model/task.js";
@@ -23,7 +24,7 @@ import { TasksPluginLine } from "../model/tasksPluginLine.js";
 import { changeSubtasks } from "./subtasks.js";
 
 const fields = [
-  "name", "area", "difficulty", "daytime", "sticker",
+  "name", "area", "difficulty", "daytime",
   "position", "current_variant", "recurrence_rule",
 ];
 
@@ -377,7 +378,8 @@ export class TaskOperations extends RecordOperations {
     const byTask = column => ids === undefined ? undefined : inArray(column, ids);
     const results = new Map();
 
-    const rows = Task.select({ ...getTableColumns(tasks), goal: goals.key })
+    const rows = Task.select({ ...getTableColumns(tasks), goal: goals.key, sticker: stickers })
+      .leftJoin(stickers, eq(stickers.id, tasks.sticker_id))
       .leftJoin(goals, eq(goals.task_id, tasks.id)).where(byTask(tasks.id)).orderBy(tasks.id).all();
 
     for (const row of rows) {
@@ -389,6 +391,7 @@ export class TaskOperations extends RecordOperations {
         if (value !== null) record[field] = value;
       }
 
+      if (row.sticker) record.sticker = row.sticker;
       if (row.goal !== null) record.goal = row.goal;
       if (row.is_pool) record.pool = true;
       const variants = row.variants;
@@ -407,7 +410,9 @@ export class TaskOperations extends RecordOperations {
       (results.get(row.task_id).subtasks ??= []).push(row.child_id);
 
     if ([...results.values()].some(record => record.composition_mode === "steps")) {
-      const ordered = TaskStep.select().where(byTask(steps.task_id))
+      const ordered = TaskStep.select({
+        id: steps.id, task_id: steps.task_id, name: steps.name, sticker: stickers,
+      }).leftJoin(stickers, eq(stickers.id, steps.sticker_id)).where(byTask(steps.task_id))
         .orderBy(steps.task_id, steps.position).all();
 
       for (const { id, task_id, name, sticker } of ordered)
@@ -457,6 +462,7 @@ export class TaskOperations extends RecordOperations {
     const row = {};
 
     for (const field of fields) row[field] = record[field] ?? null;
+    row.sticker_id = Sticker.idFor(record.sticker);
     row.is_pool = record.pool ?? false;
 
     row.composition_mode = record.composition_mode ?? "subtasks";
@@ -483,7 +489,7 @@ export class TaskOperations extends RecordOperations {
       this.saveOrder(TaskSubtask, id, children.map(child_id => ({ child_id })));
     if (orderedSteps.length && !RecordOperations.matches(orderedSteps, before?.steps))
       this.saveOrder(TaskStep, id, orderedSteps.map(({ id, name, sticker }) =>
-        ({ id, name, sticker: sticker ?? null })));
+        ({ id, name, sticker_id: Sticker.idFor(sticker) })));
 
     return true;
   }

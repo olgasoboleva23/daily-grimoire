@@ -4,7 +4,7 @@ import { TaskOccurrence, Task, TasksPluginLine, taskChoices } from "#/entities/t
 
 test("two calendar dates share one task and keep independent IDs and history", () => {
   const task = new Task({ name: "gym", difficulty: "medium", area: "body", daytime: "evening",
-    goal: "workout", sticker: "fairy.webp", recurrence_rule: "every week on Monday, Friday when done" }, 12);
+    goal: "workout", sticker: { id: 1, path: "Assets/fairy.webp" }, recurrence_rule: "every week on Monday, Friday when done" }, 12);
   const first = new TaskOccurrence({ id: 31, task_id: 12, date: "2026-10-28" }, task);
   const second = new TaskOccurrence({ id: 45, task_id: 12, date: "2026-10-30", completed_on: "2026-10-31" }, task);
   assert.equal(first.task, second.task);
@@ -14,7 +14,7 @@ test("two calendar dates share one task and keep independent IDs and history", (
   assert.equal(second.doneOn, "2026-10-31");
   assert.equal(first.text, "gym");
   assert.ok(first.isOpen && second.isDone && first.task.whenDone);
-  assert.equal(first.task.sticker, "fairy.webp");
+  assert.deepEqual(first.task.sticker, { id: 1, path: "Assets/fairy.webp" });
   assert.equal(first.task.goal, "workout");
 });
 
@@ -46,8 +46,8 @@ test("place", () => {
 
 test("picks, named, unnamed", () => {
   const t = new Task(
-    { name: "meditate", difficulty: "easy", area: "mind", daytime: "morning", sticker: "bloom.gif" });
-  assert.deepEqual(t.picks, { difficulty: "easy", area: "mind", daytime: "morning", sticker: "bloom.gif" });
+    { name: "meditate", difficulty: "easy", area: "mind", daytime: "morning", sticker: { id: 1, path: "Assets/bloom.gif" } });
+  assert.deepEqual(t.picks, { difficulty: "easy", area: "mind", daytime: "morning", sticker: { id: 1, path: "Assets/bloom.gif" } });
   const line = "- [x] 7 [repeat:: every week on Monday when done] [due:: 2026-11-02] [completion:: 2026-11-02]";
   const [completed] = TasksPluginLine.parse(line);
   const named = TasksPluginLine.format("meditate daily", completed.dates, completed.rule);
@@ -123,7 +123,7 @@ test("pause depends on open plans, children follow the parent's recurrence", () 
 
 test("taskChoices: one per task, by area, the most done first; the picks of its record", () => {
   const recs = {
-    1: { name: "Wash dishes", difficulty: "medium", area: "base", daytime: "evening", sticker: "cat.png" },
+    1: { name: "Wash dishes", difficulty: "medium", area: "base", daytime: "evening", sticker: { id: 1, path: "Assets/cat.png" } },
     2: { name: "stretch", difficulty: "easy", area: "body" },
     3: { name: "take out trash", difficulty: "medium", area: "base", pool: true },
   };
@@ -140,7 +140,7 @@ test("taskChoices: one per task, by area, the most done first; the picks of its 
     [1, "Wash dishes", "base", 2, "2026-10-20"],
     [3, "take out trash", "base", 0, null],
   ]);
-  assert.deepEqual(c[1].picks, { difficulty: "medium", area: "base", daytime: "evening", sticker: "cat.png" });
+  assert.deepEqual(c[1].picks, { difficulty: "medium", area: "base", daytime: "evening", sticker: { id: 1, path: "Assets/cat.png" } });
 });
 
 test("numeric descriptions stay ordinary task names", () => {

@@ -6,7 +6,13 @@ definitions:
       difficulty: &optionalText { type: [string, 'null'], default: null }
       area: *optionalText
       daytime: { enum: [morning, evening, null], default: null }
-      sticker: *optionalText
+      sticker: &sticker
+        type: [object, 'null']
+        additionalProperties: false
+        required: [path]
+        properties:
+          id: &positiveId { type: integer, minimum: 1 }
+          path: { type: string, minLength: 1 }
       composition_mode: { enum: [subtasks, steps] }
       steps:
         type: array
@@ -15,9 +21,9 @@ definitions:
           additionalProperties: false
           required: [name]
           properties:
-            id: &positiveId { type: integer, minimum: 1 }
+            id: *positiveId
             name: { type: string, transform: [trim], minLength: 1 }
-            sticker: &nullableText { type: [string, 'null'] }
+            sticker: *sticker
       subtasks:
         type: array
         uniqueItems: true
@@ -33,7 +39,7 @@ definitions:
           type: string
           pattern: '\S'
           errorMessage: { pattern: app.validation.variantName }
-      current_variant: *nullableText
+      current_variant: { type: [string, 'null'] }
   distinctNames:
     type: array
     items: { type: string }

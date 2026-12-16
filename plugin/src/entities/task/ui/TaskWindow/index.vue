@@ -57,9 +57,15 @@ const times = [
 ];
 const stickers = [
   { label: "—", value: null },
-  ...props.stickers.map(({ name, url }) => ({ label: name, value: name, img: url })),
+  ...props.stickers.map(({ name, path, url }) => ({ label: name, value: path, img: url })),
 ];
-const stickerUrls = new Map(props.stickers.map(s => [s.name, s.url]));
+const stickerUrls = new Map(props.stickers.map(s => [s.path, s.url]));
+const stickerPath = computed({
+  get: () => v.sticker?.path ?? null,
+  set(path) {
+    v.sticker = path === initial.sticker?.path ? initial.sticker : path ? { path } : null;
+  },
+});
 const advancedTitle = !props.variants ? tr("planning.calendar.pool")
   : props.isSubtask ? tr("planning.tasks.variants") : tr("planning.tasks.advanced");
 const names = computed(() => TaskContract.variantNames(v.variantsText));
@@ -203,9 +209,9 @@ function submit() {
           class="ui-row ui-between ui-gap-s"
         >
           <img
-            v-if="stickerUrls.has(step.sticker)"
+            v-if="stickerUrls.has(step.sticker?.path)"
             class="ui-field-choice__img"
-            :src="stickerUrls.get(step.sticker)"
+            :src="stickerUrls.get(step.sticker.path)"
             alt=""
           >
           <span class="ui-grow">{{ step.name }}</span>
@@ -220,7 +226,7 @@ function submit() {
     </UiField>
     <UiField :name="tr('planning.tasks.sticker')">
       <UiFieldChoice
-        v-model="v.sticker"
+        v-model="stickerPath"
         :choices="stickers"
         :preview-images="!Platform.isMobile"
       />

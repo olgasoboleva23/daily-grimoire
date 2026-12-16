@@ -1,10 +1,15 @@
--- Daily Grimoire SQLite schema, version 12.
+-- Daily Grimoire SQLite schema, version 13.
 PRAGMA foreign_keys = ON;
 
+CREATE TABLE stickers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  path TEXT NOT NULL UNIQUE CHECK(length(trim(path)) > 0)
+);
 CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL CHECK(length(trim(name)) > 0), area TEXT, difficulty TEXT,
-  daytime TEXT CHECK(daytime IN ('morning','evening')), sticker TEXT, recurrence_rule TEXT,
+  daytime TEXT CHECK(daytime IN ('morning','evening')),
+  sticker_id INTEGER REFERENCES stickers(id) ON DELETE SET NULL, recurrence_rule TEXT,
   position INTEGER, is_pool INTEGER NOT NULL DEFAULT 0 CHECK(is_pool IN (0,1)), current_variant TEXT,
   composition_mode TEXT NOT NULL DEFAULT 'subtasks' CHECK(composition_mode IN ('subtasks','steps')),
   variants TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(variants) AND json_type(variants)='array'),
@@ -23,7 +28,7 @@ CREATE TABLE task_steps (
   task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
   name TEXT NOT NULL CHECK(length(trim(name)) > 0),
-  sticker TEXT,
+  sticker_id INTEGER REFERENCES stickers(id) ON DELETE SET NULL,
   UNIQUE(task_id, position)
 );
 CREATE TABLE task_occurrences (
@@ -465,4 +470,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 12;
+PRAGMA user_version = 13;

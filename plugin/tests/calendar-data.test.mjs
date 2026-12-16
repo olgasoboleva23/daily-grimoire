@@ -259,8 +259,7 @@ test("calendarTaskInfo: what a part shows of a task — its key, area, text, lab
   const t = fixtureItem({ ...idTask("#⭐easy #area/body stretch ![[fist.webp|28]] [repeat:: every day] [due:: 2026-11-03]"), status: " ", path: "Tasks/Master.md", line: 4 });
   let lookups = 0;
   const app = {
-    metadataCache: { getFirstLinkpathDest: (name, from) => (lookups++, name === "fist.webp" ? { path: `Assets/${name}` } : null) },
-    vault: { getResourcePath: f => `app://${f.path}` },
+    vault: { getFileByPath: path => (lookups++, { path }), getResourcePath: f => `app://${f.path}` },
   };
   const ctx = { infos: new Map(), settingsStore: { areaIcons: { "body": "🌺" }, areaColors: { body: "#e8609a" } }, actions: { canSkip: () => true } };
   const i = calendarTaskInfo(t, ctx, app);
