@@ -2,6 +2,7 @@
 <script setup>
 import { t } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
+import HistoryExport from "./HistoryExport.vue";
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiEmpty from "#/shared/ui/UiEmpty/index.vue";
@@ -13,6 +14,7 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps({
   title: { type: String, required: true },
   editable: Boolean,
+  exportData: { type: Object, default: null },
   editTitle: { type: String, default: () => t("common.actions.editDate") },
   editor: { type: Object, default: null },
   entries: { type: Array, required: true },
@@ -39,7 +41,8 @@ function submitOnEnter(event) {
 </script>
 
 <template>
-  <UiWindow :title="title">
+  <UiWindow :title="title" frame-class="ui-history-window">
+    <HistoryExport v-if="exportData && rows.length" v-bind="exportData" :rows="entries" />
     <UiEmpty v-if="!rows.length" :text="t('common.status.noEntries')" />
     <UiField
       v-for="(row, i) in rows"

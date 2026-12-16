@@ -21,6 +21,10 @@ async function history() {
     dateLabel: dm(entry.date), value: [entry.level, ...entry.reasons].join(" · "),
   }));
   const entry = await openHistory(name, rows, {
+    exportData: {
+      name: `journal-${id}`,
+      fields: ({ date, level, reasons }) => ({ date, journal: name, level, reasons }),
+    },
     editable: true, editTitle: t("widgets.journal.edit"),
   });
 

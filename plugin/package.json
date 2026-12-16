@@ -46,7 +46,9 @@
     "yaml": "2.9.1"
   },
   "dependencies": {
+    "@toon-format/toon": "4.4.0",
     "ajv-i18n": "4.2.0",
+    "csv-stringify": "6.9.0",
     "drizzle-orm": "0.45.4",
     "vue-i18n": "11.4.29"
   }

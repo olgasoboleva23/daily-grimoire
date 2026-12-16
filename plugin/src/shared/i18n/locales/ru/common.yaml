@@ -46,6 +46,15 @@ common:
     marks: Метки
     products: Продукты
     other: Другое
+  export:
+    title: Экспорт
+    from: С
+    to: По
+    format: Формат
+    saved: Файл сохранён в {path}
+    invalid: Проверьте даты начала и конца периода
+    empty: За этот период нет записей
+    unavailable: На этом устройстве недоступно сохранение файла вне хранилища
   status:
     noEntries: Записей пока нет
     empty: Здесь пока пусто

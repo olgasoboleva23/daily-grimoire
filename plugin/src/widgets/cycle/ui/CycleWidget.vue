@@ -36,7 +36,10 @@ const markCycle = () => d.value.mark.kind === "end"
   ? editDate(d.value.mark) : markDay("start", d.value.day);
 
 async function history() {
-  const entry = await openHistory(t("widgets.cycle.history"), d.value.history, { editable: true });
+  const entry = await openHistory(t("widgets.cycle.history"), d.value.history, {
+    editable: true,
+    exportData: { name: "cycle", fields: ({ date, kind }) => ({ date, kind }) },
+  });
 
   if (entry) await editDate(entry);
 }

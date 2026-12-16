@@ -21,9 +21,12 @@ const open = ref(false);
         :aria-expanded="open"
         @click="open = !open"
       >
+        <slot name="icon" />
         <span class="ui-grow">{{ title }}</span>
         <span v-if="count !== null" class="ui-foldable-panel__count">{{ count }}</span>
-        <span class="ui-foldable-panel__chevron" aria-hidden="true" />
+        <slot name="indicator" :open="open">
+          <span class="ui-foldable-panel__chevron" aria-hidden="true" />
+        </slot>
       </UiButton>
     </div>
     <slot v-if="open" />

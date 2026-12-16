@@ -24,6 +24,11 @@ async function history() {
     ({ id, date, inputValue: kg, value: t("widgets.weight.amount", { kg }) }));
 
   return openHistory(t("widgets.weight.history"), entries, {
+    exportData: {
+      name: "weight",
+      /** @param {typeof entries[number]} row */
+      fields: row => ({ date: row.date, kg: row.inputValue }),
+    },
     editor: {
       title: t("widgets.weight.edit"),
       input: { ...INPUT, placeholder: t("widgets.weight.kg"),

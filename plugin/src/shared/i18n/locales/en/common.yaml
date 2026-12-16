@@ -46,6 +46,15 @@ common:
     marks: Marks
     products: Products
     other: Other
+  export:
+    title: Export
+    from: From
+    to: To
+    format: Format
+    saved: File saved to {path}
+    invalid: Check the start and end dates
+    empty: No entries in this date range
+    unavailable: This device cannot save files outside the vault
   status:
     noEntries: No entries yet
     empty: Nothing here yet

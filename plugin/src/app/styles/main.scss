@@ -3,6 +3,7 @@
 // the window kit's fields (UiField*), the tooltip, the syncing badge,
 // the tabs component, the file explorer's colours.
 // Keep the order: rules of the same weight win by order.
+@use "sass:meta";
 @use "fonts";
 @use "utilities";
 @use "done-mark";
@@ -23,3 +24,5 @@
 @use "tooltip";
 @use "../../shared/ui/UiTabs";
 @use "../../shared/ui/UiWindow";
+
+.ui-history-window { @include meta.load-css("../../shared/ui/UiFoldablePanel"); }
