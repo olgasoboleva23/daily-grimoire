@@ -5,4 +5,4 @@ export { Ledger } from "./model/ledger.js";
 
 export { loadLedger } from "./model/repository/ledger.js";
 
-export { parseLedger } from "./contract/ledger.js";
+export { LedgerContract } from "./contract/ledger.js";

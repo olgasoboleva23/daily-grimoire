@@ -1,7 +1,7 @@
 // Markdown files created from the plugin's templates.
 export { Doc } from "./model/doc.js";
 
-export { KINDS, daily } from "./contract/kind.js";
+export { KINDS, daily } from "./lib/kind.js";
 
 export { default as CollectionItemWindow } from "./ui/CollectionItemWindow/index.vue";
 

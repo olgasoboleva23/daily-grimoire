@@ -1,6 +1,6 @@
 // Monthly transaction notes in the vault.
 import { LEDGER } from "#/shared/config/index.js";
-import { parseLedger } from "../../contract/ledger.js";
+import { LedgerContract } from "../../contract/ledger.js";
 import { useRulesStore } from "../store/rules.js";
 
 const rulesStore = useRulesStore();
@@ -22,7 +22,7 @@ async function readLedger(app) {
     const mtime = (await app.vault.adapter.stat(file))?.mtime ?? null;
 
     if (!parsed.has(file) || mtime === null || parsed.get(file).mtime !== mtime) {
-      parsed.set(file, { mtime, rows: parseLedger(await app.vault.adapter.read(file)) });
+      parsed.set(file, { mtime, rows: LedgerContract.parse(await app.vault.adapter.read(file)) });
     }
 
     const { rows } = parsed.get(file);

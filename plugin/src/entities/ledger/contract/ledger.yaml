@@ -6,9 +6,9 @@ definitions:
     properties:
       date:
         allOf:
-          - { type: string, transform: [trim] }
+          - &trimmedText { type: string, transform: [trim] }
           - { not: { type: string, pattern: '^(?:date|[-:\s]+)$' } }
-      time: { type: string, transform: [trim] }
+      time: *trimmedText
       amount: { type: number }
-      category: { type: string, transform: [trim] }
-      description: { type: string, transform: [trim] }
+      category: *trimmedText
+      description: *trimmedText
