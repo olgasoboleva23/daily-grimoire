@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 13.
+-- Daily Grimoire SQLite schema, version 14.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE stickers (
@@ -40,6 +40,8 @@ CREATE TABLE task_occurrences (
   date TEXT CHECK(date(date, '+0 days') IS date),
   completed_on TEXT CHECK(date(completed_on, '+0 days') IS completed_on),
   skipped_on TEXT CHECK(date(skipped_on, '+0 days') IS skipped_on),
+  daytime TEXT CHECK(daytime IN ('morning','day','evening','any')),
+  day_position INTEGER CHECK(day_position >= 0),
   CHECK(parent <> id),
   CHECK(date IS NOT NULL OR completed_on IS NOT NULL),
   CHECK(completed_on IS NULL OR skipped_on IS NULL)
@@ -470,4 +472,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 13;
+PRAGMA user_version = 14;

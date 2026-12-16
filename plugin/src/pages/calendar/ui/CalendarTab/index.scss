@@ -174,6 +174,32 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
   /* The selected day under the phone grid grows with its tasks. */
   #{context.$mobile} & {
     &__day { min-height: 0; }
+    &__daytime {
+      padding: $space-xs;
+
+      &[data-time="evening"] .ui-cal__daytime-art {
+        right: $space-xl;
+        width: $tap * 2.5;
+        max-width: 45%;
+      }
+      & + & { margin-top: $space-m; }
+    }
+    .ui-cal__task:has(> .ui-cal__grip) {
+      display: flex;
+      gap: 0;
+      min-height: $tap;
+      padding-block: $space-2xs;
+      border-bottom: 0;
+      border-radius: 0 $radius-m $radius-m 0;
+      background: linear-gradient(90deg, alpha(--ui-surface, 78%), alpha(--ui-surface, 28%));
+      &:not(:last-child) { margin-bottom: $space-2xs; }
+      > .ui-cal__grip { height: $tap; }
+      > .ui-task__primary, > .ui-cal__family-check {
+        min-width: $btn-m;
+        width: $btn-m;
+        margin-inline-end: $space-xs;
+      }
+    }
     .ui-cal__day-body > .ui-cal__pick-preview { visibility: visible; }
 
     .ui-nav {
@@ -246,6 +272,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
   }
   &__cell--target { box-shadow: 0 0 0 $border-width-l var(--ui-highlight); }
   &__drag-preview {
+    z-index: $z-fan;
     position: fixed;
     top: 0; left: 0;
     width: max-content; max-width: 12em;
@@ -291,8 +318,18 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
 
     & + & { margin-top: $space-xs; }
     &[data-time="morning"] { --daytime-wash: var(--ui-morning-wash); }
+    &[data-time="day"] { --daytime-wash: var(--ui-emphasis); }
     &[data-time="evening"] { --daytime-wash: var(--ui-secondary-strong); }
-    &[data-time]:not([data-time="other"]) {
+    &[data-time="any"] { --daytime-wash: var(--ui-border); }
+    &--empty {
+      @include center;
+      min-height: $tap;
+      border: $border-width-s dashed var(--ui-border);
+      color: var(--ui-text);
+      font-size: $text-m;
+    }
+    &--over { outline: $border-width-m solid var(--ui-primary-strong); }
+    &[data-time] {
       background-color: fade(var(--daytime-wash), 26%);
     }
     &-art {
@@ -307,11 +344,51 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       pointer-events: none;
       mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
     }
+    &[data-time="evening"] &-art { right: $space-4xl; }
     &-art-glow { fill: var(--ui-secondary-strong); opacity: 0.5; }
     &-art-moon { fill: var(--ui-emphasis-strong); }
     &-art-stars { fill: var(--ui-highlight); }
     &-art-hill { fill: var(--ui-primary-soft); opacity: 0.8; }
     &-art-hill--near { fill: var(--ui-sky-start); opacity: 0.6; }
+    &-art--day {
+      inset: 0;
+      width: 100%;
+      max-width: none;
+      max-height: none;
+      opacity: 1;
+      mask: none;
+      overflow: hidden;
+      border-radius: inherit;
+
+      &::before, &::after {
+        content: "";
+        position: absolute;
+        background: var(--ui-day-horizon) no-repeat;
+      }
+      &::before {
+        inset: auto 0 0;
+        width: 100%;
+        aspect-ratio: 3;
+        max-height: 100%;
+        background-size: 100% auto;
+        background-position: right bottom;
+        mask-image: linear-gradient(95deg, transparent 30%, black(0.14) 45%, black(1) 72%, black(0.65)),
+          linear-gradient(0deg, black(1), transparent 54%);
+        mask-composite: intersect;
+        opacity: 0.56;
+      }
+      &::after {
+        top: min(12%, $space-xl);
+        right: min(22%, $pill-w);
+        width: min(16%, $btn-l);
+        max-height: 86%;
+        aspect-ratio: 1;
+        background-position: 79.7% 22.1%;
+        background-size: 902% auto;
+        mask-image: radial-gradient(closest-side, black(1) 87%, transparent);
+        opacity: 0.68;
+      }
+    }
     &-art--morning {
       width: auto;
       max-width: min(100%, $tap * 6);
@@ -327,7 +404,25 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
     vertical-align: text-bottom;
   }
 
+  button.ui-btn.ui-cal__grip {
+    @include center;
+    touch-action: none;
+    user-select: none;
+    width: $space-5xl;
+    min-height: $space-5xl;
+    flex: none;
+    color: fade(var(--ui-primary-strong), 75%);
+
+    &:hover { color: var(--ui-primary-strong); }
+  }
   &__task {
+    &:has(> .ui-cal__grip) {
+      @include row;
+      padding-inline-start: 0;
+
+      > .ui-task__content { min-width: 0; flex: 1; }
+    }
+    &--moving { opacity: 0.3; }
     position: relative;
     padding: $space-xs;
     border-bottom: $border-width-s dashed fade(var(--ui-emphasis-strong), 30%);

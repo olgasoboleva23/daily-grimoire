@@ -1,4 +1,4 @@
-<!-- Decorative morning crop and evening illustration. -->
+<!-- Illustrations for the three times of day. -->
 <script setup>
 defineProps({ time: { type: String, required: true } });
 </script>
@@ -41,7 +41,8 @@ defineProps({ time: { type: String, required: true } });
   </svg>
   <div
     v-else
-    class="ui-cal__daytime-art ui-cal__daytime-art--morning"
+    class="ui-cal__daytime-art"
+    :class="`ui-cal__daytime-art--${time}`"
     aria-hidden="true"
   />
 </template>

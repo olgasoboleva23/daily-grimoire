@@ -36,12 +36,17 @@ test("loadQuests: the day's open tasks (by area, then name), then its done ones"
   assert.deepEqual(q.done.map(r => [r.label, r.done]), [["🌙 Tea", true]]);
 });
 
-test("loadQuests: a task with a time carries its mark and goes after the untimed ones", async t => {
+test("loadQuests: occurrence overrides and inherited times follow calendar groups", async t => {
   await testDatabase(t);
-  await seedTasks({ 1: { name: "Eve", daytime: "evening" }, 2: { name: "Dawn", daytime: "morning" }, 3: { name: "Any" } },
-    "- [ ] 1 [due:: 2026-11-09]\n- [ ] 2 [due:: 2026-11-09]\n- [ ] 3 [due:: 2026-11-09]");
-  const q = await loadQuests({ dv: dv("2026-11-09") });
-  assert.deepEqual(q.open.map(r => r.label), ["🌅 Dawn", "Any", "🌙 Eve"]);
+  const date = "2026-11-09";
+  await seedTasks({
+    1: { name: "Eve", daytime: "evening" }, 2: { name: "Dawn", daytime: "morning" },
+    3: { name: "Any" }, 4: { name: "Lunch", daytime: "morning" },
+  }, [1, 2, 3, 4].map(id => `- [ ] ${id} [due:: ${date}]`).join("\n"));
+  const [,,, lunch] = await TaskOccurrence.all();
+  await TaskOccurrence.update(lunch.id, { daytime: "day" });
+  const q = await loadQuests({ dv: dv(date) });
+  assert.deepEqual(q.open.map(r => r.label), ["🌅 Dawn", "☀️ Lunch", "🌙 Eve", "Any"]);
 });
 
 test("QuestsCard: a row per task, a tick toggles the line through Tasks; an empty day says so", async t => {

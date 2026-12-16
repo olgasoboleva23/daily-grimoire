@@ -6,7 +6,8 @@ import { placeOn, togglePause, unplanTask } from "./plan.js";
 
 export function makeActions(ctx) {
   const { today, TASKS } = ctx;
-  const reorderTargets = (day, task) => (ctx.everything ?? ctx.model).reorderTargets(day, task);
+  const reorderTargets = (day, task, time = task.dayGroup) =>
+    ctx.model.reorderTargets(day, task, time, ctx.everything);
 
   return {
     canSkip: t => !!TASKS && t.canSkip,
@@ -19,6 +20,7 @@ export function makeActions(ctx) {
     pauseOrResume: (t, withUndo) => togglePause(t, today, withUndo),
     place: (t, day, done) => placeOn(t, day, done, today),
     reorderTargets,
-    reorder: (t, to, after, day) => reorderTasks(reorderTargets(day, t), t, to, after),
+    reorder: (t, to, after, day, time = to?.dayGroup ?? t.dayGroup) =>
+      reorderTasks(reorderTargets(day, t, time), t, to, after, time),
   };
 }
