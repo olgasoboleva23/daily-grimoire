@@ -41,7 +41,7 @@ function submitOnEnter(event) {
 </script>
 
 <template>
-  <UiWindow :title="title" frame-class="ui-history-window">
+  <UiWindow :title="title" :frame-class="exportData ? 'ui-history-window' : null">
     <HistoryExport v-if="exportData && rows.length" v-bind="exportData" :rows="entries" />
     <UiEmpty v-if="!rows.length" :text="t('common.status.noEntries')" />
     <UiField

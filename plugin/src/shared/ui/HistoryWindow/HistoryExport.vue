@@ -90,7 +90,7 @@ function save() {
         :label="t('common.export.format')"
       />
     </UiField>
-    <div class="ui-window__buttons">
+    <div class="ui-history-window__actions ui-row ui-wrap ui-gap-m">
       <span class="ui-grow" role="status">{{ problem }}</span>
       <UiButton
         kind="text"
