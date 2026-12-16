@@ -58,6 +58,7 @@ test("saveProject and addStage on a missing key write nothing", async t => {
 
 test("addTaskToStage lists the ID once and refuses a missing ID or changed stage", async t => {
   await testDatabase(t);
+  await seedTasks({ 7: { name: "Dig" } });
   await createProject({ name: "Garden" });
   await addStage(1, "A");
   assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 7), true);
@@ -69,6 +70,7 @@ test("addTaskToStage lists the ID once and refuses a missing ID or changed stage
   const before = await allProjects();
   assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, null), false);
   assert.deepEqual(await allProjects(), before);
+  assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 99), false);
   await renameStage(1, { id: 1, name: "A" }, "Z");
   const renamed = await allProjects();
   assert.equal(await addTaskToStage(1, { id: 1, name: "A" }, 8), false);
@@ -225,6 +227,7 @@ test("a project changed while its delete dialog is open keeps its cover", async 
 
 test("rename and delete a stage by ID and name; tasks and the other stages stay", async t => {
   await testDatabase(t);
+  await seedTasks({ 1: { name: "Dig" } });
   await createProject({ name: "Garden" });
   await addStage(1, "A");
   await addStage(1, "B");
@@ -353,6 +356,7 @@ test("deleteProject checks its snapshot and keeps shared covers and task history
 
 test("a stale stage editor and its Undo cannot change a replacement with the same name", async t => {
   await testDatabase(t);
+  await seedTasks({ 7: { name: "Dig" } });
   const project = await createProject({ name: "Garden" });
   await addStage(project, "Plant");
   const [original] = (await readProject(project)).stages;
@@ -373,6 +377,7 @@ test("a stale stage editor and its Undo cannot change a replacement with the sam
 
 test("Undo preserves a newer link to the same task on the same stage", async t => {
   await testDatabase(t);
+  await seedTasks({ 7: { name: "Dig" } });
   const project = await createProject({ name: "Garden" });
   await addStage(project, "Plant");
   const [stage] = (await readProject(project)).stages;

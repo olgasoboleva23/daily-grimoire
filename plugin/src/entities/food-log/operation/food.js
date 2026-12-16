@@ -1,3 +1,5 @@
+import { Task } from "#/entities/task/@x/food-log.js";
+import { t } from "#/shared/i18n/index.js";
 import { FoodMeal } from "../model/foodMeal.js";
 import { FoodMark } from "../model/foodMark.js";
 import { Product } from "#/entities/product/@x/food-log.js";
@@ -139,7 +141,9 @@ class FoodOperations {
     const result = FoodContract.setTrainingTask(id);
 
     if (!result.valid) return say(result.problem);
-    return FoodSettings.update(1, { training_task_id: result.value });
+    return FoodSettings.transaction(() => Task.find(result.value)
+      ? FoodSettings.update(1, { training_task_id: result.value })
+      : say(t("planning.tasks.taskChanged")));
   }
 
   static saveMarks(next) {

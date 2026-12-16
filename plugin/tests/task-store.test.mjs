@@ -149,6 +149,7 @@ const stage = tasks => ({ 1: { name: "Tea garden", stages: [{ id: 1, name: "A", 
 
 test("projects keep insertion order and membership across all stages", async t => {
   await testDatabase(t);
+  await seedTasks({ 1: {}, 2: {}, 3: {} });
   await seedProjects({
     1: { name: "Tea garden", stages: [{ id: 1, name: "A", tasks: [1, 2] }] },
     2: { name: "Shelf", stages: [{ id: 2, name: "B", tasks: [2, 3] }] },
@@ -173,6 +174,7 @@ test("stageTasks: a done 🔁 copy and its open next copy: open", () => {
 
 test("an invalid database replacement keeps projects until unload", async t => {
   const { files, plugin } = await testDatabase(t);
+  await seedTasks({ 1: {} });
   await seedProjects(stage([1]));
   files[DATABASE] = new Uint8Array([1, 2, 3]).buffer;
   await assert.rejects(database.refresh());
@@ -185,6 +187,7 @@ test("an invalid database replacement keeps projects until unload", async t => {
 
 test("a project without stages, or a stage without tasks: projects and inProject agree", async t => {
   await testDatabase(t);
+  await seedTasks({ 1: {} });
   await seedProjects({ 1: { name: "x" }, 2: { name: "y", stages: [
     { id: 1, name: "A" }, { id: 2, name: "B", tasks: [1] }] } });
   assert.deepEqual([...projectStore.projects.keys()], [1, 2]);
@@ -194,6 +197,7 @@ test("a project without stages, or a stage without tasks: projects and inProject
 
 test("invalid project writes preserve the last records and stage memberships", async t => {
   await testDatabase(t);
+  await seedTasks({ 1: {} });
   await seedProjects(stage([1]));
   const { projects, inProject } = projectStore;
   for (const invalid of [{ 1: null }, { 1: { name: "Bad", stages: "broken" } }]) {

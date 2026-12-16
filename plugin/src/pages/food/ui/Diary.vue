@@ -72,12 +72,12 @@ const step = n => { monday.value = n ? addDays(monday.value, 7 * n) : weekOf(d.v
 const training = computed(() => {
   const id = d.value.taskId;
 
-  if (!id) return null;
+  const task = taskStore.records.get(id);
+
+  if (!task) return null;
   const done = taskStore.occurrences.filter(t => t.taskId === id && t.isDone);
 
-  const name = taskStore.records.get(id)?.name ?? String(id);
-
-  return { name, days: new Set(done.map(t => t.doneOn)) };
+  return { name: task.name, days: new Set(done.map(t => t.doneOn)) };
 });
 const journal = computed(() => new FoodJournal({
   ...d.value, log: log.data.value, journals: journals.data.value,

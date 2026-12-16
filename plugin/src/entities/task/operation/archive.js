@@ -1,12 +1,11 @@
 // Plans belong to the calendar. Archiving preserves all closed rows, including child history.
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { TaskContract } from "../contract/task.js";
 import { say } from "#/shared/ui/notice.js";
-import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/index.js";
+import { task_occurrences as occurrences } from "#/shared/db/index.js";
 import { TaskOperations } from "./task.js";
 import { Task } from "../model/task.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
-import { TaskSubtask } from "../model/taskSubtask.js";
 import { TaskGroup } from "../model/taskGroup.js";
 
 class ArchiveOperations {
@@ -32,13 +31,9 @@ class ArchiveOperations {
     if (!check.valid) return say(check.problem);
     for (const root of TaskOccurrence.copies(t.id)) {
       if (!TaskOccurrence.isOpen(root)) continue;
-      const family = tables.descendants(root.id);
-      const removed = new Set(family.filter(TaskOccurrence.isOpen).map(r => r.id));
+      const open = tables.descendants(root.id).filter(TaskOccurrence.isOpen);
 
-      for (const row of family) {
-        if (removed.has(row.id)) TaskOccurrence.delete().where(eq(occurrences.id, row.id)).run();
-        else if (removed.has(row.parent)) TaskOccurrence.update(row.id, { parent: null });
-      }
+      TaskOccurrence.delete().where(inArray(occurrences.id, open.map(row => row.id))).run();
     }
 
     Task.update(t.id, { is_archived: true });
@@ -62,15 +57,10 @@ class ArchiveOperations {
     const check = TaskContract.archive(record, t.record, { archived: true });
 
     if (!check.valid) return say(check.problem);
-    for (const row of TaskOccurrence.copies(t.id))
-      TaskOccurrence.updateTable().set({ parent: null })
-        .where(eq(occurrences.parent, row.id)).run();
     TaskOccurrence.delete().where(eq(occurrences.task_id, t.id)).run();
-    TaskSubtask.delete().where(eq(task_subtasks.child_id, t.id)).run();
-    tables.unlinkProjects(t.id);
     tables.setRecord(t.id, null, record);
     return true;
-  }, ["tasks", "projects", "goals"]);
+  }, ["tasks", "projects", "goals", "food-settings"]);
 }
 
 export const { archiveChoices, archiveTask, restoreTask, deleteArchived } = ArchiveOperations;

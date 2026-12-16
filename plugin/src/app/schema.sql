@@ -1,10 +1,10 @@
--- Daily Grimoire SQLite schema, version 10.
+-- Daily Grimoire SQLite schema, version 11.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL, area TEXT, difficulty TEXT, daytime TEXT, sticker TEXT, recurrence_rule TEXT,
-  position INTEGER, is_pool INTEGER CHECK(is_pool IN (0,1)), current_variant TEXT, after_id INTEGER,
+  position INTEGER, is_pool INTEGER CHECK(is_pool IN (0,1)), current_variant TEXT,
   composition_mode TEXT NOT NULL DEFAULT 'subtasks' CHECK(composition_mode IN ('subtasks','steps')),
   variants TEXT NOT NULL DEFAULT '[]' CHECK(json_valid(variants) AND json_type(variants)='array'),
   is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
@@ -13,7 +13,7 @@ CREATE TABLE task_subtasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
-  child_id INTEGER NOT NULL REFERENCES tasks(id) DEFERRABLE INITIALLY DEFERRED,
+  child_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
   UNIQUE(task_id, position), UNIQUE(task_id, child_id)
 );
 CREATE INDEX task_subtasks_child ON task_subtasks(child_id);
@@ -28,7 +28,7 @@ CREATE TABLE task_steps (
 CREATE TABLE task_occurrences (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   task_id INTEGER NOT NULL REFERENCES tasks(id) DEFERRABLE INITIALLY DEFERRED,
-  parent INTEGER REFERENCES task_occurrences(id)
+  parent INTEGER REFERENCES task_occurrences(id) ON DELETE SET NULL
     DEFERRABLE INITIALLY DEFERRED,
   position INTEGER NOT NULL,
   date TEXT CHECK(date(date, '+0 days') IS date),
@@ -166,8 +166,8 @@ CREATE TABLE project_stage_tasks (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   stage_id INTEGER NOT NULL REFERENCES project_stages(id) ON DELETE CASCADE,
   position INTEGER NOT NULL,
-  task_id INTEGER NOT NULL,
-  UNIQUE(stage_id, position)
+  task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE,
+  UNIQUE(stage_id, position), UNIQUE(stage_id, task_id)
 );
 CREATE INDEX project_stage_tasks_task ON project_stage_tasks(task_id);
 CREATE TABLE notes (
@@ -197,8 +197,7 @@ CREATE TABLE food_meals (
 );
 CREATE TABLE food_settings (
   id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id=1),
-  -- A removed training task keeps its last ID on the Food page.
-  training_task_id INTEGER
+  training_task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL
 );
 CREATE TABLE food_marks (
   id INTEGER PRIMARY KEY AUTOINCREMENT, position INTEGER, icon TEXT, name TEXT
@@ -297,4 +296,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 10;
+PRAGMA user_version = 11;

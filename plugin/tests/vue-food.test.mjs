@@ -1,7 +1,7 @@
 import "./stubs/dom.mjs";
 import { productMeal, dishMeal } from "./stubs/health.mjs";
 import { seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
-import { setMaster } from "./stubs/task-data.mjs";
+import { seedTasks, setMaster } from "./stubs/task-data.mjs";
 import { test, before, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { testDatabase, seedFood, seedMarket, seedMeasurements } from "./stubs/database.mjs";
@@ -169,6 +169,7 @@ test("setFoodNote, removeEaten: one day of the food journal changed", async t =>
 test("saveMarks trims the values, assigns an ID and preserves the training task", async t => {
   const FOOD = { marks: [{ id: 2, icon: "🥛", name: "молоко" }], task: 5 };
   await testDatabase(t);
+  await seedTasks({ 5: { name: "Gym" } });
   await seedFoodSettings(FOOD);
   const { saveMarks } = await import("#/entities/food-log/index.js");
 

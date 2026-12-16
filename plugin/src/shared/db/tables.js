@@ -243,7 +243,6 @@ const tasks = sqliteTable("tasks", {
   position: integer(),
   is_pool: integer({ mode: "boolean" }),
   current_variant: text(),
-  after_id: integer(),
   composition_mode: text().default("subtasks").notNull(),
   variants: text({ mode: "json" }).default([]).notNull(),
   is_archived: integer({ mode: "boolean" }).default(false).notNull()

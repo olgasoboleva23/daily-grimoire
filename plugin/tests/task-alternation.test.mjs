@@ -388,7 +388,7 @@ test("edit a parent: search by name, add and remove its subtask and undo", async
   const { testWindows } = await import("./stubs/windows.mjs");
   const text = before + "\n- [ ] 2 [due:: 2026-11-13]";
   const records = {
-    1: record, 2: { name: "Помыть голову", after_id: 3 }, 3: { name: "Плавание" },
+    1: record, 2: { name: "Помыть голову" }, 3: { name: "Плавание" },
   };
   await setupSubtasks(t, records, text.split("\n"));
   const windows = testWindows();
@@ -429,7 +429,6 @@ test("a new task and its subtasks save and undo together in the calendar and Poo
     assert.deepEqual(taskStore.records.get(id).subtasks, [1]);
     assert.equal(taskStore.occurrences.some(task => task.date === "2026-11-14"), !pool);
     assert.ok(await undo());
-    assert.equal(taskStore.records.get(1).after ?? null, null);
     assert.deepEqual([...taskStore.records.keys()], [1]);
     assert.deepEqual(activeLines(), [before]);
   }

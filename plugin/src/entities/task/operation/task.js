@@ -23,7 +23,7 @@ import { changeSubtasks } from "./subtasks.js";
 
 const fields = [
   "name", "area", "difficulty", "daytime", "sticker",
-  "position", "current_variant", "after_id", "recurrence_rule",
+  "position", "current_variant", "recurrence_rule",
 ];
 
 export class TaskOperations extends RecordOperations {
@@ -238,10 +238,6 @@ export class TaskOperations extends RecordOperations {
       or(isNull(tasks.recurrence_rule), eq(tasks.recurrence_rule, "")),
       notExists(project), notExists(owners), notExists(this.openPlans(id, exceptParent)),
     )).get();
-  }
-
-  unlinkProjects(id) {
-    ProjectStageTask.delete().where(eq(memberships.task_id, id)).run();
   }
 
   archiveIfUnused(id, withChildren = false) {

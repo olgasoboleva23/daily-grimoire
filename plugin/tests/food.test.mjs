@@ -1,3 +1,4 @@
+import { seedTasks } from "./stubs/task-data.mjs";
 import { readLog, productMeal, dishMeal, seedFoodSettings, readFoodSettings } from "./stubs/health.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -30,6 +31,7 @@ async function seedJournal() {
 
 test("food settings keep the training task and use the default marks until edited", async t => {
   await testDatabase(t);
+  await seedTasks({ 5: { name: "Walk" }, 9: { name: "Swim" } });
   await seedFoodSettings(FOOD);
   assert.deepEqual(new FoodSettings(FOOD).marks, MARKS);
   assert.deepEqual(DEFAULT_MARKS.map(m => m.icon), ["🍫", "🥛", "🥛↓"]);
@@ -96,6 +98,7 @@ for (const [name, call] of [
   ["training task", () => setTrainingTask("")],
 ]) test("invalid " + name + " leaves the journal and its settings intact", async t => {
   const { image } = await testDatabase(t);
+  await seedTasks({ 5: { name: "Walk" }, 9: { name: "Swim" } });
   await seedFoodSettings(FOOD);
   await seedJournal();
   const before = image();

@@ -13,6 +13,7 @@ import {
   nextPosition, projects, project_links as links, project_stages as stages,
   project_stage_tasks as members,
 } from "#/shared/db/index.js";
+import { Task } from "#/entities/task/@x/project.js";
 import { Stage } from "../model/stage.js";
 
 export class ProjectOperations extends RecordOperations {
@@ -166,18 +167,17 @@ export class ProjectOperations extends RecordOperations {
 
   insertMembership(stage, task, id = undefined) {
     const owner = eq(members.stage_id, stage);
-    const link = and(owner, eq(members.task_id, task));
 
-    if (ProjectStageTask.select({ id: members.id }).where(link).limit(1).get())
-      return null;
     return ProjectStageTask.insert().values({ id, stage_id: stage, task_id: task,
-      position: nextPosition(ProjectStageTask, owner) }).returning({ id: members.id }).get();
+      position: nextPosition(ProjectStageTask, owner) })
+      .onConflictDoNothing({ target: [members.stage_id, members.task_id] })
+      .returning({ id: members.id }).get();
   }
 
   addTaskToStage = async (project, stage, task, onLinked) => {
     if (!Number.isSafeInteger(task) || task < 1) return false;
     const saved = await Stage.transaction(() => {
-      if (!Stage.select({ id: stages.id })
+      if (!Task.find(task) || !Stage.select({ id: stages.id })
         .where(Stage.matches(project, stage)).get())
         return false;
       return { added: this.insertMembership(stage.id, task) };
@@ -188,7 +188,7 @@ export class ProjectOperations extends RecordOperations {
       const id = saved.added.id;
 
       onLinked(present => Stage.transaction(() => {
-        if (present) return !!Stage.find(stage.id)
+        if (present) return !!Stage.find(stage.id) && !!Task.find(task)
           && !!this.insertMembership(stage.id, task, id);
         return !!ProjectStageTask.delete().where(and(eq(members.id, id),
           eq(members.stage_id, stage.id), eq(members.task_id, task)))

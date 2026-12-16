@@ -286,8 +286,8 @@ test("a purchase costing 1000 is charged in full", async t => {
   assert.equal(await logPurchase("Gum", 1), false);   // 25 − 1000
 });
 
-test("a recurring task with no predecessor on the day can move among one-offs", async t => {
-  const day = "2026-11-02", recs = { 1: { name: "a" }, 2: { name: "b" }, 3: { name: "c" }, 4: { name: "d", after_id: 99 } };
+test("a recurring task can move among one-offs", async t => {
+  const day = "2026-11-02", recs = { 1: { name: "a" }, 2: { name: "b" }, 3: { name: "c" }, 4: { name: "d" } };
   const copies = [1, 2, 3, "4 [repeat:: every day]"].map(l => `- [ ] ${l} [due:: ${day}]`);
   await setup(t, copies.join("\n"), recs);
   const tasks = taskStore.occurrences;

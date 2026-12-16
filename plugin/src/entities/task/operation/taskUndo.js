@@ -57,11 +57,13 @@ export class TaskUndo {
       return true;
     };
 
+    const scope = records.some(([, before]) => !before)
+      ? ["tasks", "projects", "goals", "food-settings"] : Task.scope;
     let done = false;
 
     return async () => {
       if (done) return false;
-      const restored = await Task.transaction(() => !done && restore());
+      const restored = await Task.transaction(() => !done && restore(), scope);
 
       if (restored) done = true;
       return restored;

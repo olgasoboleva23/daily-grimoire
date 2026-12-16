@@ -124,3 +124,28 @@ test("archiving a parent keeps reusable, recurring and project children, includi
   assert.deepEqual(taskStore.archived.map(task => task.id), [1, 5]);
   assert.deepEqual(taskStore.catalog.map(task => task.id), [2, 3, 4]);
 });
+
+test("archiving keeps training and stage links until permanent deletion", async t => {
+  const { seedTasks } = await import("./stubs/task-data.mjs");
+  const { seedProjects } = await import("./stubs/project-data.mjs");
+  const { deleteArchived } = await import("#/entities/task/index.js");
+  const { setTrainingTask, useFoodSettingsStore } = await import("#/entities/food-log/index.js");
+  const { useProjectStore } = await import("#/entities/project/index.js");
+  await testDatabase(t);
+  await seedTasks({ 1: { name: "Walk" }, 2: { name: "Run" },
+    3: { name: "Outdoors", subtasks: [1, 2] } });
+  await seedProjects({ 1: { name: "Fitness", stages: [{ id: 1, name: "A", tasks: [1, 2] }] } });
+  const food = useFoodSettingsStore();
+  const projects = useProjectStore();
+  await setTrainingTask(1);
+  await archiveTask(taskStore.catalog[0]);
+  assert.equal(food.settings.task, 1);
+  assert.deepEqual([...projects.inProject], [1, 2]);
+  await deleteArchived(taskStore.archived[0]);
+  assert.equal(food.settings.task, undefined);
+  assert.deepEqual([...projects.inProject], [2]);
+  assert.deepEqual(taskStore.records.get(3).subtasks, [2]);
+  assert.ok(await setTrainingTask(2));
+  assert.equal(await setTrainingTask(1), false);
+  assert.equal(food.settings.task, 2);
+});
