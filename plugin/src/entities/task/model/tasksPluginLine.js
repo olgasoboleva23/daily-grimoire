@@ -9,30 +9,17 @@ const SPACED = new RegExp(`\\s*${FIELD.source}`, "g");   // a field with the spa
 
 const ANY = /^\s*- \[.\]/;
 
-// every [key:: value] of a line, by key
-export const fieldsOf = line =>
-  Object.fromEntries([...line.matchAll(FIELD)].map(m => [m[1], m[2]]));
-
-// a line with one field set (replaced in place, or added at the end); null drops it
-function withField(line, key, value) {
-  const text = value === null ? "" : ` [${key}:: ${value}]`;
-  let found = false;
-  const out = line.replace(SPACED, (m, k) => k !== key || found ? m : (found = true, text));
-
-  return found ? out : line.trimEnd() + text;
-}
-
-const wordsOf = line =>
-  line.replace(ANY, "").replace(/^\s*- /, "").replace(FIELD, "")
-    .replace(/!\[\[[^\]]*\]\]/g, "").replace(/#[^\s]+/g, "").replace(/\s+/g, " ").trim();
-
 export class TasksPluginLine {
   constructor(line) {
     this.line = line;
-    this.fields = fieldsOf(line);
+    this.fields = Object.fromEntries([...line.matchAll(FIELD)].map(m => [m[1], m[2]]));
   }
 
-  get words() { return wordsOf(this.line); }
+  get words() {
+    return this.line.replace(ANY, "").replace(/^\s*- /, "").replace(FIELD, "")
+      .replace(/!\[\[[^\]]*\]\]/g, "").replace(/#[^\s]+/g, "").replace(/\s+/g, " ").trim();
+  }
+
   get status() { return this.line.match(/^\s*- \[(.)\]/)?.[1] ?? null; }
   get isOpen() { return this.status === " "; }
   get isDone() { return /^[xX]$/.test(this.status ?? ""); }
@@ -64,18 +51,31 @@ export class TasksPluginLine {
     return line;
   }
 
+  // Replace the first field in place, append a missing one, or remove it with null.
+  static #withField(line, key, value) {
+    const text = value === null ? "" : ` [${key}:: ${value}]`;
+    let found = false;
+    const out = line.replace(SPACED, (match, name) => {
+      if (name !== key || found) return match;
+      found = true;
+      return text;
+    });
+
+    return found ? out : line.trimEnd() + text;
+  }
+
   static setDue(line, date) {
     if (!new TasksPluginLine(line).isOpen) return line;
-    return withField(line, "due", date || null);
+    return this.#withField(line, "due", date || null);
   }
 
   // Place one copy. The Tasks plugin produces the next copy when completing a recurring task.
   static place(line, date, done) {
     if (!ANY.test(line)) return line;
-    const base = withField(line, "completion", null)
+    const base = this.#withField(line, "completion", null)
       .replace(/^(\s*- \[)./, `$1${done ? "x" : " "}`);
 
-    return done ? withField(base, "completion", date) : this.setDue(base, date);
+    return done ? this.#withField(base, "completion", date) : this.setDue(base, date);
   }
 
   static toggle(row, rule, api) {

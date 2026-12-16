@@ -1,7 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { TaskOccurrence, Task, TasksPluginLine, taskChoices } from "#/entities/task/index.js";
-import { fieldsOf } from "#/entities/task/model/tasksPluginLine.js";
 
 test("two calendar dates share one task and keep independent IDs and history", () => {
   const task = new Task({ name: "gym", difficulty: "medium", area: "body", daytime: "evening",
@@ -165,8 +164,9 @@ test("a pool card shows the task name and area", () => {
   assert.equal(t.area, "base");
 });
 
-test("fieldsOf reads every field, a rule with words up to its ]", () => {
-  assert.deepEqual(fieldsOf("- [ ] 1 [repeat:: every week on Monday, Friday] [due:: 2026-11-09]"),
+test("TasksPluginLine reads a multi-word repeat rule and a date separately", () => {
+  const line = new TasksPluginLine("- [ ] 1 [repeat:: every week on Monday, Friday] [due:: 2026-11-09]");
+  assert.deepEqual(line.fields,
     { repeat: "every week on Monday, Friday", due: "2026-11-09" });
 });
 
