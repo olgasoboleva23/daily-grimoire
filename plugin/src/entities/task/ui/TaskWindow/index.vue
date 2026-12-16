@@ -18,7 +18,7 @@ import UiField from "#/shared/ui/UiField/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import { useSettingsStore } from "#/shared/config/index.js";
-import * as contract from "../../contract/task.js";
+import { TaskContract } from "../../contract/task.js";
 
 const taskStore = useTaskStore();
 const settingsStore = useSettingsStore();
@@ -42,7 +42,7 @@ const mode = ref(initial.composition_mode === "steps" ? "steps"
 const modes = ["single", "subtasks", "steps"].map(value =>
   ({ value, label: tr(`planning.tasks.modes.${value}`) }));
 const hasName = "name" in initial;
-const ready = computed(() => (!props.isNew || contract.hasRequiredFields(v))
+const ready = computed(() => (!props.isNew || TaskContract.hasRequiredFields(v))
   && (mode.value !== "subtasks" || !!v.subtasks?.length)
   && (!props.isSubtask || !!v.name?.trim()));
 const childOnly = computed(() => props.isSubtask || (props.taskId && !v.subtasks?.length
@@ -62,7 +62,7 @@ const stickers = [
 const stickerUrls = new Map(props.stickers.map(s => [s.name, s.url]));
 const advancedTitle = !props.variants ? tr("planning.calendar.pool")
   : props.isSubtask ? tr("planning.tasks.variants") : tr("planning.tasks.advanced");
-const names = computed(() => v.variantsText.split("\n").map(name => name.trim()).filter(Boolean));
+const names = computed(() => TaskContract.variantNames(v.variantsText));
 const nextChoices = computed(() => [
   { label: tr("planning.tasks.firstVariant"), value: null },
   ...names.value.map(name => ({ label: name, value: name })),
@@ -134,10 +134,10 @@ function submit() {
   if (picks.subtasks) picks.subtasks = picks.subtasks.map(id => drafts.get(id) ?? id);
   if (!props.variants) return emit("done", picks);
   const next = names.value.length ? current_variant ?? names.value[0] : null;
-  const checked = contract.variants(names.value, next);
+  const checked = TaskContract.variants(names.value, next);
 
   if (!checked.valid) return void new Notice(checked.problem);
-  emit("done", { ...picks, variants: names.value, current_variant: next });
+  emit("done", { ...picks, ...checked.value });
 }
 </script>
 

@@ -49,12 +49,6 @@ export class Task extends RecordModel {
       .some(child => Task.contains(child, target, recordFor, visited));
   }
 
-  static editedFields(fields, previous = undefined) {
-    const { area, difficulty } = new Task({ ...previous, ...fields });
-
-    return { ...fields, area, difficulty };
-  }
-
   static daytimeMark(time) { return ({ morning: "🌅 ", evening: "🌙 " })[time] ?? ""; }
   static daytimeRank(time) { return ["morning", null, "evening"].indexOf(time); }
 

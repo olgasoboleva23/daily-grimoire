@@ -12,12 +12,12 @@ export async function editTask(t) {
   const api = tasksApi();
 
   if (!read || (!t.isPool && !api)) return;
-  const pick = await openTaskWindow({
+  const formValues = await openTaskWindow({
     taskId: task.id, preset: read.preset, variants: read.variants,
   });
 
-  if (!pick) return;
+  if (!formValues) return;
   const edited = t.isPool ? null : await api.editTaskLineModal(read.line);
-  const undo = await saveTaskEdit(t, read, pick, edited);
-  undoNotice(tr("planning.tasks.edited"), pick.name || task.name, undo);
+  const undo = await saveTaskEdit(t, read, formValues, edited);
+  undoNotice(tr("planning.tasks.edited"), formValues.name || task.name, undo);
 }

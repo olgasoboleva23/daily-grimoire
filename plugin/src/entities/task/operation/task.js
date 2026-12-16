@@ -1,5 +1,5 @@
 // Read task definitions and change their calendar dates and composition in one transaction.
-import * as contract from "../contract/task.js";
+import { TaskContract } from "../contract/task.js";
 import { TaskStep } from "../model/taskStep.js";
 import { TaskSubtask } from "../model/taskSubtask.js";
 import { alias } from "drizzle-orm/sqlite-core";
@@ -58,7 +58,7 @@ export class TaskOperations extends RecordOperations {
   }
 
   static unschedule(item) {
-    if (!contract.canUnschedule(item)) return false;
+    if (!TaskContract.canUnschedule(item)) return false;
     return this.transaction(action => action.change(item, () => []));
   }
 
@@ -93,13 +93,13 @@ export class TaskOperations extends RecordOperations {
     const row = occurrence ? family[index] : { task_id: id, date: null };
     const record = this.record(id);
     const hasPlan = !occurrence && !record?.pool && !!this.openPlans(id).get();
-    const check = contract.calendarChange({ task, occurrence, row, record, expected, hasPlan });
+    const check = TaskContract.calendarChange({ task, occurrence, row, record, expected, hasPlan });
 
     if (!check.valid) return this.say(check.problem);
     const open = TaskOccurrence.isOpen(row);
 
     try {
-      const result = contract.calendarResult(record, row,
+      const result = TaskContract.calendarResult(record, row,
         apply(row, row.parent == null ? task.rule : null));
 
       if (!result.valid) return this.say(result.problem);
@@ -120,7 +120,7 @@ export class TaskOperations extends RecordOperations {
       };
 
       if (next !== null) {
-        const queue = contract.variants(updated.variants, updated.currentVariant);
+        const queue = TaskContract.variants(updated.variants, updated.currentVariant);
 
         if (!queue.valid) return this.say(queue.problem);
         patch.current_variant = next;
@@ -386,7 +386,7 @@ export class TaskOperations extends RecordOperations {
     const key = table === subtasks ? "child_id" : "id";
     const existing = new Map(current.map(row => [row[key], row]));
     const rows = entries.map(fields => ({ fields, before: existing.get(fields[key]) }));
-    const order = contract.compositionOrder(rows);
+    const order = TaskContract.compositionOrder(rows);
 
     if (!order.valid) throw new Error(order.problem);
     const retained = order.value;
@@ -460,7 +460,7 @@ export class TaskOperations extends RecordOperations {
       else all[id] = { ...all[id], ...fields };
     }
 
-    const result = contract.records({ before, patch, expected, all });
+    const result = TaskContract.records({ before, patch, expected, all });
 
     return this.apply(result, records => {
       for (const key of Object.keys(patch)) this.setRecord(Number(key), records[key], before[key]);

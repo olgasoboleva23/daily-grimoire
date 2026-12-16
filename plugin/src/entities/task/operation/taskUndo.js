@@ -1,5 +1,5 @@
 // Only the definitions and calendar rows touched by one action belong to its undo.
-import * as contract from "../contract/task.js";
+import { TaskContract } from "../contract/task.js";
 import { eq } from "drizzle-orm";
 import { task_occurrences as occurrences } from "#/shared/db/index.js";
 import { TaskOccurrence } from "../model/taskOccurrence.js";
@@ -26,7 +26,7 @@ export class TaskUndo {
           copies: TaskOccurrence.copies(id),
         };
 
-        if (!contract.canUndoTask(this, operations.record(id), after, links)) return false;
+        if (!TaskContract.canUndoTask(this, operations.record(id), after, links)) return false;
       }
 
       for (const [id, before, after] of rows) {
@@ -35,7 +35,7 @@ export class TaskUndo {
         const archived = before && !this.records.has(before.task_id)
           && Task.find(before.task_id)?.is_archived;
 
-        if (!contract.canUndoOccurrence(this, before, after, current, children, archived))
+        if (!TaskContract.canUndoOccurrence(this, before, after, current, children, archived))
           return false;
       }
 

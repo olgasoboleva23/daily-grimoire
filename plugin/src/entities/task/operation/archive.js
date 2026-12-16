@@ -1,6 +1,6 @@
 // Plans belong to the calendar. Archiving preserves all closed rows, including child history.
 import { eq } from "drizzle-orm";
-import * as contract from "../contract/task.js";
+import { TaskContract } from "../contract/task.js";
 import { say } from "#/shared/ui/notice.js";
 import { task_occurrences as occurrences, task_subtasks } from "#/shared/db/index.js";
 import { TaskOperations } from "./task.js";
@@ -26,7 +26,7 @@ class ArchiveOperations {
   static archiveTask = (target, children = []) => TaskOperations.transaction(tables => {
     const t = target.task ?? target;
     const record = tables.record(t.id);
-    const check = contract.archive(record, t.record, { archived: false });
+    const check = TaskContract.archive(record, t.record, { archived: false });
 
     if (!check.valid) return say(check.problem);
     for (const root of TaskOccurrence.copies(t.id)) {
@@ -48,7 +48,7 @@ class ArchiveOperations {
 
   static restoreTask = (t, date) => TaskOperations.transaction(tables => {
     const record = tables.record(t.id);
-    const check = contract.archive(record, t.record, { archived: true, date });
+    const check = TaskContract.archive(record, t.record, { archived: true, date });
 
     if (!check.valid) return say(check.problem);
     const { archived, ...restored } = record;
@@ -60,7 +60,7 @@ class ArchiveOperations {
 
   static deleteArchived = t => TaskOperations.transaction(tables => {
     const record = tables.record(t.id);
-    const check = contract.archive(record, t.record, { archived: true });
+    const check = TaskContract.archive(record, t.record, { archived: true });
 
     if (!check.valid) return say(check.problem);
     for (const row of TaskOccurrence.copies(t.id))

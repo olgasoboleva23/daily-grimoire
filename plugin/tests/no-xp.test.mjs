@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { useSettingsStore, applyConfig } from "#/shared/config/index.js";
-import { Task, taskContract } from "#/entities/task/index.js";
+import { Task, TaskContract } from "#/entities/task/index.js";
 import { vitals } from "#/widgets/xp/lib/xp.js";
 import { settingsValues, toConfig } from "#/features/save-settings/index.js";
 
@@ -35,13 +35,13 @@ test("a parent earns No XP even with a former difficulty, and a leaf earns its o
   const parent = { area: "body", difficulty: "hard", subtasks: [2] };
   const leaf = { area: "rest", difficulty: "medium" };
   assert.equal(new Task(parent, 1).area, null);
-  assert.equal(Task.editedFields(leaf, parent).area, null);
-  assert.equal(Task.editedFields({ ...leaf, subtasks: [] }, parent).area, "rest");
-  assert.equal(taskContract.hasRequiredFields({ subtasks: [2] }), true);
-  assert.equal(taskContract.hasRequiredFields({ difficulty: "none" }), false);
+  assert.equal(TaskContract.update(leaf, parent).value.area, null);
+  assert.equal(TaskContract.update({ ...leaf, subtasks: [] }, parent).value.area, "rest");
+  assert.equal(TaskContract.hasRequiredFields({ subtasks: [2] }), true);
+  assert.equal(TaskContract.hasRequiredFields({ difficulty: "none" }), false);
   assert.equal(new Task(parent, 1).xp, 0);
   assert.equal(new Task(leaf, 1).xp, settingsStore.xpMap.medium);
-  assert.equal(Task.editedFields(parent).difficulty, "none");
-  assert.equal(Task.editedFields(leaf, parent).difficulty, "none");
-  assert.equal(Task.editedFields({ ...leaf, subtasks: [] }, parent).difficulty, "medium");
+  assert.equal(TaskContract.create(parent).value.difficulty, "none");
+  assert.equal(TaskContract.update(leaf, parent).value.difficulty, "none");
+  assert.equal(TaskContract.update({ ...leaf, subtasks: [] }, parent).value.difficulty, "medium");
 });

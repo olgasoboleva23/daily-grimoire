@@ -3,10 +3,10 @@ definitions:
     type: object
     additionalProperties: false
     properties:
-      difficulty: &field { type: [string, 'null'], default: null }
-      area: *field
-      daytime: *field
-      sticker: *field
+      difficulty: &optionalText { type: [string, 'null'], default: null }
+      area: *optionalText
+      daytime: *optionalText
+      sticker: *optionalText
       composition_mode: { enum: [subtasks, steps] }
       steps:
         type: array
@@ -15,13 +15,13 @@ definitions:
           additionalProperties: false
           required: [name]
           properties:
-            id: { type: integer, minimum: 1 }
+            id: &positiveId { type: integer, minimum: 1 }
             name: { type: string, transform: [trim], minLength: 1 }
-            sticker: { type: [string, 'null'] }
+            sticker: &nullableText { type: [string, 'null'] }
       subtasks:
         type: array
         uniqueItems: true
-        items: { type: integer, minimum: 1 }
+        items: *positiveId
   queue:
     type: object
     additionalProperties: false
@@ -33,7 +33,7 @@ definitions:
           type: string
           pattern: '\S'
           errorMessage: { pattern: app.validation.variantName }
-      current_variant: { type: [string, 'null'] }
+      current_variant: *nullableText
   distinctNames:
     type: array
     items: { type: string }

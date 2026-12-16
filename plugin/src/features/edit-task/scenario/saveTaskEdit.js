@@ -2,28 +2,26 @@
 import { Notice } from "obsidian";
 import { isProjectTask } from "#/entities/project/index.js";
 import {
-  SubtaskDrafts, Task, TasksPluginLine, taskContract, TaskOperations,
+  SubtaskDrafts, TasksPluginLine, TaskContract, TaskOperations,
 } from "#/entities/task/index.js";
 
-export async function saveTaskEdit(t, { record }, pick, edited) {
+export async function saveTaskEdit(t, { record }, formValues, edited) {
   if (!t.isPool && !edited) return;
   return TaskOperations.transaction(tables => {
     const { id } = t.task ?? t;
     const items = edited ? TasksPluginLine.parse(edited) : [];
-    const name = t.isPool ? pick.name || record.name : items[0]?.words || record.name;
-    const prepared = SubtaskDrafts.prepare(pick, tables, name);
+    const name = t.isPool ? formValues.name || record.name : items[0]?.words || record.name;
+    const prepared = SubtaskDrafts.prepare(formValues, tables, name);
 
     if (!prepared.valid) return void new Notice(prepared.problem);
-    pick = prepared.value;
-
-    const result = taskContract.task(pick);
+    const result = TaskContract.update(prepared.value, record);
 
     if (!result.valid) return void new Notice(result.problem);
-    const patch = Task.editedFields(result.value, record);
+    const patch = result.value;
 
-    if ("pool" in pick) patch.pool = pick.pool || undefined;
+    if ("pool" in formValues) patch.pool = formValues.pool || undefined;
     if (t.isPool) {
-      if (pick.name) patch.name = pick.name;
+      if (formValues.name) patch.name = formValues.name;
       const saved = tables.saveRecords({ [id]: patch }, { [id]: record });
 
       return saved && tables.changes.capture(isProjectTask);

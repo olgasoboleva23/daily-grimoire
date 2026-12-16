@@ -4,7 +4,7 @@ import { undoNotice } from "#/shared/ui/undoNotice.js";
 import { addTaskToStage, useProjectStore } from "#/entities/project/index.js";
 import { say } from "#/shared/ui/notice.js";
 import {
-  useTaskStore, taskContract, TasksPluginLine, openTaskWindow, pickTask,
+  useTaskStore, TaskContract, TasksPluginLine, openTaskWindow, pickTask,
 } from "#/entities/task/index.js";
 import { tasksApi } from "#/shared/host/index.js";
 import { todayYmd } from "#/shared/lib/dates.js";
@@ -36,12 +36,12 @@ export async function newTask(stage, day = null) {
   const found = await pickTask(project);
 
   if (!found) return null;
-  const ready = !found.isNew && taskContract.hasRequiredFields(found.picks);
-  const pick = ready ? found.picks : await openTaskWindow({
+  const ready = !found.isNew && TaskContract.hasRequiredFields(found.picks);
+  const formValues = ready ? found.picks : await openTaskWindow({
     taskId: found.id, preset: found.picks, isNew: true,
   });
 
-  if (!pick) return null;
+  if (!formValues) return null;
   const api = tasksApi();
 
   if (!api) {
@@ -58,8 +58,8 @@ export async function newTask(stage, day = null) {
 
   if (!edited) return null;
   let undo, setLink;
-  const id = await saveNewTask(found.name, pick, edited, found.id, revert => { undo = revert; },
-    { inProject: !!stage });
+  const id = await saveNewTask(found.name, formValues, edited, found.id,
+    revert => { undo = revert; }, { inProject: !!stage });
 
   if (!id) return null;
   if (stage) await addTaskToStage(stage.project, stage, id,

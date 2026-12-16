@@ -5,7 +5,7 @@ import { say } from "#/shared/ui/notice.js";
 import { Notice } from "obsidian";
 import {
   Task, SubtaskDrafts, TasksPluginLine, VariantProblem, TaskOperations,
-  TaskOccurrence, taskContract, TaskGroup,
+  TaskOccurrence, TaskContract, TaskGroup,
 } from "#/entities/task/index.js";
 
 // Reuse a matching definition by name. A Pool entry needs only a definition.
@@ -13,7 +13,8 @@ import {
 export const saveNewTask = (...args) =>
   TaskOperations.transaction(tables => saveNew(tables, ...args));
 
-function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject = false } = {}) {
+function saveNew(tables, name, formValues, result, oldId = null, onSaved,
+  { inProject = false } = {}) {
   const parsed = tables.allRecords();
   const native = TasksPluginLine.parse(result);
   const final = native[0]?.words || name;
@@ -31,23 +32,22 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
   if (old === null && (!inProject || oldId !== null))
     old = Object.keys(parsed).map(Number).find(same) ?? null;
   // A type change was confirmed for the selected task, not for a namesake with its own steps.
-  if (old !== null && old !== oldId && ((pick.composition_mode === "steps"
+  if (old !== null && old !== oldId && ((formValues.composition_mode === "steps"
     && parsed[old].subtasks?.length) || (parsed[old].composition_mode === "steps"
-    && (pick.composition_mode || pick.subtasks?.length))))
+    && (formValues.composition_mode || formValues.subtasks?.length))))
     return say(tr("planning.tasks.recordChanged"));
   const id = old ?? tables.addRecord({ name: final });
 
-
-  const prepared = SubtaskDrafts.prepare(pick, tables, final);
+  const prepared = SubtaskDrafts.prepare(formValues, tables, final);
 
   if (!prepared.valid) return void new Notice(prepared.problem);
-  const resultFields = taskContract.task(prepared.value);
+  const resultFields = old === null ? TaskContract.create(prepared.value)
+    : TaskContract.update(prepared.value, parsed[id]);
 
   if (!resultFields.valid) return void new Notice(resultFields.problem);
   const patch = {
-    ...old ? {} : { goal: null },
-    ...Task.editedFields(resultFields.value, parsed[id]), name: final,
-    ...pick.pool ? { pool: true } : {},
+    ...resultFields.value, name: final,
+    ...formValues.pool ? { pool: true } : {},
   };
 
   // The native editor can rename a new occurrence into a different definition.
@@ -59,16 +59,20 @@ function saveNew(tables, name, pick, result, oldId = null, onSaved, { inProject 
 
   if (plan?.rule) patch.recurrence_rule = plan.rule;
   const record = { ...parsed[id], ...patch };
-  const checked = taskContract.variants(record.variants ?? [], record.current_variant);
 
-  if (!checked.valid) return void new Notice(checked.problem);
+  if (!("variants" in prepared.value) && record.variants) {
+    const checked = TaskContract.variants(record.variants, record.current_variant);
+
+    if (!checked.valid) return void new Notice(checked.problem);
+  }
+
   const patches = { [id]: patch };
   const saved = () => {
     if (onSaved) onSaved(tables.changes.capture(isProjectTask));
     return id;
   };
 
-  if (pick.pool) return tables.saveRecords(patches) && saved();
+  if (formValues.pool) return tables.saveRecords(patches) && saved();
   let variant;
 
   try {
