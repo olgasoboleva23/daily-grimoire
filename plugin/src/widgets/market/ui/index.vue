@@ -1,8 +1,7 @@
 <!-- Celestial Market: the list by category, a round ✓ per item (the sparkle plays, then it's
      written as bought), what runs low soon, its purchase history and a link to supplies. 🗑 takes a
      line off unbought: shown on hover or focus on desktop, always available on touch. The first
-     click arms UiDeleteButton, the second removes it. One recipe shows its amount; several show
-     a ⚖ count with the recipe breakdown and total in its tooltip -->
+     click arms UiDeleteButton, the second removes it. Hover over ⚖ or tap for recipe amounts. -->
 <script setup>
 import { t } from "#/shared/i18n/index.js";
 import UiIcon from "#/shared/ui/UiIcon.vue";
@@ -16,7 +15,6 @@ import UiGroupHeader from "#/shared/ui/UiGroupHeader.vue";
 import { openHistory } from "#/shared/ui/Window/index.ts";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiDeleteButton from "#/shared/ui/UiDeleteButton/index.vue";
-import { vTip } from "#/shared/ui/tooltip.js";
 import {
   buyItem, Market, openEditItem, removeItem, useProductCatalogStore, useShoppingListStore,
 } from "#/entities/product/index.js";
@@ -91,19 +89,15 @@ watch(overview, ({ groups }) => {
           >
             <div class="ui-market__text ui-grow">
               {{ r.name }}
-              <span
-                v-if="r.needs?.length > 1"
-                v-tip="{
-                  text: r.needs.map(n => `• ${need(n)}`).join('\n'),
-                  footer: r.total && t('widgets.market.total', { total: r.total }),
-                }"
+              <UiButton
+                v-if="r.needs.length > 1 || r.needs[0]?.amount"
+                kind="text"
+                tip="tap"
+                :title="r.needs.length === 1 ? need(r.needs[0])
+                  : r.needs.map(n => `• ${need(n)}`).join('\n')"
+                :tip-footer="r.total && t('widgets.market.total', { total: r.total })"
                 class="ui-market__need"
-              >⚖{{ r.needs.length }}</span>
-              <span
-                v-else-if="r.needs?.[0]?.amount"
-                v-tip="need(r.needs[0])"
-                class="ui-market__need"
-              >{{ r.needs[0].amount }}</span>
+              >⚖{{ r.needs.length }}</UiButton>
             </div>
             <UiDeleteButton
               :title="t('widgets.market.remove')"

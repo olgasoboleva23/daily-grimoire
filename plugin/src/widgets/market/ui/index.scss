@@ -5,6 +5,7 @@
    flashes the sparkle star and slides the row away before it is saved.
 ───────────────────────────── */
 
+@use "context";
 @use "mixins" as *;
 
 .ui-market {
@@ -29,17 +30,15 @@
     font-size: $text-xl;
   }
 
-  /* the recipes' amount (or ⚖ and how many): muted, cut short; the whole in its tooltip */
   &__need {
-    display: inline-block;
-    max-width: 60%;
     margin-left: $space-s;
-    overflow: hidden;
-    vertical-align: bottom;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--text-muted);
-    font-size: $text-m;
+    vertical-align: middle;
+
+    #{context.$mobile} & {
+      min-width: $space-4xl * 2;
+      min-height: $space-4xl * 2;
+      margin-block: -$space-s;
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {

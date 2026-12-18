@@ -22,7 +22,7 @@ function labelIsClipped(el) {
 }
 
 const tip = (el, { value, arg, modifiers }) => {
-  const { text, footer, pink = modifiers.pink, placement = arg ?? "top" } =
+  const { text, footer, tap = false, pink = modifiers.pink, placement = arg ?? "top" } =
     typeof value === "object" && value ? value : { text: value };
 
   if (!text && !shadows.has(el)) return;
@@ -39,57 +39,92 @@ const tip = (el, { value, arg, modifiers }) => {
   const existing = shadows.get(el);
 
   if (existing) {
+    if (!text || (tap && (existing.text !== text || existing.footer !== footer))) existing.hide();
     Object.assign(existing, { text, footer, options });
-    if (!text) existing.hide();
     return;
   }
 
-  if (!footer && !modifiers.clipped && !el.getRootNode().host) return;
+  if (!tap && !footer && !modifiers.clipped && !el.getRootNode().host) return;
 
   // setTooltip delegates hover to body, where a shadow child is retargeted to its host.
-  const win = el.ownerDocument.defaultView;
+  const doc = el.ownerDocument;
+  const root = el.getRootNode();
+  const win = doc.defaultView;
   const state = { text, footer, options, timer: null, shown: null };
-  const hide = () => {
+  const hide = event => {
+    // A tap sends pointerleave before click, while the second tap should close the tip.
+    if (tap && event?.pointerType === "touch") return;
     win.clearTimeout(state.timer);
     state.shown?.remove();
     state.shown = null;
+    if (tap) {
+      doc.removeEventListener("pointerdown", outside, true);
+      root.removeEventListener("scroll", hide, true);
+    }
+  };
+
+  const outside = event => {
+    if (!event.composedPath().includes(el)) hide();
   };
 
   const hoverTarget = modifiers.clipped ? el.parentElement : el;
   const enter = modifiers.clipped ? "pointerover" : "pointerenter";
   const leave = modifiers.clipped ? "pointerout" : "pointerleave";
+  const display = () => {
+    if (!state.text || !el.isConnected) return;
+    if (modifiers.clipped && !labelIsClipped(el)) return;
+    let content = state.text;
+
+    if (state.footer) {
+      content = doc.createDocumentFragment();
+      const footerEl = doc.createElement("strong");
+      footerEl.textContent = state.footer;
+      content.append(state.text, footerEl);
+    }
+
+    displayTooltip(hoverTarget, content, {
+      ...state.options, classes: [...state.options.classes],
+    });
+    state.shown = doc.querySelector(".tooltip.ui-tooltip");
+  };
+
   const show = event => {
     if (modifiers.clipped && event.target.hasAttribute("aria-label")) return;
     if (event.pointerType === "touch") return;
     hide();
-    state.timer = win.setTimeout(() => {
-      if (!state.text || !el.isConnected) return;
-      if (modifiers.clipped && !labelIsClipped(el)) return;
+    state.timer = win.setTimeout(display, 100);
+  };
 
-      let content = state.text;
+  const toggle = () => {
+    const visible = state.shown?.isConnected;
 
-      if (state.footer) {
-        content = el.ownerDocument.createDocumentFragment();
-        const footerEl = el.ownerDocument.createElement("strong");
-        footerEl.textContent = state.footer;
-        content.append(state.text, footerEl);
-      }
+    hide();
+    if (visible) return;
+    display();
+    doc.addEventListener("pointerdown", outside, true);
+    root.addEventListener("scroll", hide, true);
+  };
 
-      displayTooltip(hoverTarget, content, {
-        ...state.options, classes: [...state.options.classes],
-      });
-      state.shown = el.ownerDocument.querySelector(".tooltip.ui-tooltip");
-    }, 100);
+  const dismiss = event => {
+    if (event.key === "Escape") hide();
   };
 
   hoverTarget.addEventListener(enter, show);
   hoverTarget.addEventListener(leave, hide);
-  hoverTarget.addEventListener("pointerdown", hide);
+  if (tap) {
+    el.addEventListener("click", toggle);
+    el.addEventListener("blur", hide);
+    el.addEventListener("keydown", dismiss);
+  } else hoverTarget.addEventListener("pointerdown", hide);
   shadows.set(el, Object.assign(state, { hide, dispose: () => {
     hide();
     hoverTarget.removeEventListener(enter, show);
     hoverTarget.removeEventListener(leave, hide);
-    hoverTarget.removeEventListener("pointerdown", hide);
+    if (tap) {
+      el.removeEventListener("click", toggle);
+      el.removeEventListener("blur", hide);
+      el.removeEventListener("keydown", dismiss);
+    } else hoverTarget.removeEventListener("pointerdown", hide);
     shadows.delete(el);
   } }));
 };

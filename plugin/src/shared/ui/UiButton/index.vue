@@ -13,13 +13,15 @@ defineProps({
   mirrored: { type: Boolean, default: false },   // the nav chevron the other way: "next"
   jump: { type: Boolean, default: false },
   title: { type: String, default: null },
-  tip: { type: String, default: "blue" },   // blue | pink | none (keep the accessible name)
+  tip: { type: String, default: "blue" },   // blue | pink | tap | none (keep the accessible name)
+  tipFooter: { type: String, default: null },
 });
 </script>
 
 <template>
   <button
-    v-tip="{ text: tip === 'none' ? null : title, pink: tip === 'pink' }"
+    v-tip="{ text: tip === 'none' ? null : title, pink: tip === 'pink',
+             tap: tip === 'tap', footer: tipFooter }"
     :class="[
       'ui-btn',
       `ui-btn--${kind}`,

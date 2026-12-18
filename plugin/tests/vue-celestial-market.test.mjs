@@ -108,7 +108,7 @@ test("🗑: armed by the first click, the second takes the line off unbought",
     assert.deepEqual((await readMarketRows()).list, { 2: LIST["2"] });
   });
 
-test("a row's amounts: one shows after the name, several show a ⚖ count with a recipe breakdown and total",
+test("the scales count recipe needs from the first amount, with a breakdown and a shared total",
   async () => {
     shoppingListStore.entries = {
       1: { item: "chicken thigh", done: null, needs: [
@@ -122,12 +122,35 @@ test("a row's amounts: one shows after the name, several show a ⚖ count with a
     const need = i => items[i].find(".ui-market__need");
 
     assert.equal(need(0).text(), "⚖2");
-    assert.equal(need(1).text(), "2 cups");
+    assert.equal(need(1).text(), "⚖1");
     assert.equal(need(2).exists(), false);
     assert.equal(need(3).exists(), false);
     assert.equal(need(0).attributes("aria-label"), "• Pilaf — 900 g\n• Soup — 400 g\nTotal: 1300 г");
     assert.equal(need(1).attributes("aria-label"), "Pilaf — 2 cups");
   });
+
+test("tap the scales to read a single amount or switch to a recipe breakdown", async t => {
+  shoppingListStore.entries = {
+    1: { item: 1, done: null, needs: [{ dish: "Pilaf", amount: "200 g" }] },
+    2: { item: 2, done: null, needs: [
+      { dish: "Pilaf", amount: "80 g" }, { dish: "Soup", amount: "100 g" }] },
+  };
+  const w = mount(MarketCard, { props: { today }, attachTo: document.body });
+  t.after(() => w.unmount());
+  const [rice, carrots] = w.findAll("button.ui-market__need");
+  const tip = () => document.body.querySelector(".tooltip.ui-tooltip");
+
+  await rice.trigger("click");
+  assert.equal(tip().textContent, "Pilaf — 200 g");
+  await rice.trigger("pointerleave", { pointerType: "touch" });
+  await rice.trigger("click");
+  assert.equal(tip(), null);
+  await carrots.trigger("pointerdown", { pointerType: "touch" });
+  await carrots.trigger("click");
+  assert.equal(tip().querySelector("strong").textContent, "Total: 180 г");
+  document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  assert.equal(tip(), null);
+});
 
 test("the hover total adds compatible ranges and keeps separate units and literal amounts", async () => {
   const amounts = ["1 кг", "100–150 г", "50–100 г", "2 шт", "по вкусу", "1 банка по 400 г"];
