@@ -178,7 +178,6 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       padding: $space-xs;
 
       &[data-time="evening"] .ui-cal__daytime-art {
-        right: $space-xl;
         width: $tap * 2.5;
         max-width: 45%;
       }
@@ -344,7 +343,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       pointer-events: none;
       mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
     }
-    &[data-time="evening"] &-art { right: $space-4xl; }
+    &[data-time="evening"] &-art { border-bottom-right-radius: inherit; }
     &-art-glow { fill: var(--ui-secondary-strong); opacity: 0.5; }
     &-art-moon { fill: var(--ui-emphasis-strong); }
     &-art-stars { fill: var(--ui-highlight); }
