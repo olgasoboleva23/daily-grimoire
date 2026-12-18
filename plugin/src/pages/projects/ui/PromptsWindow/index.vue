@@ -13,8 +13,10 @@ import { PROMPT_VARIABLES } from "../../lib/projects.js";
 import { savePrompts } from "../../scenario/savePrompts.js";
 
 const settingsStore = useSettingsStore();
-const start = tr("planning.projects.start"), final = tr("planning.projects.final");
-const startTab = `tab:${start}`, finalTab = `tab:${final}`;
+const tabs = computed(() => [
+  { key: "start", text: tr("planning.projects.start") },
+  { key: "final", text: tr("planning.projects.final") },
+]);
 
 const emit = defineEmits(["done"]);
 
@@ -34,18 +36,18 @@ const save = () => run(async () => {
   <UiWindow
     :title="tr('planning.projects.projectPrompts')"
     :submit="tr('common.actions.save')"
-    :tabs="[start, final]"
+    :tabs="tabs"
     :ready="ready"
     :busy="busy"
     @submit="save"
   >
-    <template #[startTab]>
+    <template #tab:start>
       <UiField :name="tr('planning.projects.start')">
         <UiFieldText v-model="v.promptStart" type="lines" />
       </UiField>
       <UiField :name="tr('planning.projects.variables')" :text="PROMPT_VARIABLES" />
     </template>
-    <template #[finalTab]>
+    <template #tab:final>
       <UiField :name="tr('planning.projects.final')">
         <UiFieldText v-model="v.promptFinal" type="lines" />
       </UiField>

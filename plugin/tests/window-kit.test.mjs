@@ -254,13 +254,14 @@ test("UiWindow: busy greys the button and Enter does nothing; no submit: no butt
 
 test("UiWindow: tabs on top, one pane shown, a hidden pane keeps what was typed",
   async () => {
-    const { el, v } = draw(`<UiWindow title="✦ Settings" submit="Save" :tabs="['Start', 'Final']">
-      <template #tab:Start><UiField name="Start"><UiFieldText v-model="v.start" /></UiField>
+    const { el, v } = draw(`<UiWindow title="✦ Settings" submit="Save" :tabs="v.tabs">
+      <template #tab:start><UiField name="Start"><UiFieldText v-model="v.start" /></UiField>
       </template>
-      <template #tab:Final><UiField name="Final"><UiFieldText v-model="v.final" /></UiField>
+      <template #tab:final><UiField name="Final"><UiFieldText v-model="v.final" /></UiField>
       </template>
       <UiField name="Shared"><UiFieldText v-model="v.shared" /></UiField>
-    </UiWindow>`, { start: "", final: "", shared: "" });
+    </UiWindow>`, { start: "", final: "", shared: "",
+      tabs: [{ key: "start", text: "Start" }, { key: "final", text: "Final" }] });
     const panes = () => [...el.querySelectorAll(".ui-window__pane")];
 
     assert.ok(el.querySelector(".ui-window__tabs > .ui-tabs"));
@@ -268,11 +269,20 @@ test("UiWindow: tabs on top, one pane shown, a hidden pane keeps what was typed"
     assert.equal(el.querySelector(".ui-tabs__tab--on").textContent, "Start");
     el.querySelector("input").value = "plan";
     el.querySelector("input").dispatchEvent(new Event("input"));
-    el.querySelector("[data-tab=Final]").click();
+    el.querySelector("[data-tab=final]").click();
     await vue.nextTick();
     assert.deepEqual(panes().map(p => p.hidden), [true, false]);
     assert.equal(el.querySelector("input").value, "plan");
     assert.equal(v.start, "plan");
+
+    const finalPane = panes()[1];
+
+    v.tabs = [{ key: "start", text: "Начало" }, { key: "final", text: "Итог" }];
+    await vue.nextTick();
+    assert.equal(el.querySelector(".ui-tabs__tab--on").textContent, "Итог");
+    assert.equal(panes()[1], finalPane);
+    assert.deepEqual(panes().map(p => p.hidden), [true, false]);
+    assert.equal(el.querySelector("input").value, "plan");
     // the fields without a tab sit under the panes, the button last
     assert.deepEqual([...el.children].map(c => c.className),
       ["ui-window__body", "ui-window__buttons"]);
@@ -282,7 +292,8 @@ test("UiWindow: tabs on top, one pane shown, a hidden pane keeps what was typed"
 
 test("UiWindow: the first shown text box has the focus; a textarea, a colour, a hidden pane never",
   () => {
-    const { el } = draw(`<UiWindow title="t" submit="OK" :tabs="['A', 'B']">
+    const { el } = draw(`<UiWindow title="t" submit="OK"
+      :tabs="[{ key: 'A', text: 'First' }, { key: 'B', text: 'Second' }]">
       <template #tab:A>
         <UiField name="On" toggle><input type="checkbox"></UiField>
         <UiField name="Notes"><UiFieldText type="lines" /></UiField>

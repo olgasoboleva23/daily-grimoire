@@ -132,7 +132,6 @@ planning:
     tomorrow: "Завтра"
     stages: "Этапы"
     tasks: "Задачи"
-    title: "Проекты"
     editProjectTitle: "✦ Редактировать проект"
     newProject: "✦ Новый проект"
     editProject: "Редактировать проект"

@@ -25,8 +25,7 @@ widgets:
     start: Start
     startHint: "YYYY-MM-DD (empty: today)"
     notesPlaceholder: Instructions from your doctor, how to take the medicine…
-    invalidRange: "days of «{name}»: can't read «{bad}» "
-    rangeExample: (like 1-30, 45-60, 70; up to {max})
+    invalidRange: "days of «{name}»: can't read «{bad}» (like 1-30, 45-60, 70; up to {max})"
   cycle:
     chooseBoundary: choose a cycle boundary and date
     duplicate: This date already has this mark
