@@ -1,6 +1,7 @@
 import "./stubs/dom.mjs";
 import { test, before, beforeEach, after, mock } from "node:test";
 import assert from "node:assert/strict";
+import * as sass from "sass";
 import { testDatabase } from "./stubs/database.mjs";
 import { DATABASE } from "#/shared/config/paths.js";
 import { database } from "#/shared/db/connection.js";
@@ -122,6 +123,30 @@ test("a running session keeps the screen awake: ▶ asks for the wake lock, ⏸ 
   w.unmount(); await saved();
   assert.equal(locks[2].released, true);
   delete navigator.wakeLock;
+});
+
+test("Winx shows the meditation duration and settings in full-strength text color", async t => {
+  const src = new URL("../src/", import.meta.url).pathname;
+  const style = document.head.appendChild(document.createElement("style"));
+  const tab = document.body.appendChild(document.createElement("div"));
+  tab.className = "ui-view";
+  tab.dataset.theme = "winx";
+  tab.style.setProperty("--ui-text", "#4a1f4a");
+  style.textContent = sass.compileString('@use "context" with ($shadow: true); @use "widgets/pomodoro/ui";',
+    { loadPaths: [src, src + "shared/styles"], quietDeps: true }).css;
+  const { w } = draw({ mini: false });
+  tab.append(w.element);
+  t.after(() => { w.unmount(); tab.remove(); style.remove(); });
+  await w.get('button[aria-label="Meditation"]').trigger("click");
+  await saved();
+  const duration = w.get(".ui-pomodoro__settings-info");
+  assert.equal(duration.text(), "10m");
+  assert.equal(getComputedStyle(duration.element).color, "#4a1f4a");
+  assert.equal(getComputedStyle(duration.element).opacity, "1");
+  for (const gear of w.findAll(".ui-pomodoro__gear")) {
+    assert.equal(getComputedStyle(gear.element).opacity, "1");
+    assert.equal(getComputedStyle(gear.get("svg").element).fill, "#4a1f4a");
+  }
 });
 
 test("🧘 switches to meditation: its own clock, no stars; at its end a bell, the clock stops, its minutes counted apart", async () => {
