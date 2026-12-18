@@ -1,5 +1,5 @@
 import { t } from "#/shared/i18n/index.js";
-import { Platform, Plugin } from "obsidian";
+import { Plugin } from "obsidian";
 import { UI_VIEW, UiView } from "./tab/view.ts";
 import { openUi, setApp } from "#/shared/host/index.js";
 import { cancelPendingTaskActions } from "#/entities/task/index.js";
@@ -39,21 +39,17 @@ export default class UiPlugin extends Plugin {
         await plugins.enablePlugin(this.manifest.id);
       },
     });
-    // the phone has no status bar: "✦ syncing" (the star spinning) at the top while Remotely Save
-    // syncs
-    if (Platform.isMobile) {
-      // hidden even before the styles load
-      const badge = document.body.createDiv({
-        cls: "ui-syncing", attr: { style: "display: none" },
-      });
-      badge.createSpan({ cls: "ui-syncing__star", text: "✦" });
-      badge.appendText(t("app.status.syncing"));
-      this.register(() => badge.remove());
-      const syncing = () => (this.app as any).plugins.plugins["remotely-save"]?.isSyncing;
-      this.registerInterval(window.setInterval(() => {
-        badge.style.display = syncing() ? "flex" : "none";
-      }, 500));
-    }
+    // Read Remotely Save's status without triggering a sync.
+    const badge = document.body.createDiv({
+      cls: "ui-syncing", attr: { style: "display: none" },
+    });
+    badge.createSpan({ cls: "ui-syncing__star", text: "✦" });
+    badge.appendText(t("app.status.syncing"));
+    this.register(() => badge.remove());
+    const syncing = () => (this.app as any).plugins.plugins["remotely-save"]?.isSyncing;
+    this.registerInterval(window.setInterval(() => {
+      badge.style.display = syncing() ? "flex" : "none";
+    }, 500));
 
     // desktop: today's reminders; a click opens the calendar in the app tab
     useNotify(this, () => openUi("calendar"));

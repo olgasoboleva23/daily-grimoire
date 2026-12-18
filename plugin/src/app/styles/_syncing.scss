@@ -2,9 +2,10 @@
 
 @keyframes ui-spin { to { transform: rotate(360deg); } }   /* the ✦ pills and the syncing badge */
 
-/* the phone: "✦ syncing" at the top while Remotely Save syncs, the star spinning (src/app/main.ts) */
+/* "✦ syncing" at the top while Remotely Save syncs, the star spinning (src/app/main.ts) */
 .ui-syncing {
   position: fixed;
+  pointer-events: none;
   z-index: var(--layer-notice);
   top: calc(env(safe-area-inset-top) + #{$space-xs});
   left: 50%;
