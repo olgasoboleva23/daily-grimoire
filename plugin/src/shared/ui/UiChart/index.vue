@@ -1,12 +1,14 @@
 <!-- a chart by the Charts plugin (window.renderChart), block ui-chart: drawn again when its
-     config changes, destroyed with it; never wider than its place (index.scss) -->
+     config or theme changes, destroyed with it; never wider than its place (index.scss) -->
 <script setup>
+import { useSettingsStore } from "#/shared/config/index.js";
 import { useDashboardLoad } from "#/shared/lib/useDashboardLoad.js";
 import { onBeforeUnmount, onMounted, ref, watch } from "vue";
 
 const props = defineProps({ config: { type: Object, default: null } });   // null: no chart
 const box = ref(null), hasWidth = ref(false);
 const loading = useDashboardLoad();
+const settingsStore = useSettingsStore();
 let chart = null, runs = 0, observer;
 
 async function draw() {
@@ -47,7 +49,7 @@ onMounted(() => {
   observer.observe(el);
   measure();
 });
-watch([() => props.config, hasWidth], draw, { flush: "post" });
+watch([() => props.config, () => settingsStore.theme, hasWidth], draw, { flush: "post" });
 onBeforeUnmount(() => {
   observer?.disconnect();
   runs = -1;

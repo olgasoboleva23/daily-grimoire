@@ -42,6 +42,11 @@ test("Life Areas totals four weeks through the selected date and reads the appli
     await nextTick();
     assert.equal(w.get(".ui-areas__caption").text(), "last 4 weeks");
     assert.equal(chart.data.datasets[0].data[chart.data.labels.indexOf("Vitality")], 20);
+    const canvas = w.get("canvas").element;
+    canvas.style.setProperty("--ui-chart-grid", "#65575c6b");
+    const radar = chart.options.scales.r;
+    assert.equal(radar.grid.color({ chart: { canvas } }), "#65575c6b");
+    assert.equal(radar.angleLines.color({ chart: { canvas } }), "#65575c6b");
     pink = "#123456";
     applyConfig({ theme: "gothic" });
     await nextTick();

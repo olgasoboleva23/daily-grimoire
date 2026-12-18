@@ -9,7 +9,7 @@ import * as sass from "sass";
 import postcss from "postcss";
 import { SettingsContract, useSettingsStore, applyConfig, THEMES, DATABASE, saveConfig, THEME_IMAGES } from "#/shared/config/index.js";
 import { useTheme } from "#/app/theme.js";
-import { chartColor } from "#/shared/lib/chart.js";
+import { chartColor, chartScale } from "#/shared/lib/chart.js";
 
 const settingsStore = useSettingsStore();
 
@@ -94,6 +94,19 @@ test("two charts resolve a palette token on their own canvas", t => {
   const pink = chartColor("--ui-accent", 0.3);
   assert.equal(pink({ chart: first }), "rgba(244, 166, 200, 0.3)");
   assert.equal(pink({ chart: second }), "rgba(163, 32, 31, 0.3)");
+});
+
+test("Dragon Age 2 draws the weight grid and axes at distinct theme opacities", t => {
+  const canvas = document.body.appendChild(document.createElement("canvas"));
+  t.after(() => canvas.remove());
+  const themes = postcss.parse(sass.compile(new URL("../src/shared/styles/_themes.scss", import.meta.url).pathname).css);
+  const palette = themes.nodes.find(r => r.selector?.startsWith("body.ui-theme-da2 "));
+  palette.walkDecls(d => canvas.style.setProperty(d.prop, d.value));
+  const context = { chart: { canvas } };
+  const scale = chartScale();
+  assert.equal(scale.grid.color(context), "#65575c6b");
+  assert.equal(scale.grid.borderColor(context), "#65575c99");
+  assert.equal(scale.ticks.color(context), "rgba(48, 39, 43, 1)");
 });
 
 test("theme XP names follow the same custom thresholds and survive settings round trips", () => {

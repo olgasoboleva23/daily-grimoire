@@ -26,6 +26,7 @@ export class LifeAreaReport {
 
   get chart() {
     const scores = this.scores;
+    const scale = chartScale();
 
     return {
       type: "radar",
@@ -36,8 +37,8 @@ export class LifeAreaReport {
       }] },
       options: {
         plugins: { legend: { display: false } },
-        scales: { r: { ...chartScale(),
-          angleLines: { color: chartColor("--ui-chart-grid", 0.1) },
+        scales: { r: { ...scale,
+          angleLines: { color: scale.grid.color },
           pointLabels: { color: chartColor("--ui-chart-text") },
         } },
       },

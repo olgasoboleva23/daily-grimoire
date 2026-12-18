@@ -1,3 +1,4 @@
+@use "context";
 @use "mixins" as *;
 /* ============================================
  * WINX THEME — Pomodoro Widget (block ui-pomodoro)
@@ -296,6 +297,21 @@
   }
   &__time &__level { font-size: 1.35em; }
 }
+#{context.theme("winx")} .ui-pomodoro {
+  &__settings-info, &__session, &__mini-mode {
+    color: var(--ui-text);
+    opacity: 1;
+  }
+
+  &__gear {
+    opacity: 1;
+    border-color: var(--ui-primary-strong);
+    svg { fill: var(--ui-text); }
+  }
+
+  &__level { color: var(--ui-primary-strong); }
+}
+
 @keyframes pomodoro-level { to { transform: scaleY(.3); } }
 @media (prefers-reduced-motion: reduce) { .ui-pomodoro__level.is-playing i { animation: none; } }
 
