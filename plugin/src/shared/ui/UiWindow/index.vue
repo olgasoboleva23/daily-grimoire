@@ -1,5 +1,5 @@
 <!-- The shell for windows opened through shared/ui/Window/index.ts:
-     the frame's title, the tabs (UiTabs) with a pane each (#tab:<name>; all mounted, the hidden
+     the frame's title, the tabs (UiTabs) with a pane each (#tab:<key>; all mounted, the hidden
      ones keep their values), the fields without a tab (default slot), then the button (#footer:
      something next to it; no `submit`: no button row, the viewers). The button and the frame's
      Enter emit `submit` only when `ready` and not `busy` (greyed out otherwise). The first shown
@@ -26,7 +26,7 @@ watchEffect(() => frame.setTitle(props.title));
 if (props.frameClass) frame.addClass(props.frameClass);
 frame.onEnter(send);
 
-const picked = ref(props.tabs[0]);
+const picked = ref(props.tabs[0]?.key);
 // a text box offers itself as it mounts (the window's order): the first one shown keeps the focus
 let focused = false;
 
@@ -40,15 +40,15 @@ provide("focusFirst", el => {
 <template>
   <div class="ui-window__body">
     <div v-if="tabs.length" class="ui-window__tabs">
-      <UiTabs v-model="picked" :tabs="tabs.map(t => ({ key: t, text: t }))" />
+      <UiTabs v-model="picked" :tabs="tabs" />
     </div>
     <div
-      v-for="t in tabs"
-      :key="t"
+      v-for="tab in tabs"
+      :key="tab.key"
       class="ui-window__pane"
-      :hidden="t !== picked"
+      :hidden="tab.key !== picked"
     >
-      <slot :name="`tab:${t}`" />
+      <slot :name="`tab:${tab.key}`" />
     </div>
     <slot />
   </div>

@@ -360,7 +360,7 @@ test("⚙ Settings saves recipe tabs by key and name, including an empty list", 
   try {
     const saving = openSettings();
     const w = await windows.next();
-    await w.wrapper.get('button[data-tab="Recipes"]').trigger("click");
+    await w.wrapper.get('button[data-tab="recipes"]').trigger("click");
     const pane = w.wrapper.get(".ui-window__pane:not([hidden])");
     assert.equal(pane.get(".setting-item-name").text(), "Dish types");
     assert.deepEqual(pane.findAll(".ui-field-text__input").map(i => i.element.value), ["main", "Mains"]);
@@ -376,7 +376,7 @@ test("⚙ Settings saves recipe tabs by key and name, including an empty list", 
     ]);
     const savingEmpty = openSettings();
     const empty = await windows.next();
-    await empty.wrapper.get('button[data-tab="Recipes"]').trigger("click");
+    await empty.wrapper.get('button[data-tab="recipes"]').trigger("click");
     await empty.wrapper.get('.ui-window__pane:not([hidden]) button[title="Remove"]')
       .trigger("click");
     await empty.submit();

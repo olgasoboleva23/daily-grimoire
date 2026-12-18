@@ -17,10 +17,13 @@ const settingsStore = useSettingsStore();
 const props = defineProps({ values: { type: Object, required: true } });
 const emit = defineEmits(["done"]);
 const v = reactive(cloneDeep(props.values));
-const tabs = [t("app.settings.appearance"), t("app.settings.difficulties"), t("app.settings.areas"),
-  t("app.settings.xp"), t("food.recipes")];
-const [appearanceSlot, difficultySlot, areaSlot, xpSlot, recipesSlot] =
-  tabs.map(tab => `tab:${tab}`);
+const tabs = computed(() => [
+  { key: "appearance", text: t("app.settings.appearance") },
+  { key: "difficulties", text: t("app.settings.difficulties") },
+  { key: "areas", text: t("app.settings.areas") },
+  { key: "xp", text: t("app.settings.xp") },
+  { key: "recipes", text: t("food.recipes") },
+]);
 const difficulties = [
   { key: "label", name: t("common.fields.difficulty") },
   { key: "xp", name: t("app.settings.xpPoints"), wide: true },
@@ -64,12 +67,12 @@ const save = () => run(() => saveSettings(v));
     :busy="busy"
     @submit="save"
   >
-    <template #[appearanceSlot]>
+    <template #tab:appearance>
       <UiField :name="t('app.settings.theme')">
         <UiFieldChoice v-model="v.theme" :choices="THEMES" />
       </UiField>
     </template>
-    <template #[difficultySlot]>
+    <template #tab:difficulties>
       <UiFieldList v-model="v.difficulties" :columns="difficulties" fixed>
         <template #label="{ group }">
           <span class="ui-field__label">{{ group.label }}</span>
@@ -91,7 +94,7 @@ const save = () => run(() => saveSettings(v));
         </template>
       </UiFieldList>
     </template>
-    <template #[areaSlot]>
+    <template #tab:areas>
       <UiFieldList v-model="v.areas" :columns="areas">
         <template #key="{ group }">
           <UiFieldText v-model="group.key" placeholder="body" />
@@ -113,12 +116,12 @@ const save = () => run(() => saveSettings(v));
         </template>
       </UiFieldList>
     </template>
-    <template #[xpSlot]>
+    <template #tab:xp>
       <UiField v-for="field in numbers" :key="field.key" :name="field.name">
         <UiFieldText v-model="v[field.key]" type="number" :placeholder="field.placeholder" />
       </UiField>
     </template>
-    <template #[recipesSlot]>
+    <template #tab:recipes>
       <UiFieldList
         v-model="v.dishTypes"
         :name="t('app.settings.dishTypes')"
