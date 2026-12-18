@@ -408,6 +408,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
     color: var(--ui-text);
 
     &:last-child { border-bottom: none; }
+    &[draggable="true"] > .ui-cal__grip { cursor: inherit; }
     &[draggable="true"]:hover { background: fade(var(--ui-surface), 35%); border-radius: 8px; }
     &--skipped, &--overdue {
       color: fade(var(--ui-text), 72%);
