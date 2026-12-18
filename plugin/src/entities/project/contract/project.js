@@ -18,6 +18,7 @@ export class ProjectContract {
     if (!result.valid) return result;
     const { showInCalendar, ...fields } = result.value;
 
+    if (fields.notes !== undefined && !fields.notes.trim()) fields.notes = "";
     if (showInCalendar !== undefined) fields.is_shown_in_calendar = showInCalendar;
     return ok(fields);
   }

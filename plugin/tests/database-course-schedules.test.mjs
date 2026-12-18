@@ -38,20 +38,20 @@ test("SQLite checks medicine schedules, dates, overlaps and historical marks", a
   });
 });
 
-test("course notes have one owner, one per day and one general note, isolated from projects", async t => {
+test("each course has one general note and one per date, isolated from project notes", async t => {
   await testDatabase(t);
   await database.write(db => {
     db.run("INSERT INTO medication_courses(start) VALUES ('2026-12-16')");
-    const note = (owner, target, date) => db.run(`INSERT INTO notes
-      (owner_kind,owner_id,target_kind,target_id,date,text) VALUES ('course',?,'course',?,?,'a')`,
-    [owner, target, date]);
-    note(1, 1, null);
-    note(1, 1, "2026-12-16");
-    assert.throws(() => note(1, 1, null), /UNIQUE/);
-    assert.throws(() => note(1, 1, "2026-12-16"), /UNIQUE/);
-    assert.throws(() => note(2, 2, null), /invalid course/);
-    assert.throws(() => db.run("UPDATE notes SET owner_id=2"), /invalid course/);
-    db.run(`INSERT INTO notes(target_kind,target_id,text) VALUES ('project',1,'project');
+    const note = (id, date) => db.run(`INSERT INTO notes
+      (target_kind,target_id,date,text) VALUES ('course',?,?,'a')`, [id, date]);
+    note(1, null);
+    note(1, "2026-12-16");
+    assert.throws(() => note(1, null), /UNIQUE/);
+    assert.throws(() => note(1, "2026-12-16"), /UNIQUE/);
+    assert.throws(() => note(2, null), /invalid course/);
+    assert.throws(() => db.run("UPDATE notes SET target_id=2"), /invalid course/);
+    db.run(`INSERT INTO projects(name,position) VALUES ('Garden',0);
+      INSERT INTO notes(target_kind,target_id,text) VALUES ('project',1,'project');
       DELETE FROM medication_courses`);
     assert.deepEqual(db.exec("SELECT text FROM notes")[0].values, [["project"]]);
     return true;

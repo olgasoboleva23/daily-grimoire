@@ -2,7 +2,7 @@
 import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ProjectJournalContract } from "../contract/journal.js";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { notes } from "#/shared/db/tables.js";
 import { Note } from "#/entities/note/index.js";
 
@@ -16,29 +16,33 @@ export class JournalOperations extends RecordOperations {
 
   static #noteFields({ owner_kind, owner_id, target_kind, target_id, ...fields }) {
     return { ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value !== null)),
-      owner: owner_id === null ? null : { kind: owner_kind, id: owner_id },
+      owner: { kind: owner_kind, id: owner_id },
       target: { kind: target_kind, id: target_id } };
   }
 
   static index() {
     return Note.read(() => Note.select()
-      .where(ne(notes.target_kind, "course")).orderBy(notes.id).all()
+      .where(eq(notes.owner_kind, "project")).orderBy(notes.id).all()
       .map(JournalOperations.#noteFields));
   }
 
-  addNote = async ({ owner = null, target, title = "", text = "", link = "",
+  addNote = async ({ owner, target, title = "", text = "", link = "",
     at = window.moment().format("YYYY-MM-DDTHH:mm") }) => {
     const result = ProjectJournalContract.create({ owner, target, title, text, link, at });
 
     return this.apply(result, ({ owner, target, ...fields }) =>
       Note.transaction(() => Note.insert().values({ ...fields,
-        owner_kind: owner?.kind, owner_id: owner?.id,
+        owner_kind: owner.kind, owner_id: owner.id,
         target_kind: target.kind, target_id: target.id,
-      }).returning({ id: notes.id }).get().id), null);
+      }).returning({ id: notes.id }).get().id).catch(error => {
+        if ((error.cause ?? error).message !== "invalid project note") throw error;
+        this.say(this.changedRecordMessage);
+        return null;
+      }), null);
   };
 
   editNote = (id, fields, before) => Note.transaction(() => {
-    const current = Note.select().where(and(eq(notes.id, id), ne(notes.target_kind, "course")))
+    const current = Note.select().where(and(eq(notes.id, id), eq(notes.owner_kind, "project")))
       .get();
     const check = this.checkRecord(current,
       () => ProjectJournalContract.update(fields), { before });
@@ -48,16 +52,8 @@ export class JournalOperations extends RecordOperations {
   });
 
   removeNote = id => Note.transaction(() => !!Note.delete()
-    .where(and(eq(notes.id, id), ne(notes.target_kind, "course")))
+    .where(and(eq(notes.id, id), eq(notes.owner_kind, "project")))
     .returning({ id: notes.id }).get() || this.say(this.missingRecordMessage));
-
-  removeOwned = (id) => Note.delete()
-    .where(and(eq(notes.owner_kind, "project"), eq(notes.owner_id, id))).run();
-
-  retarget = (stage, project) => Note.updateTable()
-    .set({ target_kind: "project", target_id: project })
-    .where(and(eq(notes.target_kind, "stage"), eq(notes.target_id, stage))).run();
 }
 
-export const { addNote, editNote, removeNote, removeOwned, retarget } =
-  new JournalOperations();
+export const { addNote, editNote, removeNote } = new JournalOperations();

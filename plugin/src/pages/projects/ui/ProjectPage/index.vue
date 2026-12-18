@@ -62,11 +62,12 @@ function statusMenu(e) {
 }
 
 async function edit({ key: field, name }) {
-  const project = state.open;  // kept before the window: the page may be gone when it answers
+  const project = page.value.p;  // keep the note ID seen when the editor opened
   const text = await askValue({ title: `✦ ${name}`, name, type: "lines",
-    value: page.value.p[field] ?? "", submit: tr("common.actions.save") });
+    value: project[field] ?? "", submit: tr("common.actions.save") });
 
-  if (text !== null) await saveProject(project, { [field]: text });
+  if (text !== null)
+    await saveProject(project.id, { [field]: text }, field === "notes" ? project : undefined);
 }
 
 const newLink = () => openWindow(LinkWindow, { project: page.value.key });

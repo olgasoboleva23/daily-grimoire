@@ -228,7 +228,9 @@ test("a journal edit refreshes its store alone, preserving the last valid entrie
   const { useNoteStore } = await import("#/pages/projects/index.js");
   const noteStore = useNoteStore();
   const { plugin } = await testDatabase(t);
-  const entry = { title: "Seeds", owner: null, target: { kind: "project", id: 1 } };
+  await seedProjects({ 1: { name: "Garden" } });
+  const project = { kind: "project", id: 1 };
+  const entry = { title: "Seeds", owner: project, target: project, at: "2026-12-18T09:00" };
   const tasks = taskStore.occurrences, projects = projectStore.projects;
   await seedProjectNotes({ 1: entry });
   assert.deepEqual(noteStore.notes.get(1), { id: 1, ...entry });

@@ -1,7 +1,7 @@
 import { activeLines, seedTasks } from "./stubs/task-data.mjs";
 import { allProjects, seedProjectNotes } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { JournalOperations } from "#/pages/projects/operation/journal.js";
+import { addNote, JournalOperations, removeNote } from "#/pages/projects/operation/journal.js";
 // Project writes with an in-memory vault and made-up projects, tasks and covers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -317,14 +317,15 @@ test("stage deletion retargets journal entries; project deletion checks ownershi
   assert.equal((await allProjects())[2].stages[0].id, 2);
   const owner = { kind: "project", id: 1 };
   const target = { kind: "task", id: 1 };
-  const other = { owner: { kind: "project", id: 2 }, target, text: "Another project" };
-  const independent = { owner: null, target, text: "Independent" };
-  await seedProjectNotes({ 1: { owner, target: { kind: "stage", id: 1 }, text: "Stage" },
-    2: { owner, target, text: "Task" }, 3: other, 4: independent });
+  await seedTasks({ 1: { name: "Shared" } });
+  const at = "2026-12-18T10:00";
+  const other = { owner: { kind: "project", id: 2 }, target, text: "Another project", at };
+  await seedProjectNotes({ 1: { owner, target: { kind: "stage", id: 1 }, text: "Stage", at },
+    2: { owner, target, text: "Task", at }, 3: other });
   assert.equal(await deleteStage(1, await readStage(1, { id: 1, name: "Work" }), {}), true);
   assert.deepEqual((await JournalOperations.index())[0].target, owner);
   await deleteProject(1, await readProject(1));
-  assert.deepEqual((await JournalOperations.index()), [{ id: 3, ...other }, { id: 4, ...independent }]);
+  assert.deepEqual((await JournalOperations.index()), [{ id: 3, ...other }]);
 });
 
 test("renameStage updates the stage matching its ID and original name", async t => {
@@ -392,4 +393,27 @@ test("Undo preserves a newer link to the same task on the same stage", async t =
   await addTaskToStage(project, stage, 7);
   assert.equal(await undoOriginal(false), false);
   assert.deepEqual((await readStage(project, stage)).tasks, [7]);
+});
+
+test("a project's memo and journal share a target but keep separate IDs and lifetimes", async t => {
+  await testDatabase(t);
+  const id = await createProject({ name: "Garden" });
+  const target = { kind: "project", id };
+  const log = await addNote({ owner: target, target, text: "Planted", at: "2026-12-16T10:00" });
+  await saveProject(id, { notes: "Plan" });
+  const before = await readProject(id);
+
+  assert.equal(before.notes, "Plan");
+  assert.ok(before.noteId && before.noteId !== log);
+  assert.equal(await removeNote(before.noteId), false);
+  assert.equal(await saveProject(id, { notes: "New plan" }, before), true);
+  assert.equal((await readProject(id)).noteId, before.noteId);
+  await saveProject(id, { notes: "" });
+  assert.equal((await readProject(id)).notes, "");
+  await saveProject(id, { notes: "Replacement" });
+  assert.equal(await saveProject(id, { notes: "Old editor" }, before), false);
+  assert.equal((await readProject(id)).notes, "Replacement");
+  assert.deepEqual((await JournalOperations.index()).map(row => row.id), [log]);
+  await deleteProject(id, await readProject(id));
+  assert.deepEqual(await JournalOperations.index(), []);
 });

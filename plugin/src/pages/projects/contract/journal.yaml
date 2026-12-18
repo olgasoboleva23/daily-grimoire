@@ -27,7 +27,7 @@ definitions:
       link: *text
       at: *text
       owner:
-        type: [object, 'null']
+        type: object
         required: &referenceKeys [kind, id]
         additionalProperties: false
         properties: &referenceFields

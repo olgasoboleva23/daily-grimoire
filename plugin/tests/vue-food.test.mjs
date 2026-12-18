@@ -98,12 +98,12 @@ test("the food page: ‹ › step a week; × takes an eaten one off; a note type
   assert.match(w.find(".ui-food__week").text(), /Oct 26 – Nov 1/);
   await w.find(".ui-food__next").trigger("click"); await tick();
   await w.findAll(".ui-table__row")[0].findAll(".ui-food__off")[1].trigger("click"); await tick();
-  assert.deepEqual(await day("2026-11-02"), { id: 1, eaten: [productMeal(1, 1), dishMeal(1, 3)], note: "сыпь" });
+  assert.deepEqual(await day("2026-11-02"), { id: 1, eaten: [productMeal(1, 1), dishMeal(1, 3)], note: "сыпь", noteId: 1 });
   const input = w.findAll(".ui-table__row")[1].find(".ui-food__note textarea");
 
   input.element.value = "ок";
   await input.trigger("change"); await tick();
-  assert.deepEqual(await day("2026-11-03"), { id: 2, eaten: [], note: "ок" });
+  assert.deepEqual(await day("2026-11-03"), { id: 2, eaten: [], note: "ок", noteId: 2 });
 });
 
 test("loadFood: the foods, marks and medication courses", async t => {
@@ -190,7 +190,7 @@ test("logEaten appends a serving and keeps the day's note", async t => {
 
   await logEaten(date, productMeal(1));
   assert.deepEqual((await readLog(date, date))[date], {
-    id: 1, eaten: [...LOG[date].eaten, productMeal(1, 4)], note: LOG[date].note,
+    id: 1, eaten: [...LOG[date].eaten, productMeal(1, 4)], note: LOG[date].note, noteId: 1,
   });
 });
 

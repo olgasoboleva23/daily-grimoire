@@ -7,7 +7,7 @@ import { parseRanges } from "#/shared/lib/ranges.js";
 import {
   medication_courses, course_medicines, course_schedules, course_doses, notes,
 } from "#/shared/db/index.js";
-import { Note } from "#/entities/note/@x/course.js";
+import { Note, NoteOperations } from "#/entities/note/@x/course.js";
 import { CourseContract } from "../contract/course.js";
 import { Course } from "../model/course.js";
 import { CourseMedicine, TIME_KEYS } from "../model/courseMedicine.js";
@@ -70,7 +70,8 @@ export class CourseOperations extends RecordOperations {
       for (const dose of doses) courses.get(byId.get(dose.medicine_id).course_id).doses.push(dose);
     }
 
-    const courseNotes = Note.select().where(and(eq(notes.target_kind, "course"),
+    const courseNotes = Note.select().where(and(
+      isNull(notes.owner_id), eq(notes.target_kind, "course"),
       id == null ? undefined : eq(notes.target_id, id))).all();
 
     for (const note of courseNotes) {
@@ -227,21 +228,9 @@ export class CourseOperations extends RecordOperations {
     }));
 
   #writeNote(courseId, date, text, id = null) {
-    const columns = { id: notes.id, note: notes.text };
-
-    if (id == null) {
-      if (!text) return true;
-      return Note.insert().values({ owner_kind: "course", owner_id: courseId,
-        target_kind: "course", target_id: courseId, date, text })
-        .onConflictDoNothing().returning(columns).get()
-        || this.say(t("widgets.course.noteChanged"));
-    }
-
-    const query = text ? Note.updateTable().set({ text }) : Note.delete();
-
-    return query.where(and(eq(notes.id, id), eq(notes.target_kind, "course"),
-      eq(notes.target_id, courseId), date == null ? isNull(notes.date) : eq(notes.date, date)))
-      .returning(columns).get() || this.say(t("widgets.course.noteChanged"));
+    return NoteOperations.saveMemo({
+      target: { kind: "course", id: courseId }, date, text, noteId: id,
+    }) || this.say(t("widgets.course.noteChanged"));
   }
 
   setDayNote = (courseId, date, text, noteId = null) => Course.transaction(() => {

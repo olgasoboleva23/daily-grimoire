@@ -20,7 +20,7 @@ test("journal ownership survives a missing target and distinguishes shared tasks
 test("empty notes and missing links do not create a journal", async () => {
   const { files } = vault();
   const target = { kind: "project", id: 1 };
-  assert.equal(await addNote({ target, at: "2026-11-20T09:00" }), null);
-  assert.equal(await addNote({ target, at: "2026-11-20T09:00", link: "missing.md" }), null);
+  assert.equal(await addNote({ owner: target, target, at: "2026-11-20T09:00" }), null);
+  assert.equal(await addNote({ owner: target, target, at: "2026-11-20T09:00", link: "missing.md" }), null);
   assert.equal(Object.keys(files).length, 0);
 });

@@ -60,8 +60,7 @@ const dishes = sqliteTable("dishes", {
 });
 const food_days = sqliteTable("food_days", {
   id: integer().primaryKey(),
-  date: text().notNull(),
-  note: text().default("").notNull()
+  date: text().notNull()
 });
 const food_marks = sqliteTable("food_marks", {
   id: integer().primaryKey(),
@@ -183,7 +182,6 @@ const projects = sqliteTable("projects", {
   description: text(),
   cover: text(),
   result: text(),
-  notes: text(),
   is_shown_in_calendar: integer({ mode: "boolean" })
 });
 const reward_purchases = sqliteTable("reward_purchases", {

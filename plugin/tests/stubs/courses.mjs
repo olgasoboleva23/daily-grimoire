@@ -48,7 +48,7 @@ export function seedCourses(records) {
         if (mark) CourseDose.update(dose.id, { mark });
       }
       for (const [date, text] of Object.entries(dayNotes ?? {}))
-        Note.insert().values({ owner_kind: "course", owner_id: id, target_kind: "course",
+        Note.insert().values({ target_kind: "course",
           target_id: id, date, text }).run();
     }
     return true;

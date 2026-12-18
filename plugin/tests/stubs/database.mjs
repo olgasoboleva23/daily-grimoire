@@ -33,8 +33,9 @@ export async function testDatabase(t, fixture = vault()) {
 export async function seedFood(days) {
   await database.write(db => {
     for (const [date, { eaten = [], note = "" }] of Object.entries(days)) {
-      db.run("INSERT INTO food_days(date,note) VALUES (?, ?)", [date, note]);
+      db.run("INSERT INTO food_days(date) VALUES (?)", [date]);
       const dayId = db.exec("SELECT last_insert_rowid()")[0].values[0][0];
+      if (note) db.run("INSERT INTO notes(target_kind,target_id,text) VALUES ('food_day',?,?)", [dayId, note]);
       eaten.forEach(({ kind, id }, i) => {
         db.run("INSERT INTO food_meals(food_day_id,position,product_id,dish_id) VALUES (?, ?, ?, ?)",
           [dayId, i, kind === "product" ? id : null, kind === "dish" ? id : null]);
