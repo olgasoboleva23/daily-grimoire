@@ -20,7 +20,7 @@ defineProps({ time: { type: String, required: true } });
         ry="33"
         class="ui-cal__daytime-art-glow"
       />
-      <g transform="translate(-23 2)">
+      <g transform="translate(-50 2)">
         <path
           class="ui-cal__daytime-art-moon"
           d="M84 13a23 23 0 1 0 24 33A21 21 0 0 1 84 13Z"

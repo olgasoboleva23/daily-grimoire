@@ -641,7 +641,7 @@ async function menu(root) {
   return Platform.isMobile ? root.closest("[data-v-app]").querySelector('[role="dialog"][aria-label="Task actions"]') : root;
 }
 
-test("phone handle sorts visible roots, moves to an empty time and cancels without saving", async t => {
+test("phone: task text scrolls, the handle reorders roots, changes time or cancels", async t => {
   phone(t);
   const dated = text => task(" ", `${text} [due:: ${TODAY}]`);
   const tasks = [dated("#area/body First"), dated("#area/mind Hidden"),
@@ -653,13 +653,21 @@ test("phone handle sorts visible roots, moves to an empty time and cancels witho
   const first = row(el, "First");
   const grip = first.querySelector(".ui-cal__grip");
   let captured;
-  first.setPointerCapture = id => { captured = id; };
-  first.hasPointerCapture = id => id === captured;
-  first.releasePointerCapture = () => { captured = null; };
-  const drag = async (y, event = "pointerup", source = grip) => {
-    const pointer = { pointerId: 1, button: 0, isPrimary: true, clientX: 15 };
-    fire(source, "pointerdown", { ...pointer, clientY: 260 });
-    fire(first, "pointermove", { ...pointer, clientY: y });
+  grip.setPointerCapture = id => { captured = id; };
+  grip.hasPointerCapture = id => id === captured;
+  grip.releasePointerCapture = () => { captured = null; };
+  const pointer = { pointerId: 1, button: 0, isPrimary: true, clientX: 15 };
+  const content = first.querySelector(".ui-task__content");
+
+  fire(content, "pointerdown", { ...pointer, clientY: 260 });
+  fire(content, "pointermove", { ...pointer, clientY: 120 });
+  await vue.nextTick();
+  assert.ok(!el.querySelector(".ui-cal__task--moving"));
+  fire(content, "pointerup", { ...pointer, clientY: 120 });
+
+  const drag = async (y, event = "pointerup") => {
+    fire(grip.querySelector("circle"), "pointerdown", { ...pointer, clientY: 260 });
+    fire(grip, "pointermove", { ...pointer, clientY: y });
     await vue.nextTick();
     const groups = [...el.querySelectorAll(".ui-cal__daytime")];
     assert.deepEqual(groups.map(g => g.dataset.time), ["morning", "day", "evening", "any"]);
@@ -667,12 +675,12 @@ test("phone handle sorts visible roots, moves to an empty time and cancels witho
       g.getBoundingClientRect = () => ({ left: 0, right: 320, top: i * 80, bottom: i * 80 + 80 });
     });
     row(el, "Last").getBoundingClientRect = () => ({ top: 280, height: 40 });
-    fire(first, event, { ...pointer, clientY: y });
+    fire(grip, event, { ...pointer, clientY: y });
     await vue.nextTick();
   };
   await drag(305);
   await drag(120, "pointercancel");
-  await drag(120, "pointerup", first.querySelector(".ui-task__content"));
+  await drag(120);
   assert.deepEqual(moved, [
     ["First", "Last", true, TODAY, "any"],
     ["First", undefined, false, TODAY, "day"],

@@ -178,7 +178,6 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       padding: $space-xs;
 
       &[data-time="evening"] .ui-cal__daytime-art {
-        right: $space-xl;
         width: $tap * 2.5;
         max-width: 45%;
       }
@@ -188,13 +187,12 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       display: flex;
       gap: 0;
       min-height: $tap;
-      touch-action: none;
       padding-block: $space-2xs;
       border-bottom: 0;
       border-radius: 0 $radius-m $radius-m 0;
       background: linear-gradient(90deg, alpha(--ui-surface, 78%), alpha(--ui-surface, 28%));
       &:not(:last-child) { margin-bottom: $space-2xs; }
-      > .ui-cal__grip { height: $tap; }
+      > .ui-cal__grip { height: $tap; touch-action: none; }
       > .ui-task__primary, > .ui-cal__family-check {
         min-width: $btn-m;
         width: $btn-m;
@@ -345,7 +343,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       pointer-events: none;
       mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
     }
-    &[data-time="evening"] &-art { right: $space-4xl; }
+    &[data-time="evening"] &-art { border-bottom-right-radius: inherit; }
     &-art-glow { fill: var(--ui-secondary-strong); opacity: 0.5; }
     &-art-moon { fill: var(--ui-emphasis-strong); }
     &-art-stars { fill: var(--ui-highlight); }
@@ -409,6 +407,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
     color: var(--ui-text);
 
     &:last-child { border-bottom: none; }
+    &[draggable="true"] > .ui-cal__grip { cursor: inherit; }
     &[draggable="true"]:hover { background: fade(var(--ui-surface), 35%); border-radius: 8px; }
     &--skipped, &--overdue {
       color: fade(var(--ui-text), 72%);
