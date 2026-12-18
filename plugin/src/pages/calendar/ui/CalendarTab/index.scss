@@ -188,13 +188,12 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       display: flex;
       gap: 0;
       min-height: $tap;
-      touch-action: none;
       padding-block: $space-2xs;
       border-bottom: 0;
       border-radius: 0 $radius-m $radius-m 0;
       background: linear-gradient(90deg, alpha(--ui-surface, 78%), alpha(--ui-surface, 28%));
       &:not(:last-child) { margin-bottom: $space-2xs; }
-      > .ui-cal__grip { height: $tap; }
+      > .ui-cal__grip { height: $tap; touch-action: none; }
       > .ui-task__primary, > .ui-cal__family-check {
         min-width: $btn-m;
         width: $btn-m;

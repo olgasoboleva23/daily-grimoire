@@ -47,13 +47,10 @@ const handle = computed(() => sort && props.sortable && live.value
 const mark = computed(() => sort?.target?.to?.sourceKey === key()
   ? sort.target.after ? "after" : "before" : null);
 
-function startDrag(event) {
-  if (event.target.closest("input, label, button:not(.ui-cal__grip), .ui-task__actions")) {
-    if (drags.value) event.preventDefault();
-    return;
-  }
-
-  if (Platform.isMobile && handle.value) sort.start(event, view.task(key()));
+function protectControls(event) {
+  if (drags.value
+    && event.target.closest("input, label, button:not(.ui-cal__grip), .ui-task__actions"))
+    event.preventDefault();
 }
 
 function onTick() {
@@ -83,11 +80,7 @@ function onTick() {
     :draggable="drags ? 'true' : null"
     @dragstart="drags ? source.start($event) : $event.preventDefault()"
     @dragend="source.end"
-    @pointerdown="startDrag"
-    @pointermove="sort.move"
-    @pointerup="sort.end"
-    @pointercancel="sort.cancel"
-    @lostpointercapture="sort.cancel"
+    @pointerdown="protectControls"
     @keydown.esc="sort.cancel"
   >
     <PendingTask :task-key="kind === 'ghost' ? null : task.key">
@@ -96,6 +89,11 @@ function onTick() {
         class="ui-cal__grip"
         kind="text"
         :title="tr('planning.calendar.sortTask', { name: task.text })"
+        @pointerdown="Platform.isMobile && sort.start($event, view.task(key()))"
+        @pointermove="sort.move"
+        @pointerup="sort.end"
+        @pointercancel="sort.cancel"
+        @lostpointercapture="sort.cancel"
         @click.stop
       >
         <svg
