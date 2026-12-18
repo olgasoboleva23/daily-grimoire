@@ -52,7 +52,7 @@ const tabs = computed(() => FILTERS.map(f => ({
   <div class="ui-projects">
     <div class="ui-projects__header ui-row ui-between ui-wrap ui-gap-m">
       <div class="ui-row ui-wrap ui-gap-m">
-        <h1 class="ui-projects__title">{{ tr("planning.projects.title") }}</h1>
+        <h1 class="ui-projects__title">{{ tr("app.pages.projects") }}</h1>
         <UiButton kind="chip" @click="openNewProject()">
           {{ tr("planning.projects.newProject") }}
         </UiButton>

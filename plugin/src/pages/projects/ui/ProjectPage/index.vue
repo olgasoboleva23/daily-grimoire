@@ -87,7 +87,7 @@ async function remove() {
 <template>
   <div v-if="page" class="ui-project">
     <UiButton kind="chip" class="ui-project__back" @click="projects.open(null, $event)">
-      ← {{ tr("planning.projects.title") }}
+      ← {{ tr("app.pages.projects") }}
     </UiButton>
     <UiCard
       :wings="false"
