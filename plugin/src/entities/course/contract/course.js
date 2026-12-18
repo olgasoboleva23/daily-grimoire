@@ -25,8 +25,7 @@ export class CourseContract {
       const ranges = Array.isArray(group.ranges) ? formatRanges(group.ranges) : group.ranges;
       const bad = rangesProblem(ranges);
 
-      if (bad) return fail(t("widgets.course.invalidRange", { name, bad }) +
-        t("widgets.course.rangeExample", { max: MAX_DAY }));
+      if (bad) return fail(t("widgets.course.invalidRange", { name, bad, max: MAX_DAY }));
       meds[i] = {
         ...(group.id == null ? {} : { id: group.id }), name, dose,
         times: TIME_KEYS.filter(key => group[key]), meal, ranges: parseRanges(ranges),
