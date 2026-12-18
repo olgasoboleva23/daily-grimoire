@@ -54,6 +54,19 @@ test("markDose and setDayNote save the day's data and keep the medicines", async
   assert.equal("2026-11-08" in (await storedCourses())[1].dayNotes, false);
 });
 
+test("day note edits keep the ID and reject a stale edit after replacement", async t => {
+  await stored(t, { 1: REC });
+  const day = "2026-11-08";
+  const { id } = (await CourseOperations.show(1)).dayNotes[day];
+
+  assert.deepEqual(await setDayNote(1, day, "First", id), { id, note: "First" });
+  await setDayNote(1, day, "", id);
+  const replacement = await setDayNote(1, day, "Second");
+  assert.equal(await setDayNote(1, day, "Old editor", id), false);
+  assert.equal(await setDayNote(1, day, "Old blank cell"), false);
+  assert.deepEqual((await CourseOperations.show(1)).dayNotes[day], { id: replacement.id, note: "Second" });
+});
+
 test("markDose: a corrupt replacement database rejects a write and leaves its bytes untouched", async t => {
   const { files } = await stored(t, { 1: REC });
   const broken = new Uint8Array([1, 2, 3]).buffer;
@@ -144,7 +157,7 @@ test("createCourse returns a new ID and writes the course with today's default s
 
   assert.equal(id, 2);
   const course = await Course.find(id);
-  assert.deepEqual(course, { id, start: "2026-11-08", is_archived: false });
+  assert.deepEqual(course, { id, start: "2026-11-08", notes: "Test", is_archived: false });
   const { record: saved } = await CourseOperations.show(id);
   assert.equal(saved.notes, "Test");
   assert.deepEqual(saved.meds[0].times, ["morning"]);

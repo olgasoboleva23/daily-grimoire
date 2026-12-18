@@ -1,7 +1,7 @@
 import { activeLines, seedTasks } from "./stubs/task-data.mjs";
-import { allProjects, seedProjectNotes } from "./stubs/project-data.mjs";
+import { allProjects, seedProjectNotes, seedProjects } from "./stubs/project-data.mjs";
 import { testDatabase } from "./stubs/database.mjs";
-import { addNote, JournalOperations, removeNote } from "#/pages/projects/operation/journal.js";
+import { addNote, JournalOperations } from "#/pages/projects/operation/journal.js";
 // Project writes with an in-memory vault and made-up projects, tasks and covers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -395,19 +395,18 @@ test("Undo preserves a newer link to the same task on the same stage", async t =
   assert.deepEqual((await readStage(project, stage)).tasks, [7]);
 });
 
-test("a project's memo and journal share a target but keep separate IDs and lifetimes", async t => {
+test("project notes can change independently of the journal and reject stale edits", async t => {
   await testDatabase(t);
-  const id = await createProject({ name: "Garden" });
+  await seedProjects({ 1: { name: "Garden" } });
+  const id = 1;
   const target = { kind: "project", id };
   const log = await addNote({ owner: target, target, text: "Planted", at: "2026-12-16T10:00" });
-  await saveProject(id, { notes: "Plan" });
+  assert.equal(await saveProject(id, { notes: "Plan" }, await readProject(id)), true);
   const before = await readProject(id);
 
   assert.equal(before.notes, "Plan");
-  assert.ok(before.noteId && before.noteId !== log);
-  assert.equal(await removeNote(before.noteId), false);
   assert.equal(await saveProject(id, { notes: "New plan" }, before), true);
-  assert.equal((await readProject(id)).noteId, before.noteId);
+  assert.equal((await readProject(id)).notes, "New plan");
   await saveProject(id, { notes: "" });
   assert.equal((await readProject(id)).notes, "");
   await saveProject(id, { notes: "Replacement" });

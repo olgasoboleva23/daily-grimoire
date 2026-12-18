@@ -2,8 +2,8 @@
 import { t as tr } from "#/shared/i18n/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { ProjectJournalContract } from "../contract/journal.js";
-import { and, eq } from "drizzle-orm";
-import { notes } from "#/shared/db/tables.js";
+import { eq } from "drizzle-orm";
+import { notes } from "#/shared/db/index.js";
 import { Note } from "#/entities/note/index.js";
 
 export class JournalOperations extends RecordOperations {
@@ -21,9 +21,7 @@ export class JournalOperations extends RecordOperations {
   }
 
   static index() {
-    return Note.read(() => Note.select()
-      .where(eq(notes.owner_kind, "project")).orderBy(notes.id).all()
-      .map(JournalOperations.#noteFields));
+    return Note.read(() => Note.all().map(JournalOperations.#noteFields));
   }
 
   addNote = async ({ owner, target, title = "", text = "", link = "",
@@ -42,8 +40,7 @@ export class JournalOperations extends RecordOperations {
   };
 
   editNote = (id, fields, before) => Note.transaction(() => {
-    const current = Note.select().where(and(eq(notes.id, id), eq(notes.owner_kind, "project")))
-      .get();
+    const current = Note.find(id);
     const check = this.checkRecord(current,
       () => ProjectJournalContract.update(fields), { before });
 
@@ -52,7 +49,7 @@ export class JournalOperations extends RecordOperations {
   });
 
   removeNote = id => Note.transaction(() => !!Note.delete()
-    .where(and(eq(notes.id, id), eq(notes.owner_kind, "project")))
+    .where(eq(notes.id, id))
     .returning({ id: notes.id }).get() || this.say(this.missingRecordMessage));
 }
 

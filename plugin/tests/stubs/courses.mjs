@@ -3,7 +3,7 @@ import { CourseMedicine, WHEN } from "#/entities/course/model/courseMedicine.js"
 import { CourseDose } from "#/entities/course/model/courseDose.js";
 import { Course } from "#/entities/course/model/course.js";
 import { CourseOperations } from "#/entities/course/operation/course.js";
-import { Note } from "#/entities/note/index.js";
+import { CourseDayNote } from "#/entities/course/model/courseDayNote.js";
 import { addDays } from "#/shared/lib/dates.js";
 import { rangesOf } from "#/shared/lib/ranges.js";
 
@@ -48,8 +48,7 @@ export function seedCourses(records) {
         if (mark) CourseDose.update(dose.id, { mark });
       }
       for (const [date, text] of Object.entries(dayNotes ?? {}))
-        Note.insert().values({ target_kind: "course",
-          target_id: id, date, text }).run();
+        CourseDayNote.insert().values({ course_id: id, date, note: text }).run();
     }
     return true;
   });

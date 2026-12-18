@@ -7,12 +7,11 @@ import { app as vaultApp } from "#/shared/host/index.js";
 import { importCover } from "#/shared/vault/index.js";
 import { ProjectContract } from "../contract/project.js";
 import { Project } from "../model/project.js";
-import { Note, NoteOperations } from "#/entities/note/@x/project.js";
-import { and, eq, getTableColumns } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { ok } from "#/shared/lib/check.js";
 import {
-  isForeignKeyError, nextPosition, notes, projects, project_links as links,
-  project_stages as stages, project_stage_tasks as members,
+  isForeignKeyError, nextPosition, projects, project_links as links, project_stages as stages,
+  project_stage_tasks as members,
 } from "#/shared/db/index.js";
 import { Stage } from "../model/stage.js";
 
@@ -35,15 +34,11 @@ export class ProjectOperations extends RecordOperations {
 
   static #projectRecords(id) {
     const byProject = column => id === undefined ? undefined : eq(column, id);
-    const rows = Project.select({
-      ...getTableColumns(projects), notes: notes.text, noteId: notes.id,
-    })
-      .leftJoin(notes, Note.memoFor("project", projects.id))
-      .where(byProject(projects.id)).orderBy(projects.position, projects.id).all();
+    const rows = id === undefined ? Project.all() : [Project.find(id)].filter(Boolean);
 
     if (!rows.length) return [];
     const records = new Map(rows.map(row =>
-      [row.id, { id: row.id, notes: "", ...ProjectOperations.#projectFields(row), stages: [] }]));
+      [row.id, { id: row.id, ...ProjectOperations.#projectFields(row), stages: [] }]));
 
     for (const { id: linkId, project_id, title, url } of ProjectLink.select()
       .where(byProject(links.project_id)).orderBy(links.project_id, links.position).all())
@@ -102,7 +97,7 @@ export class ProjectOperations extends RecordOperations {
 
   addRecord(values) {
     return Project.transaction(() => Project.insert()
-      .values({ ...values, result: "", position: nextPosition(Project) })
+      .values({ ...values, result: "", notes: "", position: nextPosition(Project) })
       .returning({ id: projects.id }).get().id);
   }
 
@@ -120,12 +115,9 @@ export class ProjectOperations extends RecordOperations {
       const check = this.checkRecord(current, ok, before ? { before } : {});
 
       if (!check.valid) return this.say(check.problem);
-      const { notes: text, ...changes } = fields;
-
-      if (text !== undefined && !NoteOperations.saveMemo({
-        target: { kind: "project", id }, text, noteId: before ? before.noteId ?? null : undefined,
-      })) return this.changedProject();
-      return Project.updateChanged(id, changes, current);
+      if (fields.notes !== undefined && before && (current.notes ?? "") !== (before.notes ?? ""))
+        return this.changedProject();
+      return Project.updateChanged(id, fields, current);
     }));
 
   editProject = (id, { cover: file, ...values }, before, upload = importCover) =>

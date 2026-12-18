@@ -62,7 +62,7 @@ function statusMenu(e) {
 }
 
 async function edit({ key: field, name }) {
-  const project = page.value.p;  // keep the note ID seen when the editor opened
+  const project = page.value.p;  // keep the original text while the editor is open
   const text = await askValue({ title: `✦ ${name}`, name, type: "lines",
     value: project[field] ?? "", submit: tr("common.actions.save") });
 

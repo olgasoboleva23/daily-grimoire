@@ -56,14 +56,14 @@ test("journal edits preserve other dates and drop a day after its last meal and 
   await logEaten(third, productMeal(2));
   assert.deepEqual((await read())[third], { id: 3, eaten: [productMeal(2, 5)], note: "" });
   await removeEaten(first, 2);
-  assert.deepEqual((await read())[first], { id: 1, eaten: [productMeal(1, 1)], note: LOG[first].note, noteId: 1 });
+  assert.deepEqual((await read())[first], { id: 1, eaten: [productMeal(1, 1)], note: LOG[first].note });
   const before = image();
   await removeEaten(first, 5);
   assert.equal(image(), before);
   await setFoodNote(first, " прошло ");
   assert.equal((await read())[first].note, "прошло");
   await setFoodNote(second, "ок");
-  assert.deepEqual((await read())[second], { id: 2, eaten: [productMeal(1, 3), productMeal(2, 4)], note: "ок", noteId: 2 });
+  assert.deepEqual((await read())[second], { id: 2, eaten: [productMeal(1, 3), productMeal(2, 4)], note: "ок" });
   await setFoodNote(first, "");
   assert.deepEqual((await read())[first], { id: 1, eaten: [productMeal(1, 1)], note: "" });
   await removeEaten(third, 5);

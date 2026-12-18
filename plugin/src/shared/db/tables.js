@@ -1,6 +1,12 @@
 // Generated from app/schema.sql by npm run db:generate.
 /* eslint-disable padding-line-between-statements -- Formatted by esbuild. */
 import { sqliteTable, integer, text, real } from "drizzle-orm/sqlite-core";
+const course_day_notes = sqliteTable("course_day_notes", {
+  id: integer().primaryKey(),
+  course_id: integer().notNull(),
+  date: text().notNull(),
+  note: text().notNull()
+});
 const course_doses = sqliteTable("course_doses", {
   id: integer().primaryKey(),
   medicine_id: integer().notNull(),
@@ -60,7 +66,8 @@ const dishes = sqliteTable("dishes", {
 });
 const food_days = sqliteTable("food_days", {
   id: integer().primaryKey(),
-  date: text().notNull()
+  date: text().notNull(),
+  note: text().default("").notNull()
 });
 const food_marks = sqliteTable("food_marks", {
   id: integer().primaryKey(),
@@ -123,19 +130,19 @@ const journals = sqliteTable("journals", {
 const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
   start: text().notNull(),
-  is_archived: integer({ mode: "boolean" }).default(false).notNull()
+  is_archived: integer({ mode: "boolean" }).default(false).notNull(),
+  notes: text()
 });
 const notes = sqliteTable("notes", {
   id: integer().primaryKey(),
-  owner_kind: text(),
-  owner_id: integer(),
+  owner_kind: text().notNull(),
+  owner_id: integer().notNull(),
   target_kind: text().notNull(),
   target_id: integer().notNull(),
   title: text(),
   text: text(),
   link: text(),
-  at: text(),
-  date: text()
+  at: text().notNull()
 });
 const preferences = sqliteTable("preferences", {
   id: integer().primaryKey(),
@@ -182,7 +189,8 @@ const projects = sqliteTable("projects", {
   description: text(),
   cover: text(),
   result: text(),
-  is_shown_in_calendar: integer({ mode: "boolean" })
+  is_shown_in_calendar: integer({ mode: "boolean" }),
+  notes: text()
 });
 const reward_purchases = sqliteTable("reward_purchases", {
   id: integer().primaryKey(),
@@ -256,6 +264,7 @@ const weight_measurements = sqliteTable("weight_measurements", {
   kg: real().notNull()
 });
 export {
+  course_day_notes,
   course_doses,
   course_medicines,
   course_schedules,

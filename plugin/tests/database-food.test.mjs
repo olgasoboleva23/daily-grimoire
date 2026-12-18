@@ -71,7 +71,7 @@ test("food and tasks share a write queue; a failed save preserves the last publi
   await assert.rejects(logEaten(date, productMeal(2)), /disk/);
   assert.equal(image(), synced);
   assert.equal(seen, previous);
-  assert.deepEqual(await readLog(date, date), { [date]: { id: 1, eaten: [productMeal(1, 1), productMeal(1, 2)], note: "kept", noteId: 1 } });
+  assert.deepEqual(await readLog(date, date), { [date]: { id: 1, eaten: [productMeal(1, 1), productMeal(1, 2)], note: "kept" } });
   await setFoodNote(date, "new");
   files[DATABASE] = synced;
   await database.refresh();
@@ -86,11 +86,12 @@ test("a stale food memo cannot overwrite a replacement on the same day with meal
   const date = "2026-12-16";
   await logEaten(date, productMeal(1));
   await setFoodNote(date, "First");
-  const { id, noteId } = (await readLog(date, date))[date];
+  const { id, note } = (await readLog(date, date))[date];
 
-  assert.equal(await setFoodNote(date, "", id, noteId), true);
-  assert.equal(await setFoodNote(date, "Second", id, null), true);
-  assert.equal(await setFoodNote(date, "Stale", id, noteId), false);
+  assert.equal(await setFoodNote(date, "Stale blank", undefined, ""), false);
+  assert.equal(await setFoodNote(date, "", id, note), true);
+  assert.equal(await setFoodNote(date, "Second", id, ""), true);
+  assert.equal(await setFoodNote(date, "Stale", id, note), false);
   const day = (await readLog(date, date))[date];
 
   assert.equal(day.id, id);

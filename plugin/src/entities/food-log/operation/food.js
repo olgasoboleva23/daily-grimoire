@@ -1,14 +1,13 @@
 import { t } from "#/shared/i18n/index.js";
 import { FoodMeal } from "../model/foodMeal.js";
 import { FoodMark } from "../model/foodMark.js";
-import { Note, NoteOperations } from "#/entities/note/@x/food-log.js";
 import { Product } from "#/entities/product/@x/food-log.js";
 import { Dish } from "#/entities/dish/@x/food-log.js";
 import { and, between, countDistinct, eq, inArray, isNotNull, notExists, sql } from "drizzle-orm";
 import { say } from "#/shared/ui/notice.js";
 import {
   isForeignKeyError, nextPosition, food_days as days, food_meals as meals,
-  food_marks as marks, notes,
+  food_marks as marks,
 } from "#/shared/db/index.js";
 import { FoodContract } from "../contract/food.js";
 import { FoodSettings } from "../model/foodSettings.js";
@@ -25,18 +24,14 @@ class FoodOperations {
   }
 
   static readFoodRange({ from, to }) {
-    const rows = FoodDay.select({
-      dayId: days.id, date: days.date, noteId: notes.id, note: notes.text,
-      mealId: meals.id, product: meals.product_id, dish: meals.dish_id,
-    })
-      .leftJoin(notes, Note.memoFor("food_day", days.id))
-      .leftJoin(meals, eq(meals.food_day_id, days.id))
+    const rows = FoodDay.select({ dayId: days.id, date: days.date, note: days.note,
+      mealId: meals.id, product: meals.product_id,
+      dish: meals.dish_id }).leftJoin(meals, eq(meals.food_day_id, days.id))
       .where(between(days.date, from, to)).orderBy(days.date, meals.position).all();
     const records = new Map();
 
-    for (const { dayId, date, noteId, note, mealId, product, dish } of rows) {
-      if (!records.has(date)) records.set(date, { id: dayId, note: note ?? "",
-        ...(noteId != null && { noteId }), eaten: [] });
+    for (const { dayId, date, note, mealId, product, dish } of rows) {
+      if (!records.has(date)) records.set(date, { id: dayId, note, eaten: [] });
       if (product !== null) records.get(date).eaten.push({ mealId, kind: "product", id: product });
       else if (dish !== null) records.get(date).eaten.push({ mealId, kind: "dish", id: dish });
     }
@@ -64,10 +59,8 @@ class FoodOperations {
   static #pruneDay(date) {
     const servings = FoodMeal.select({ id: meals.id }).where(eq(meals.food_day_id, days.id));
 
-    const memo = Note.select({ id: notes.id }).where(Note.memoFor("food_day", days.id));
-
     FoodDay.delete()
-      .where(and(eq(days.date, date), notExists(memo), notExists(servings))).run();
+      .where(and(eq(days.date, date), eq(days.note, ""), notExists(servings))).run();
   }
 
   static logEaten(date, item) {
@@ -108,21 +101,19 @@ class FoodOperations {
     });
   }
 
-  static setFoodNote(date, text, dayId, noteId = undefined) {
+  static setFoodNote(date, text, dayId, before = undefined) {
     const result = FoodContract.setNote({ date, text });
 
     if (!result.valid) return say(result.problem);
     const note = result.value.text;
 
     return FoodDay.transaction(() => {
-      const day = FoodDay.select({ id: days.id }).where(eq(days.date, date)).get();
-
-      if (dayId != null && day?.id !== dayId) return false;
-      if (!day && !note) return noteId == null;
-      const id = day?.id ?? FoodDay.insert().values({ date }).returning({ id: days.id }).get().id;
-      const saved = NoteOperations.saveMemo({
-        target: { kind: "food_day", id }, text: note, noteId,
-      });
+      const expected = before === undefined ? undefined : eq(days.note, before);
+      const saved = dayId != null
+        ? FoodDay.update(dayId, { note }, and(eq(days.date, date), expected))
+        : FoodDay.insert().values({ date, note })
+          .onConflictDoUpdate({ target: days.date, set: { note }, setWhere: expected })
+          .returning({ id: days.id }).get();
 
       if (!saved) return say(t("app.status.changed"));
       if (!note) FoodOperations.#pruneDay(date);

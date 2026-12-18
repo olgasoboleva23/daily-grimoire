@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 15.
+-- Daily Grimoire SQLite schema, version 16.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE stickers (
@@ -228,7 +228,8 @@ CREATE TABLE projects (
   description TEXT,
   cover TEXT,
   result TEXT,
-  is_shown_in_calendar INTEGER CHECK (is_shown_in_calendar IN (0, 1))
+  is_shown_in_calendar INTEGER CHECK (is_shown_in_calendar IN (0, 1)),
+  notes TEXT
 );
 CREATE TABLE project_links (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -253,31 +254,23 @@ CREATE TABLE project_stage_tasks (
   UNIQUE(stage_id, position), UNIQUE(stage_id, task_id)
 );
 CREATE INDEX project_stage_tasks_task ON project_stage_tasks(task_id);
+-- Project journal entries can refer to the project, one of its stages or a task.
 CREATE TABLE notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  owner_kind TEXT,
-  owner_id INTEGER,
-  target_kind TEXT NOT NULL,
+  owner_kind TEXT NOT NULL CHECK(owner_kind = 'project'),
+  owner_id INTEGER NOT NULL,
+  target_kind TEXT NOT NULL CHECK(target_kind IN ('project','stage','task')),
   target_id INTEGER NOT NULL,
   title TEXT,
   text TEXT,
   link TEXT,
-  at TEXT,
-  date TEXT CHECK(date IS NULL OR date(date, '+0 days') IS date),
-  CHECK(length(trim(coalesce(title,'') || coalesce(text,'') || coalesce(link,''))) > 0),
-  CHECK ((owner_kind IS NULL) = (owner_id IS NULL)),
-  CHECK (
-    (owner_id IS NULL AND target_kind IN ('course','food_day','project') AND at IS NULL
-      AND (date IS NULL OR target_kind = 'course'))
-    OR (owner_kind IS 'project' AND target_kind IN ('project','stage','task')
-      AND date IS NULL AND at IS NOT NULL)
-  )
+  at TEXT NOT NULL,
+  CHECK(length(trim(coalesce(title,'') || coalesce(text,'') || coalesce(link,''))) > 0)
 );
-
 
 CREATE TABLE food_days (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  date TEXT NOT NULL UNIQUE CHECK(date(date, '+0 days') IS date)
+  date TEXT NOT NULL UNIQUE CHECK(date(date, '+0 days') IS date), note TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE food_meals (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -336,7 +329,8 @@ CREATE TABLE journal_entry_reasons (
 CREATE TABLE medication_courses (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   start TEXT NOT NULL CHECK(date(start, '+0 days') IS start),
-  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1))
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1)),
+  notes TEXT
 );
 CREATE TABLE course_medicines (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -364,25 +358,18 @@ CREATE TABLE course_doses (
   UNIQUE(medicine_id, date, daytime)
 );
 
--- Only journal entries have an owner. The other notes are unique per target and optional date.
-CREATE UNIQUE INDEX notes_general ON notes(target_kind, target_id)
-  WHERE owner_id IS NULL AND date IS NULL;
-CREATE UNIQUE INDEX notes_daily ON notes(target_kind, target_id, date)
-  WHERE owner_id IS NULL AND date IS NOT NULL;
-CREATE INDEX notes_owner ON notes(owner_kind, owner_id) WHERE owner_id IS NOT NULL;
+CREATE TABLE course_day_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  course_id INTEGER NOT NULL REFERENCES medication_courses(id) ON DELETE CASCADE,
+  date TEXT NOT NULL CHECK(date(date, '+0 days') IS date),
+  note TEXT NOT NULL, UNIQUE(course_id, date)
+);
 
-CREATE TRIGGER course_delete_notes AFTER DELETE ON medication_courses
-BEGIN
-  DELETE FROM notes WHERE target_kind = 'course' AND target_id = OLD.id;
-END;
-CREATE TRIGGER food_day_delete_notes AFTER DELETE ON food_days
-BEGIN
-  DELETE FROM notes WHERE target_kind = 'food_day' AND target_id = OLD.id;
-END;
+CREATE INDEX notes_owner ON notes(owner_kind, owner_id);
+
 CREATE TRIGGER project_delete_notes AFTER DELETE ON projects
 BEGIN
   DELETE FROM notes WHERE owner_kind = 'project' AND owner_id = OLD.id;
-  DELETE FROM notes WHERE owner_id IS NULL AND target_kind = 'project' AND target_id = OLD.id;
 END;
 CREATE TRIGGER stage_retarget_notes AFTER DELETE ON project_stages
 WHEN EXISTS (SELECT 1 FROM projects WHERE id = OLD.project_id)
@@ -395,28 +382,18 @@ END;
 -- Task history can outlive its target. Recheck references only when assigning them.
 CREATE TRIGGER notes_reference_insert BEFORE INSERT ON notes
 BEGIN
-  SELECT RAISE(ABORT, 'invalid course note') WHERE NEW.target_kind = 'course'
-    AND NOT EXISTS (SELECT 1 FROM medication_courses WHERE id = NEW.target_id);
-  SELECT RAISE(ABORT, 'invalid food day note') WHERE NEW.target_kind = 'food_day'
-    AND NOT EXISTS (SELECT 1 FROM food_days WHERE id = NEW.target_id);
   SELECT RAISE(ABORT, 'invalid project note') WHERE
-    (NEW.owner_kind = 'project' AND NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.owner_id))
-    OR (NEW.target_kind = 'project' AND (NEW.target_id <> NEW.owner_id
-      OR NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.target_id)))
+    NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.owner_id)
+    OR (NEW.target_kind = 'project' AND NEW.target_id <> NEW.owner_id)
     OR (NEW.target_kind = 'stage' AND NOT EXISTS (SELECT 1 FROM project_stages
       WHERE id = NEW.target_id AND project_id = NEW.owner_id))
     OR (NEW.target_kind = 'task' AND NOT EXISTS (SELECT 1 FROM tasks WHERE id = NEW.target_id));
 END;
 CREATE TRIGGER notes_reference_update BEFORE UPDATE OF owner_kind, owner_id, target_kind, target_id ON notes
 BEGIN
-  SELECT RAISE(ABORT, 'invalid course note') WHERE NEW.target_kind = 'course'
-    AND NOT EXISTS (SELECT 1 FROM medication_courses WHERE id = NEW.target_id);
-  SELECT RAISE(ABORT, 'invalid food day note') WHERE NEW.target_kind = 'food_day'
-    AND NOT EXISTS (SELECT 1 FROM food_days WHERE id = NEW.target_id);
   SELECT RAISE(ABORT, 'invalid project note') WHERE
-    (NEW.owner_kind = 'project' AND NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.owner_id))
-    OR (NEW.target_kind = 'project' AND (NEW.target_id <> NEW.owner_id
-      OR NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.target_id)))
+    NOT EXISTS (SELECT 1 FROM projects WHERE id = NEW.owner_id)
+    OR (NEW.target_kind = 'project' AND NEW.target_id <> NEW.owner_id)
     OR (NEW.target_kind = 'stage' AND NOT EXISTS (SELECT 1 FROM project_stages
       WHERE id = NEW.target_id AND project_id = NEW.owner_id))
     OR (NEW.target_kind = 'task' AND NOT EXISTS (SELECT 1 FROM tasks WHERE id = NEW.target_id));
@@ -510,4 +487,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 15;
+PRAGMA user_version = 16;

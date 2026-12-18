@@ -7,9 +7,8 @@ import { join } from "node:path";
 import { Component } from "obsidian";
 import { watch } from "vue";
 import { startDatabase } from "#/app/database.js";
-import { Note } from "#/entities/note/index.js";
 import { Dish } from "#/entities/dish/index.js";
-import { FoodDay, readFoodRange, setFoodNote } from "#/entities/food-log/index.js";
+import { FoodDay, setFoodNote } from "#/entities/food-log/index.js";
 import { useProductCatalogStore, useShoppingListStore } from "#/entities/product/index.js";
 import { TaskOperations, useTaskStore } from "#/entities/task/index.js";
 import { Journal, Measurement } from "#/entities/weight/index.js";
@@ -33,15 +32,13 @@ test("model reads see the active write, a synced replacement and recovery after 
   const { files, image, io } = await testDatabase(t);
   const empty = image();
   const events = [];
-  const read = () => Object.values(readFoodRange({ from: "2026-12-11", to: "2026-12-11" }));
-  t.after(FoodDay.watch((rows, event) => { events.push([event.kind, rows.map(row => row.note)]); }, () => {}, read));
+  t.after(FoodDay.watch((rows, event) => { events.push([event.kind, rows.map(row => row.note)]); }, () => {}));
   await FoodDay.transaction(() => {
-    const { id } = FoodDay.insert().values({ date: "2026-12-11" }).returning().get();
-    Note.insert().values({ target_kind: "food_day", target_id: id, text: "first" }).run();
-    assert.equal(read()[0].note, "first");
+    FoodDay.insert().values({ date: "2026-12-11", note: "first" }).run();
+    assert.equal(FoodDay.all()[0].note, "first");
     return true;
   });
-  assert.equal((await FoodDay.read(read))[0].note, "first");
+  assert.equal((await FoodDay.all())[0].note, "first");
 
   files[DATABASE] = empty;
   await database.refresh();
@@ -68,10 +65,10 @@ test("a model read from another tab waits for the vault save and sees the last s
 
   const save = setFoodNote("2026-12-11", "edited");
   await started.promise;
-  const rows = readLog("2026-12-11", "2026-12-11");
+  const rows = FoodDay.all();
   release.resolve();
   await assert.rejects(save, /disk/);
-  assert.equal((await rows)["2026-12-11"].note, "saved");
+  assert.equal((await rows)[0].note, "saved");
 });
 
 test("a food save refreshes only Food; replacing the file and reopening refresh all stores once", async t => {
@@ -166,8 +163,8 @@ test("unloading drains accepted writes without notifying closed stores and reope
   await Promise.all([first, second, reopening]);
   assert.equal(revisions()[1], beforeClose + 1);
   assert.deepEqual(await readLog("2026-12-11", "2026-12-12"), {
-    "2026-12-11": { id: 1, eaten: [], note: "before unload", noteId: 1 },
-    "2026-12-12": { id: 2, eaten: [], note: "queued", noteId: 2 },
+    "2026-12-11": { id: 1, eaten: [], note: "before unload" },
+    "2026-12-12": { id: 2, eaten: [], note: "queued" },
   });
 });
 

@@ -5,9 +5,9 @@ import { RecordOperations } from "#/shared/lib/recordOperations.js";
 import { addDays, todayYmd } from "#/shared/lib/dates.js";
 import { parseRanges } from "#/shared/lib/ranges.js";
 import {
-  medication_courses, course_medicines, course_schedules, course_doses, notes,
+  medication_courses, course_medicines, course_schedules, course_doses, course_day_notes,
 } from "#/shared/db/index.js";
-import { Note, NoteOperations } from "#/entities/note/@x/course.js";
+import { CourseDayNote } from "../model/courseDayNote.js";
 import { CourseContract } from "../contract/course.js";
 import { Course } from "../model/course.js";
 import { CourseMedicine, TIME_KEYS } from "../model/courseMedicine.js";
@@ -28,7 +28,7 @@ export class CourseOperations extends RecordOperations {
   static #courses(id = undefined) {
     const rows = id == null ? Course.all() : [Course.find(id)].filter(Boolean);
     const courses = new Map(rows.map(row => [row.id, {
-      ...row, meds: [], archivedMeds: [], doses: [], dayNotes: {}, notes: "",
+      ...row, meds: [], archivedMeds: [], doses: [], dayNotes: {}, notes: row.notes ?? "",
     }]));
 
     if (!rows.length) return [];
@@ -70,18 +70,11 @@ export class CourseOperations extends RecordOperations {
       for (const dose of doses) courses.get(byId.get(dose.medicine_id).course_id).doses.push(dose);
     }
 
-    const courseNotes = Note.select().where(and(
-      isNull(notes.owner_id), eq(notes.target_kind, "course"),
-      id == null ? undefined : eq(notes.target_id, id))).all();
+    const dayNotes = CourseDayNote.select()
+      .where(id == null ? undefined : eq(course_day_notes.course_id, id)).all();
 
-    for (const note of courseNotes) {
-      const course = courses.get(note.target_id);
-
-      if (note.date == null) {
-        course.notes = note.text;
-        course.noteId = note.id;
-      } else course.dayNotes[note.date] = { id: note.id, note: note.text };
-    }
+    for (const row of dayNotes)
+      courses.get(row.course_id).dayNotes[row.date] = { id: row.id, note: row.note };
 
     return [...courses.values()].map(row => new Course(row, row.id));
   }
@@ -93,18 +86,16 @@ export class CourseOperations extends RecordOperations {
       return this.say(t("widgets.course.courseDate"));
     if (message === "archived medicine has a schedule")
       return this.say(t("widgets.course.missingMedicine"));
-    if (message === "invalid course note") return this.say(this.missingRecordMessage);
     throw error;
   };
 
   createCourse = values => this.apply(CourseContract.create(values, todayYmd()),
     ({ start, meds, notes }) => Course.transaction(() => {
-      const { id } = Course.insert().values({ start })
+      const { id } = Course.insert().values({ start, notes })
         .returning({ id: medication_courses.id }).get();
 
       for (const [position, medicine] of meds.entries())
         this.#saveMedicine(id, position, medicine, start);
-      if (notes) this.#writeNote(id, null, notes);
       return id;
     }).catch(this.#scheduleError));
 
@@ -150,9 +141,7 @@ export class CourseOperations extends RecordOperations {
       .set({ position: sql`-1 - ${course_medicines.position}` })
       .where(inArray(course_medicines.id, moved.map(m => m.id))).run();
 
-    Course.updateChanged(id, { start }, record);
-    if ((notes ?? "") !== record.notes && !this.#writeNote(id, null, notes, record.noteId))
-      return false;
+    Course.updateChanged(id, { start, notes }, record);
     for (const [position, medicine] of meds.entries())
       this.#saveMedicine(id, position, medicine, start, existing.get(medicine.id), record.start);
     return true;
@@ -227,10 +216,21 @@ export class CourseOperations extends RecordOperations {
         : t("widgets.course.missingDose"));
     }));
 
-  #writeNote(courseId, date, text, id = null) {
-    return NoteOperations.saveMemo({
-      target: { kind: "course", id: courseId }, date, text, noteId: id,
-    }) || this.say(t("widgets.course.noteChanged"));
+  #writeDayNote(courseId, date, note, id) {
+    const columns = { id: course_day_notes.id, note: course_day_notes.note };
+
+    if (id == null) {
+      if (!note) return true;
+      return CourseDayNote.insert().values({ course_id: courseId, date, note })
+        .onConflictDoNothing().returning(columns).get()
+        || this.say(t("widgets.course.noteChanged"));
+    }
+
+    const query = note ? CourseDayNote.updateTable().set({ note }) : CourseDayNote.delete();
+
+    return query.where(and(eq(course_day_notes.id, id), eq(course_day_notes.course_id, courseId),
+      eq(course_day_notes.date, date))).returning(columns).get()
+      || this.say(t("widgets.course.noteChanged"));
   }
 
   setDayNote = (courseId, date, text, noteId = null) => Course.transaction(() => {
@@ -238,7 +238,7 @@ export class CourseOperations extends RecordOperations {
     const result = this.checkRecord(course,
       current => CourseContract.setDayNote(current, { date, text }));
 
-    return this.apply(result, value => this.#writeNote(courseId, date, value.text, noteId));
+    return this.apply(result, value => this.#writeDayNote(courseId, date, value.text, noteId));
   }).catch(this.#scheduleError);
 }
 

@@ -224,7 +224,7 @@ const act = async (write) => {
           kind="inline"
           :model-value="row.note"
           placeholder="…"
-          @change="act(() => setFoodNote(row.date, $event.target.value, row.dayId, row.noteId))"
+          @change="act(() => setFoodNote(row.date, $event.target.value, row.dayId, row.note))"
         />
       </template>
     </UiTable>

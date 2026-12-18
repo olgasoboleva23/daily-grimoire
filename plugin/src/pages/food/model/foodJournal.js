@@ -51,8 +51,7 @@ export class FoodJournal {
       const running = courses.filter(c => c.course.isRunning(date) || c.days.has(date));
 
       return {
-        date, dayId: day.id, items, note: day.note, noteId: day.record?.noteId ?? null,
-        ...(task && { trained: task.days.has(date) }),
+        date, dayId: day.id, items, note: day.note, ...(task && { trained: task.days.has(date) }),
         counts: Object.fromEntries(marks.map(m => [m.id, all.filter(t => t === m.id).length])),
         journals: journals.map(j => {
           const on = addDays(date, j.lag), e = j.entries.get(on);
