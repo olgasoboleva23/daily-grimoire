@@ -38,7 +38,8 @@
   --ui-dusk-start: #141a33;
   --ui-dusk-end: #2a2350;
   --ui-chart-text: #cfc1df;
-  --ui-chart-grid: #cfc1df;
+  --ui-chart-grid: #cfc1df1a;
+  --ui-chart-axis: #0000001a;
   --ui-corner-filter: brightness(0.65) saturate(0.65);
   --ui-font-deco: "Cinzel";
   --ui-bg-blend: normal;
@@ -84,7 +85,8 @@
   --ui-dusk-start: #0c1722;
   --ui-dusk-end: #182d3b;
   --ui-chart-text: #bdcfdd;
-  --ui-chart-grid: #8da6b8;
+  --ui-chart-grid: #8da6b81a;
+  --ui-chart-axis: #0000001a;
   --ui-wing-svg: none;
   --ui-corner-svg: var(--ui-metal-corner);
   --ui-corner-size: 32px;
@@ -162,8 +164,9 @@
   --ui-sky-end: #d2c4be;
   --ui-dusk-start: #5b3439;
   --ui-dusk-end: #b16e64;
-  --ui-chart-text: #65575c;
-  --ui-chart-grid: #8c8182;
+  --ui-chart-text: var(--ui-text);
+  --ui-chart-grid: #65575c6b;
+  --ui-chart-axis: #65575c99;
   --ui-wing-svg: none;
   --ui-corner-svg: var(--ui-stone-corner);
   --ui-corner-size: 32px;
@@ -253,7 +256,8 @@
   --ui-dusk-start: #0f1921;
   --ui-dusk-end: #192935;
   --ui-chart-text: #92bcd4;
-  --ui-chart-grid: #6e8d9f;
+  --ui-chart-grid: #6e8d9f1a;
+  --ui-chart-axis: #0000001a;
   --ui-wing-svg: none;
   --ui-corner-svg: var(--ui-sign-corner);
   --ui-corner-size: 32px;
