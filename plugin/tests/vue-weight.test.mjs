@@ -1,6 +1,7 @@
 import "./stubs/dom.mjs";
 import { test, before } from "node:test";
 import assert from "node:assert/strict";
+import { applyConfig } from "#/shared/config/index.js";
 import { vault } from "./stubs/vault.mjs";
 import { Journal, readJournalHistory, readJournalRange } from "#/entities/weight/index.js";
 import { testDatabase, seedMeasurements, readMeasurements } from "./stubs/database.mjs";
@@ -36,6 +37,31 @@ function dashboardWeight(app, current = today, pending = new Set()) {
   card.element.isShown = () => true;
   return { card, day };
 }
+
+test("Weight and journal charts redraw on theme changes without resetting the form", async t => {
+  await testDatabase(t);
+  t.mock.getter(HTMLElement.prototype, "clientWidth", () => 367);
+  const draws = [];
+  t.mock.method(window, "renderChart", (config, box) => {
+    draws.push(config.type);
+    const canvas = box.appendChild(document.createElement("canvas"));
+    return { destroy: () => canvas.remove() };
+  });
+  const w = mountWeight();
+  try {
+    await w.get("input").setValue("62");
+    applyConfig({ theme: "heavenly-delusion" });
+    await nextTick();
+    assert.deepEqual(draws, ["line", "line"]);
+    assert.equal(w.get("input").element.value, "62");
+
+    await w.findAll(".ui-weight__modes button")[1].trigger("click");
+    applyConfig({ theme: "winx" });
+    await nextTick();
+    assert.deepEqual(draws, ["line", "line", "bar", "bar"]);
+    assert.equal(w.findAll(".ui-chart canvas").length, 1);
+  } finally { w.unmount(); applyConfig(); }
+});
 
 test("Weight redraws the new day when its tab returns at the same width between resize reports", async t => {
   const { app } = await testDatabase(t);
