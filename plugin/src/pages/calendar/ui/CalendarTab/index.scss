@@ -177,7 +177,7 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
     &__daytime {
       padding: $space-xs;
 
-      &[data-time="evening"] .ui-cal__daytime-art {
+      &:is([data-time="day"], [data-time="evening"]) .ui-cal__daytime-art {
         width: $tap * 2.5;
         max-width: 45%;
       }
@@ -340,34 +340,16 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       max-width: $tap * 2;
       max-height: $tap * 1.6;
       opacity: 0.56;
+      border-bottom-right-radius: inherit;
       pointer-events: none;
       mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
     }
-    &[data-time="evening"] &-art { border-bottom-right-radius: inherit; }
-    &-art-glow { fill: var(--ui-secondary-strong); opacity: 0.5; }
-    &-art-moon { fill: var(--ui-emphasis-strong); }
-    &-art-stars { fill: var(--ui-highlight); }
+    &-art-glow { fill: var(--daytime-wash); opacity: 0.5; }
+    &-art-sun, &-art-moon { fill: var(--ui-emphasis-strong); }
+    &-art-stars, &-art-clouds { fill: var(--ui-highlight); }
+    &-art-clouds { opacity: 0.83; }
     &-art-hill { fill: var(--ui-primary-soft); opacity: 0.8; }
     &-art-hill--near { fill: var(--ui-sky-start); opacity: 0.6; }
-    &-art--day {
-      width: auto;
-      max-width: 100%;
-      max-height: $tap * 2 + $btn-m;
-      aspect-ratio: 3;
-      opacity: 0.3;
-      mask-image: linear-gradient(90deg, transparent, black(0.13) 17%, black(0.8) 57%, black(1) 95%);
-      overflow: hidden;
-      border-radius: inherit;
-
-      &::before, &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: var(--ui-day-horizon) no-repeat right center / contain;
-      }
-      &::before { filter: blur($space-xs); opacity: 0.76; }
-      &::after { mask-image: linear-gradient(90deg, transparent 18%, black(1) 59%); }
-    }
     &-art--morning {
       width: auto;
       max-width: min(100%, $tap * 6);
