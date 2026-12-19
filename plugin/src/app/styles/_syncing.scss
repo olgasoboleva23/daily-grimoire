@@ -2,7 +2,7 @@
 
 @keyframes ui-spin { to { transform: rotate(360deg); } }   /* the ✦ pills and the syncing badge */
 
-/* "✦ syncing" at the top while Remotely Save syncs, the star spinning (src/app/main.ts) */
+/* Mobile uses the screen. Desktop stays inside each tab, outside the page scroller. */
 .ui-syncing {
   position: fixed;
   pointer-events: none;
@@ -19,4 +19,11 @@
   color: var(--ui-on-accent);
   font-size: $text-m;
   &__star { animation: ui-spin 1.2s linear infinite; }
+
+  .ui-view > & {
+    display: flex;
+    position: absolute;
+    top: $space-xs;
+    z-index: $z-busy;
+  }
 }

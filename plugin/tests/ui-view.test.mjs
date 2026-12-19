@@ -45,7 +45,7 @@ beforeEach(() => { made = []; unloaded = []; });
 
 // a leaf as Obsidian's: setViewState opens nothing new, it gives the view the state (and keeps
 // the result: a history step or not); getLeaf("tab") is another such leaf, its calls noted
-function open() {
+function open(syncing = vue.ref(false)) {
   const opened = [], pinned = [], saves = [];
   const workspace = {
     on: () => ({}), trigger() {}, requestSaveLayout: () => saves.push(1),
@@ -63,11 +63,34 @@ function open() {
     },
     updateHeader() {},
   };
-  const view = new UiView(leaf);
+  const view = new UiView(leaf, syncing);
 
   view.load();
   return { view, leaf, opened, pinned, saves, ready: view.onOpen() };
 }
+
+test("sync status follows each desktop tab across page changes outside its scroller", async () => {
+  const syncing = vue.ref(false);
+  const first = open(syncing);
+  await first.ready;
+  await first.view.go("calendar");
+  syncing.value = true;
+  await vue.nextTick();
+  const second = open(syncing);
+  await second.ready;
+  await second.view.go("dashboard");
+  const badge = view => view.contentEl.shadowRoot.querySelector(".ui-view > .ui-syncing");
+  const original = badge(first.view);
+  assert.match(original.textContent, /syncing/i);
+  assert.match(badge(second.view).textContent, /syncing/i);
+  await first.view.go("dashboard");
+  assert.equal(badge(first.view), original);
+  await first.view.onClose();
+  syncing.value = false;
+  await vue.nextTick();
+  assert.equal(badge(second.view), null);
+  await second.view.onClose();
+});
 
 const keeps = "switching keeps the dashboard and calendar loaded and hidden; "
   + "the same page again is not remade";

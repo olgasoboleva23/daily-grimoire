@@ -1,5 +1,6 @@
 import { t } from "#/shared/i18n/index.js";
-import { Plugin } from "obsidian";
+import { Platform, Plugin } from "obsidian";
+import { ref } from "vue";
 import { UI_VIEW, UiView } from "./tab/view.ts";
 import { openUi, setApp } from "#/shared/host/index.js";
 import { cancelPendingTaskActions } from "#/entities/task/index.js";
@@ -27,7 +28,9 @@ export default class UiPlugin extends Plugin {
     registerCommands(this);
     // the app tab (its pages: shared/config/pages.js); ✨ and the command go to the one used
     // last, or open it, pinned, on the dashboard
-    this.registerView(UI_VIEW, leaf => new UiView(leaf));
+    const syncing = ref(false);
+
+    this.registerView(UI_VIEW, leaf => new UiView(leaf, syncing));
     this.addCommand({ id: "open", name: t("common.actions.open"), callback: () => openUi() });
     this.addRibbonIcon("sparkles", this.manifest.name, () => openUi());
     this.addCommand({   // after a rebuild: load the new main.js without restarting Obsidian
@@ -39,16 +42,21 @@ export default class UiPlugin extends Plugin {
         await plugins.enablePlugin(this.manifest.id);
       },
     });
-    // Read Remotely Save's status without triggering a sync.
-    const badge = document.body.createDiv({
+    // Mobile keeps its indicator even when no Daily Grimoire tab is open.
+    const badge = Platform.isMobile ? document.body.createDiv({
       cls: "ui-syncing", attr: { style: "display: none" },
-    });
-    badge.createSpan({ cls: "ui-syncing__star", text: "✦" });
-    badge.appendText(t("app.status.syncing"));
-    this.register(() => badge.remove());
-    const syncing = () => (this.app as any).plugins.plugins["remotely-save"]?.isSyncing;
+    }) : null;
+
+    if (badge) {
+      badge.createSpan({ cls: "ui-syncing__star", text: "✦" });
+      badge.appendText(t("app.status.syncing"));
+      this.register(() => badge.remove());
+    }
+
+    // One read-only status check for all open tabs.
     this.registerInterval(window.setInterval(() => {
-      badge.style.display = syncing() ? "flex" : "none";
+      syncing.value = !!(this.app as any).plugins.plugins["remotely-save"]?.isSyncing;
+      if (badge) badge.style.display = syncing.value ? "flex" : "none";
     }, 500));
 
     // desktop: today's reminders; a click opens the calendar in the app tab

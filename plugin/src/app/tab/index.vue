@@ -1,6 +1,7 @@
 <script setup>
 import { computed, inject, nextTick, provide, ref, watch } from "vue";
 import { Platform } from "obsidian";
+import { t } from "#/shared/i18n/index.js";
 import { useSettingsStore, pages } from "#/shared/config/index.js";
 import PageNavigation from "./PageNavigation/index.vue";
 import Widget from "#/shared/ui/UiWidget.vue";
@@ -9,6 +10,7 @@ import { pageMap } from "../pageMap.js";
 const settingsStore = useSettingsStore();
 
 const ui = inject("ui"), phone = Platform.isMobile;
+const syncing = ui.syncing;
 const tabRoot = ref(null);
 provide("tabRoot", tabRoot);
 const page = computed(() => pages[ui.state.page]);
@@ -25,6 +27,9 @@ watch(() => ui.state.page, async () => {
     :data-page="ui.state.page"
     :data-theme="settingsStore.theme"
   >
+    <div v-if="!phone && syncing" class="ui-syncing" role="status">
+      <span class="ui-syncing__star" aria-hidden="true">✦</span>{{ t("app.status.syncing") }}
+    </div>
     <div class="ui-view__pages">
       <KeepAlive :include="['CalendarPage', 'DashboardPage']">
         <component

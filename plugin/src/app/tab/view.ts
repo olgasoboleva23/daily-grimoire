@@ -1,6 +1,6 @@
 import { t } from "#/shared/i18n/index.js";
 import { ItemView, Keymap, Notice, Platform, type ViewStateResult } from "obsidian";
-import { reactive, watch } from "vue";
+import { reactive, watch, type Ref } from "vue";
 import { closeWindows } from "#/shared/ui/Window/index.ts";
 import { useVueApp } from "#/shared/lib/vueApp.ts";
 import { isStep, readState, saved, withParams } from "../lib/router.js";
@@ -14,11 +14,13 @@ export class UiView extends ItemView {
   navigation = true;   // Obsidian records a history step only for a navigation view
   // the saved state, plus the calendar's unsaved area and picked day; a new one per tab
   state;
+  readonly syncing: Ref<boolean>;
   private closed = false;
   private mounted: ReturnType<typeof useVueApp> | null = null;
 
-  constructor(leaf: ItemView["leaf"]) {
+  constructor(leaf: ItemView["leaf"], syncing: Ref<boolean>) {
     super(leaf);
+    this.syncing = syncing;
     const initial = readState(undefined);
 
     this.state = reactive({ ...initial,
