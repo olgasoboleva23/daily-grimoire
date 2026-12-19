@@ -1,8 +1,11 @@
 @use "context";
+@use "tokens";
 @use "mixins" as *;
 
 // Native widgets follow body; the isolated tab has its own theme root.
 #{context.theme("winx-dark")} {
+  @include tokens.day-illustration;
+
   --ui-accent-subtle: #262b48;
   --ui-accent-soft: #30304c;
   --ui-accent: #f4a6c8;
@@ -50,6 +53,8 @@
 }
 
 #{context.theme("gothic")} {
+  @include tokens.day-illustration;
+
   --ui-accent-subtle: #202e3b;
   --ui-accent-soft: #19232d;
   --ui-accent: #70b9e8;
@@ -130,6 +135,8 @@
 }
 
 #{context.theme("da2")} {
+  @include tokens.day-illustration;
+
   --ui-accent-subtle: #f3f0e8;
   --ui-accent-soft: #e7e4dd;
   --ui-accent: #762d3c;
@@ -221,6 +228,8 @@
 
 // Night streets and radio signals in the Kiselevka Dark palette.
 #{context.theme("heavenly-delusion")} {
+  @include tokens.day-illustration;
+
   --ui-accent-subtle: #192935;
   --ui-accent-soft: #111c24;
   --ui-accent: #48bdc4;

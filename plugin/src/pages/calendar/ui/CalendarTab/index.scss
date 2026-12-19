@@ -316,10 +316,19 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
     border-radius: $radius-m;
 
     & + & { margin-top: $space-xs; }
-    &[data-time="morning"] { --daytime-wash: var(--ui-morning-wash); }
-    &[data-time="day"] { --daytime-wash: var(--ui-secondary); }
-    &[data-time="evening"] { --daytime-wash: var(--ui-secondary-strong); }
-    &[data-time="any"] { --daytime-wash: var(--ui-border); }
+    &[data-time="morning"] { background-color: fade(var(--ui-morning-wash), 26%); }
+    &[data-time="day"] {
+      background-color: fade(var(--ui-day-wash), 31%);
+      background-image: var(--ui-day-sky);
+
+      .ui-cal__daytime-art {
+        &-glow { fill: var(--ui-day-glow); opacity: 0.36; }
+        &-hill { fill: var(--ui-day-hill); opacity: 0.94; }
+        &-hill--near { fill: var(--ui-day-hill-near); opacity: 0.95; }
+      }
+    }
+    &[data-time="evening"] { background-color: fade(var(--ui-secondary-strong), 26%); }
+    &[data-time="any"] { background-color: fade(var(--ui-border), 26%); }
     &--empty {
       @include center;
       min-height: $tap;
@@ -328,9 +337,6 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       font-size: $text-m;
     }
     &--over { outline: $border-width-m solid var(--ui-primary-strong); }
-    &[data-time] {
-      background-color: fade(var(--daytime-wash), 26%);
-    }
     &-art {
       position: absolute;
       inset: auto 0 0 auto;
@@ -344,10 +350,11 @@ $today: linear-gradient(135deg, alpha(--ui-sky-start, $card-opacity), alpha(--ui
       pointer-events: none;
       mask-image: radial-gradient(ellipse at 66% 65%, black(1) 19%, transparent 82%);
     }
-    &-art-glow { fill: var(--daytime-wash); opacity: 0.5; }
-    &-art-sun, &-art-moon { fill: var(--ui-emphasis-strong); }
-    &-art-stars, &-art-clouds { fill: var(--ui-highlight); }
-    &-art-clouds { opacity: 0.83; }
+    &-art-glow { fill: var(--ui-secondary-strong); opacity: 0.5; }
+    &-art-sun { fill: var(--ui-day-sun); }
+    &-art-moon { fill: var(--ui-emphasis-strong); }
+    &-art-stars { fill: var(--ui-highlight); }
+    &-art-clouds { fill: var(--ui-day-clouds); opacity: 0.83; }
     &-art-hill { fill: var(--ui-primary-soft); opacity: 0.8; }
     &-art-hill--near { fill: var(--ui-sky-start); opacity: 0.6; }
     &-art--morning {

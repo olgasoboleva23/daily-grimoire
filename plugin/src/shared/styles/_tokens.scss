@@ -7,8 +7,21 @@
  * _assets.scss so this file stays readable.
  * ============================================ */
 
+// Day keeps the same sky and landscape across themes.
+@mixin day-illustration {
+  --ui-day-wash: #78cff7;
+  --ui-day-glow: #a5dcff;
+  --ui-day-sun: #ffda74;
+  --ui-day-clouds: #fff8ee;
+  --ui-day-hill: #86cced;
+  --ui-day-hill-near: #9de1c9;
+  --ui-day-sky: radial-gradient(ellipse 240px 136px at 100% 100%, #abe4ff37, #a1dbff26 47%, transparent 95%);
+}
+
 @include context.layer(tokens) {
   #{context.$root} {
+    @include day-illustration;
+
     /* ── Palette ── */
     --ui-accent-subtle: #fce4f1;
     --ui-accent-soft: #f4c8e4;
