@@ -89,7 +89,9 @@ function hit(event, cell) {
         :aria-pressed="date === current"
         :class="{ 'meal-grid__today': date === today }"
         @click="$emit('update:picked', date)"
-      >{{ weekday(date) }}<strong>{{ Number(date.slice(-2)) }}</strong></UiButton>
+      >
+        <span>{{ weekday(date) }}<strong>{{ Number(date.slice(-2)) }}</strong></span>
+      </UiButton>
     </div>
     <div class="meal-grid__table">
       <div
@@ -100,8 +102,13 @@ function hit(event, cell) {
         :class="{ 'meal-grid__today': date === today }"
         :style="{ gridColumn: i + 2, gridRow: 1 }"
       >{{ weekday(date) }}<strong>{{ Number(date.slice(-2)) }}</strong></div>
-      <template v-for="({ slot, cells }, i) in week.rows" :key="slot">
-        <div :style="{ gridRow: i + 2 }" class="meal-grid__label">{{ t('food.plan.' + slot) }}</div>
+      <template v-for="({ slot, name, cells }, i) in week.rows" :key="slot.id">
+        <div
+          class="meal-grid__label"
+          :class="{ 'meal-grid__hidden': slot.is_archived
+            && !cells.some(c => c.days.some(d => d.date === current)) }"
+          :style="{ gridRow: i + 2 }"
+        >{{ slot.is_archived ? t('food.slots.archived', { name }) : name }}</div>
         <div
           v-for="cell in cells"
           :key="cell.date"
@@ -121,8 +128,8 @@ function hit(event, cell) {
           <UiButton
             v-if="!cell.plan"
             kind="text"
-            :title="t('food.plan.add') + ' · ' + t('food.plan.' + slot) + ' · ' + cell.date"
-            @click="$emit('add', slot, cell.date)"
+            :title="t('food.plan.add') + ' · ' + name + ' · ' + cell.date"
+            @click="$emit('add', slot.id, cell.date)"
           >+</UiButton>
           <template v-else>
             <strong>{{ cell.name }}</strong>
@@ -151,6 +158,7 @@ function hit(event, cell) {
               >{{ detail(cell, day) }}</UiButton>
             </div>
             <UiButton
+              v-if="!cell.archived"
               kind="text"
               class="meal-grid__grip"
               :title="t('food.plan.resize')"
@@ -166,7 +174,7 @@ function hit(event, cell) {
           </template>
         </div>
         <div
-          v-if="target && drag?.cell.plan.slot === slot"
+          v-if="target && drag?.cell.plan.slotId === slot.id"
           class="meal-grid__preview"
           :style="{ gridRow: i + 2, gridColumn:
             (drag.cell.column + 2) + ' / ' + (dates.indexOf(target) + 3) }"

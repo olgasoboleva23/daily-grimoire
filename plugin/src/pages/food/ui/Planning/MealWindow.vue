@@ -8,6 +8,7 @@ const props = defineProps({
   name: { type: String, required: true },
   days: { type: Array, required: true },
   date: { type: String, required: true },
+  archived: Boolean,
   until: { type: String, required: true },
 });
 defineEmits(["done"]);
@@ -36,7 +37,7 @@ const short = date => d(date, { day: "numeric", month: "short", timeZone: "UTC" 
         />
       </div>
       <button @click="$emit('done', { action: 'replace' })">{{ t("food.plan.replace") }}</button>
-      <button @click="$emit('done', { action: 'resize' })">
+      <button v-if="!archived" @click="$emit('done', { action: 'resize' })">
         {{ t("food.plan.duration") }} · {{ short(until) }}
       </button>
       <button @click="$emit('done', { action: 'clear', day })">{{ t("food.plan.clear") }}</button>

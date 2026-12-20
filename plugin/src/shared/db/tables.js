@@ -134,7 +134,7 @@ const journals = sqliteTable("journals", {
 const meal_plan_days = sqliteTable("meal_plan_days", {
   id: integer().primaryKey(),
   plan_id: integer().notNull(),
-  slot: text().notNull(),
+  slot_id: integer().notNull(),
   date: text().notNull(),
   meal_id: integer(),
   is_skipped: integer({ mode: "boolean" }).default(false).notNull()
@@ -147,9 +147,17 @@ const meal_plan_tasks = sqliteTable("meal_plan_tasks", {
 });
 const meal_plans = sqliteTable("meal_plans", {
   id: integer().primaryKey(),
-  slot: text().notNull(),
+  slot_id: integer().notNull(),
   product_id: integer(),
   dish_id: integer()
+});
+const meal_slots = sqliteTable("meal_slots", {
+  id: integer().primaryKey(),
+  default_key: text(),
+  name: text(),
+  position: integer().notNull(),
+  is_cooking: integer({ mode: "boolean" }).default(false).notNull(),
+  is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
@@ -311,6 +319,7 @@ export {
   meal_plan_days,
   meal_plan_tasks,
   meal_plans,
+  meal_slots,
   medication_courses,
   notes,
   preferences,

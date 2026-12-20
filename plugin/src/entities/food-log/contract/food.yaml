@@ -35,12 +35,23 @@ definitions:
         id: { type: [integer, 'null'], minimum: 1 }
         icon: { $ref: '#/definitions/markText' }
         name: { $ref: '#/definitions/markText' }
+  slots:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [name, is_cooking, is_archived]
+      properties:
+        id: { $ref: '#/definitions/id' }
+        name: { type: string, transform: [trim], minLength: 1 }
+        is_cooking: { type: boolean }
+        is_archived: { type: boolean }
   plan:
     type: object
     additionalProperties: false
-    required: [slot, date, kind, id]
+    required: [slotId, date, kind, id]
     properties:
-      slot: { enum: [breakfast, first, second, dinner, snack] }
+      slotId: { $ref: '#/definitions/id' }
       date: { $ref: '#/definitions/date' }
       kind: { $ref: '#/definitions/eaten/properties/kind' }
       id: { $ref: '#/definitions/id' }

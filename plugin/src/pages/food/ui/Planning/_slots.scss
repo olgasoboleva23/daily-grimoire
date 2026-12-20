@@ -1,0 +1,54 @@
+@use "context";
+@use "mixins" as *;
+
+.meal-slots-window {
+  .ui-window__buttons { justify-content: space-between; border-top: none; }
+  .ui-window__submit { flex: none; margin-left: auto; }
+}
+
+#{context.$phone} {
+  .ui-window.meal-slots-window {
+    height: auto;
+    max-height: calc(100% - 2 * #{$space-3xl});
+    width: calc(100% - 2 * #{$space-xl});
+    border: $border;
+    border-radius: $radius-xl;
+    font-size: $text-xl;
+
+    --button-radius: #{$radius-m};
+
+    .ui-window__body { flex: auto; }
+    .ui-field-text__input { border-radius: $radius-m; }
+    .ui-window__buttons { padding-bottom: $space-3xl; }
+    button { padding-inline: $space-m; }
+  }
+}
+
+.meal-slots {
+  .ui-field-list { margin-left: 0; }
+  .ui-field-list__line {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: center;
+    padding-inline: $space-s;
+
+    &:not(.ui-field-list__line--head) {
+      padding-block: $space-s;
+      border-radius: $radius-m;
+      background: var(--ui-surface-warm);
+    }
+  }
+  button.meal-slots__handle {
+    touch-action: none;
+    cursor: grab;
+    width: var(--input-height);
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: $text-3xl;
+
+    &:active { cursor: grabbing; }
+    &.meal-slots__target { background: var(--ui-primary); color: var(--ui-on-selected); }
+  }
+}

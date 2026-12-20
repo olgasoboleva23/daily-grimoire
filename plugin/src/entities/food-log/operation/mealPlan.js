@@ -7,6 +7,7 @@ import {
   meal_plans as plans, meal_plan_days as days, isForeignKeyError,
 } from "#/shared/db/index.js";
 import { MealPlan } from "../model/mealPlan.js";
+import { MealSlot } from "../model/mealSlot.js";
 import { MealPlanDay } from "../model/mealPlanDay.js";
 import { FoodMeal } from "../model/foodMeal.js";
 import { FoodContract } from "../contract/food.js";
@@ -14,10 +15,10 @@ import { logEaten, removeEaten } from "./food.js";
 
 export class MealPlanOperations extends RecordOperations {
   // Include both ends of a batch crossing the week so editing can keep the hidden dates.
-  static index({ from, to, slot }) {
+  static index({ from, to, slotId }) {
     return MealPlan.read(() => {
       const visible = MealPlanDay.select({ id: days.plan_id }).where(and(
-        between(days.date, from, to), slot ? eq(days.slot, slot) : undefined,
+        between(days.date, from, to), slotId ? eq(days.slot_id, slotId) : undefined,
       ));
 
       return MealPlanOperations.#cards(inArray(plans.id, visible));
@@ -60,25 +61,27 @@ export class MealPlanOperations extends RecordOperations {
     return { dish_id: kind === "dish" ? id : null, product_id: kind === "product" ? id : null };
   }
 
-  static #insert(slot, item) {
-    return MealPlan.insert().values({ slot, ...this.#fields(item) }).returning().get().id;
+  static #insert(slotId, item) {
+    return MealPlan.insert().values({ slot_id: slotId, ...this.#fields(item) })
+      .returning().get().id;
   }
 
-  static #fill(id, slot, from, to) {
+  static #fill(id, slotId, from, to) {
     for (let date = from; date <= to; date = addDays(date, 1)) {
-      MealPlanDay.insert().values({ plan_id: id, slot, date }).run();
+      MealPlanDay.insert().values({ plan_id: id, slot_id: slotId, date }).run();
       if (date === to) break;
     }
   }
 
-  static add(slot, date, item) {
-    const input = FoodContract.plan({ slot, date, kind: item.kind, id: item.id });
+  static add(slotId, date, item) {
+    const input = FoodContract.plan({ slotId, date, kind: item.kind, id: item.id });
 
     if (!input.valid) return say(input.problem);
     return this.#write(() => {
-      const id = this.#insert(slot, item);
+      if (!MealSlot.active(slotId)) return say(t("app.status.changed"));
+      const id = this.#insert(slotId, item);
 
-      this.#fill(id, slot, date, date);
+      this.#fill(id, slotId, date, date);
       return id;
     });
   }
@@ -104,7 +107,7 @@ export class MealPlanOperations extends RecordOperations {
 
   static replace(plan, item) {
     const input = FoodContract.plan({
-      slot: plan.slot, date: plan.from, kind: item.kind, id: item.id,
+      slotId: plan.slotId, date: plan.from, kind: item.kind, id: item.id,
     });
 
     if (!input.valid) return say(input.problem);
@@ -129,7 +132,7 @@ export class MealPlanOperations extends RecordOperations {
 
     MealPlanDay.delete().where(and(eq(days.plan_id, plan.id), between(days.date, from, to))).run();
     if (left && right) {
-      const id = this.#insert(plan.slot, plan.item);
+      const id = this.#insert(plan.slotId, plan.item);
 
       MealPlanDay.updateTable().set({ plan_id: id })
         .where(and(eq(days.plan_id, plan.id), between(days.date, addDays(to, 1), plan.to))).run();
@@ -158,14 +161,15 @@ export class MealPlanOperations extends RecordOperations {
     if (!result.valid) return say(result.problem);
     return this.#write(() => {
       if (!this.current(plan)) return say(t("app.status.changed"));
+      if (!MealSlot.active(plan.slotId)) return say(t("app.status.changed"));
       if (to < plan.to) this.#cut(plan, addDays(to, 1), plan.to);
       if (to > plan.to) {
         const from = addDays(plan.to, 1);
 
-        if (!this.#matches({ from, to, slot: plan.slot }, replace))
+        if (!this.#matches({ from, to, slotId: plan.slotId }, replace))
           return say(t("app.status.changed"));
         for (const card of replace) this.#cut(card, from, to);
-        this.#fill(plan.id, plan.slot, from, to);
+        this.#fill(plan.id, plan.slotId, from, to);
       }
 
       return true;
@@ -178,16 +182,19 @@ export class MealPlanOperations extends RecordOperations {
     if (!result.valid) return say(result.problem);
     return this.#write(() => {
       const to = addDays(from, 6);
-      const source = this.index({ from: addDays(from, -7), to: addDays(from, -1) });
+      const active = new Set(MealSlot.all().filter(s => !s.is_archived).map(s => s.id));
+      const source = this.index({ from: addDays(from, -7), to: addDays(from, -1) })
+        .filter(plan => active.has(plan.slotId));
 
       if (!source.length) return say(t("food.plan.empty"));
       if (!this.#matches({ from, to }, expected)) return say(t("app.status.changed"));
-      for (const plan of expected) this.#cut(plan, from, to);
+      for (const plan of expected)
+        if (active.has(plan.slotId)) this.#cut(plan, from, to);
       for (const plan of source) {
         const start = addDays(plan.from, 7), end = addDays(plan.to, 7);
-        const id = this.#insert(plan.slot, plan.item);
+        const id = this.#insert(plan.slotId, plan.item);
 
-        this.#fill(id, plan.slot, start < from ? from : start, end > to ? to : end);
+        this.#fill(id, plan.slotId, start < from ? from : start, end > to ? to : end);
       }
 
       return true;

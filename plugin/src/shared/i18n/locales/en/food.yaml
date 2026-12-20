@@ -32,14 +32,25 @@ food:
     emptyCategory: Nothing here yet
     addToList: to the shopping list
     editDish: edit the dish
+  slots:
+    title: "Meal slots"
+    hint: "Recipes marked for cooking are included in shopping and calendar planning."
+    cooking: "Cooking"
+    move: "Reorder {name} · drag or use the up and down arrows"
+    archive: "Archive"
+    archivedList: "Archived"
+    restore: "Restore"
+    archived: "{name} (archived)"
+    add: "Add meal"
   plan:
     title: "Planning"
     breakfast: "Breakfast"
+    lunch: "Lunch"
     first: "Lunch · first"
     second: "Lunch · main"
     dinner: "Dinner"
     snack: "Snack"
-    count: "Meals {count} / 35 · Cooking {cooks}"
+    count: "Meals {count} / {total} · Cooking {cooks}"
     copy: "Copy last week"
     empty: "No meals last week"
     overwrite: "Replace existing meals?"

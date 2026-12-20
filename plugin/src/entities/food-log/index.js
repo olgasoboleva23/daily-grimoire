@@ -13,3 +13,7 @@ export {
 export { MealPlan } from "./model/mealPlan.js";
 
 export { MealPlanOperations } from "./operation/mealPlan.js";
+
+export { MealSlot } from "./model/mealSlot.js";
+
+export { MealSlotOperations } from "./operation/mealSlot.js";

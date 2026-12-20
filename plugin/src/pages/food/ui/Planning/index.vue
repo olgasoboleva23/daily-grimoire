@@ -12,10 +12,13 @@ import UiDateNav from "#/shared/ui/UiDateNav.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
-import { MealPlan, MealPlanOperations as Plan } from "#/entities/food-log/index.js";
+import {
+  MealPlan, MealPlanOperations as Plan, MealSlot, useFoodSettingsStore,
+} from "#/entities/food-log/index.js";
 import { useShoppingListStore } from "#/entities/product/index.js";
 import { MealWeek } from "../../model/mealWeek.js";
 import { pickMeal } from "./pickMeal.js";
+import SlotsWindow from "./SlotsWindow.vue";
 import MealGrid from "./MealGrid.vue";
 import MealWindow from "./MealWindow.vue";
 import { CookingOperations } from "../../operation/cooking.js";
@@ -23,6 +26,7 @@ import { MealPlanTask } from "../../model/mealPlanTask.js";
 import CalendarWindow from "./CalendarWindow.vue";
 import ShoppingWindow from "./ShoppingWindow.vue";
 
+const settings = useFoodSettingsStore();
 const catalog = useFoodCatalogStore();
 const shopping = useShoppingListStore();
 const today = ref(todayYmd());
@@ -33,7 +37,7 @@ const dates = computed(() => weekOf(start.value ?? today.value));
 const range = computed(() => ({ from: dates.value[0], to: dates.value[6] }));
 const { data, error, retry } = useModelRange(MealPlan, range, Plan.index);
 const week = computed(() =>
-  new MealWeek(data.value ?? [], dates.value, catalog.history, today.value));
+  new MealWeek(data.value ?? [], dates.value, catalog.history, today.value, settings.slots));
 const products = computed(() =>
   week.value.products(catalog.available, shopping.entries, remaining.value));
 const short = date => d(date, { day: "numeric", month: "short", timeZone: "UTC" });
@@ -65,8 +69,11 @@ async function add(slot, date) {
 }
 
 async function overwrite(cards, from, to) {
-  return !cards.length || confirm(t("food.plan.overwrite"), cards.map(card => ({
-    name: t("food.plan." + card.slot),
+  const slots = new Map(settings.slots.filter(s => !s.is_archived).map(s => [s.id, s]));
+  const active = cards.filter(card => slots.has(card.slotId));
+
+  return !active.length || confirm(t("food.plan.overwrite"), active.map(card => ({
+    name: MealSlot.label(slots.get(card.slotId)),
     text: short(card.from < from ? from : card.from) + " – " + short(card.to > to ? to : card.to),
   })), t("common.actions.confirm"));
 }
@@ -86,14 +93,15 @@ async function resize({ plan }, end) {
 
   if (!to || plan.to === to) return;
   const from = addDays(plan.to, 1);
-  const cards = to > plan.to ? await Plan.index({ from, to, slot: plan.slot }) : [];
+  const cards = to > plan.to ? await Plan.index({ from, to, slotId: plan.slotId }) : [];
 
   if (await overwrite(cards, from, to)) await Plan.resize(plan, to, cards);
 }
 
 async function edit(cell, date) {
   const { name, days, plan } = cell;
-  const choice = await openWindow(MealWindow, { name, days, date, until: plan.to });
+  const choice = await openWindow(MealWindow, { name, days, date, until: plan.to,
+    archived: cell.archived });
 
   if (!choice) return;
   if (choice.action === "clear") return Plan.clear(plan, choice.day);
@@ -128,10 +136,19 @@ const showSearch = (slot, date) => run(() => add(slot, date));
           <span class="ui-food__week">{{ short(range.from) }} – {{ short(range.to) }}</span>
         </UiDateNav>
         <span class="ui-grow" />
-        <span>{{ t("food.plan.count", { count: week.count, cooks: week.cooks.length }) }}</span>
+        <span>
+          {{ t("food.plan.count", {
+            count: week.count, total: week.total, cooks: week.cooks.length,
+          }) }}
+        </span>
         <UiButton kind="chip" :disabled="!data || !!error" @click="run(copy)">
           {{ t("food.plan.copy") }}
         </UiButton>
+        <UiButton
+          kind="text"
+          :title="t('food.slots.title')"
+          @click="openWindow(SlotsWindow, { slots: settings.slots })"
+        >⚙</UiButton>
       </div>
       <UiFailed v-if="error" :text="error" @retry="retry" />
       <MealGrid

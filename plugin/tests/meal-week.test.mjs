@@ -4,21 +4,23 @@ import { weekOf } from "#/shared/lib/dates.js";
 import { MealWeek } from "#/pages/food/model/mealWeek.js";
 
 const dates = weekOf("2026-12-19");
+const slots = ["First", "Second", "Dinner"].map((name, i) =>
+  ({ id: i + 2, name, is_cooking: true }));
 const catalog = {
   items: [{ id: 1, name: "Peas", marks: [2] }],
   marks: [{ id: 2, icon: "●", name: "Legumes" }],
   dishes: ["Soup", "Salad"].map((name, i) => ({ id: i + 1, record: { name,
     ingredients: [{ item: 1, amount: { value: 100, unit: "g" } }] } })),
 };
-const plan = (slot, id, days) => ({
-  slot, from: days[0], to: days.at(-1), item: { kind: "dish", id },
+const plan = (slotId, id, days) => ({
+  slotId, from: days[0], to: days.at(-1), item: { kind: "dish", id },
   days: days.map(date => ({ date, status: "planned" })),
 });
 
 test("count one pot over three lunches, and no extra cooking on the following Monday", () => {
-  const soup = plan("first", 1, [...dates.slice(5), "2026-12-21"]);
-  const salad = plan("second", 2, dates.slice(5));
-  const week = new MealWeek([soup, salad], dates, catalog, dates[5]);
+  const soup = plan(2, 1, [...dates.slice(5), "2026-12-21"]);
+  const salad = plan(3, 2, dates.slice(5));
+  const week = new MealWeek([soup, salad], dates, catalog, dates[5], slots);
 
   assert.equal(week.count, 4);
   assert.equal(week.cooks.length, 2);
@@ -29,7 +31,7 @@ test("count one pot over three lunches, and no extra cooking on the following Mo
   assert.equal(products[0].listed, true);
   assert.match(products[0].amount, /^200 /);
   assert.equal(products[0].requests.length, 2);
-  const next = new MealWeek([soup], weekOf("2026-12-21"), catalog, dates[5]);
+  const next = new MealWeek([soup], weekOf("2026-12-21"), catalog, dates[5], slots);
 
   assert.equal(next.count, 1);
   assert.equal(next.cooks.length, 0);
@@ -42,8 +44,8 @@ test("two pots of the same recipe on one day reach Harvest once each", async t =
 
   await testDatabase(t);
   await seedMarket({ products: { 1: { name: "Peas", type: "food" } } });
-  const meals = ["first", "dinner"].map(slot => plan(slot, 1, [dates[0]]));
-  const [peas] = new MealWeek(meals, dates, catalog, dates[0]).products(catalog, {});
+  const meals = [2, 4].map(slot => plan(slot, 1, [dates[0]]));
+  const [peas] = new MealWeek(meals, dates, catalog, dates[0], slots).products(catalog, {});
 
   await writeShoppingList(peas.requests);
   await writeShoppingList(peas.requests);

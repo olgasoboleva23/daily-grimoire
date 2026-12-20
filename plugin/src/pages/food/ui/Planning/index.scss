@@ -19,7 +19,7 @@
     color: var(--ui-emphasis-strong);
     border-bottom: $border-width-l solid currentcolor;
   }
-  &__label { align-self: center; grid-column: 1; }
+  &__label { overflow-wrap: anywhere; align-self: center; grid-column: 1; }
   &__cell {
     position: relative;
     min-height: 74px;
@@ -139,7 +139,7 @@
       }
     }
     &__head, &__legend span:last-child, button.ui-btn.meal-grid__grip,
-    &__cell.meal-grid__hidden, &__segments button.ui-btn.meal-grid__hidden { display: none; }
+    &__label.meal-grid__hidden, &__cell.meal-grid__hidden, &__segments button.ui-btn.meal-grid__hidden { display: none; }
     &__cell {
       grid-column: 2 !important;
       &.meal-grid__single { padding-top: $space-m; }

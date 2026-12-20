@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 17.
+-- Daily Grimoire SQLite schema, version 18.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE stickers (
@@ -282,25 +282,38 @@ CREATE TABLE food_meals (
 );
 CREATE INDEX food_meals_product ON food_meals(product_id);
 CREATE INDEX food_meals_dish ON food_meals(dish_id);
+-- Only built-in labels need a translation key. Renaming a row leaves its ID intact.
+CREATE TABLE meal_slots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  default_key TEXT UNIQUE,
+  name TEXT CHECK(length(trim(name)) > 0),
+  position INTEGER NOT NULL,
+  is_cooking INTEGER NOT NULL DEFAULT 0 CHECK(is_cooking IN (0,1)),
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1)),
+  CHECK(name IS NOT NULL OR default_key IS NOT NULL)
+);
+INSERT INTO meal_slots(default_key,position,is_cooking) VALUES
+  ('breakfast',0,0),('lunch',1,1),('dinner',2,1),('snack',3,0);
+
 -- One batch has a calendar cell per day. A logged serving is independent of its plan.
 CREATE TABLE meal_plans (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  slot TEXT NOT NULL CHECK(slot IN ('breakfast','first','second','dinner','snack')),
+  slot_id INTEGER NOT NULL REFERENCES meal_slots(id),
   product_id INTEGER REFERENCES products(id),
   dish_id INTEGER REFERENCES dishes(id),
   CHECK((product_id IS NOT NULL) <> (dish_id IS NOT NULL)),
-  UNIQUE(id, slot)
+  UNIQUE(id, slot_id)
 );
 CREATE TABLE meal_plan_days (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   plan_id INTEGER NOT NULL,
-  slot TEXT NOT NULL,
+  slot_id INTEGER NOT NULL,
   date TEXT NOT NULL CHECK(date(date, '+0 days') IS date),
   meal_id INTEGER UNIQUE REFERENCES food_meals(id) ON DELETE SET NULL,
   is_skipped INTEGER NOT NULL DEFAULT 0 CHECK(is_skipped IN (0,1)),
   CHECK(meal_id IS NULL OR is_skipped = 0),
-  FOREIGN KEY(plan_id, slot) REFERENCES meal_plans(id, slot) ON DELETE CASCADE,
-  UNIQUE(date, slot)
+  FOREIGN KEY(plan_id, slot_id) REFERENCES meal_plans(id, slot_id) ON DELETE CASCADE,
+  UNIQUE(date, slot_id)
 );
 CREATE INDEX meal_plan_days_plan ON meal_plan_days(plan_id, date);
 
@@ -523,4 +536,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 17;
+PRAGMA user_version = 18;

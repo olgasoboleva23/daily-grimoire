@@ -12,7 +12,7 @@ export class MealPlan extends RecordModel {
 
   get from() { return this.days[0].date; }
   get to() { return this.days.at(-1).date; }
-  get slot() { return this.record.slot; }
+  get slotId() { return this.record.slot_id; }
   get item() {
     const { product_id, dish_id } = this.record;
 

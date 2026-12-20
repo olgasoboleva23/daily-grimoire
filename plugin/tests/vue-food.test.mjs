@@ -486,7 +486,7 @@ test("Planning links an existing non-Pool task and reacts to completion and undo
   const { default: Planning } = await import("#/pages/food/ui/Planning/index.vue");
   const windows = testWindows();
   t.after(() => windows.restore());
-  await MealPlanOperations.add("dinner", "2026-11-05", dishMeal(1));
+  await MealPlanOperations.add(3, "2026-11-05", dishMeal(1));
   const w = mount(Planning);
   await tick();
   await tick();
@@ -507,4 +507,55 @@ test("Planning links an existing non-Pool task and reacts to completion and undo
   await undo();
   await tick();
   assert.equal(w.get(".meal-grid__segments").text(), "cook");
+});
+
+test("meal settings persist order, cooking, names and archive across windows", async t => {
+  t.mock.method(window, "setInterval", () => 0);
+  await testDatabase(t);
+  await seedJournal();
+  const { default: Planning } = await import("#/pages/food/ui/Planning/index.vue");
+  const { MealPlanOperations } = await import("#/entities/food-log/index.js");
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  const w = mount(Planning);
+  const labels = () => w.findAll(".meal-grid__label").map(el => el.text());
+  const edit = async () => {
+    await w.get('[aria-label="Meal slots"]').trigger("click");
+    return windows.next();
+  };
+  await tick();
+  assert.deepEqual(labels(), ["Breakfast", "Lunch", "Dinner", "Snack"]);
+  assert.match(w.text(), /0 \/ 28/);
+  const first = await edit();
+  const button = (win, name) => win.wrapper.findAll("button").find(b => b.text().includes(name));
+  await button(first, "Add meal").trigger("click");
+  await first.wrapper.findAll("textarea").at(-1).setValue("Brunch");
+  await first.wrapper.findAll("input[type=checkbox]").at(-1).setValue(true);
+  await first.wrapper.findAll(".meal-slots__handle").at(-1).trigger("keydown", { key: "ArrowUp" });
+  await first.submit();
+  await tick();
+  assert.deepEqual(labels(), ["Breakfast", "Lunch", "Dinner", "Brunch", "Snack"]);
+  assert.match(w.text(), /0 \/ 35/);
+  const { useFoodSettingsStore } = await import("#/entities/food-log/index.js");
+  const id = useFoodSettingsStore().slots[3].id;
+  await MealPlanOperations.add(id, "2026-11-05", dishMeal(1));
+  await tick();
+  assert.match(w.text(), /1 \/ 35 · Cooking 1/);
+
+  const second = await edit();
+  await second.wrapper.findAll("button").filter(b => b.text() === "Archive")[3].trigger("click");
+  await second.submit();
+  await tick();
+  assert.match(w.text(), /0 \/ 28 · Cooking 0/);
+  assert.ok(labels().includes("Brunch (archived)"));
+  assert.equal(w.findAll(".meal-grid__empty").length, 28);
+  const third = await edit();
+  await third.wrapper.get(".ui-foldable-panel__toggle").trigger("click");
+  await button(third, "Restore").trigger("click");
+  await third.wrapper.findAll("textarea").at(-1).setValue("Late breakfast");
+  await third.submit();
+  await tick();
+  assert.equal(useFoodSettingsStore().slots.at(-1).id, id);
+  assert.equal(labels().at(-1), "Late breakfast");
+  assert.match(w.text(), /1 \/ 35 · Cooking 1/);
 });

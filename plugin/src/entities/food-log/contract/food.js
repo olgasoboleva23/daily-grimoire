@@ -6,6 +6,17 @@ import { check, fail } from "#/shared/lib/check.js";
 export class FoodContract {
   static logEaten = input => check(schema.eaten, input);
 
+  static slots(input, before) {
+    const result = check(schema.slots, input);
+
+    if (!result.valid) return result;
+    const ids = new Set(before.map(slot => slot.id));
+
+    for (const row of result.value)
+      if (row.id != null && !ids.delete(row.id)) return fail(t("app.status.changed"));
+    return ids.size ? fail(t("app.status.changed")) : result;
+  }
+
   static plan = input => check(schema.plan, input);
 
   static status = input => check(schema.status, input);
