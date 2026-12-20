@@ -69,7 +69,7 @@ class FoodOperations {
     if (!result.valid) return say(result.problem);
     const { kind, id } = result.value;
 
-    return FoodDay.transaction(() => {
+    return FoodDay.write(() => {
       const model = kind === "product" ? Product : Dish;
       const { table } = model;
 
@@ -78,9 +78,9 @@ class FoodOperations {
         ?? FoodDay.insert().values({ date }).returning({ id: days.id }).get();
       const position = nextPosition(FoodMeal, eq(meals.food_day_id, day.id));
 
-      FoodMeal.insert().values({ food_day_id: day.id, position,
-        ...(kind === "product" ? { product_id: id } : { dish_id: id }) }).run();
-      return true;
+      return FoodMeal.insert().values({ food_day_id: day.id, position,
+        ...(kind === "product" ? { product_id: id } : { dish_id: id }) })
+        .returning({ id: meals.id }).get().id;
     });
   }
 
@@ -89,7 +89,7 @@ class FoodOperations {
 
     if (!result.valid) return say(result.problem);
 
-    return FoodDay.transaction(() => {
+    return FoodDay.write(() => {
       const day = FoodDay.select({ id: days.id }).where(eq(days.date, date));
       const removed = FoodMeal.delete()
         .where(and(eq(meals.id, mealId), eq(meals.food_day_id, day)))

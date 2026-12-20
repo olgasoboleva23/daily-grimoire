@@ -9,3 +9,7 @@ export {
   logEaten, readFoodFrequency, readFoodRange, readFoodSettings, removeEaten, setFoodNote, saveMarks,
   setTrainingTask,
 } from "./operation/food.js";
+
+export { MealPlan } from "./model/mealPlan.js";
+
+export { MealPlanOperations } from "./operation/mealPlan.js";

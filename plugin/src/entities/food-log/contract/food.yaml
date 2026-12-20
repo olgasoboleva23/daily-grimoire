@@ -35,3 +35,13 @@ definitions:
         id: { type: [integer, 'null'], minimum: 1 }
         icon: { $ref: '#/definitions/markText' }
         name: { $ref: '#/definitions/markText' }
+  plan:
+    type: object
+    additionalProperties: false
+    required: [slot, date, kind, id]
+    properties:
+      slot: { enum: [breakfast, first, second, dinner, snack] }
+      date: { $ref: '#/definitions/date' }
+      kind: { $ref: '#/definitions/eaten/properties/kind' }
+      id: { $ref: '#/definitions/id' }
+  status: { enum: [planned, eaten, skipped] }

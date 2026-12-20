@@ -127,6 +127,20 @@ const journals = sqliteTable("journals", {
   lag: real().notNull(),
   is_deleted: integer({ mode: "boolean" }).default(false).notNull()
 });
+const meal_plan_days = sqliteTable("meal_plan_days", {
+  id: integer().primaryKey(),
+  plan_id: integer().notNull(),
+  slot: text().notNull(),
+  date: text().notNull(),
+  meal_id: integer(),
+  is_skipped: integer({ mode: "boolean" }).default(false).notNull()
+});
+const meal_plans = sqliteTable("meal_plans", {
+  id: integer().primaryKey(),
+  slot: text().notNull(),
+  product_id: integer(),
+  dish_id: integer()
+});
 const medication_courses = sqliteTable("medication_courses", {
   id: integer().primaryKey(),
   start: text().notNull(),
@@ -283,6 +297,8 @@ export {
   journal_reason_options,
   journal_reasons,
   journals,
+  meal_plan_days,
+  meal_plans,
   medication_courses,
   notes,
   preferences,

@@ -1,0 +1,91 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { seedMarket, testDatabase } from "./stubs/database.mjs";
+import { readLog, productMeal, dishMeal } from "./stubs/health.mjs";
+import { MealPlanOperations as Plan, logEaten, removeEaten } from "#/entities/food-log/index.js";
+
+const from = "2026-12-19", to = "2026-12-20";
+const week = () => Plan.index({ from, to });
+const tea = productMeal(1), soup = dishMeal(1);
+
+async function setup(t) {
+  const db = await testDatabase(t);
+
+  await seedMarket({
+    products: { 1: { name: "Tea", type: "food" } },
+    dishes: { 1: { name: "Soup", ingredients: [] } },
+  });
+  return db;
+}
+
+test("eating, replacing and skipping affect just the serving linked to this day", async t => {
+  await setup(t);
+  const manual = await logEaten(from, tea);
+  const id = await Plan.add("snack", from, tea);
+  const [initial] = await week();
+
+  assert.equal(initial.id, id);
+  assert.equal(await Plan.status(initial, initial.days[0], "eaten"), true);
+  const [eaten] = await week();
+  const linked = eaten.days[0].record.meal_id;
+
+  assert.notEqual(linked, manual);
+  assert.equal(await Plan.status(initial, initial.days[0], "eaten"), false);
+  assert.equal(await Plan.replace(eaten, soup), true);
+  assert.deepEqual((await readLog(from, to))[from].eaten, [productMeal(1, manual), dishMeal(1, linked)]);
+  const [replaced] = await week();
+
+  await Plan.status(replaced, replaced.days[0], "skipped");
+  assert.equal((await week())[0].days[0].status, "skipped");
+  assert.deepEqual((await readLog(from, to))[from].eaten, [productMeal(1, manual)]);
+});
+
+test("diary deletion reopens a suggestion, failed save changes neither view", async t => {
+  const { io } = await setup(t);
+
+  await Plan.add("first", from, soup);
+  const [card] = await week();
+
+  io.failing = 1;
+  await assert.rejects(Plan.status(card, card.days[0], "eaten"), /disk/);
+  assert.deepEqual(await readLog(from, to), {});
+  assert.equal((await week())[0].days[0].status, "planned");
+  await Plan.status(card, card.days[0], "eaten");
+  await removeEaten(from, (await week())[0].days[0].record.meal_id);
+  assert.equal((await week())[0].days[0].status, "planned");
+});
+
+test("resize across Sunday, confirm overlaps, split on clearing, copy only visible days", async t => {
+  await setup(t);
+  const monday = "2026-12-21";
+  const next = () => Plan.index({ from: monday, to: "2026-12-27" });
+
+  await Plan.add("breakfast", from, tea);
+  await Plan.add("breakfast", monday, soup);
+  const [other] = await next();
+
+  await Plan.resize(other, "2026-12-23");
+  const [card] = await week();
+
+  assert.equal(await Plan.resize(card, monday), false);
+  assert.equal(await Plan.resize(card, monday, await next()), true);
+  const [long, tail] = await next();
+
+  assert.equal(long.id, card.id);
+  assert.equal(long.days.length, 3);
+  assert.equal(tail.from, "2026-12-22");
+  assert.equal(tail.to, "2026-12-23");
+  await Plan.status(long, long.days[0], "eaten");
+  assert.equal(await Plan.clear(long, long.days[1]), false);
+  const [fresh] = await week();
+
+  await Plan.clear(fresh, fresh.days[1]);
+  assert.equal((await next())[0].days[0].id, long.days[2].id);
+  assert.equal(await Plan.copyWeek(monday, await next()), true);
+  const copied = await next();
+
+  assert.equal(copied.length, 1);
+  assert.equal(copied[0].from, "2026-12-26");
+  assert.equal(copied[0].days[0].status, "planned");
+  assert.equal((await week())[0].days[0].status, "eaten");
+});
