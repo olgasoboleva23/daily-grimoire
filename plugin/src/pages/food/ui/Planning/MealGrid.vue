@@ -8,11 +8,11 @@ const props = defineProps({
   week: { type: Object, required: true },
   dates: { type: Array, required: true },
   today: { type: String, required: true },
+  picked: { type: String, default: null },
   cooked: { type: Set, required: true },
 });
-const emit = defineEmits(["add", "edit", "toggle", "resize"]);
-const picked = ref(null);
-const current = computed(() => props.dates.find(day => day === picked.value)
+const emit = defineEmits(["add", "edit", "toggle", "resize", "update:picked"]);
+const current = computed(() => props.dates.find(day => day === props.picked)
   ?? props.dates.find(day => day === props.today) ?? props.dates[0]);
 const weekday = date => d(date, { weekday: "short", timeZone: "UTC" });
 const drag = shallowRef(null);
@@ -88,7 +88,7 @@ function hit(event, cell) {
         kind="text"
         :aria-pressed="date === current"
         :class="{ 'meal-grid__today': date === today }"
-        @click="picked = date"
+        @click="$emit('update:picked', date)"
       >{{ weekday(date) }}<br>{{ Number(date.slice(-2)) }}</UiButton>
     </div>
     <div class="meal-grid__table">

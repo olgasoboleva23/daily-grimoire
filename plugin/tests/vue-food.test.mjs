@@ -447,6 +447,11 @@ test("Planning picks recipe by name, stretches breakfast, logs a suggestion and 
   });
   await tick();
   t.mock.method(Search, "pick", async (_app, _title, find) => find("олад")[0]);
+  const days = w.findAll(".meal-grid__days button");
+  await days[0].trigger("click");
+  assert.equal(days[0].attributes("aria-pressed"), "true");
+  await w.findAll("button").find(b => b.text() === "today").trigger("click");
+  assert.equal(days[2].attributes("aria-pressed"), "true");
   await w.get('[aria-label="Add to plan · Breakfast · 2026-11-04"]').trigger("click");
   await tick();
   assert.match(w.get(".meal-grid__compact").text(), /оладьи/);

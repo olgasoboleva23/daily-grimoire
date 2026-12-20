@@ -26,6 +26,7 @@ const catalog = useFoodCatalogStore();
 const shopping = useShoppingListStore();
 const today = ref(todayYmd());
 const start = ref(null);
+const picked = ref(null);
 useNewDay(useObsidian(), date => { today.value = date; });
 const dates = computed(() => weekOf(start.value ?? today.value));
 const range = computed(() => ({ from: dates.value[0], to: dates.value[6] }));
@@ -49,6 +50,11 @@ const remaining = computed(() => week.value.remaining.filter(c => !cooked.value.
 async function run(action) {
   try { await action(); }
   catch (error) { say(t("common.status.saveFailed", { error: error.message })); }
+}
+
+function showToday() {
+  start.value = null;
+  picked.value = null;
 }
 
 async function add(slot, date) {
@@ -123,7 +129,7 @@ const showSearch = (slot, date) => run(() => add(slot, date));
           :title="t('food.week.next')"
           @click="start = addDays(range.from, 7)"
         >‹</UiButton>
-        <UiButton kind="chip" @click="start = null">{{ t("common.dates.today") }}</UiButton>
+        <UiButton kind="chip" @click="showToday">{{ t("common.dates.today") }}</UiButton>
         <span class="ui-grow" />
         <span>{{ t("food.plan.count", { count: week.count, cooks: week.cooks.length }) }}</span>
         <UiButton kind="chip" :disabled="!data || !!error" @click="run(copy)">
@@ -133,6 +139,7 @@ const showSearch = (slot, date) => run(() => add(slot, date));
       <UiFailed v-if="error" :text="error" @retry="retry" />
       <MealGrid
         v-else-if="data"
+        v-model:picked="picked"
         :week="week"
         :dates="dates"
         :today="today"
