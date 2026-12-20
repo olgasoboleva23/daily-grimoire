@@ -204,15 +204,13 @@ test("journal TOON preserves zero, full dates and ordered reasons, CSV quotes sp
   const panel = await exportPanel(t, journal, { log }, "✦ list");
   const example = await panel.preview();
   const content = () => example.wrapper.get("pre").element.textContent;
-  const [json, csvView, toon] = example.wrapper.findAll(".ui-field-choice__group button");
+  const [csvView, toon] = example.wrapper.findAll(".ui-field-choice__group button");
 
   assert.equal(csvView.attributes("aria-pressed"), "true");
   assert.match(content().trim(), /^date,journal,level,reasons/);
   await toon.trigger("click");
   const sample = decode(content());
   assert.deepEqual(sample[0].reasons, ["Sleep", "Walk"]);
-  await json.trigger("click");
-  assert.deepEqual(JSON.parse(content()), sample);
   await example.close();
   assert.equal(panel.writes.length, 0);
   const file = await panel.exportAs("TOON");

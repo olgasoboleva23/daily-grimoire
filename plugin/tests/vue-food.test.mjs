@@ -288,11 +288,9 @@ test("diary export reads saved days beyond the visible week and keeps mark edits
   const sample = decode(content());
   assert.equal(sample[0].courses[0].meds[0].taken, true);
   assert.deepEqual(sample[0].journals[0].reasons, ["Sleep", "Walk"]);
-  const [json, csvView] = example.wrapper.findAll(".ui-field-choice__group button");
+  const [csvView] = example.wrapper.findAll(".ui-field-choice__group button");
   await csvView.trigger("click");
   assert.equal(content().trim().split(/\r?\n/)[0], Object.keys(sample[0]).join(","));
-  await json.trigger("click");
-  assert.deepEqual(JSON.parse(content()), sample);
   await example.close();
   assert.equal(files.size, 0);
   const save = panel.get(".mod-cta");
