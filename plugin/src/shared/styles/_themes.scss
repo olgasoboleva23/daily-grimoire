@@ -1,10 +1,21 @@
 @use "context";
-@use "tokens";
-@use "mixins" as *;
+@use "tokens" as *;
+
+/* ============================================
+ * WINX THEME — Design Tokens
+ *
+ * All --ui-* custom properties (palette &
+ * gradients). Image/SVG data URIs live in
+ * _assets.scss so this file stays readable.
+ * ============================================ */
+
+@include context.layer(tokens) {
+  @include defaults;
+}
 
 // Native widgets follow body; the isolated tab has its own theme root.
 #{context.theme("winx-dark")} {
-  @include tokens.day-illustration;
+  @include day-illustration;
 
   --ui-accent-subtle: #262b48;
   --ui-accent-soft: #30304c;
@@ -53,7 +64,7 @@
 }
 
 #{context.theme("gothic")} {
-  @include tokens.day-illustration;
+  @include day-illustration;
 
   --ui-accent-subtle: #202e3b;
   --ui-accent-soft: #19232d;
@@ -135,7 +146,7 @@
 }
 
 #{context.theme("da2")} {
-  @include tokens.day-illustration;
+  @include day-illustration;
 
   --ui-accent-subtle: #f3f0e8;
   --ui-accent-soft: #e7e4dd;
@@ -228,7 +239,7 @@
 
 // Night streets and radio signals in the Kiselevka Dark palette.
 #{context.theme("heavenly-delusion")} {
-  @include tokens.day-illustration;
+  @include day-illustration;
 
   --ui-accent-subtle: #192935;
   --ui-accent-soft: #111c24;

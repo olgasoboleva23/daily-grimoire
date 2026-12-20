@@ -1,11 +1,87 @@
 @use "context";
-/* ============================================
- * WINX THEME — Design Tokens
- *
- * All --ui-* custom properties (palette &
- * gradients). Image/SVG data URIs live in
- * _assets.scss so this file stays readable.
- * ============================================ */
+@use "sass:string";
+
+// Inclusive upper bounds for the width of a page's container.
+$breakpoint-xs: 600px;
+$breakpoint-sm: 740px;
+$breakpoint-md: 900px;
+
+// sizes the widgets share
+$round: 50%;      // a circle
+$pill: 999px;     // a pill
+$radius-s: 6px;
+$radius-m: 10px;
+$radius-l: 12px;
+$radius-xl: 14px;
+
+// space: padding, margin, gap, and the offsets of a placed element (top, left …)
+$space-2xs: 2px;
+$space-xs: 4px;
+$space-s: 6px;
+$space-m: 8px;
+$space-l: 10px;
+$space-xl: 12px;
+$space-2xl: 14px;
+$space-3xl: 16px;
+$space-4xl: 20px;
+$space-5xl: 24px;
+
+$text-2xs: 9px;
+$text-xs: 10px;
+$text-s: 11px;
+$text-m: 12px;
+$text-l: 13px;
+$text-xl: 14px;
+$text-2xl: 16px;
+$text-3xl: 18px;
+$text-4xl: 22px;     // display numbers: the weight, a jar's sum, the drop zone's ✓
+$text-5xl: 26px;     // the cycle's day
+$text-6xl: 30px;     // the pomodoro's time
+
+// stylelint-disable-next-line value-keyword-case -- a font's name, not a keyword
+$font-deco: var(--ui-font-deco), serif;   // titles, dates, the big numbers
+$border-width-s: 1px;
+$border-width-m: 1.5px;
+$border-width-l: 2px;
+$border-width-xl: 3px;
+$border: $border-width-s solid var(--ui-border);
+
+// what sits over what (low to high): under -1 < base 0 < over 1 < raised 2 < scroll 3
+// < fan 4 < busy 6 < nav 30 < drawer 31
+$z-under: -1;     // the leaf's photo, below its content
+$z-base: 0;       // a new stacking context; the card's wings behind its content
+$z-over: 1;       // content over its own decoration (a card's, a day's, Missed's)
+$z-raised: 2;     // the drop zones over a day's tasks, the pomodoro's time, the grid's stars
+$z-scroll: 3;     // the scroll arrows over the cards
+$z-fan: 4;        // the week's fan of days while a task is dragged
+$z-busy: 6;       // the ✦ busy pill over everything on the page
+$z-nav: 30;       // the app tab's nav pill / bar, over its page
+$z-drawer: 31;    // the Other drawer, over the nav
+
+// transition durations
+$fast: 0.15s;
+$medium: 0.2s;
+$slow: 0.3s;
+$tick: 1s;        // the pomodoro ring, once a second
+
+$deco: 56px;        // the fairy wings, the stars, the round icon
+$pill-w: 56px;      // the scroll arrows and the busy ✦ pill
+$pill-h: 30px;
+$btn-s: 26px;       // round buttons: a task's buttons, Missed's ✓ ☀️
+$btn-m: 28px;       // the market's "bought"
+$btn-l: 30px;       // the calendar's ‹ ›
+$btn-touch: 34px;   // a task's buttons on the phone
+$tap: 44px;         // a row or a field on the phone: a finger's size
+
+// a token's colour at some opacity: alpha("--ui-emphasis", 90%) → rgb(from var(--ui-emphasis) r g b / 90%)
+@function alpha($token, $opacity) {
+  @return string.unquote("rgb(from var(#{$token}) r g b / #{$opacity})");
+}
+
+// Only the image behind the card is blurred. Controls and text stay opaque.
+$card-opacity: 74%;
+$card-gradient: linear-gradient(135deg, alpha("--ui-accent-subtle", $card-opacity), alpha("--ui-accent-soft", $card-opacity));
+$card-sky: linear-gradient(135deg, alpha("--ui-sky-start", $card-opacity), alpha("--ui-sky-end", $card-opacity), alpha("--ui-primary-soft", $card-opacity));
 
 // Day keeps the same sky and landscape across themes.
 @mixin day-illustration {
@@ -18,7 +94,8 @@
   --ui-day-sky: radial-gradient(ellipse 240px 136px at 100% 100%, #abe4ff37, #a1dbff26 47%, transparent 95%);
 }
 
-@include context.layer(tokens) {
+// Emit the default palette only when themes are loaded, after the base styles.
+@mixin defaults {
   #{context.$root} {
     @include day-illustration;
 

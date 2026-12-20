@@ -2,7 +2,7 @@
 // used to be injected last). Each component keeps its block in a neighbouring index.scss;
 // here, the shared look (tokens, mixins, cards' grid, layout, …). Keep the order: rules of the same
 // weight win by order. Partials @use "mixins" by the load path (esbuild.config.mjs: src/shared/styles).
-// Variables: Sass $… in _mixins.scss holds fixed sizes and durations, substituted at build time.
+// Sass variables from _tokens.scss are shared via _mixins.scss and resolved at build time.
 // CSS var(--ui-…) stays in the output so colours, fonts and decoration can change with the theme
 // without rebuilding (_tokens.scss provides defaults, _themes.scss overrides them).
 // In the tab's sheet (shadow.scss) this whole list is the `components` layer; utilities and tokens are its
@@ -20,7 +20,6 @@
 @use "../../widgets/pomodoro/ui" as pomodoro;
 @use "../../pages/shop/ui" as shop;
 @use "tasks-minimal";
-@use "tokens";
 @use "themes";
 @use "../../widgets/xp/ui/LevelToday";
 @use "../../widgets/goals/ui" as goals;

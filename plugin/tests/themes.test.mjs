@@ -62,10 +62,11 @@ test("theme follows loaded/synced settings, late images, reset and plugin unload
 
 test("each theme defines the palette in Winx only and ships its AVIF and heading font", () => {
   const styles = new URL("../src/shared/styles/", import.meta.url).pathname;
-  const defaults = postcss.parse(sass.compile(`${styles}_tokens.scss`).css);
+  const themes = postcss.parse(sass.compile(`${styles}_themes.scss`).css);
+  const defaults = themes.nodes.find(rule => rule.selector === ":root");
   const required = new Set();
   defaults.walkDecls(d => required.add(d.prop));
-  const themes = postcss.parse(sass.compile(`${styles}_themes.scss`).css);
+  assert.ok(required.has("--ui-accent"));
   const fonts = readFileSync(`${styles}_fonts.scss`, "utf8");
   const expected = { "winx-dark": "Cinzel", gothic: "Pirata One", da2: "Cinzel Decorative",
     "heavenly-delusion": "ui-monospace, monospace" };

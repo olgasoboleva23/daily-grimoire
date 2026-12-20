@@ -2,7 +2,6 @@
 @use "context" with ($shadow: true, $root: ".ui-window__layer");
 @use "../../shared/ui/UiWindow";
 @use "utilities";
-@use "tokens";
 @use "themes";
 @use "../../shared/ui/UiAddForm";
 @use "../../shared/ui/UiEmpty";
