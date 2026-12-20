@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { weekOf } from "#/shared/lib/dates.js";
+import { MealWeek } from "#/pages/food/model/mealWeek.js";
+
+const dates = weekOf("2026-12-19");
+const catalog = {
+  items: [{ id: 1, name: "Peas", marks: [2] }],
+  marks: [{ id: 2, icon: "●", name: "Legumes" }],
+  dishes: ["Soup", "Salad"].map((name, i) => ({ id: i + 1, record: { name,
+    ingredients: [{ item: 1, amount: { value: 100, unit: "g" } }] } })),
+};
+const plan = (slot, id, days) => ({
+  slot, from: days[0], to: days.at(-1), item: { kind: "dish", id },
+  days: days.map(date => ({ date, status: "planned" })),
+});
+
+test("count one pot over three lunches, and no extra cooking on the following Monday", () => {
+  const soup = plan("first", 1, [...dates.slice(5), "2026-12-21"]);
+  const salad = plan("second", 2, dates.slice(5));
+  const week = new MealWeek([soup, salad], dates, catalog, dates[5]);
+
+  assert.equal(week.count, 4);
+  assert.equal(week.cooks.length, 2);
+  assert.equal(week.cooks[0].marks, "● Legumes");
+  const products = week.products(catalog, { 7: { item: 1, done: null } });
+
+  assert.equal(products.length, 1);
+  assert.equal(products[0].listed, true);
+  assert.match(products[0].amount, /^200 /);
+  assert.equal(products[0].requests.length, 2);
+  const next = new MealWeek([soup], weekOf("2026-12-21"), catalog, dates[5]);
+
+  assert.equal(next.count, 1);
+  assert.equal(next.cooks.length, 0);
+  assert.equal(next.products(catalog, {}).length, 0);
+});
