@@ -4,7 +4,7 @@
 //   npm run dev     into $WINX_VAULT/.obsidian/plugins/daily-grimoire/ (without it: dist/), again on every save
 import { compileSchema } from "./scripts/compile-schema.mjs";
 import { loadLocale, localeFile } from "./scripts/load-locale.mjs";
-import { imageFunctions } from "./scripts/image-url.mjs";
+import { assetFunctions } from "./scripts/asset-url.mjs";
 import esbuild from "esbuild";
 import Vue from "unplugin-vue/esbuild";
 import * as sass from "sass";
@@ -21,7 +21,7 @@ mkdirSync(out, { recursive: true });
 // partials @use "mixins" from anywhere: src/shared/styles is on the load path; no BOM (charset: false): Obsidian
 // pastes the CSS in as text, and the BOM would stick to the first selector, which then matches nothing
 const styles = () => writeFileSync(resolve(out, "styles.css"), sass.compile(resolve(here, "src/app/styles/main.scss"), {
-  functions: imageFunctions,
+  functions: assetFunctions,
   style: watch ? "expanded" : "compressed", loadPaths: [resolve(here, "src/shared/styles")], charset: false,
 }).css);
 const shadowStyles = {
@@ -29,7 +29,7 @@ const shadowStyles = {
   setup(build) {
     build.onLoad({ filter: /shadow\.scss$/ }, ({ path }) => {
       const result = sass.compile(path, {
-        functions: imageFunctions,
+        functions: assetFunctions,
         style: watch ? "expanded" : "compressed", loadPaths: [resolve(here, "src/shared/styles")], charset: false,
       });
       return { contents: result.css, loader: "text", watchFiles: result.loadedUrls.map(fileURLToPath) };

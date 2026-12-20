@@ -53,7 +53,7 @@ $rail-radius: 8px;    // its corners, between $radius-s and $radius-m
       width: 16px;
       height: 16px;
       background: currentcolor;
-      mask: image-url("icons/chevron-left.svg") center / contain no-repeat;
+      mask: asset-url("icons/chevron-left.svg") center / contain no-repeat;
     }
     // "next": the chevron mirrored
     &.ui-btn--mirrored::before { transform: scaleX(-1); }

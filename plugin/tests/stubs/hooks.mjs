@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import * as sass from "sass";
 import { compileScript, parse } from "@vue/compiler-sfc";
 import { loadLocale, localeFile } from "../../scripts/load-locale.mjs";
-import { imageFunctions } from "../../scripts/image-url.mjs";
+import { assetFunctions } from "../../scripts/asset-url.mjs";
 
 export const resolve = (spec, ctx, next) =>
   spec === "obsidian" ? { url: new URL("./obsidian.mjs", import.meta.url).href, shortCircuit: true } : next(spec, ctx);
@@ -29,7 +29,7 @@ export async function load(url, ctx, next) {
   if (url.endsWith(".scss")) {
     const css = sass.compile(fileURLToPath(url), {
       loadPaths: [fileURLToPath(new URL("../../src/shared/styles", import.meta.url))],
-      functions: imageFunctions,
+      functions: assetFunctions,
     }).css;
     return { format: "module", source: `export default ${JSON.stringify(css)}`, shortCircuit: true };
   }

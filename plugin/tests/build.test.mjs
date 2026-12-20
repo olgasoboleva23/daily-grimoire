@@ -24,13 +24,19 @@ test("build makes a plugin the phone can load", () => {
 
   // Exercise the document, tab and dialog styles. The phone has no assets folder.
   for (const [output, file, type] of [
-    [css, "icons/done-mark.svg", "svg+xml"],
-    [main, "themes/winx-background.avif", "avif"],
-    [main, "calendar/morning-horizon.png", "png"],
-    [main, "compass/symbols.webp", "webp"],
+    [css, "icons/done-mark.svg", "image/svg+xml"],
+    [main, "themes/winx-background.avif", "image/avif"],
+    [main, "calendar/morning-horizon.png", "image/png"],
+    [main, "compass/symbols.webp", "image/webp"],
+    [css, "fonts/cinzel.woff2", "font/woff2"],
+    [css, "fonts/quicksand.woff2", "font/woff2"],
+    [css, "fonts/cinzel-decorative-400.woff2", "font/woff2"],
+    [css, "fonts/cinzel-decorative-700.woff2", "font/woff2"],
+    [css, "fonts/pirata-one.woff2", "font/woff2"],
   ]) {
     const bytes = readFileSync(new URL("../assets/" + file, import.meta.url), "base64");
-    assert.ok(output.includes(`data:image/${type};base64,${bytes}`), file);
+    const url = `data:${type};base64,${bytes}`;
+    assert.equal(output.split(url).length - 1, 1, file);
   }
 });
 

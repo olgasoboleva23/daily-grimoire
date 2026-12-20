@@ -19,7 +19,7 @@
     content: "";
     display: block;
     height: 11px;
-    background: image-url("calendar/difficulty-star.svg") 0 0 / 14px 11px repeat-x;
+    background: asset-url("calendar/difficulty-star.svg") 0 0 / 14px 11px repeat-x;
   }
 }
 .dashboard .tag[data-difficulty="easy"]::before { width: 11px; }

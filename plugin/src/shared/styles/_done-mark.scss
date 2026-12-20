@@ -1,5 +1,5 @@
 // The filled quill check used by the plugin's controls and status marks.
-$mask: image-url("icons/done-mark.svg") center / contain no-repeat;
+$mask: asset-url("icons/done-mark.svg") center / contain no-repeat;
 
 .ui-done-mark {
   display: inline-block;

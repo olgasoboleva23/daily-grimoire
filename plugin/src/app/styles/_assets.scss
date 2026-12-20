@@ -2,29 +2,29 @@
 
 // Shared artwork is embedded from plugin/assets when the styles are compiled.
 #{context.$root} {
-  --ui-bg-image: #{image-url("themes/winx-background.avif")};
-  --ui-wing-svg: #{image-url("themes/winx-wing.svg")};
-  --ui-sparkles-svg: #{image-url("themes/winx-sparkles.svg")};
-  --ui-star-icon: #{image-url("themes/winx-level.webp")};
-  --ui-star-sparkle-svg: #{image-url("themes/winx-star-sparkle.svg")};
-  --ui-star-svg: #{image-url("themes/winx-star.svg")};
+  --ui-bg-image: #{asset-url("themes/winx-background.avif")};
+  --ui-wing-svg: #{asset-url("themes/winx-wing.svg")};
+  --ui-sparkles-svg: #{asset-url("themes/winx-sparkles.svg")};
+  --ui-star-icon: #{asset-url("themes/winx-level.webp")};
+  --ui-star-sparkle-svg: #{asset-url("themes/winx-star-sparkle.svg")};
+  --ui-star-svg: #{asset-url("themes/winx-star.svg")};
 
-  --ui-morning-horizon-mask: #{image-url("calendar/morning-horizon-mask.svg")};
-  --ui-morning-horizon: #{image-url("calendar/morning-horizon.png")};
+  --ui-morning-horizon-mask: #{asset-url("calendar/morning-horizon-mask.svg")};
+  --ui-morning-horizon: #{asset-url("calendar/morning-horizon.png")};
 
-  --ui-sign-corner: #{image-url("themes/heavenly-delusion-corner.webp")};
-  --ui-flashlight-icon: #{image-url("themes/heavenly-delusion-level.webp")};
-  --ui-metal-corner: #{image-url("themes/gothic-corner.webp")};
-  --ui-stone-corner: #{image-url("themes/da2-corner.webp")};
-  --ui-ore-icon: #{image-url("themes/gothic-level.webp")};
-  --ui-justice-icon: #{image-url("themes/da2-level.webp")};
-  --ui-barrier-lightning: #{image-url("themes/gothic-barrier-lightning.svg")};
+  --ui-sign-corner: #{asset-url("themes/heavenly-delusion-corner.webp")};
+  --ui-flashlight-icon: #{asset-url("themes/heavenly-delusion-level.webp")};
+  --ui-metal-corner: #{asset-url("themes/gothic-corner.webp")};
+  --ui-stone-corner: #{asset-url("themes/da2-corner.webp")};
+  --ui-ore-icon: #{asset-url("themes/gothic-level.webp")};
+  --ui-justice-icon: #{asset-url("themes/da2-level.webp")};
+  --ui-barrier-lightning: #{asset-url("themes/gothic-barrier-lightning.svg")};
 
-  --ui-scroll-hint-svg: #{image-url("themes/winx-scroll.svg")};
-  --ui-scroll-arrow-svg: #{image-url("icons/scroll-arrow.svg")};
-  --ui-barrier-scroll-svg: #{image-url("themes/gothic-scroll.svg")};
-  --ui-justice-scroll-svg: #{image-url("themes/da2-scroll.svg")};
+  --ui-scroll-hint-svg: #{asset-url("themes/winx-scroll.svg")};
+  --ui-scroll-arrow-svg: #{asset-url("icons/scroll-arrow.svg")};
+  --ui-barrier-scroll-svg: #{asset-url("themes/gothic-scroll.svg")};
+  --ui-justice-scroll-svg: #{asset-url("themes/da2-scroll.svg")};
 
-  --ui-xp-lightning: #{image-url("icons/xp-lightning.svg")};
-  --ui-xp-flame: #{image-url("icons/xp-flame.svg")};
+  --ui-xp-lightning: #{asset-url("icons/xp-lightning.svg")};
+  --ui-xp-flame: #{asset-url("icons/xp-flame.svg")};
 }
