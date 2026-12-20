@@ -19,14 +19,27 @@ test("build makes a plugin the phone can load", () => {
   // a release build names no file on the computer it was built on (Vue's __file is for dev tools)
   assert.doesNotMatch(main, /__file|\/Users\//);
   // Obsidian pastes the CSS in as text: a BOM would stick to the first selector and it would match nothing
-  assert.notEqual(readFileSync(new URL("styles.css", dist), "utf8").charCodeAt(0), 0xfeff);
+  const css = readFileSync(new URL("styles.css", dist), "utf8");
+  assert.notEqual(css.charCodeAt(0), 0xfeff);
+
+  // Exercise the document, tab and dialog styles. The phone has no assets folder.
+  for (const [output, file, type] of [
+    [css, "icons/done-mark.svg", "svg+xml"],
+    [main, "themes/winx-background.avif", "avif"],
+    [main, "calendar/morning-horizon.png", "png"],
+    [main, "compass/symbols.webp", "webp"],
+  ]) {
+    const bytes = readFileSync(new URL("../assets/" + file, import.meta.url), "base64");
+    assert.ok(output.includes(`data:image/${type};base64,${bytes}`), file);
+  }
 });
 
 test("a Sass error fails the build", () => {
   // a copy of the plugin with a broken stylesheet, sharing node_modules
   const tmp = mkdtempSync(join(tmpdir(), "ui-build-"));
   const here = fileURLToPath(new URL("..", import.meta.url));
-  for (const f of ["src", "scripts", "esbuild.config.mjs", "manifest.json", "package.json"]) cpSync(join(here, f), join(tmp, f), { recursive: true });
+  for (const f of ["src", "scripts", "assets", "esbuild.config.mjs", "manifest.json", "package.json"])
+    cpSync(join(here, f), join(tmp, f), { recursive: true });
   symlinkSync(join(here, "node_modules"), join(tmp, "node_modules"));
   writeFileSync(join(tmp, "src/app/styles/main.scss"), ".a { color: ");
   try {
