@@ -1,6 +1,11 @@
 // Shared helpers for the styles: sizes, functions and mixins. Nothing here is output by itself.
 @use "sass:string";
 
+// Inclusive upper bounds for the width of a page's container.
+$breakpoint-xs: 600px;
+$breakpoint-sm: 740px;
+$breakpoint-md: 900px;
+
 // sizes the widgets share
 $round: 50%;      // a circle
 $pill: 999px;     // a pill

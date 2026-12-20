@@ -11,11 +11,11 @@
     .ui-busy__pill { display: flex; }
     .ui-dash__content { opacity: 0.55; transition: opacity $medium; pointer-events: none; }
   }
-  @container (max-width: 900px) {
+  @container (max-width: #{$breakpoint-md}) {
     &__columns { flex-wrap: wrap; }
     &__column:first-child { flex-basis: 100%; }
   }
-  @container (max-width: 600px) {
+  @container (max-width: #{$breakpoint-xs}) {
     &__columns { flex-direction: column; }
     &__column { width: 100%; }
   }

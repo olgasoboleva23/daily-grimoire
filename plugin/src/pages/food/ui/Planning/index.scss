@@ -122,7 +122,7 @@
   }
 }
 
-@container (max-width: 740px) {
+@container (max-width: #{$breakpoint-sm}) {
   .meal-grid {
     &__table { grid-template-columns: 5.5em minmax(0, 1fr); }
     &__days {
