@@ -131,3 +131,25 @@ test("the dashboard keeps its busy pill through the last overlapping widget relo
     assert.equal(wrapper.classes("ui-dash--busy"), false);
   } finally { wrapper.unmount(); }
 });
+
+test("the compass focuses a free question and keeps it while exploring the dial", async t => {
+  const { testWindows } = await import("./stubs/windows.mjs");
+  const windows = testWindows();
+  const { wrapper } = page();
+  t.after(() => { windows.restore(); wrapper.unmount(); });
+  await wrapper.get('[aria-label="Golden Compass"]').trigger("click");
+  const { wrapper: compass } = await windows.next();
+  const input = compass.get("textarea");
+  assert.equal(document.activeElement, input.element);
+  await input.setValue("Как найти Луну? & + #1");
+  await compass.get('[aria-label="Hourglass"]').trigger("click");
+  assert.equal(compass.get(".ui-compass__detail").text(), "Hourglass");
+  await compass.get(".ui-compass__dial").trigger("keydown.left");
+  assert.equal(compass.get(".ui-compass__detail").text(), "Owl");
+  await compass.get(".ui-compass__detail").trigger("click");
+  assert.equal(document.activeElement.getAttribute("aria-label"), "Owl");
+  const url = new URL(compass.get("a").attributes("href"));
+  assert.equal(url.origin + url.pathname, "https://www.google.com/search");
+  assert.equal(url.searchParams.get("udm"), "50");
+  assert.equal(url.searchParams.get("q"), "Как найти Луну? & + #1");
+});

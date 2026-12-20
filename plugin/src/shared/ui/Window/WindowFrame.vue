@@ -17,10 +17,12 @@ const emit = defineEmits(["done"]);
 const panel = ref(null), title = ref(""), frameClass = ref("");
 const settingsStore = useSettingsStore();
 let submit;
+let dismiss = () => emit("done", null);
 
 provide(WINDOW, {
   setTitle: text => { title.value = text; },
   onEnter: callback => { submit = callback; },
+  onDismiss: callback => { dismiss = callback; },
   addClass: name => { frameClass.value = name; },
   owner: props.owner,
   close: () => emit("done", null),
@@ -33,7 +35,7 @@ onMounted(() => {
     scope.register([], "Escape", event => {
       event.preventDefault();
       event.stopPropagation();
-      emit("done", null);
+      dismiss();
       return false;
     });
     app.keymap.pushScope(scope);
@@ -49,7 +51,7 @@ function keydown(event) {
   if (event.key === "Escape") {
     event.preventDefault();
     event.stopPropagation();
-    emit("done", null);
+    dismiss();
   } else if (event.key === "Enter" && !event.ctrlKey && !event.metaKey && !event.altKey &&
     !event.shiftKey && !event.target.matches("button, select, a[href], [contenteditable=true]")) {
     enterKey(event, submit);
@@ -73,7 +75,7 @@ function keydown(event) {
     class="ui-window__layer"
     :data-theme="settingsStore.theme"
     :class="{ 'ui-window__layer--tab': inTab }"
-    @click.self="emit('done', null)"
+    @click.self="dismiss()"
   >
     <section
       ref="panel"
@@ -91,7 +93,7 @@ function keydown(event) {
           kind="text"
           class="ui-window__close"
           :title="t('common.actions.close')"
-          @click="emit('done', null)"
+          @click="dismiss()"
         >×</UiButton>
       </header>
       <component :is="content" v-bind="fields" @done="emit('done', $event)" />

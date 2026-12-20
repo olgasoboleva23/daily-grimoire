@@ -156,7 +156,6 @@ planning:
     openJournal: "Open the journal"
     startPrompt: "🚀 Start"
     finalPrompt: "📝 Final"
-    sessionTask: "Task for this session"
     renameStage: "✦ Rename stage"
     rename: "rename"
     deleteTooltip: "delete"

@@ -2,7 +2,7 @@
 .ui-dash {
   container-type: inline-size;
   &__date { margin-bottom: 0; }
-  &__top { display: flex; align-items: center; justify-content: space-between; gap: $space-m; margin-bottom: $space-3xl; }
+  &__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: $space-m; margin-bottom: $space-3xl; }
   &__columns { display: flex; align-items: flex-start; gap: $space-3xl; }
   &__column { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: $space-3xl; }
   .ui-card { margin: 0; }

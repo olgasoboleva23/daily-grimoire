@@ -43,6 +43,7 @@
 @use "../../pages/calendar/ui/DayDropFan";
 @use "../../pages/calendar/ui/CalendarMissed";
 @use "../../pages/dashboard/ui" as dashboard;
+@use "../../features/compass/ui/button" as compass;
 // was injected by the widget itself, after everything else: last
 @use "../../pages/finance/ui" as finance-page;
 @use "tooltip";

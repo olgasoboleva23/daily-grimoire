@@ -1,7 +1,4 @@
-<!-- the project's journal on its page: 🕒 and the number of entries (opens the journal window),
-     the last entry in one line, and the two prompts to copy for a chat with an AI: 🚀 Start (the
-     interviewer, with the project's context and the task asked for first) and 📝 Final (the
-     archivist's summary) -->
+<!-- Project journal and the compass with the project's Start and Final templates. -->
 <script setup>
 import { t as tr, d } from "#/shared/i18n/index.js";
 import { useNoteStore } from "../../model/store/journal.js";
@@ -9,8 +6,7 @@ import { useProjectStore } from "#/entities/project/index.js";
 import { computed } from "vue";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
-import { askValue } from "#/shared/ui/Window/index.ts";
-import { copyFinalPrompt, copyStartPrompt } from "../prompt.js";
+import { CompassButton, openCompass } from "#/features/compass/index.js";
 import { journalOf } from "../../lib/projects.js";
 import { useTaskStore } from "#/entities/task/index.js";
 import { openJournal } from "../JournalWindow/open.js";
@@ -19,20 +15,24 @@ const noteStore = useNoteStore();
 const projectStore = useProjectStore();
 const taskStore = useTaskStore();
 
-const props = defineProps({ project: { type: Number, required: true } });
+const props = defineProps({
+  project: { type: Number, required: true },
+  stages: { type: Array, required: true },
+});
 const entries = computed(() => journalOf(props.project, {
   projects: projectStore.projects, notes: noteStore.notes, tasks: taskStore.records,
 }));
 const last = computed(() => entries.value[0]);
 const day = at => d(new Date(at), { day: "numeric", month: "short" });
 
-async function start() {
-  const task = await askValue({
-    title: tr("planning.projects.start"), name: tr("planning.projects.sessionTask"),
-    submit: tr("common.actions.copy"),
-  });
+function compass(tab) {
+  const project = projectStore.projects?.get(props.project);
 
-  if (task !== null) await copyStartPrompt(props.project, task);
+  if (!project) return;
+  const stages = props.stages.map(stage => [stage.name, ...stage.entries.map(
+    ({ done, t }) => `${done ? "✓" : "–"} ${t.text}`)].join("\n")).join("\n");
+
+  openCompass({ project, entries: entries.value, stages, tab });
 }
 </script>
 
@@ -53,8 +53,11 @@ async function start() {
       @click="openJournal(project)"
     >{{ day(last.at) }} · {{ last.heading }}</div>
     <div class="ui-row ui-wrap ui-gap-s">
-      <UiButton kind="chip" @click="start">{{ tr("planning.projects.startPrompt") }}</UiButton>
-      <UiButton kind="chip" @click="copyFinalPrompt()">
+      <CompassButton @click="compass('start')" />
+      <UiButton kind="chip" @click="compass('start')">
+        {{ tr("planning.projects.startPrompt") }}
+      </UiButton>
+      <UiButton kind="chip" @click="compass('final')">
         {{ tr("planning.projects.finalPrompt") }}
       </UiButton>
     </div>

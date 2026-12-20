@@ -144,7 +144,7 @@ async function remove() {
         />
       </div>
       <div class="ui-col ui-gap-l">
-        <ProjectJournal :project="page.key" />
+        <ProjectJournal :project="page.key" :stages="page.stages" />
         <UiCard :wings="false" class="ui-project__links" :title="tr('planning.projects.links')">
           <div
             v-for="l in page.p.links ?? []"

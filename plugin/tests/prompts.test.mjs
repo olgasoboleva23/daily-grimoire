@@ -1,9 +1,6 @@
 // Filling and saving the shared project prompts with made-up data.
-import { useProjectStore } from "#/entities/project/index.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Notice } from "obsidian";
-import { copyStartPrompt } from "#/pages/projects/ui/prompt.js";
 import { savePrompts } from "#/pages/projects/scenario/savePrompts.js";
 import { PROMPT_VARIABLES } from "#/pages/projects/lib/projects.js";
 import { ProjectPrompt } from "#/shared/config/projectPrompt.js";
@@ -12,7 +9,6 @@ import { testDatabase } from "./stubs/database.mjs";
 import { DISH_TYPES } from "#/shared/config/constants/settings.js";
 import { storedConfig } from "./stubs/preferences.mjs";
 
-const projectStore = useProjectStore();
 const settingsStore = useSettingsStore();
 
 test("literal project text and an empty journal in a Start prompt", () => {
@@ -44,23 +40,14 @@ test("savePrompts trims both templates, updates the config and keeps other keys"
   assert.equal(settingsStore.promptFinal, "Final");
 });
 
-test("copyStartPrompt copies the filled template with the supplied task", async t => {
-  const own = Object.getOwnPropertyDescriptor(navigator, "clipboard");
-  const start = settingsStore.promptStart;
-  const values = [];
-  Object.defineProperty(navigator, "clipboard", {
-    configurable: true, value: { writeText: async text => values.push(text) },
-  });
-  projectStore.projects = new Map([[1, { name: "Garden", result: "A plan" }]]);
-  applyConfig({ promptStart: "{Project_Name}\n{Project_Result}\n{Current_Task_Or_Input}" });
-  t.after(() => {
-    applyConfig({ promptStart: start });
-    projectStore.projects = new Map();
-    if (own) Object.defineProperty(navigator, "clipboard", own);
-    else delete navigator.clipboard;
-  });
+test("a custom template without an input field keeps the question and just three recent entries", () => {
+  const prompt = new ProjectPrompt("Notes: {Project_Notes}\n{Last_3_Journal_Entries}");
+  const entries = [4, 3, 2, 1].map(day => ({
+    at: `2026-12-0${day}T12:00`, heading: "Garden", text: `Day ${day}`,
+  }));
 
-  await copyStartPrompt(1, "Choose seeds");
-  assert.deepEqual(values, ["Garden\nA plan\nChoose seeds"]);
-  assert.equal(Notice.last, "Prompt copied");
+  assert.equal(prompt.fill({ notes: null }, entries, "What next?"), [
+    "2026-12-04 · Garden — Day 4", "2026-12-03 · Garden — Day 3",
+    "2026-12-02 · Garden — Day 2", "", "What next?",
+  ].join("\n"));
 });

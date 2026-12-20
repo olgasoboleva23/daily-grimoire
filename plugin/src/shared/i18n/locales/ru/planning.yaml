@@ -156,7 +156,6 @@ planning:
     openJournal: "Открыть журнал"
     startPrompt: "🚀 Начало"
     finalPrompt: "📝 Итог"
-    sessionTask: "Задача на эту сессию"
     renameStage: "✦ Переименовать этап"
     rename: "Переименовать"
     deleteTooltip: "Удалить"

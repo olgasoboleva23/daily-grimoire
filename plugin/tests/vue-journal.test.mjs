@@ -184,7 +184,7 @@ test("✏️ an entry: its fields prefilled, About not asked again, the edit sav
 });
 
 test("the card: the count, the last entry in one line, Start and Final", () => {
-  const el = mount(Card, { project: 1 });
+  const el = mount(Card, { project: 1, stages: [] });
 
   assert.match(el.querySelector(".ui-project__journal-open").textContent, /🕒\s*3/);
   assert.match(el.querySelector(".ui-project__journal-last").textContent, /dig/);
@@ -216,7 +216,7 @@ test("both journal openers use the window and its note link closes it", async ()
   const windows = testWindows();
   const opened = [];
   app.workspace.openLinkText = path => opened.push(path);
-  const el = mount(Card, { project: 1 });
+  const el = mount(Card, { project: 1, stages: [] });
   try {
     for (const selector of [".ui-project__journal-open", ".ui-project__journal-last"]) {
       el.querySelector(selector).click();
@@ -235,7 +235,7 @@ test("both journal openers use the window and its note link closes it", async ()
 
 test("the card of a project without entries: no last line, the count 0", async () => {
   projectStore.projects = new Map([...projectStore.projects, [3, { name: "Kite", stages: [] }]]);
-  const el = mount(Card, { project: 3 });
+  const el = mount(Card, { project: 3, stages: [] });
 
   await tick();
   assert.match(el.querySelector(".ui-project__journal-open").textContent, /0/);
@@ -262,7 +262,7 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
   } finally { windows.restore(); }
 });
 
-test("🚀 Start asks the task for this session, then copies the prompt; closed: nothing", async t => {
+test("🚀 Start previews the configured prompt and copies only on request", async t => {
   const windows = testWindows();
   const copied = [], start = settingsStore.promptStart;
 
@@ -271,16 +271,20 @@ test("🚀 Start asks the task for this session, then copies the prompt; closed:
   });
   applyConfig({ promptStart: "{Project_Name}: {Current_Task_Or_Input}" });
   t.after(() => { applyConfig({ promptStart: start }); windows.restore(); });
-  const el = mount(Card, { project: 1 });
+  const el = mount(Card, { project: 1, stages: [] });
   const startButton = [...el.querySelectorAll("button")]
     .find(b => b.textContent.trim() === "🚀 Start");
 
   startButton.click();
   const w = await windows.next();
 
-  assert.deepEqual(w.props, { title: "Start", name: "Task for this session", submit: "Copy" });
-  await w.wrapper.find("input").setValue(" sow the beds ");
-  await w.submit();
+  assert.equal(w.title, "Golden Compass");
+  await w.wrapper.get("textarea").setValue(" sow the beds ");
+  await w.wrapper.get(".ui-compass__primary").trigger("click");
+  assert.equal(w.wrapper.get("textarea").element.value, "Garden: sow the beds");
+  assert.deepEqual(copied, []);
+  await w.wrapper.get('[aria-label="Copy"]').trigger("click");
+  await w.close();
   assert.deepEqual(copied, ["Garden: sow the beds"]);
   startButton.click();
   await (await windows.next()).close();

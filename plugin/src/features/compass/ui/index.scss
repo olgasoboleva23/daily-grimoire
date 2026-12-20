@@ -1,0 +1,177 @@
+@use "context";
+@use "mixins" as *;
+@use "art";
+
+.ui-window__layer:has(.ui-compass) {
+  backdrop-filter: blur(3px);
+  background: #06061a9c;
+}
+
+.ui-compass {
+  --ui-text: #fff1df;
+  --ui-primary: #efc874;
+  --ui-primary-strong: #ffe1a2;
+  --ui-border: #76628c;
+  --ui-surface: #242447;
+  --ui-accent-subtle: #363150;
+  --checkbox-color: #efc874;
+  --checkbox-marker-color: #15152c;
+
+  width: 478px;
+  padding: $space-4xl $space-5xl;
+  border: $border-width-m solid #dbb467;
+  border-radius: $radius-xl + $radius-l;
+  color: var(--ui-text);
+  background: linear-gradient(157deg, #101835, #131632 53%, #221942);
+  box-shadow: 0 15px 75px #050419b3, 0 0 $space-5xl #eac48620;
+  font-size: $text-xl;
+  container-type: inline-size;
+  &--project { width: 806px; }
+
+  .ui-window {
+    &__header { position: relative; justify-content: center; }
+    &__title {
+      margin: 0 $tap;
+      font: 600 $text-6xl Palatino, serif;
+      line-height: 1.15;
+      font-variant: small-caps;
+      color: #fff1d7;
+      text-align: center;
+      &::after {
+        content: "";
+        display: block;
+        width: 144px;
+        height: $border-width-s;
+        margin: $space-xl auto;
+        background: linear-gradient(90deg, transparent, #d9b363, transparent);
+      }
+    }
+    &__close { position: absolute; top: 0; right: 0; color: #c7bad7; }
+    &__body { padding: $space-s $space-xs; overflow-x: hidden; scrollbar-width: thin; }
+  }
+  &__body { display: grid; align-items: center; gap: $space-3xl; }
+  &__form, &__object { min-width: 0; }
+  &__object { overflow-x: clip; background: radial-gradient(ellipse closest-side, #b6736350, transparent 99%); }
+  &__caption { color: #ffda92; font: $text-3xl Palatino, serif; margin-top: $space-xl; overflow-wrap: anywhere; }
+
+  &__dial {
+    position: relative;
+    width: min(100%, 335px, 44dvh);
+    margin: auto;
+    aspect-ratio: 1;
+    background-size: contain;
+    perspective: 1700px;
+    filter: drop-shadow(0 $space-xl $space-xl #050115aa);
+    container-type: inline-size;
+  }
+  &__cover {
+    position: absolute;
+    inset: 0;
+    background-size: contain;
+    pointer-events: none;
+    transform-origin: 50% 3%;
+    transform: rotateX(103deg);
+    backface-visibility: hidden;
+  }
+  // 36 sectors, centred on radius 289 of the 808px face.
+  &__sign {
+    position: absolute;
+    left: 46.95%;
+    top: 8.5%;
+    width: 6.1%;
+    height: 11.5%;
+    transform-origin: center 41.5cqw;
+    padding: 0;
+    background: transparent;
+    border-radius: $pill;
+    box-shadow: none;
+    &:hover, &:focus-visible, &[aria-pressed="true"] {
+      outline: $border-width-m solid #8c4612;
+      box-shadow: 0 0 $space-s #fcce64;
+    }
+  }
+  &__detail {
+    position: absolute;
+    inset: 24%;
+    width: 52%;
+    height: 52%;
+    flex-direction: column;
+    gap: $space-xs;
+    padding: $space-xs;
+    border-radius: $round;
+    border: $border-width-l solid #dfb668;
+    background: radial-gradient(#23204a, #0f112c);
+    box-shadow: 0 0 0 $space-xs #15122edb;
+    color: #ffe1a2;
+    font-size: clamp($text-xs, 4.4cqw, $text-2xl);
+    white-space: normal;
+    &:hover { border-color: #fff1df; }
+  }
+  &__art { width: 58%; aspect-ratio: 1; background-size: 600% 600%; }
+  &__options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: $space-m;
+    margin-top: $space-m;
+    label { cursor: pointer; }
+    input { margin: 0; }
+  }
+  .ui-field-choice__group {
+    border-radius: $pill;
+    background: #0c1027;
+    padding: $space-2xs;
+    button {
+      color: #f5e6ef;
+      border-radius: $pill;
+      &[aria-pressed="true"] { background: #363150; color: #ffe1a2; }
+    }
+  }
+  textarea {
+    min-height: 88px;
+    max-height: 36dvh;
+    background: #0c132d;
+    border-radius: $radius-l;
+    padding: $space-l $space-xl;
+    &::placeholder { color: #b5b1c8; }
+  }
+  &__full { height: 32dvh; }
+  small { font-size: $text-m; color: #c6bfdc; line-height: 1.4; }
+  &__actions {
+    button { height: $tap; border-radius: $radius-xl; }
+    button:hover { color: #ffe1a2; }
+    .ui-compass__primary {
+      @include center;
+      flex: 1;
+      min-height: $tap;
+      height: auto;
+      padding: $space-m;
+      border-radius: $radius-xl;
+      text-align: center;
+      white-space: normal;
+      text-decoration: none;
+      background: linear-gradient(115deg, #ffe7ac, #e8b858);
+      color: #241836;
+      box-shadow: inset 0 0 0 $border-width-s #fff3b8;
+      font-weight: 600;
+      &:hover { filter: brightness(1.08); color: #241836; }
+      &[aria-disabled="true"] { opacity: 0.6; cursor: default; }
+    }
+  }
+
+  @container (min-width: #{$breakpoint-xs}) {
+    &__body { grid-template-columns: 42% 1fr; gap: $space-5xl; }
+  }
+  @container (max-width: #{$breakpoint-xs}) {
+    &--project &__dial { width: min(235px, 30dvh, 100%); }
+  }
+}
+
+#{context.$phone} {
+  .ui-compass {
+    .ui-window__header { margin-top: $space-xl; }
+    .ui-window__title { font-size: $text-5xl; }
+    .ui-window__body { padding: $space-m $space-3xl; }
+    textarea { font-size: $text-2xl; }
+    &__options label { min-height: $btn-touch; }
+  }
+}

@@ -6,6 +6,7 @@ import { useObsidian } from "#/shared/lib/vueApp.ts";
 import { useNewDay } from "#/shared/lib/use.js";
 import { todayYmd } from "#/shared/lib/dates.js";
 import { CycleCard } from "#/widgets/cycle/index.js";
+import { CompassButton, openCompass } from "#/features/compass/index.js";
 import { DailyNoteCard } from "#/widgets/daily-note/index.js";
 import { FinanceMonthCard } from "#/widgets/finance/index.js";
 import { GoalsCard } from "#/widgets/goals/index.js";
@@ -52,7 +53,10 @@ provide("dashboardLoads", pending);
             @go="go"
           />
         </div>
-        <DailyNoteCard :date="date" />
+        <div class="ui-row ui-gap-s">
+          <CompassButton @click="openCompass()" />
+          <DailyNoteCard :date="date" />
+        </div>
       </div>
       <div class="ui-dash__columns">
         <div class="ui-dash__column">

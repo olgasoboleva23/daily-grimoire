@@ -172,3 +172,23 @@ app:
       Key criteria and constraints to remember, such as skin or hair type, ingredients to avoid, or budget.
       What we ruled out and why, so we do not revisit it unnecessarily.
       Next step (one concrete action to add to my tasks).
+  compass:
+    title: Golden Compass
+    symbols: Compass symbols
+    hide: Return to the dial
+    signs: [Hourglass, Sun, Alpha and Omega, Marionette, Serpent, Cauldron, Anchor, Angel, Helmet, Beehive, Moon, Madonna, Apple, Bird, Bread, Ant, Bull, Candle, Cornucopia, Chameleon, Thunderbolt, Dolphin, Walled Garden, Globe, Sword, Griffin, Horse, Camel, Elephant, Crocodile, Baby, Compass, Lute, Tree, Wild Man, Owl]
+    free: Your question
+    start: What would you like to work on?
+    final: Text for the open chat
+    preview: Text for Google
+    placeholder: What would you like to ask?
+    include: Include in the question
+    journal: Journal · up to 3 entries
+    stages: Stages and tasks
+    sameChat: Paste this into the chat where you discussed the project.
+    before: You can review and edit the full text before sending it.
+    history: The question will be part of the URL and may stay in your browser history.
+    back: Back
+    copyFinal: Copy closing prompt
+    review: Review text
+    ask: Ask Google
