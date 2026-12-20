@@ -1,5 +1,5 @@
 <!-- Celestial Market: the list by category, a round ✓ per item (the sparkle plays, then it's
-     written as bought), what runs low soon, its purchase history and a link to supplies. 🗑 takes a
+     written as bought), its purchase history and a link to supplies. 🗑 takes a
      line off unbought: shown on hover or focus on desktop, always available on touch. The first
      click arms UiDeleteButton, the second removes it. Hover over ⚖ or tap for recipe amounts. -->
 <script setup>
@@ -25,13 +25,12 @@ import { MarketOverview } from "../model/marketOverview.js";
 
 const settingsStore = useSettingsStore();
 
-const props = defineProps({ today: { type: String, required: true } });
 const productCatalogStore = useProductCatalogStore();
 const shoppingListStore = useShoppingListStore();
 const overview = computed(() => {
   const market = new Market(shoppingListStore.entries, productCatalogStore.products);
 
-  return new MarketOverview(market, props.today);
+  return new MarketOverview(market);
 });
 const ui = inject("ui", null);
 const supplies = e => ui ? ui.go("supplies", {}, e)
@@ -122,10 +121,6 @@ watch(overview, ({ groups }) => {
           </div>
         </template>
       </div>
-      <div
-        v-if="overview.soon"
-        class="ui-market__soon"
-      >{{ t("widgets.market.runningLow") }} {{ overview.soon }}</div>
       <div class="ui-market__footer">
         <span>{{ overview.left }}</span>
         <UiButton

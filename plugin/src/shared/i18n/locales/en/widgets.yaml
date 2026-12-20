@@ -234,7 +234,6 @@ widgets:
     empty: Merchant inventory cleared
     remove: off the list
     bought: bought
-    runningLow: "⏳ running low soon:"
     history: ✦ history
     supplies: ✦ supplies
     itemsLeft: "{count} item left | {count} items left"

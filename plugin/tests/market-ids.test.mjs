@@ -17,7 +17,7 @@ import { database } from "#/shared/db/connection.js";
 import { testDatabase, seedMarket, readMarketRows } from "./stubs/database.mjs";
 import { currentMarket } from "./stubs/market.mjs";
 
-const overview = () => new MarketOverview(currentMarket(), "2026-11-11");
+const overview = () => new MarketOverview(currentMarket());
 const suppliesList = () => new SupplyList(currentMarket(), "2026-11-11");
 
 test("Market ids retain purchases after renaming and separate same-named records", () => {

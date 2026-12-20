@@ -29,20 +29,12 @@ beforeEach(async t => {
   fixture = await testDatabase(t);
   await seedMarket({ products: PRODUCTS, list: LIST });
 });
-const mountMarket = () => mount(MarketCard, { props: { today } });
+const mountMarket = () => mount(MarketCard);
 
-test("Celestial Market draws the current list, catalog names and purchases due today", async () => {
+test("Celestial Market draws the current list and tracks catalog name changes", async () => {
   const card = mountMarket();
   for (const s of ["🌿 Harvest", "green tea", "rice", "2 items left"]) assert.ok(card.text().includes(s));
 
-
-  productCatalogStore.products = { ...productCatalogStore.products, 3: { name: "salt", type: "food" } };
-  shoppingListStore.entries = { ...shoppingListStore.entries, 3: { item: 3, done: "2026-10-10" },
-    4: { item: 3, done: "2026-10-20" }, 5: { item: 3, done: "2026-10-30" } };
-  await nextTick();
-  assert.equal(card.find(".ui-market__soon").exists(), false);
-  await card.setProps({ today: "2026-11-08" });
-  assert.match(card.text(), /running low soon: salt/);
   productCatalogStore.products = { ...productCatalogStore.products, 1: { name: "black tea", type: "food" } };
   await nextTick();
   assert.match(card.text(), /black tea/);
@@ -135,7 +127,7 @@ test("tap the scales to read a single amount or switch to a recipe breakdown", a
     2: { item: 2, done: null, needs: [
       { dish: "Pilaf", amount: "80 g" }, { dish: "Soup", amount: "100 g" }] },
   };
-  const w = mount(MarketCard, { props: { today }, attachTo: document.body });
+  const w = mount(MarketCard, { attachTo: document.body });
   t.after(() => w.unmount());
   const [rice, carrots] = w.findAll("button.ui-market__need");
   const tip = () => document.body.querySelector(".tooltip.ui-tooltip");
@@ -156,7 +148,7 @@ test("the hover total adds compatible ranges and keeps separate units and litera
   const amounts = ["1 кг", "100–150 г", "50–100 г", "2 шт", "по вкусу", "1 банка по 400 г"];
   const needs = amounts.map((amount, index) => ({ amount, dish: `Recipe ${index}` }));
   shoppingListStore.entries = { 1: { item: 1, done: null, needs } };
-  const w = mount(MarketCard, { props: { today }, attachTo: document.body });
+  const w = mount(MarketCard, { attachTo: document.body });
   const badge = w.get(".ui-market__need");
   const hover = async () => {
     await badge.trigger("pointerenter", { pointerType: "mouse" });

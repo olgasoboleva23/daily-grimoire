@@ -198,7 +198,7 @@ test("portions scale main and alternative amounts and keep qualified amounts and
   const saved = await storedDishes();
   const windows = testWindows();
   t.after(windows.restore);
-  const market = mount(MarketCard, { props: { today: "2026-11-20" } });
+  const market = mount(MarketCard);
   t.after(() => market.unmount());
   const viewer = await showDish(windows, 1);
   const amounts = () => viewer.findAll(".ui-dish__amount").map(el => el.text());

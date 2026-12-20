@@ -104,7 +104,7 @@ test("market amounts are merged by product and kept by dish across concurrent cl
     2: { item: 2, done: "2026-11-20" },
     3: { item: 2, done: null, needs: [{ dish: "Side", amount: "" }, { dish: "Salad", amount: "(to taste)" }] },
   });
-  const rows = new MarketOverview(currentMarket(), "2026-11-11").groups.flatMap(g => g.rows);
+  const rows = new MarketOverview(currentMarket()).groups.flatMap(g => g.rows);
   assert.deepEqual(rows.find(r => r.id === 2).needs,
     [{ dish: "Side", amount: "" }, { dish: "Salad", amount: "(to taste)" }]);
 });

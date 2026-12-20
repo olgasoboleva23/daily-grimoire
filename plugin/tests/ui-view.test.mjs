@@ -354,7 +354,7 @@ test("dashboard links select Vue pages even when their old notes do not exist", 
   ]) {
     const provide = { ui: { go: (...args) => went.push(args) } };
     const w = Component === Finance ? await mountFinance(Finance, provide)
-      : mount(Component, { props: { today: "2026-11-05" }, global: { provide } });
+      : mount(Component, { global: { provide } });
     const button = w.findAll("button").find(b => b.text().includes(label));
     await button.trigger("click");
     await button.trigger("click", { mod: true });

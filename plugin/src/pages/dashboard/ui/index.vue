@@ -68,7 +68,7 @@ provide("dashboardLoads", pending);
         <div class="ui-dash__column">
           <XpTodayCard :day="date" />
           <QuestsCard />
-          <MarketCard :today="today" />
+          <MarketCard />
           <UiCard :title="t('widgets.finance.title')" class="ui-dash__finance">
             <FinanceMonthCard />
             <SavingsCard />

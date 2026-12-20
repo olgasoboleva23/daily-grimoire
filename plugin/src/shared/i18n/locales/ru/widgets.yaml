@@ -234,7 +234,6 @@ widgets:
     empty: Список покупок пуст
     remove: убрать из списка
     bought: куплено
-    runningLow: "⏳ скоро закончатся:"
     history: ✦ история
     supplies: ✦ запасы
     itemsLeft: "Осталось в списке: {count}"
