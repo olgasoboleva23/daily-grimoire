@@ -8,6 +8,7 @@ import { useModelRange } from "#/shared/db/index.js";
 import { askValue, confirm, openWindow } from "#/shared/ui/Window/index.ts";
 import { say } from "#/shared/ui/notice.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
+import UiDateNav from "#/shared/ui/UiDateNav.vue";
 import UiCard from "#/shared/ui/UiCard/index.vue";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import { useFoodCatalogStore } from "#/features/food-catalog/index.js";
@@ -117,19 +118,15 @@ const showSearch = (slot, date) => run(() => add(slot, date));
   <div class="ui-food ui-col ui-gap-2xl">
     <UiCard :meta="['hero']" :wings="false">
       <div class="ui-food__head ui-row ui-wrap ui-gap-m">
-        <UiButton
-          kind="nav"
-          :title="t('food.week.previous')"
-          @click="start = addDays(range.from, -7)"
-        >‹</UiButton>
-        <span class="ui-food__week">{{ short(range.from) }} – {{ short(range.to) }}</span>
-        <UiButton
-          kind="nav"
-          mirrored
-          :title="t('food.week.next')"
-          @click="start = addDays(range.from, 7)"
-        >‹</UiButton>
-        <UiButton kind="chip" @click="showToday">{{ t("common.dates.today") }}</UiButton>
+        <UiDateNav
+          :previous="t('food.week.previous')"
+          :next="t('food.week.next')"
+          :today-title="t('food.week.current')"
+          @step="start = addDays(range.from, 7 * $event)"
+          @today="showToday"
+        >
+          <span class="ui-food__week">{{ short(range.from) }} – {{ short(range.to) }}</span>
+        </UiDateNav>
         <span class="ui-grow" />
         <span>{{ t("food.plan.count", { count: week.count, cooks: week.cooks.length }) }}</span>
         <UiButton kind="chip" :disabled="!data || !!error" @click="run(copy)">

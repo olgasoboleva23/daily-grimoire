@@ -3,7 +3,7 @@
 <script setup>
 import { t } from "#/shared/i18n/index.js";
 import { addDays } from "#/shared/lib/dates.js";
-import UiButton from "#/shared/ui/UiButton/index.vue";
+import UiDateNav from "#/shared/ui/UiDateNav.vue";
 
 const props = defineProps({
   date: { type: String, required: true },    // the day it shows
@@ -18,17 +18,11 @@ const label = props.phone ? "☀️" : t("common.dates.today");
 
 <template>
   <div class="ui-date"><input type="date" :value="date" @change="typed"></div>
-  <UiButton kind="nav" :title="t('widgets.date.previous')" @click="step(-1)">‹</UiButton>
-  <UiButton
-    kind="nav"
-    :title="t('widgets.date.next')"
-    mirrored
-    @click="step(1)"
-  >›</UiButton>
-  <UiButton
-    v-if="date !== today"
-    kind="chip"
-    :title="t('common.dates.today')"
-    @click="emit('go', null)"
-  >{{ label }}</UiButton>
+  <UiDateNav
+    :previous="t('widgets.date.previous')"
+    :next="t('widgets.date.next')"
+    :today="date === today ? null : label"
+    @step="step"
+    @today="emit('go', null)"
+  />
 </template>

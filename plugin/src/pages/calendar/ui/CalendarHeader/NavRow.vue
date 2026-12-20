@@ -7,6 +7,7 @@ import UiIcon from "#/shared/ui/UiIcon.vue";
 import { computed, inject } from "vue";
 import { Platform } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
+import UiDateNav from "#/shared/ui/UiDateNav.vue";
 import { dateFor, goTo, pickedDay } from "../../lib/tabState.js";
 import { addDays, addMonths } from "#/shared/lib/dates.js";
 
@@ -59,20 +60,15 @@ const repeats = () => { state.showRepeats = !state.showRepeats; };
 
 <template>
   <div class="ui-nav ui-row ui-gap-l" data-part="header">
-    <UiButton kind="nav" :title="tr('planning.calendar.previous')" @click="step(-1)">‹</UiButton>
-    <span class="ui-nav__title ui-text-center">{{ nav.title }}</span>
-    <UiButton
-      kind="nav"
-      :title="tr('planning.calendar.next')"
-      mirrored
-      @click="step(1)"
-    >›</UiButton>
-    <UiButton
-      v-if="nav.toToday"
-      kind="chip"
-      :title="tr('common.dates.today')"
-      @click="go(null)"
-    >{{ nav.toToday }}</UiButton>
+    <UiDateNav
+      :previous="tr('planning.calendar.previous')"
+      :next="tr('planning.calendar.next')"
+      :today="nav.toToday"
+      @step="step"
+      @today="go(null)"
+    >
+      <span class="ui-nav__title ui-text-center">{{ nav.title }}</span>
+    </UiDateNav>
     <UiButton
       kind="chip"
       :title="tr('planning.calendar.switchView', {

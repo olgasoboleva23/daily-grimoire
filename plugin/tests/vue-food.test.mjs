@@ -94,9 +94,9 @@ test("the food page: ‹ › step a week; × takes an eaten one off; a note type
   const day = async date => (await readLog(date, date))[date];
   const w = mount(FoodPage, { props: { state: { data: data() } } });
 
-  await w.find(".ui-food__prev").trigger("click");
+  await w.find('[aria-label="previous week"]').trigger("click");
   assert.match(w.find(".ui-food__week").text(), /Oct 26 – Nov 1/);
-  await w.find(".ui-food__next").trigger("click"); await tick();
+  await w.find('[aria-label="next week"]').trigger("click"); await tick();
   await w.findAll(".ui-table__row")[0].findAll(".ui-food__off")[1].trigger("click"); await tick();
   assert.deepEqual(await day("2026-11-02"), { id: 1, eaten: [productMeal(1, 1), dishMeal(1, 3)], note: "сыпь" });
   const input = w.findAll(".ui-table__row")[1].find(".ui-food__note textarea");
@@ -268,7 +268,7 @@ test("diary export reads saved days beyond the visible week and keeps mark edits
   };
 
   const w = mount(FoodPage, { props: { state: { data: loadFood() } } });
-  await w.get(".ui-food__prev").trigger("click");
+  await w.get('[aria-label="previous week"]').trigger("click");
   await tick();
   assert.match(w.get(".ui-food__week").text(), /Oct 26/);
   await w.get('[aria-label="Diary settings"]').trigger("click");
@@ -390,7 +390,7 @@ test("two Food tabs keep their chosen weeks after edits, including across New Ye
   assert.equal(reads.mock.callCount(), 1);
   const notes = w => w.findAll(".ui-food__note textarea").map(field => field.element.value);
   assert.deepEqual(notes(a), ["Monday", "", "", "", "", "", "Sunday"]);
-  await b.find(".ui-food__next").trigger("click");
+  await b.find('[aria-label="next week"]').trigger("click");
   await tick();
   assert.deepEqual(notes(b), ["next Monday", "", "", "", "", "", ""]);
   const sunday = a.findAll(".ui-food__note textarea")[6];
@@ -398,7 +398,7 @@ test("two Food tabs keep their chosen weeks after edits, including across New Ye
   await sunday.trigger("change"); await tick();
   assert.equal(notes(a)[6], "saved Sunday");
   assert.equal(notes(b)[0], "next Monday");
-  await b.find(".ui-food__prev").trigger("click"); await tick();
+  await b.find('[aria-label="previous week"]').trigger("click"); await tick();
   assert.deepEqual(notes(b), notes(a));
 });
 
@@ -415,7 +415,7 @@ test("Food tabs keep the selected week and recipe search when switching back", a
     attachTo: document.body,
   });
   await tick();
-  await w.get(".ui-food__prev").trigger("click");
+  await w.get('[aria-label="previous week"]').trigger("click");
   const week = w.get(".ui-food__week").text();
 
   await w.get('[data-tab="recipes"]').trigger("click");

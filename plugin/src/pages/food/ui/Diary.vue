@@ -23,6 +23,7 @@ import { say } from "#/shared/ui/notice.js";
 import { computed, inject, ref } from "vue";
 import { Keymap } from "obsidian";
 import UiButton from "#/shared/ui/UiButton/index.vue";
+import UiDateNav from "#/shared/ui/UiDateNav.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
@@ -148,23 +149,15 @@ const act = async (write) => {
 <template>
   <div class="ui-food">
     <div class="ui-food__head ui-row ui-gap-m">
-      <UiButton
-        kind="nav"
-        :title="t('food.week.previous')"
-        class="ui-food__prev"
-        @click="step(-1)"
-      >‹</UiButton>
-      <span class="ui-food__week">{{ short(days[0]) }} – {{ short(days[6]) }}</span>
-      <UiButton
-        kind="nav"
-        mirrored
-        :title="t('food.week.next')"
-        class="ui-food__next"
-        @click="step(1)"
-      >‹</UiButton>
-      <UiButton kind="chip" :title="t('food.week.current')" @click="step(0)">
-        {{ t("common.dates.today") }}
-      </UiButton>
+      <UiDateNav
+        :previous="t('food.week.previous')"
+        :next="t('food.week.next')"
+        :today-title="t('food.week.current')"
+        @step="step"
+        @today="step(0)"
+      >
+        <span class="ui-food__week">{{ short(days[0]) }} – {{ short(days[6]) }}</span>
+      </UiDateNav>
       <span class="ui-grow" />
       <UiButton kind="text" :title="t('food.journal.trainingTask')" @click="act(pickTrainingTask)">
         🏋
