@@ -59,13 +59,15 @@ export class MealWeek {
       const recipe = recipes.get(plan.item.id);
 
       if (!recipe) continue;
+      const dish = [recipe.name, date, t("food.plan." + plan.slot)].join(" · ");
+
       for (const { item, name, amount, missing } of portionIngredients(recipe.ingredients, 1)) {
         if (missing) continue;
         if (!products.has(item))
           products.set(item, { item, name, requests: [], listed: listed.has(item) });
         const product = products.get(item);
 
-        product.requests.push({ item, dish: `${recipe.name} · ${date}`, amount });
+        product.requests.push({ item, dish, amount });
       }
     }
 

@@ -35,3 +35,21 @@ test("count one pot over three lunches, and no extra cooking on the following Mo
   assert.equal(next.cooks.length, 0);
   assert.equal(next.products(catalog, {}).length, 0);
 });
+
+test("two pots of the same recipe on one day reach Harvest once each", async t => {
+  const { testDatabase, seedMarket, readMarketRows } = await import("./stubs/database.mjs");
+  const { writeShoppingList } = await import("#/entities/product/index.js");
+
+  await testDatabase(t);
+  await seedMarket({ products: { 1: { name: "Peas", type: "food" } } });
+  const meals = ["first", "dinner"].map(slot => plan(slot, 1, [dates[0]]));
+  const [peas] = new MealWeek(meals, dates, catalog, dates[0]).products(catalog, {});
+
+  await writeShoppingList(peas.requests);
+  await writeShoppingList(peas.requests);
+  const list = Object.values((await readMarketRows()).list);
+
+  assert.equal(list.length, 1);
+  assert.equal(list[0].needs.length, 2);
+  assert.match(peas.amount, /^200 /);
+});
