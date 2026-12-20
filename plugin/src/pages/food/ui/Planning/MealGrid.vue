@@ -113,7 +113,7 @@ function hit(event, cell) {
             'meal-grid__hidden': cell.date !== current
               && !cell.days?.some(day => day.date === current),
             'meal-grid__single': cell.span === 1 && cell.cooking,
-            'meal-grid__compact': cell.span === 1 && !cell.cooking,
+            'meal-grid__compact': cell.plan && cell.span === 1 && !cell.cooking,
           }"
           :style="{ gridRow: i + 2, gridColumn: (cell.column + 2) + ' / span ' + cell.span }"
           @click="cell.plan && $emit('toggle', cell.plan, hit($event, cell))"

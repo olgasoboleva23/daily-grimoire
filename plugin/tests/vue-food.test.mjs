@@ -428,3 +428,44 @@ test("Food tabs keep the selected week and recipe search when switching back", a
   await w.get('[data-tab="recipes"]').trigger("click");
   assert.equal(w.get(".ui-recipes__search").element.value, "оладьи");
 });
+
+test("Planning picks recipe by name, stretches breakfast, logs a suggestion and shops once", async t => {
+  t.mock.method(window, "setInterval", () => 0);
+  const { app } = await testDatabase(t);
+  app.workspace.on = app.metadataCache.on = () => ({ off() {} });
+  HTMLElement.prototype.isShown = () => true;
+  await seedJournal();
+  const { default: Food } = await import("#/pages/food/index.js");
+  const { reactive } = await import("vue");
+  const { readMarketRows } = await import("./stubs/database.mjs");
+  const state = reactive({ tab: "planning", course: "all" });
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  const w = mount(Food, {
+    props: { state }, global: { provide: { ui: { state: { food: state } } } },
+    attachTo: document.body,
+  });
+  await tick();
+  t.mock.method(Search, "pick", async (_app, _title, find) => find("олад")[0]);
+  await w.get('[aria-label="Add to plan · Breakfast · 2026-11-04"]').trigger("click");
+  await tick();
+  assert.match(w.get(".meal-grid__compact").text(), /оладьи/);
+  await w.get(".meal-grid__grip").trigger("keydown", { key: "ArrowRight" });
+  await tick();
+  assert.equal(w.findAll(".meal-grid__segments button").length, 2);
+  await w.get('[data-tab="diary"]').trigger("click");
+  await tick();
+  await w.get('[aria-label="Eaten · оладьи"]').trigger("click");
+  await tick();
+  assert.equal((await readLog("2026-11-04", "2026-11-04"))["2026-11-04"].eaten[0].id, 1);
+  await w.get('[data-tab="planning"]').trigger("click");
+  await tick();
+  assert.equal(w.findAll(".meal-grid__eaten").length, 1);
+  await w.get('[aria-label="Add to plan · Dinner · 2026-11-05"]').trigger("click");
+  await tick();
+  await w.findAll("button").find(b => b.text().includes("Shopping ·")).trigger("click");
+  const cart = await windows.next();
+  assert.match(cart.wrapper.text(), /каша/);
+  await cart.submit();
+  assert.equal(Object.values((await readMarketRows()).list)[0].item, 1);
+});

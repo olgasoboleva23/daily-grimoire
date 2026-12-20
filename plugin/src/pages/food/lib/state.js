@@ -3,7 +3,7 @@ export function readState(saved) {
   const course = saved?.course;
 
   return {
-    tab: saved?.tab === "recipes" ? "recipes" : "diary",
+    tab: ["recipes", "planning"].includes(saved?.tab) ? saved.tab : "diary",
     course: typeof course === "string" && course ? course : "all",
   };
 }

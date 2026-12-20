@@ -35,7 +35,7 @@ import { DiaryOperations } from "../operation/diary.js";
 import { FoodJournal } from "../model/foodJournal.js";
 import UiFailed from "#/shared/ui/UiFailed.vue";
 import {
-  FoodDay, readFoodRange, readMarks, removeEaten, setFoodNote,
+  MealPlan, MealPlanOperations, FoodDay, readFoodRange, readMarks, removeEaten, setFoodNote,
 } from "#/entities/food-log/index.js";
 import { pickTrainingTask } from "./pickTrainingTask.js";
 import { openWindow } from "#/shared/ui/Window/index.ts";
@@ -58,12 +58,32 @@ const monday = ref(weekOf(d.value.today)[0]);
 const days = computed(() => weekOf(monday.value));
 const range = computed(() => ({ from: monday.value, to: addDays(monday.value, 6) }));
 const log = useModelRange(FoodDay, range, readFoodRange);
+const planned = useModelRange(MealPlan, range, MealPlanOperations.index);
+const suggestions = computed(() => {
+  const menu = new FoodJournal(d.value).menu(true);
+  const result = new Map();
+
+  for (const plan of planned.data.value ?? []) {
+    const food = menu.get(FoodDay.itemKey(plan.item));
+
+    if (!food) continue;
+    for (const day of plan.days) {
+      if (day.status !== "planned" || !days.value.includes(day.date)) continue;
+      if (!result.has(day.date)) result.set(day.date, []);
+      result.get(day.date).push({ plan, day, name: food.name });
+    }
+  }
+
+  return result;
+});
 const journals = useModelRange(Journal, computed(() => ({ ...range.value, food: true })),
   readJournalRange);
-const error = computed(() => log.error.value || journals.error.value);
+const error = computed(() => log.error.value || journals.error.value
+  || planned.error.value);
 
 function retry() {
   if (log.error.value) log.retry();
+  if (planned.error.value) planned.retry();
   if (journals.error.value) journals.retry();
 }
 
@@ -186,6 +206,13 @@ const act = async (write) => {
             >{{ f.name }}{{ f.icons ? ` ${f.icons}` : "" }}</span>
             <span class="ui-food__off" @click="act(() => removeEaten(row.date, f.mealId))">×</span>
           </span>
+          <UiButton
+            v-for="{ plan, day, name } in suggestions.get(row.date)"
+            :key="day.id"
+            kind="chip"
+            :title="t('food.plan.eaten') + ' · ' + name"
+            @click="act(() => MealPlanOperations.status(plan, day, 'eaten'))"
+          >＋ {{ name }}</UiButton>
           <UiButton
             kind="add"
             :title="t('food.journal.addMeal')"

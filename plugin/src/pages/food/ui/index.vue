@@ -4,12 +4,17 @@ import { t } from "#/shared/i18n/index.js";
 import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import UiWidget from "#/shared/ui/UiWidget.vue";
 import Diary from "./Diary.vue";
+import MealPlanning from "./Planning/index.vue";
 import RecipeBook from "./RecipeBook/index.vue";
 import { diary, recipes } from "./panels.js";
 
 const props = defineProps({ state: { type: Object, required: true } });
 const state = props.state;
-const tabs = [{ key: "diary", text: t("food.diary") }, { key: "recipes", text: t("food.recipes") }];
+const tabs = [
+  { key: "diary", text: t("food.diary") },
+  { key: "recipes", text: t("food.recipes") },
+  { key: "planning", text: t("food.plan.title") },
+];
 </script>
 
 <template>
@@ -26,6 +31,7 @@ const tabs = [{ key: "diary", text: t("food.diary") }, { key: "recipes", text: t
       >
         <Diary :state="widget" />
       </UiWidget>
+      <MealPlanning v-else-if="state.tab === 'planning'" />
       <UiWidget
         v-else
         key="recipes"
