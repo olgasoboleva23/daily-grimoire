@@ -154,8 +154,6 @@ planning:
     noVariables: "None. Copied as written."
     journal: "Journal"
     openJournal: "Open the journal"
-    startPrompt: "🚀 Start"
-    finalPrompt: "📝 Final"
     renameStage: "✦ Rename stage"
     rename: "rename"
     deleteTooltip: "delete"

@@ -12,7 +12,7 @@ import { applyConfig } from "#/shared/config/index.js";
 
 const projectStore = useProjectStore();
 
-// A project's journal: the card on its page (the count, the last entry, the two prompts) and the
+// A project's journal: the card on its page (the count, the last entry, the compass) and the
 // window with the timeline (newest first, a filter by what an entry is about, + Entry, ✏️, ×)
 let vue, noteStore, openJournal, Card, testWindows, settingsStore, app;
 
@@ -183,14 +183,12 @@ test("✏️ an entry: its fields prefilled, About not asked again, the edit sav
   assert.equal((await JournalOperations.index()).find(row => row.id === 2).link, "Notes/soil.md");
 });
 
-test("the card: the count, the last entry in one line, Start and Final", () => {
+test("the journal card shows the count, last entry and project compass", () => {
   const el = mount(Card, { project: 1, stages: [] });
 
   assert.match(el.querySelector(".ui-project__journal-open").textContent, /🕒\s*3/);
   assert.match(el.querySelector(".ui-project__journal-last").textContent, /dig/);
-  const buttons = [...el.querySelectorAll("button")].map(b => b.textContent.trim());
-
-  assert.ok(buttons.includes("🚀 Start") && buttons.includes("📝 Final"));
+  assert.equal(el.querySelector(".ui-compass-button").getAttribute("aria-label"), "Golden Compass");
 });
 
 test("saving an older journal editor preserves a newer entry", async t => {
@@ -262,7 +260,7 @@ test("× an entry asks Delete entry? with its heading; closed it stays, else rem
   } finally { windows.restore(); }
 });
 
-test("🚀 Start previews the configured prompt and copies only on request", async t => {
+test("the journal compass opens Start, previews the prompt and copies only on request", async t => {
   const windows = testWindows();
   const copied = [], start = settingsStore.promptStart;
 
@@ -272,13 +270,13 @@ test("🚀 Start previews the configured prompt and copies only on request", asy
   applyConfig({ promptStart: "{Project_Name}: {Current_Task_Or_Input}" });
   t.after(() => { applyConfig({ promptStart: start }); windows.restore(); });
   const el = mount(Card, { project: 1, stages: [] });
-  const startButton = [...el.querySelectorAll("button")]
-    .find(b => b.textContent.trim() === "🚀 Start");
+  const compass = el.querySelector(".ui-compass-button");
 
-  startButton.click();
+  compass.click();
   const w = await windows.next();
 
   assert.equal(w.title, "Golden Compass");
+  assert.equal(w.wrapper.get('[aria-label="Start"]').attributes("aria-pressed"), "true");
   await w.wrapper.get("textarea").setValue(" sow the beds ");
   await w.wrapper.get(".ui-compass__primary").trigger("click");
   assert.equal(w.wrapper.get("textarea").element.value, "Garden: sow the beds");
@@ -286,7 +284,7 @@ test("🚀 Start previews the configured prompt and copies only on request", asy
   await w.wrapper.get('[aria-label="Copy"]').trigger("click");
   await w.close();
   assert.deepEqual(copied, ["Garden: sow the beds"]);
-  startButton.click();
+  compass.click();
   await (await windows.next()).close();
   assert.deepEqual(copied, ["Garden: sow the beds"]);
 });

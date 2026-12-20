@@ -27,7 +27,7 @@
 // 1  'Rename stage': [P, P1, 'click:.ui-project__stage button[aria-label=rename]']
 //    'Result': [P, P1, 'click:.ui-project__result .ui-project__edit']
 //    'Notes': [P, P1, 'click:.ui-project__notes .ui-project__edit']
-//    'Start': [P, P1, 'click:button.ui-btn@🚀 Start']
+//    'Start': [P, P1, 'click:.ui-project__journal .ui-compass-button']
 //    'Delete project?': [P, P1, 'click:button.ui-btn@Delete project']
 //    'Delete entry?': [P, P1, 'click:.ui-project__journal-open', 'modal:button[title=Delete]']
 //    'Delete dish?': ['tab:recipes', 'click:.ui-recipes__name', 'modal:.ui-dish__delete']

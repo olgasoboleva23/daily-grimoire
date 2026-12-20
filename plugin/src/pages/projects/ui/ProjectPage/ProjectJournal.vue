@@ -25,14 +25,14 @@ const entries = computed(() => journalOf(props.project, {
 const last = computed(() => entries.value[0]);
 const day = at => d(new Date(at), { day: "numeric", month: "short" });
 
-function compass(tab) {
+function compass() {
   const project = projectStore.projects?.get(props.project);
 
   if (!project) return;
   const stages = props.stages.map(stage => [stage.name, ...stage.entries.map(
     ({ done, t }) => `${done ? "✓" : "–"} ${t.text}`)].join("\n")).join("\n");
 
-  openCompass({ project, entries: entries.value, stages, tab });
+  openCompass({ project, entries: entries.value, stages, tab: "start" });
 }
 </script>
 
@@ -52,14 +52,6 @@ function compass(tab) {
       dir="auto"
       @click="openJournal(project)"
     >{{ day(last.at) }} · {{ last.heading }}</div>
-    <div class="ui-row ui-wrap ui-gap-s">
-      <CompassButton @click="compass('start')" />
-      <UiButton kind="chip" @click="compass('start')">
-        {{ tr("planning.projects.startPrompt") }}
-      </UiButton>
-      <UiButton kind="chip" @click="compass('final')">
-        {{ tr("planning.projects.finalPrompt") }}
-      </UiButton>
-    </div>
+    <CompassButton @click="compass" />
   </UiCard>
 </template>

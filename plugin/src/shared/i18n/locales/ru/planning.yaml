@@ -154,8 +154,6 @@ planning:
     noVariables: "нет: копируется как есть"
     journal: "Журнал"
     openJournal: "Открыть журнал"
-    startPrompt: "🚀 Начало"
-    finalPrompt: "📝 Итог"
     renameStage: "✦ Переименовать этап"
     rename: "Переименовать"
     deleteTooltip: "Удалить"
