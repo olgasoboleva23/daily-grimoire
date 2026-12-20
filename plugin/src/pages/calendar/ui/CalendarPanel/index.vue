@@ -26,8 +26,15 @@ const projects = computed(() => {
 
   return panelProjects(projectStore.projects ?? [], tasks);
 });
-const tasks = computed(() => lists.value[state.taskList]);
-const limited = computed(() => state.taskList === "nodate" && tasks.value.length > SHOWN);
+const food = computed(() => {
+  const tasks = state.taskStatus === "archived" ? taskStore.archived : taskStore.catalog;
+
+  return tasks.filter(task => taskStore.foodIds.has(task.id)
+    && model.value.matchesPanelFilters(task, state));
+});
+const tasks = computed(() => state.tab === "food" ? food.value : lists.value[state.taskList]);
+const limited = computed(() => state.tab === "tasks" && state.taskList === "nodate"
+  && tasks.value.length > SHOWN);
 const groups = computed(() => {
   const items = limited.value && !state.backlogOpen ? tasks.value.slice(0, SHOWN) : tasks.value;
 
@@ -49,11 +56,11 @@ watch(() => view.ctx.settingsStore.areas, areas => {
 
 <template>
   <div class="ui-cal__backlog ui-board-backlog" data-part="panel">
-    <PanelTabs :lists="lists" :projects="projects" />
+    <PanelTabs :lists="lists" :projects="projects" :food-count="food.length" />
     <div class="ui-cal__backlog-grid">
       <ProjectsTab v-if="state.tab === 'projects'" :projects="projects" />
       <UiEmpty v-else-if="!tasks.length" :text="tr('planning.calendar.noTasks')" />
-      <AheadTab v-else-if="state.taskList === 'ahead'" :items="tasks" />
+      <AheadTab v-else-if="state.tab === 'tasks' && state.taskList === 'ahead'" :items="tasks" />
       <template v-else>
         <GroupCard
           v-for="g in groups"

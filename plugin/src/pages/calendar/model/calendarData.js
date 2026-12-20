@@ -72,20 +72,19 @@ export class CalendarData {
    * @param {{
    *   tasks: TaskOccurrence[], catalog: Task[], days: string[], today: string,
    *   areaOrder?: string[],
-   *   inProject?: Set<number>, area?: string
+   *   inProject?: Set<number>, foodIds?: Set<number>, area?: string
    * }} args
    */
   constructor({ tasks: allTasks, catalog, days, today, areaOrder = [],
-    inProject = new Set(), area }) {
+    inProject = new Set(), foodIds = new Set(), area }) {
     const byTask = new Map(catalog.map(task => [task.id, task]));
 
     this.today = today;
-    this.inProject = inProject;
+    this.independentTask = task => !inProject.has(task.id) && !foodIds.has(task.id);
     this.areaOrder = areaOrder;
     this.byDay = Object.fromEntries(days.map(d => [d, []]));
     const sunday = addDays(today, 7 - weekday(today));
     const ahead = new Map(), last = days.at(-1);
-    const outsideProjects = t => !inProject.has(t.id);
     // Children can appear on different days or under a different area filter than their parent.
     const parents = new Set(allTasks.map(t => t.parentId).filter(id => id != null));
     const isParent = t => !!t.task.record.subtasks?.length || parents.has(t.id);
@@ -155,7 +154,7 @@ export class CalendarData {
       if (!d) continue;
 
       this.byDay[d]?.push({ t, kind: d < today ? "overdue" : "open", isParent: isParent(t) });
-      if (d > sunday && outsideProjects(t.task)
+      if (d > sunday && this.independentTask(t.task)
         && (!ahead.has(t.taskId) || d < ahead.get(t.taskId).date))
         ahead.set(t.taskId, t);
     }
@@ -176,7 +175,7 @@ export class CalendarData {
       .sort((a, b) => b.date.localeCompare(a.date));
 
     const cards = area ? catalog.filter(t => t.area === area) : catalog;
-    const available = cards.filter(outsideProjects);
+    const available = cards.filter(this.independentTask);
 
     this.all = [...tasks, ...cards];
     this.backlog = available.filter(t => !t.isPool && !t.isRecurring && !t.plan)
@@ -194,7 +193,7 @@ export class CalendarData {
     const matches = t => this.matchesPanelFilters(t, filters);
 
     if (filters.taskStatus === "archived") {
-      const all = archived.filter(t => !this.inProject.has(t.id) && matches(t))
+      const all = archived.filter(t => this.independentTask(t) && matches(t))
         .sort((a, b) => this.rank(a) - this.rank(b));
 
       return {

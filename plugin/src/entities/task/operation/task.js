@@ -11,6 +11,7 @@ import {
   goals, stickers, tasks, task_steps as steps, task_subtasks as subtasks,
 } from "#/shared/db/index.js";
 import { RecordOperations } from "#/shared/lib/recordOperations.js";
+import { FoodTask } from "../model/foodTask.js";
 import { Task } from "../model/task.js";
 import { TaskUndo } from "./taskUndo.js";
 import { ProjectStageTask } from "#/entities/project/@x/task.js";
@@ -266,6 +267,7 @@ export class TaskOperations extends RecordOperations {
   canArchive(id, exceptParent = null) {
     const project = ProjectStageTask.select({ id: memberships.id })
       .where(eq(memberships.task_id, id));
+    const food = FoodTask.select({ id: FoodTask.table.id }).where(eq(FoodTask.table.task_id, id));
     const owners = TaskSubtask.select({ id: subtasks.id })
       .innerJoin(tasks, eq(tasks.id, subtasks.task_id))
       .where(and(eq(subtasks.child_id, id), eq(tasks.is_archived, false),
@@ -274,7 +276,8 @@ export class TaskOperations extends RecordOperations {
     return !!Task.select({ id: tasks.id }).where(and(
       eq(tasks.id, id), eq(tasks.is_archived, false), eq(tasks.is_pool, false),
       or(isNull(tasks.recurrence_rule), eq(tasks.recurrence_rule, "")),
-      notExists(project), notExists(owners), notExists(this.openPlans(id, exceptParent)),
+      notExists(project), notExists(food), notExists(owners),
+      notExists(this.openPlans(id, exceptParent)),
     )).get();
   }
 
@@ -363,6 +366,7 @@ export class TaskOperations extends RecordOperations {
     return Task.read(() => ({
       records: new Map(TaskOperations.index().map(({ id, ...record }) => [id, record])),
       rows: TaskOccurrence.all(),
+      foodIds: new Set(FoodTask.all().map(row => row.task_id)),
     }));
   }
 

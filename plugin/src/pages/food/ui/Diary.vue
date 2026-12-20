@@ -28,7 +28,7 @@ import UiTable from "#/shared/ui/UiTable/index.vue";
 import { openUi } from "#/shared/host/index.js";
 import { vTip } from "#/shared/ui/tooltip.js";
 import { addDays, weekOf } from "#/shared/lib/dates.js";
-import { useModelRange } from "#/shared/db/useModelRange.js";
+import { useModelRange } from "#/shared/db/index.js";
 import { Journal, readJournalRange } from "#/entities/weight/index.js";
 import { useTaskStore } from "#/entities/task/index.js";
 import { DiaryOperations } from "../operation/diary.js";

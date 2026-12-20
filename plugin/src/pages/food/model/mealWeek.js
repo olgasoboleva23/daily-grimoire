@@ -50,12 +50,12 @@ export class MealWeek {
       .sort((a, b) => a.date.localeCompare(b.date));
   }
 
-  products(catalog, entries) {
+  products(catalog, entries, cooks = this.remaining) {
     const listed = new Set(Object.values(entries ?? {}).filter(e => !e.done).map(e => e.item));
     const products = new Map();
     const recipes = new Map(Dish.list(catalog).map(dish => [dish.id, dish]));
 
-    for (const { plan, date } of this.remaining) {
+    for (const { plan, date } of cooks) {
       const recipe = recipes.get(plan.item.id);
 
       if (!recipe) continue;

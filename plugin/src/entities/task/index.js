@@ -34,3 +34,5 @@ export { openTaskWindow } from "./ui/TaskWindow/open.js";
 export { cancelPendingTaskActions, deferTaskAction, pendingTasks } from "./ui/pending.js";
 
 export { default as PendingTask } from "./ui/PendingTask.vue";
+
+export { FoodTask } from "./model/foodTask.js";

@@ -469,3 +469,37 @@ test("Planning picks recipe by name, stretches breakfast, logs a suggestion and 
   await cart.submit();
   assert.equal(Object.values((await readMarketRows()).list)[0].item, 1);
 });
+
+test("Planning links an existing non-Pool task and reacts to completion and undo", async t => {
+  t.mock.method(window, "setInterval", () => 0);
+  await testDatabase(t);
+  await seedJournal();
+  await seedTasks({ 42: { name: "Cook dinner", area: "body", difficulty: "easy" } },
+    "- [ ] 42 [due:: 2026-11-05]");
+  const { MealPlanOperations } = await import("#/entities/food-log/index.js");
+  const { TaskOperations } = await import("#/entities/task/index.js");
+  const { default: Planning } = await import("#/pages/food/ui/Planning/index.vue");
+  const windows = testWindows();
+  t.after(() => windows.restore());
+  await MealPlanOperations.add("dinner", "2026-11-05", dishMeal(1));
+  const w = mount(Planning);
+  await tick();
+  await tick();
+  t.mock.method(Search, "pick", async (_app, _title, find) => find("Cook")[0]);
+  await w.findAll("button").find(b => b.text().includes("Calendar ·")).trigger("click");
+  const calendar = await windows.next();
+
+  await calendar.wrapper.get(".ui-field-pick__button").trigger("click");
+  await tick();
+  assert.match(calendar.wrapper.text(), /Already scheduled/);
+  await calendar.submit();
+  assert.equal(taskStore.occurrences.length, 1);
+  assert.ok(taskStore.foodIds.has(42));
+  const undo = await TaskOperations.schedule(taskStore.occurrences[0], "2026-11-05", true);
+
+  await tick();
+  assert.equal(w.get(".meal-grid__segments").text(), "cooked");
+  await undo();
+  await tick();
+  assert.equal(w.get(".meal-grid__segments").text(), "cook");
+});

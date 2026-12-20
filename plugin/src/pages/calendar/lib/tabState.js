@@ -26,7 +26,7 @@ export function readState(saved) {
     view: pick(s.view, v => v === "week" || v === "month", "week"),
     showDone: pick(s.showDone, bool, false),
     showSkipped: pick(s.showSkipped, bool, DEFAULT.showSkipped),
-    tab: s.tab === "projects" ? "projects" : "tasks",
+    tab: ["food", "projects"].includes(s.tab) ? s.tab : "tasks",
     taskList: pick(s.taskList, v => LISTS.includes(v), "all"),
     taskStatus: pick(s.taskStatus, v => ["active", "paused", "archived"].includes(v), "active"),
     recurrence: pick(s.recurrence, v => ["any", "regular", "once"].includes(v), "any"),

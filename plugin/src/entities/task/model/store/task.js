@@ -6,7 +6,7 @@ import { TaskOperations } from "../../operation/task.js";
 export class TaskStore extends Store {
   constructor() {
     super({
-      state: { ready: false, records: new Map(), rows: [] },
+      state: { ready: false, records: new Map(), rows: [], foodIds: new Set() },
       getters: {
         models: ({ records, rows }) => TaskStore.link(records, rows),
         occurrences: state => state.models.occurrences,

@@ -28,7 +28,8 @@ const data = shallowRef(build());
 const { redraw, catchUp } = useRedraw(owner,
   () => !!root.value?.isConnected && root.value.isShown(), () => { data.value = build(); });
 owner.register(watch([
-  () => taskStore.ready, () => taskStore.occurrences, () => taskStore.catalog,
+  () => taskStore.ready, () => taskStore.foodIds,
+  () => taskStore.occurrences, () => taskStore.catalog,
   () => projectStore.inProject, () => settingsStore.areaIcons, () => settingsStore.areaColors,
   () => state.date, () => state.view, () => state.area,
   () => state.showDone, () => state.showSkipped, () => state.showRepeats,
@@ -58,7 +59,8 @@ function build() {
   // the data, all of it or one area's tasks and pool items
   const data = (area) => new CalendarData({
     tasks, catalog, area,
-    days, today, areaOrder: Object.keys(settingsStore.areaIcons), inProject: projectStore.inProject,
+    days, today, areaOrder: Object.keys(settingsStore.areaIcons),
+    inProject: projectStore.inProject, foodIds: taskStore.foodIds,
   });
   const ctx = {
     state, today, days, base: baseDate(state, today), view: state.view,

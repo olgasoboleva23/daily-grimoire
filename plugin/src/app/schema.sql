@@ -304,6 +304,20 @@ CREATE TABLE meal_plan_days (
 );
 CREATE INDEX meal_plan_days_plan ON meal_plan_days(plan_id, date);
 
+-- Food panel membership survives removing a meal or cancelling one calendar date.
+CREATE TABLE food_tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task_id INTEGER NOT NULL UNIQUE REFERENCES tasks(id) ON DELETE CASCADE
+);
+CREATE TABLE meal_plan_tasks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  day_id INTEGER NOT NULL REFERENCES meal_plan_days(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK(role IN ('cook','prepare')),
+  occurrence_id INTEGER NOT NULL REFERENCES task_occurrences(id) ON DELETE CASCADE,
+  UNIQUE(day_id, role)
+);
+CREATE INDEX meal_plan_tasks_occurrence ON meal_plan_tasks(occurrence_id);
+
 CREATE TABLE food_settings (
   id INTEGER PRIMARY KEY AUTOINCREMENT CHECK(id=1),
   training_task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL

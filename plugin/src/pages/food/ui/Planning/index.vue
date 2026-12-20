@@ -4,7 +4,7 @@ import { t, d } from "#/shared/i18n/index.js";
 import { addDays, todayYmd, weekOf } from "#/shared/lib/dates.js";
 import { useNewDay } from "#/shared/lib/use.js";
 import { useObsidian } from "#/shared/lib/vueApp.ts";
-import { useModelRange } from "#/shared/db/useModelRange.js";
+import { useModelRange } from "#/shared/db/index.js";
 import { askValue, confirm, openWindow } from "#/shared/ui/Window/index.ts";
 import { say } from "#/shared/ui/notice.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -17,6 +17,9 @@ import { MealWeek } from "../../model/mealWeek.js";
 import { pickMeal } from "./pickMeal.js";
 import MealGrid from "./MealGrid.vue";
 import MealWindow from "./MealWindow.vue";
+import { CookingOperations } from "../../operation/cooking.js";
+import { MealPlanTask } from "../../model/mealPlanTask.js";
+import CalendarWindow from "./CalendarWindow.vue";
 import ShoppingWindow from "./ShoppingWindow.vue";
 
 const catalog = useFoodCatalogStore();
@@ -29,10 +32,19 @@ const range = computed(() => ({ from: dates.value[0], to: dates.value[6] }));
 const { data, error, retry } = useModelRange(MealPlan, range, Plan.index);
 const week = computed(() =>
   new MealWeek(data.value ?? [], dates.value, catalog.history, today.value));
-const products = computed(() => week.value.products(catalog.available, shopping.entries));
+const products = computed(() =>
+  week.value.products(catalog.available, shopping.entries, remaining.value));
 const short = date => d(date, { day: "numeric", month: "short", timeZone: "UTC" });
 const next = { planned: "eaten", eaten: "skipped", skipped: "planned" };
-const cooked = new Set();
+const selected = computed(() => ({ ids: week.value.cooks.map(c => c.days[0].id) }));
+const links = useModelRange(MealPlanTask, selected, CookingOperations.index);
+const cooked = computed(() => {
+  const done = new Set((links.data.value ?? []).filter(l => l.role === "cook"
+    && l.occurrence.completed_on).map(l => l.dayId));
+
+  return new Set(week.value.cooks.filter(c => done.has(c.days[0].id)).map(c => c.plan.id));
+});
+const remaining = computed(() => week.value.remaining.filter(c => !cooked.value.has(c.plan.id)));
 
 async function run(action) {
   try { await action(); }
@@ -132,16 +144,23 @@ const showSearch = (slot, date) => run(() => add(slot, date));
       />
       <div v-else class="ui-card__skeleton" />
     </UiCard>
-    <UiCard v-if="week.remaining.length && !error" :meta="['hero']" :wings="false">
+    <UiCard v-if="remaining.length && !error" :meta="['hero']" :wings="false">
       <div class="ui-row ui-wrap ui-gap-xl">
         <div class="ui-col ui-grow ui-gap-xs">
-          <strong>{{ short(week.remaining[0].date) }}
-            <template v-if="week.remaining.at(-1).date !== week.remaining[0].date">
-              – {{ short(week.remaining.at(-1).date) }}
+          <strong>{{ short(remaining[0].date) }}
+            <template v-if="remaining.at(-1).date !== remaining[0].date">
+              – {{ short(remaining.at(-1).date) }}
             </template>
           </strong>
-          {{ t("food.plan.need", { cooks: week.remaining.length, items: products.length }) }}
+          {{ t("food.plan.need", { cooks: remaining.length, items: products.length }) }}
         </div>
+        <UiFailed v-if="links.error.value" :text="links.error.value" @retry="links.retry" />
+        <UiButton
+          v-else
+          kind="chip"
+          :disabled="!links.data.value || !remaining.length"
+          @click="openWindow(CalendarWindow, { cooks: remaining, links: links.data.value })"
+        >{{ t('food.plan.calendar') }} · {{ remaining.length }}</UiButton>
         <UiButton
           kind="chip"
           :disabled="!products.length"

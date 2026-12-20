@@ -89,3 +89,35 @@ test("resize across Sunday, confirm overlaps, split on clearing, copy only visib
   assert.equal(copied[0].days[0].status, "planned");
   assert.equal((await week())[0].days[0].status, "eaten");
 });
+
+test("link an existing cook, schedule preparation once and complete it separately from eating", async t => {
+  const { CookingOperations } = await import("#/pages/food/operation/cooking.js");
+  const { TaskOperations, useTaskStore } = await import("#/entities/task/index.js");
+  const tasks = useTaskStore();
+
+  await setup(t);
+  await Plan.add("dinner", to, soup);
+  const [plan] = await week();
+  const existing = await TaskOperations.transaction(action => {
+    action.setRecord(1, { name: "Cook" });
+    action.setRecord(2, { name: "Defrost" });
+    return action.insert({ date: to, task_id: 1 }, null, 1);
+  });
+  const requests = [{ plan, role: "cook", taskId: 1 }, { plan, role: "prepare", taskId: 2 }];
+  const read = () => CookingOperations.index({ ids: [plan.days[0].id] });
+
+  await CookingOperations.schedule(requests);
+  await CookingOperations.schedule(requests);
+  assert.deepEqual([...tasks.foodIds].sort(), [1, 2]);
+  assert.equal(tasks.occurrences.length, 2);
+  assert.equal(tasks.occurrences.find(o => o.taskId === 2).date, from);
+  assert.equal((await read()).find(link => link.role === "cook").occurrence.id, existing);
+  const undo = await TaskOperations.schedule(tasks.occurrences.find(o => o.id === existing), to, true);
+
+  assert.equal((await read()).find(link => link.role === "cook").occurrence.completed_on, to);
+  assert.equal(tasks.catalog.length, 2);
+  assert.equal((await week())[0].days[0].status, "planned");
+  assert.deepEqual(await readLog(from, to), {});
+  await undo();
+  assert.equal((await read()).find(link => link.role === "cook").occurrence.completed_on, null);
+});

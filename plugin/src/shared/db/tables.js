@@ -86,6 +86,10 @@ const food_settings = sqliteTable("food_settings", {
   id: integer().primaryKey(),
   training_task_id: integer()
 });
+const food_tasks = sqliteTable("food_tasks", {
+  id: integer().primaryKey(),
+  task_id: integer().notNull()
+});
 const goals = sqliteTable("goals", {
   id: integer().primaryKey(),
   key: text().notNull(),
@@ -134,6 +138,12 @@ const meal_plan_days = sqliteTable("meal_plan_days", {
   date: text().notNull(),
   meal_id: integer(),
   is_skipped: integer({ mode: "boolean" }).default(false).notNull()
+});
+const meal_plan_tasks = sqliteTable("meal_plan_tasks", {
+  id: integer().primaryKey(),
+  day_id: integer().notNull(),
+  role: text().notNull(),
+  occurrence_id: integer().notNull()
 });
 const meal_plans = sqliteTable("meal_plans", {
   id: integer().primaryKey(),
@@ -291,6 +301,7 @@ export {
   food_marks,
   food_meals,
   food_settings,
+  food_tasks,
   goals,
   journal_entries,
   journal_entry_reasons,
@@ -298,6 +309,7 @@ export {
   journal_reasons,
   journals,
   meal_plan_days,
+  meal_plan_tasks,
   meal_plans,
   medication_courses,
   notes,

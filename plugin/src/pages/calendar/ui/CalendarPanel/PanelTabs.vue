@@ -7,6 +7,7 @@ import UiTabs from "#/shared/ui/UiTabs/index.vue";
 import UiFoldablePanel from "#/shared/ui/UiFoldablePanel/index.vue";
 
 const props = defineProps({
+  foodCount: { type: Number, required: true },
   lists: { type: Object, required: true }, projects: { type: Array, required: true },
 });
 const view = inject("calendar"), state = view.state;
@@ -15,6 +16,7 @@ const tabs = computed(() => [
   { key: "projects", text: tr("planning.calendar.projectsCount", {
     count: props.projects.reduce((n, p) => n + p.open, 0),
   }) },
+  { key: "food", text: tr("food.plan.foodTasks") + " · " + props.foodCount },
 ]);
 const pills = {
   all: tr("planning.calendar.allTasks"),
