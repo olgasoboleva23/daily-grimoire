@@ -142,9 +142,14 @@ test("the compass focuses a free question and keeps it while exploring the dial"
   const input = compass.get("textarea");
   assert.equal(document.activeElement, input.element);
   await input.setValue("Как найти Луну? & + #1");
+  const angle = () => compass.get(".ui-compass__pointer").element.style.getPropertyValue("--angle");
+
+  assert.equal(angle(), "42deg");
   await compass.get('[aria-label="Hourglass"]').trigger("click");
+  assert.equal(angle(), "0deg");
   assert.equal(compass.get(".ui-compass__detail").text(), "Hourglass");
   await compass.get(".ui-compass__dial").trigger("keydown.left");
+  assert.equal(angle(), "-10deg");
   assert.equal(compass.get(".ui-compass__detail").text(), "Owl");
   await compass.get(".ui-compass__detail").trigger("click");
   assert.equal(document.activeElement.getAttribute("aria-label"), "Owl");

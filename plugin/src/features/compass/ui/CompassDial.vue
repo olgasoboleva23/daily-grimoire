@@ -6,14 +6,21 @@ import { WINDOW } from "#/shared/ui/Window/index.ts";
 const frame = inject(WINDOW);
 const cover = ref(null);
 const signs = tm("app.compass.signs");
+const sector = 360 / signs.length;
 const selected = ref(null);
 const current = ref(0);
 const buttons = [];
+const restingAngle = 42;
+const angle = ref(restingAngle);
 
 // The detail sheet has six columns and six rows, so adjacent cells are 20% apart.
 const position = i => `${(i % 6) * 20}% ${Math.floor(i / 6) * 20}%`;
 
 function show(index) {
+  const target = index * sector;
+
+  // Cross twelve o'clock by the shortest turn, including Owl ↔ Hourglass.
+  angle.value = target + 360 * Math.round((angle.value - target) / 360);
   current.value = index;
   selected.value = index;
 }
@@ -50,12 +57,18 @@ onMounted(() => {
     @keydown.left.prevent="step(-1)"
     @keydown.right.prevent="step(1)"
   >
+    <div
+      class="ui-compass__pointer"
+      :class="{ 'ui-compass__pointer--opening': angle === restingAngle }"
+      :style="{ '--angle': angle + 'deg' }"
+      aria-hidden="true"
+    />
     <button
       v-for="(name, i) in signs"
       :key="name"
       :ref="el => buttons[i] = el"
       class="ui-compass__sign"
-      :style="{ transform: 'rotate(' + i * 10 + 'deg)' }"
+      :style="{ transform: 'rotate(' + i * sector + 'deg)' }"
       :title="name"
       :aria-label="name"
       :aria-pressed="selected === i"
@@ -64,6 +77,7 @@ onMounted(() => {
     />
     <button
       v-if="selected !== null"
+      :key="selected"
       class="ui-compass__detail"
       :title="t('app.compass.hide')"
       :aria-label="t('app.compass.hide')"

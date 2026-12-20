@@ -48,11 +48,14 @@
     filter: drop-shadow(0 $space-xl $space-xl #050115aa);
     container-type: inline-size;
   }
-  &__cover {
+  &__pointer, &__cover {
     position: absolute;
     inset: 0;
     background-size: contain;
     pointer-events: none;
+  }
+  &__pointer { transform: rotate(var(--angle)); }
+  &__cover {
     transform-origin: 50% 3%;
     transform: rotateX(103deg);
     backface-visibility: hidden;
@@ -92,6 +95,16 @@
     &:hover { border-color: var(--ui-primary-strong); }
   }
   &__art { width: 58%; aspect-ratio: 1; background-size: 600% 600%; }
+  @media (prefers-reduced-motion: no-preference) {
+    &__pointer {
+      transition: transform 330ms ease-out;
+      &--opening {
+        transition: transform 720ms ease-out 360ms;
+        @starting-style { transform: rotate(12deg); }
+      }
+    }
+    &__detail { animation: compass-reveal 150ms ease-out 320ms both; }
+  }
   &__options {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -117,6 +130,11 @@
   @container (max-width: #{$breakpoint-xs}) {
     &--project &__dial { width: min(235px, 30dvh, 100%); }
   }
+}
+
+@keyframes compass-reveal {
+  from { opacity: 0; transform: scale(0.72); }
+  to { opacity: 1; transform: scale(1); }
 }
 
 #{context.$phone} {
