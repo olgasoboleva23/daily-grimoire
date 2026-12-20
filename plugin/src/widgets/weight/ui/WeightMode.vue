@@ -1,7 +1,7 @@
 <!-- the weight: the last value and the change vs a week ago, a field for today (v-model: what's
      typed; @save), the 30-day line, ✦ list -->
 <script setup>
-import { t } from "#/shared/i18n/index.js";
+import { t, tm } from "#/shared/i18n/index.js";
 // @ts-check
 import UiAddForm from "#/shared/ui/UiAddForm/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
@@ -26,6 +26,7 @@ async function history() {
   return openHistory(t("widgets.weight.history"), entries, {
     exportData: {
       name: "weight",
+      example: tm("widgets.weight.exportExample"),
       /** @param {typeof entries[number]} row */
       fields: row => ({ date: row.date, kg: row.inputValue }),
     },

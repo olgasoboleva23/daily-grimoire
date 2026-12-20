@@ -2,7 +2,7 @@
      as columns. The fold (kept per device) and the days / stats tab live here; CycleHead,
      CycleRows, CycleStats draw. -->
 <script setup>
-import { t } from "#/shared/i18n/index.js";
+import { t, tm } from "#/shared/i18n/index.js";
 import { computed, ref } from "vue";
 import { app } from "#/shared/host/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
@@ -38,7 +38,11 @@ const markCycle = () => d.value.mark.kind === "end"
 async function history() {
   const entry = await openHistory(t("widgets.cycle.history"), d.value.history, {
     editable: true,
-    exportData: { name: "cycle", fields: ({ date, kind }) => ({ date, kind }) },
+    exportData: {
+      name: "cycle",
+      example: tm("widgets.cycle.exportExample"),
+      fields: ({ date, kind }) => ({ date, kind }),
+    },
   });
 
   if (entry) await editDate(entry);

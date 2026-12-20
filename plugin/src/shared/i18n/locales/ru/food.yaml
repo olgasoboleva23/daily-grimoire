@@ -7,6 +7,27 @@ food:
     next: Следующая неделя
     current: Эта неделя
   journal:
+    exportExample:
+      title: Дневник еды
+      description: Каждая запись — один день.
+      rows:
+        - date: "2026-12-18"
+          items:
+            - { kind: dish, name: Оладьи }
+            - { kind: product, name: Мёд }
+          marks:
+            - { name: Сладкое, count: 1 }
+          journals:
+            - name: Энергия
+              level: 2
+              reasons: [Сон, Прогулка]
+              on: "2026-12-19"
+          trained: true
+          courses:
+            - name: Витамин D
+              meds:
+                - { code: D, name: Витамин D, taken: true }
+          note: Завтрак после прогулки
     archivedItem: "{name} (в архиве)"
     day: День
     medicines: Лекарства

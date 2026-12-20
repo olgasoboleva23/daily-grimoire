@@ -11,10 +11,14 @@ import UiField from "../UiField/index.vue";
 import UiFieldText from "../UiFieldText/index.vue";
 import UiFieldChoice from "../UiFieldChoice/index.vue";
 import UiFoldablePanel from "../UiFoldablePanel/index.vue";
+import UiIcon from "../UiIcon.vue";
 import { useWrite } from "../UiWindow/write.js";
+import { openWindow } from "../Window/index.ts";
+import ExportExample from "./ExportExample.vue";
 
 const props = defineProps({
   name: { type: String, required: true },
+  example: { type: Object, required: true },
   rows: { type: Array, default: null },
   fields: { type: Function, default: null },
   readRange: { type: Function, default: null },
@@ -33,6 +37,23 @@ const problem = computed(() => {
   return props.rows.some(inRange) ? "" : t("common.export.empty");
 });
 
+function serialize(rows, extension) {
+  return extension === "toon" ? encode(rows)
+    : stringify(rows, {
+      header: true, bom: true, escape_formulas: true, cast: { boolean: String },
+      record_delimiter: "windows", quoted_match: /[\r\n]/,
+    });
+}
+
+function preview() {
+  const { title, description, rows } = props.example;
+
+  return openWindow(ExportExample, {
+    title, description, rows, format: format.value,
+    csv: serialize(rows, "csv"), toon: serialize(rows, "toon"),
+  });
+}
+
 function save() {
   if (problem.value) return;
   const range = { from: from.value, to: to.value };
@@ -48,13 +69,9 @@ function save() {
       return;
     }
 
-    const text = extension === "toon" ? encode(rows)
-      : stringify(rows, {
-        header: true, bom: true, escape_formulas: true, cast: { boolean: String },
-        record_delimiter: "windows", quoted_match: /[\r\n]/,
-      });
+    const file = `${props.name}_${range.from}_${range.to}.${extension}`;
 
-    return saveFile(`${props.name}_${range.from}_${range.to}.${extension}`, text);
+    return saveFile(file, serialize(rows, extension));
   });
 }
 </script>
@@ -83,6 +100,15 @@ function save() {
       <UiFieldText v-model="to" type="date" :aria-label="t('common.export.to')" />
     </UiField>
     <UiField :name="t('common.export.format')">
+      <UiButton
+        kind="text"
+        type="button"
+        class="clickable-icon"
+        :title="t('common.export.preview')"
+        @click="preview"
+      >
+        <UiIcon name="info" />
+      </UiButton>
       <UiFieldChoice
         v-model="format"
         grouped

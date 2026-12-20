@@ -46,6 +46,15 @@ $border-width-l: 2px;
 $border-width-xl: 3px;
 $border: $border-width-s solid var(--ui-border);
 
+// Syntax colours for the export examples.
+$code-border: light-dark(var(--ui-border), #494666);
+$code-background: light-dark(var(--ui-surface), #10152b);
+$code-text: light-dark(var(--ui-text), #aea8c7);
+$code-field: light-dark(#215885, #a8d8fa);
+$code-number: light-dark(#844910, #ffd691);
+$code-value: light-dark(#23634c, #b9e7c6);
+$code-label: light-dark(#883960, #ecb2ca);
+
 // what sits over what (low to high): under -1 < base 0 < over 1 < raised 2 < scroll 3
 // < fan 4 < busy 6 < nav 30 < drawer 31
 $z-under: -1;     // the leaf's photo, below its content

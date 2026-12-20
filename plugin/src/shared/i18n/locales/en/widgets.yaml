@@ -27,6 +27,12 @@ widgets:
     notesPlaceholder: Instructions from your doctor, how to take the medicine…
     invalidRange: "days of «{name}»: can't read «{bad}» (like 1-30, 45-60, 70; up to {max})"
   cycle:
+    exportExample:
+      title: Cycle
+      description: Each entry marks the start or end of a cycle.
+      rows:
+        - { date: "2026-12-13", kind: start }
+        - { date: "2026-12-18", kind: end }
     chooseBoundary: choose a cycle boundary and date
     duplicate: This date already has this mark
     checkDates: Check the date and the adjacent cycle entries
@@ -143,6 +149,14 @@ widgets:
     notEnough: Not enough gold for {name}
     bought: ✨ Bought {name} for {cost} gold
   journal:
+    exportExample:
+      title: Wellbeing
+      description: Each entry represents one day with a rating.
+      rows:
+        - date: "2026-12-18"
+          journal: Energy
+          level: 2
+          reasons: [Sleep, Walk]
     gone: that journal is gone
     reason: Reason
     new: ✦ New journal
@@ -158,6 +172,12 @@ widgets:
     newJournal: new journal
     deletePrompt: ✦ Delete the journal «{name}»?
   weight:
+    exportExample:
+      title: Weight
+      description: Each entry represents one measurement.
+      rows:
+        - { date: "2026-12-18", kg: 58.6 }
+        - { date: "2026-12-20", kg: 58.4 }
     changed: This measurement has changed or was deleted
     chartTitle: ⚖️ Weight
     title: Weight

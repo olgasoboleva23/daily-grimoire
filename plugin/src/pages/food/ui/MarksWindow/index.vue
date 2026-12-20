@@ -1,6 +1,6 @@
 <!-- Diary settings keep the editable marks separate from the saved diary export. -->
 <script setup>
-import { t } from "#/shared/i18n/index.js";
+import { t, tm } from "#/shared/i18n/index.js";
 import { computed, reactive } from "vue";
 import HistoryExport from "#/shared/ui/HistoryWindow/HistoryExport.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
@@ -43,6 +43,11 @@ const save = () => run(() => saveMarks(v.marks));
         <UiFieldText v-model="group.name" :placeholder="t('widgets.food.example')" />
       </template>
     </UiFieldList>
-    <HistoryExport name="food" :read-range="readRange" :submit="t('common.export.action')" />
+    <HistoryExport
+      name="food"
+      :example="tm('food.journal.exportExample')"
+      :read-range="readRange"
+      :submit="t('common.export.action')"
+    />
   </UiWindow>
 </template>

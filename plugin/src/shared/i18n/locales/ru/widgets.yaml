@@ -27,6 +27,12 @@ widgets:
     notesPlaceholder: Дополнительная информация от врача, как принимать…
     invalidRange: "Дни приёма «{name}»: не удалось прочитать «{bad}» (например, 1-30, 45-60, 70; максимум {max})"
   cycle:
+    exportExample:
+      title: Цикл
+      description: Каждая запись — начало или конец цикла.
+      rows:
+        - { date: "2026-12-13", kind: start }
+        - { date: "2026-12-18", kind: end }
     chooseBoundary: выберите отметку начала или конца цикла и дату
     duplicate: Такая отметка уже есть на эту дату
     checkDates: Проверьте дату и соседние записи цикла
@@ -143,6 +149,14 @@ widgets:
     notEnough: Недостаточно золота для покупки «{name}»
     bought: "✨ Куплено: {name} за {cost} золота"
   journal:
+    exportExample:
+      title: Самочувствие
+      description: Каждая запись — один день с отметкой.
+      rows:
+        - date: "2026-12-18"
+          journal: Энергия
+          level: 2
+          reasons: [Сон, Прогулка]
     gone: Этого журнала больше нет
     reason: Причина
     new: ✦ Новый журнал
@@ -158,6 +172,12 @@ widgets:
     newJournal: новый журнал
     deletePrompt: ✦ Удалить журнал «{name}»?
   weight:
+    exportExample:
+      title: Вес
+      description: Каждая запись — одно взвешивание.
+      rows:
+        - { date: "2026-12-18", kg: 58.6 }
+        - { date: "2026-12-20", kg: 58.4 }
     changed: Измерение уже изменилось или удалено
     chartTitle: ⚖️ Вес
     title: Вес

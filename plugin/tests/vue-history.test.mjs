@@ -125,8 +125,12 @@ async function exportPanel(t, component, props, button) {
   await panel.get("button").trigger("click");
   const [from, to] = panel.findAll('input[type="date"]');
   const save = panel.get(".mod-cta");
+  const info = panel.get('[aria-label="File example"]');
 
-  return { from, to, save, writes, async exportAs(format) {
+  return { from, to, save, writes, async preview() {
+    await info.trigger("click");
+    return windows.next();
+  }, async exportAs(format) {
     await panel.get(`[aria-label="${format}"]`).trigger("click");
     await save.trigger("click");
     await flushPromises();
@@ -144,6 +148,9 @@ test("weight CSV includes both ends of the last 30 days and every measurement on
   const props = { day: records[0].date, today: records[0].date, records, journals: [] };
   const panel = await exportPanel(t, weight, props, "✦ list");
   const { from, to, save } = panel;
+  const example = await panel.preview();
+  assert.equal(example.wrapper.get("pre").text().split(/\r?\n/)[0], "date,kg");
+  await example.close();
   assert.equal(from.element.value, "2026-09-11");
   assert.equal(to.element.value, "2026-10-10");
   assert.deepEqual(await panel.exportAs("CSV"), {
@@ -172,6 +179,9 @@ test("cycle export includes only recorded boundaries inside the chosen dates", a
   useCycleStore().log = log;
   const state = { data: await loadCycle({ day: "2026-10-10" }) };
   const panel = await exportPanel(t, cycleWidget, { state }, "dates");
+  const example = await panel.preview();
+  assert.equal(example.wrapper.get("pre").text().split(/\r?\n/)[0], "date,kind");
+  await example.close();
   await panel.from.setValue("2026-10-01");
   await panel.to.setValue("2026-10-05");
   const file = await panel.exportAs("TOON");
@@ -192,7 +202,23 @@ test("journal TOON preserves zero, full dates and ordered reasons, CSV quotes sp
   };
   await seedMeasurements({}, { 4: { ...log, entries } });
   const panel = await exportPanel(t, journal, { log }, "✦ list");
+  const example = await panel.preview();
+  const content = () => example.wrapper.get("pre").element.textContent;
+  const [json, csvView, toon] = example.wrapper.findAll(".ui-field-choice__group button");
+
+  assert.equal(csvView.attributes("aria-pressed"), "true");
+  assert.match(content().trim(), /^date,journal,level,reasons/);
+  await toon.trigger("click");
+  const sample = decode(content());
+  assert.deepEqual(sample[0].reasons, ["Sleep", "Walk"]);
+  await json.trigger("click");
+  assert.deepEqual(JSON.parse(content()), sample);
+  await example.close();
+  assert.equal(panel.writes.length, 0);
   const file = await panel.exportAs("TOON");
+  const reopened = await panel.preview();
+  assert.deepEqual(decode(reopened.wrapper.get("pre").element.textContent), sample);
+  await reopened.close();
   assert.equal(file.path, "/chosen/journal-4_2026-09-11_2026-10-10.toon");
   assert.deepEqual(decode(file.text), [
     { date: "2026-10-01", journal: name, level: 0, reasons },

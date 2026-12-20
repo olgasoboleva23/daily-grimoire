@@ -52,6 +52,16 @@ common:
     from: From
     to: To
     format: Format
+    preview: File example
+    example: Example · {title}
+    views: Example format
+    file: "{format} file"
+    structure: JSON structure
+    sample: The data is fictional.
+    chosen: The file will be saved as {format}.
+    csv: The first row contains the column names.
+    csvLists: Lists are stored as JSON inside CSV cells.
+    toon: Numbers in square brackets show how many entries each list contains.
     saved: File saved to {path}
     invalid: Check the start and end dates
     empty: No entries in this date range

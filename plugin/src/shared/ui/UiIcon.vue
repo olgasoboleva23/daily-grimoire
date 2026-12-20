@@ -5,13 +5,27 @@ const labels = { skipped: t("app.status.skipped"), overdue: t("app.status.overdu
 defineProps({
   name: {
     type: String, required: true,
-    validator: name => ["done", "skipped", "overdue"].includes(name),
+    validator: name => ["done", "skipped", "overdue", "info"].includes(name),
   },
 });
 </script>
 
 <template>
   <span v-if="name === 'done'" class="ui-done-mark">✓</span>
+  <svg
+    v-else-if="name === 'info'"
+    width="18"
+    height="18"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 11v5M12 7.5v.4" />
+  </svg>
   <svg
     v-else
     width="16"

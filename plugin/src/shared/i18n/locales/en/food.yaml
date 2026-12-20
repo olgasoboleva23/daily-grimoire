@@ -7,6 +7,27 @@ food:
     next: next week
     current: this week
   journal:
+    exportExample:
+      title: Food diary
+      description: Each entry represents one day.
+      rows:
+        - date: "2026-12-18"
+          items:
+            - { kind: dish, name: Pancakes }
+            - { kind: product, name: Honey }
+          marks:
+            - { name: Sweets, count: 1 }
+          journals:
+            - name: Energy
+              level: 2
+              reasons: [Sleep, Walk]
+              on: "2026-12-19"
+          trained: true
+          courses:
+            - name: Vitamin D
+              meds:
+                - { code: D, name: Vitamin D, taken: true }
+          note: Breakfast after a walk
     archivedItem: "{name} (deleted)"
     day: Day
     medicines: Medication

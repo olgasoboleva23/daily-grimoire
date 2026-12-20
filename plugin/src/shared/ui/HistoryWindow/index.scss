@@ -1,3 +1,4 @@
+@use "context";
 @use "sass:meta";
 @use "mixins" as *;
 
@@ -11,6 +12,7 @@
     padding-inline: $space-xs;
     margin-bottom: $space-xl;
 
+    .clickable-icon { width: var(--input-height); background: transparent; box-shadow: none; }
     button.ui-foldable-panel__toggle {
       background: transparent;
       box-shadow: none;
@@ -21,4 +23,48 @@
   }
   &__actions { padding: $space-xs $space-xl $space-l; }
   .ui-field-list__more + .ui-foldable-panel { margin-block: $space-xl 0; }
+}
+
+.ui-export-example {
+  .ui-window__body {
+    display: flex;
+    flex-direction: column;
+    gap: $space-xl;
+    padding: $space-xs;
+    line-height: 1.5;
+  }
+  .ui-field-choice__group {
+    flex: none;
+    button { font-size: $text-xl; min-height: $btn-touch + $space-2xs; }
+  }
+  pre {
+    padding: $space-3xl;
+    margin: 0;
+    border-radius: $radius-xl;
+    border: $border-width-s solid $code-border;
+    background: $code-background;
+    color: $code-text;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    user-select: text;
+    overflow: auto;
+    font-family: ui-monospace, monospace;
+    font-size: calc(($text-l + $text-xl) / 2);
+    line-height: 1.55;
+    .field { color: $code-field; }
+    .number { color: $code-number; }
+    .value { color: $code-value; }
+    .label { color: $code-label; }
+  }
+  &__note {
+    color: light-dark(var(--ui-primary-strong), var(--ui-secondary));
+    font-size: $text-l;
+    line-height: 1.4;
+  }
+}
+
+#{context.$phone} .ui-export-example {
+  .ui-window__body { padding: $space-m $space-2xl; }
+  .ui-field-choice__group button { font-size: $text-l; min-height: $tap; }
+  pre { font-size: $text-m; padding: $space-l; }
 }

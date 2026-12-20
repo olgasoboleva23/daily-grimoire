@@ -1,7 +1,7 @@
 <!-- The selected day's level and reasons are saved on click. Below them: the 30-day chart,
      ✦ list (the journal's history) and 🗑 (@delete). -->
 <script setup>
-import { t } from "#/shared/i18n/index.js";
+import { t, tm } from "#/shared/i18n/index.js";
 import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiChart from "#/shared/ui/UiChart/index.vue";
 import { openHistory, openWindow } from "#/shared/ui/Window/index.ts";
@@ -23,6 +23,7 @@ async function history() {
   const entry = await openHistory(name, rows, {
     exportData: {
       name: `journal-${id}`,
+      example: tm("widgets.journal.exportExample"),
       fields: ({ date, level, reasons }) => ({ date, journal: name, level, reasons }),
     },
     editable: true, editTitle: t("widgets.journal.edit"),
