@@ -156,7 +156,7 @@ const meal_slots = sqliteTable("meal_slots", {
   default_key: text(),
   name: text(),
   position: integer().notNull(),
-  is_cooking: integer({ mode: "boolean" }).default(false).notNull(),
+  is_cooking_enabled: integer({ mode: "boolean" }).default(false).notNull(),
   is_archived: integer({ mode: "boolean" }).default(false).notNull()
 });
 const medication_courses = sqliteTable("medication_courses", {

@@ -20,9 +20,10 @@ export class MealSlotOperations extends RecordOperations {
       if (!this.matches(current, before)) return say(t("app.status.changed"));
       const stored = new Map(current.map(row => [row.id, row]));
 
-      for (const [position, { id, name, is_cooking, is_archived }] of result.value.entries()) {
+      for (const [position, row] of result.value.entries()) {
+        const { id, name, is_cooking_enabled, is_archived } = row;
         const old = stored.get(id);
-        const fields = { position, name, is_cooking, is_archived };
+        const fields = { position, name, is_cooking_enabled, is_archived };
 
         if (old) {
           if (name === MealSlot.label(old)) fields.name = old.name;

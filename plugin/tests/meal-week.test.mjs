@@ -5,7 +5,7 @@ import { MealWeek } from "#/pages/food/model/mealWeek.js";
 
 const dates = weekOf("2026-12-19");
 const slots = ["First", "Second", "Dinner"].map((name, i) =>
-  ({ id: i + 2, name, is_cooking: true }));
+  ({ id: i + 2, name, is_cooking_enabled: true }));
 const catalog = {
   items: [{ id: 1, name: "Peas", marks: [2] }],
   marks: [{ id: 2, icon: "●", name: "Legumes" }],

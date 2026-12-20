@@ -40,11 +40,11 @@ definitions:
     items:
       type: object
       additionalProperties: false
-      required: [name, is_cooking, is_archived]
+      required: [name, is_cooking_enabled, is_archived]
       properties:
         id: { $ref: '#/definitions/id' }
         name: { type: string, transform: [trim], minLength: 1 }
-        is_cooking: { type: boolean }
+        is_cooking_enabled: { type: boolean }
         is_archived: { type: boolean }
   plan:
     type: object

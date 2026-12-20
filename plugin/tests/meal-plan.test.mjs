@@ -136,7 +136,7 @@ test("archiving and recreating Lunch keeps the old dates and diary links on thei
 
   const old = form.splice(1, 1)[0];
   old.is_archived = true;
-  form.unshift({ name: " Lunch ", is_cooking: false, is_archived: false });
+  form.unshift({ name: " Lunch ", is_cooking_enabled: false, is_archived: false });
   form.push(old);
   assert.equal(await Slots.save(form, initial), true);
   assert.equal(await Slots.save(form, initial), false);

@@ -26,7 +26,7 @@ const handles = [];
 const target = ref(null);
 
 async function add() {
-  active.value.push({ name: "", is_cooking: false, is_archived: false });
+  active.value.push({ name: "", is_cooking_enabled: false, is_archived: false });
   await nextTick();
   handles[active.value.length - 1]?.scrollIntoView?.({ block: "nearest" });
 }
@@ -110,7 +110,7 @@ function save() {
         </template>
         <template #cooking="{ group }">
           <input
-            v-model="group.is_cooking"
+            v-model="group.is_cooking_enabled"
             type="checkbox"
             :aria-label="t('food.slots.cooking') + ' · ' + group.name"
           >

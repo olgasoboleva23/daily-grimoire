@@ -35,7 +35,7 @@ export class MealWeek {
         if (!days.length) throw new Error(t("app.status.changed"));
         const item = menu.get(FoodDay.itemKey(plan.item));
         const labels = item?.marks.map(id => marks.get(id)).filter(Boolean) ?? [];
-        const cooking = plan.item.kind === "dish" && slot.is_cooking;
+        const cooking = plan.item.kind === "dish" && slot.is_cooking_enabled;
         const cell = {
           plan, days, date, column: i, span: days.length, cooking,
           slotName: name, archived: slot.is_archived,

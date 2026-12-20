@@ -1,4 +1,4 @@
--- Daily Grimoire SQLite schema, version 18.
+-- Daily Grimoire SQLite schema, version 19.
 PRAGMA foreign_keys = ON;
 
 CREATE TABLE stickers (
@@ -288,11 +288,11 @@ CREATE TABLE meal_slots (
   default_key TEXT UNIQUE,
   name TEXT CHECK(length(trim(name)) > 0),
   position INTEGER NOT NULL,
-  is_cooking INTEGER NOT NULL DEFAULT 0 CHECK(is_cooking IN (0,1)),
+  is_cooking_enabled INTEGER NOT NULL DEFAULT 0 CHECK(is_cooking_enabled IN (0,1)),
   is_archived INTEGER NOT NULL DEFAULT 0 CHECK(is_archived IN (0,1)),
   CHECK(name IS NOT NULL OR default_key IS NOT NULL)
 );
-INSERT INTO meal_slots(default_key,position,is_cooking) VALUES
+INSERT INTO meal_slots(default_key,position,is_cooking_enabled) VALUES
   ('breakfast',0,0),('lunch',1,1),('dinner',2,1),('snack',3,0);
 
 -- One batch has a calendar cell per day. A logged serving is independent of its plan.
@@ -536,4 +536,4 @@ INSERT INTO dish_types(key,name,position) VALUES
   ('soup','Soups',0), ('main','Mains',1), ('dessert','Desserts',2);
 
 
-PRAGMA user_version = 18;
+PRAGMA user_version = 19;
