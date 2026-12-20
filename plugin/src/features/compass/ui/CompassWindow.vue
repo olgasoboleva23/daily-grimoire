@@ -3,6 +3,7 @@ import { computed, reactive, ref } from "vue";
 import { Notice } from "obsidian";
 import { t } from "#/shared/i18n/index.js";
 import { useSettingsStore } from "#/shared/config/index.js";
+import UiButton from "#/shared/ui/UiButton/index.vue";
 import UiWindow from "#/shared/ui/UiWindow/index.vue";
 import UiFieldText from "#/shared/ui/UiFieldText/index.vue";
 import UiFieldChoice from "#/shared/ui/UiFieldChoice/index.vue";
@@ -99,15 +100,16 @@ async function copy() {
         <small>{{ t(field === 'final' ? 'app.compass.sameChat' : field === 'start'
           ? 'app.compass.before' : 'app.compass.history') }}</small>
         <div class="ui-row ui-gap-m ui-compass__actions">
-          <button
+          <UiButton
             v-if="field === 'preview'"
+            kind="text"
             @click="preview = false"
-          >{{ t("app.compass.back") }}</button>
-          <button
+          >{{ t("app.compass.back") }}</UiButton>
+          <UiButton
             v-if="field === 'free' || field === 'preview'"
             :disabled="!text"
+            kind="text"
             :title="t('common.actions.copy')"
-            :aria-label="t('common.actions.copy')"
             @click="copy"
           >
             <svg
@@ -128,26 +130,32 @@ async function copy() {
               />
               <path d="M15 5q0-2-2-2H5q-2 0-2 2v8q0 2 2 2" />
             </svg>
-          </button>
-          <button
+          </UiButton>
+          <UiButton
             v-if="field === 'final'"
-            class="ui-compass__primary"
+            kind="text"
+            block
+            class="ui-compass__primary mod-cta"
             :disabled="!text"
             @click="copy"
-          >{{ t("app.compass.copyFinal") }}</button>
-          <button
+          >{{ t("app.compass.copyFinal") }}</UiButton>
+          <UiButton
             v-else-if="field === 'start'"
-            class="ui-compass__primary"
+            kind="text"
+            block
+            class="ui-compass__primary mod-cta"
             @click="review"
-          >{{ t("app.compass.review") }} →</button>
-          <a
+          >{{ t("app.compass.review") }} →</UiButton>
+          <UiButton
             v-else
-            class="ui-compass__primary"
+            kind="text"
+            block
+            class="ui-compass__primary mod-cta"
             :href="text ? 'https://www.google.com/search?udm=50&q=' + encodeURIComponent(text) : null"
             :aria-disabled="!text"
             target="_blank"
             rel="noopener noreferrer"
-          >{{ t("app.compass.ask") }} ↗</a>
+          >{{ t("app.compass.ask") }} ↗</UiButton>
         </div>
       </div>
     </div>
