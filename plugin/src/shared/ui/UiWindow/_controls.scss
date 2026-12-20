@@ -42,7 +42,7 @@
   }
 }
 
-button, select, textarea, input:not([type="checkbox"], [type="range"], [type="file"]) {
+button, a.ui-btn, select, textarea, input:not([type="checkbox"], [type="range"], [type="file"]) {
   min-width: 0;
   max-width: 100%;
   font-size: inherit;
@@ -52,13 +52,13 @@ button, select, textarea, input:not([type="checkbox"], [type="range"], [type="fi
   &:hover:enabled { box-shadow: inset 0 0 0 $border-width-s var(--ui-primary-strong); }
 }
 
-button {
+button, a.ui-btn {
   &:hover:enabled { background: var(--ui-accent-subtle); }
   &.mod-cta {
     background: var(--ui-primary-strong);
     color: var(--ui-on-selected);
 
-    &:hover:enabled { background: var(--ui-primary-strong); filter: brightness(1.08); }
+    &:hover:enabled, &:hover:any-link { background: var(--ui-primary-strong); filter: brightness(1.08); }
   }
   &.clickable-icon { padding: 0; box-shadow: none; background: transparent; }
 }

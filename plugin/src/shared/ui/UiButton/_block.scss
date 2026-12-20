@@ -1,0 +1,6 @@
+// Fill a standalone row or share the space left by the other actions.
+:is(button, a).ui-btn.ui-btn--block {
+  width: 100%;
+  min-width: 0;
+  .ui-row > & { flex: 1; }
+}

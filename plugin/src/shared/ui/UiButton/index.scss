@@ -6,7 +6,7 @@
 $rail-item: 32px;     // the nav's item: the mockup's rounded square (off the button sizes)
 $rail-radius: 8px;    // its corners, between $radius-s and $radius-m
 
-button.ui-btn {
+:is(button, a).ui-btn {
   // round: an icon in a white circle (a task's ⭐ ⏭ ✏️ 🗑, the panel's +📅 ⏸ ▶, Missed's ✓ ☀️); bigger on the phone
   &.ui-btn--round {
     width: $btn-s;

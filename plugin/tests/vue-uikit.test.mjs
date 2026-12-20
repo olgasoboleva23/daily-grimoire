@@ -26,6 +26,8 @@ test("UiButton: kinds, on, title, extra classes", () => {
     '<button class="ui-btn ui-btn--round" aria-label="delete task" data-tip="ui-tooltip">🗑</button>');
   draws(mount(ui.UiButton, { props: { title: "edit task", tip: "none" }, slots: { default: "Edit" } }),
     '<button class="ui-btn ui-btn--round" aria-label="edit task">Edit</button>');
+  draws(mount(ui.UiButton, { props: { kind: "text", block: true }, slots: { default: "Review" } }),
+    '<button class="ui-btn ui-btn--text ui-btn--block">Review</button>');
   // on a blue place (Missed, today): the pink tooltip
   draws(mount(ui.UiButton, { props: { title: "move to today", tip: "pink" }, slots: { default: "☀️" } }),
     '<button class="ui-btn ui-btn--round" aria-label="move to today" data-tip="ui-tooltip ui-tooltip--pink">☀️</button>');

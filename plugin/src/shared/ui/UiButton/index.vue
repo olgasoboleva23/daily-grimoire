@@ -2,6 +2,7 @@
      rail; one block of styles each in index.scss next to it); on: ui-btn--on; jump: it grows on
      hover (an add one); mirrored: the nav
      chevron for "next"; title: its tooltip (v-tip; tip: pink on a blue place) and aria-label.
+     block: fill the available width. With href, keep native link behaviour.
      A place's own classes: class="…" on it (Vue adds them after these). Its text is the slot; a
      click is the parent's @click -->
 <script setup>
@@ -11,6 +12,7 @@ defineProps({
   kind: { type: String, default: "round" },
   on: { type: Boolean, default: false },
   mirrored: { type: Boolean, default: false },   // the nav chevron the other way: "next"
+  block: { type: Boolean, default: false },
   jump: { type: Boolean, default: false },
   title: { type: String, default: null },
   tip: { type: String, default: "blue" },   // blue | pink | tap | none (keep the accessible name)
@@ -19,16 +21,18 @@ defineProps({
 </script>
 
 <template>
-  <button
+  <component
+    :is="'href' in $attrs ? 'a' : 'button'"
     v-tip="{ text: tip === 'none' ? null : title, pink: tip === 'pink',
              tap: tip === 'tap', footer: tipFooter }"
     :class="[
       'ui-btn',
       `ui-btn--${kind}`,
-      { 'ui-btn--on': on, 'ui-btn--mirrored': mirrored, 'ui-btn--jump': jump },
+      { 'ui-btn--block': block, 'ui-btn--on': on,
+        'ui-btn--mirrored': mirrored, 'ui-btn--jump': jump },
     ]"
     :aria-label="title"
   >
     <slot />
-  </button>
+  </component>
 </template>

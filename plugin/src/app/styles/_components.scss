@@ -32,6 +32,7 @@
 @use "../../pages/calendar/ui/TaskCard";
 @use "../../entities/task/ui/pending";
 @use "../../shared/ui/UiButton";
+@use "../../shared/ui/UiButton/block";
 @use "../../shared/ui/UiFoldablePanel";
 @use "../../shared/ui/UiDeleteButton";
 @use "../../shared/ui/UiEmpty";
