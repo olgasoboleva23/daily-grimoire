@@ -11,9 +11,9 @@
     grid-template-columns: 5.5em repeat(7, minmax(0, 1fr));
     gap: $space-s;
   }
-  &__head {
-    padding-block: $space-m;
-    strong { display: block; font-size: $text-3xl; }
+  &__head { padding-block: $space-m; }
+  &__head, &__days {
+    strong { display: block; font: 600 $text-3xl $font-deco; }
   }
   &__today {
     color: var(--ui-emphasis-strong);

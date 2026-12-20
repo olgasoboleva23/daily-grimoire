@@ -89,7 +89,7 @@ function hit(event, cell) {
         :aria-pressed="date === current"
         :class="{ 'meal-grid__today': date === today }"
         @click="$emit('update:picked', date)"
-      >{{ weekday(date) }}<br>{{ Number(date.slice(-2)) }}</UiButton>
+      >{{ weekday(date) }}<strong>{{ Number(date.slice(-2)) }}</strong></UiButton>
     </div>
     <div class="meal-grid__table">
       <div
